@@ -1950,6 +1950,14 @@ export default function ChatInterface({
     const [teamsSubject, setTeamsSubject] = useState("");
     const [isSendingToTeams, setIsSendingToTeams] = useState(false);
 
+    // Outlook email compose modal state
+    const [isOutlookModalOpen, setIsOutlookModalOpen] = useState(false);
+    const [outlookTo, setOutlookTo] = useState("");
+    const [outlookCc, setOutlookCc] = useState("");
+    const [outlookSubject, setOutlookSubject] = useState("");
+    const [outlookBody, setOutlookBody] = useState("");
+    const [isSendingOutlook, setIsSendingOutlook] = useState(false);
+
     const [activeConversationId, setActiveConversationId] = useState<string | null>(
         conversationId || null
     );
@@ -3106,6 +3114,21 @@ export default function ChatInterface({
         }
     }, [initialPrompt, userId, selectedLLM]);
 
+    /* ------------------------ Send Outlook Email ------------------------ */
+    const handleSendOutlookEmail = async () => {
+        if (!outlookTo.trim() || !outlookSubject.trim() || !outlookBody.trim()) return;
+        setIsSendingOutlook(true);
+        const ccPart = outlookCc.trim() ? `\nCC: ${outlookCc.trim()}` : '';
+        const prompt = `Please send the following email via Microsoft Outlook:\n\nTo: ${outlookTo.trim()}${ccPart}\nSubject: ${outlookSubject.trim()}\n\nBody:\n${outlookBody.trim()}\n\nConfirm and send it.`;
+        setIsOutlookModalOpen(false);
+        setOutlookTo("");
+        setOutlookCc("");
+        setOutlookSubject("");
+        setOutlookBody("");
+        setIsSendingOutlook(false);
+        await handleSend(prompt);
+    };
+
     /* ------------------------ Send to Teams ------------------------ */
     const handleSendToTeams = async () => {
         if (!teamsTeamId.trim() || !teamsChannelId.trim() || !teamsMessage.trim()) return;
@@ -3659,6 +3682,8 @@ export default function ChatInterface({
                                                                 setIsSharePointModalOpen(true);
                                                             } else if (key === 'teams') {
                                                                 setIsTeamsModalOpen(true);
+                                                            } else if (key === 'outlook') {
+                                                                setIsOutlookModalOpen(true);
                                                             } else {
                                                                 window.open(conf.url, "_blank", "noopener,noreferrer");
                                                             }
@@ -4204,6 +4229,152 @@ export default function ChatInterface({
                                 }}
                             >
                                 {isAnalyzingSharePoint ? 'Analyzing...' : 'Analyze Folder'}
+                            </button>
+                        </div>
+                    </div>
+                </div>,
+                document.body
+            )}
+
+            {/* Outlook Email Compose Modal */}
+            {isOutlookModalOpen && createPortal(
+                <div style={{
+                    position: 'fixed',
+                    inset: 0,
+                    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    zIndex: 9999,
+                }}>
+                    <div style={{
+                        backgroundColor: 'white',
+                        borderRadius: '12px',
+                        padding: '28px',
+                        width: '100%',
+                        maxWidth: '560px',
+                        boxShadow: '0 20px 60px rgba(0,0,0,0.2)',
+                        margin: '0 16px',
+                    }}>
+                        {/* Header */}
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                <img src={outlookIcon} alt="Outlook" width={28} height={28} />
+                                <h2 style={{ margin: 0, fontSize: '18px', fontWeight: '600', color: '#111827' }}>
+                                    Compose Email via Outlook
+                                </h2>
+                            </div>
+                            <button
+                                onClick={() => {
+                                    setIsOutlookModalOpen(false);
+                                    setOutlookTo('');
+                                    setOutlookCc('');
+                                    setOutlookSubject('');
+                                    setOutlookBody('');
+                                }}
+                                style={{ background: 'none', border: 'none', fontSize: '24px', cursor: 'pointer', color: '#6B7280', padding: '0', lineHeight: '1' }}
+                            >
+                                ×
+                            </button>
+                        </div>
+
+                        {/* To */}
+                        <div style={{ marginBottom: '14px' }}>
+                            <label style={{ display: 'block', marginBottom: '6px', fontSize: '13px', fontWeight: '500', color: '#374151' }}>
+                                To <span style={{ color: '#EF4444' }}>*</span>
+                            </label>
+                            <input
+                                type="email"
+                                value={outlookTo}
+                                onChange={(e) => setOutlookTo(e.target.value)}
+                                placeholder="recipient@example.com"
+                                style={{ width: '100%', padding: '9px 12px', border: '1px solid #D1D5DB', borderRadius: '8px', fontSize: '14px', outline: 'none', boxSizing: 'border-box' }}
+                            />
+                        </div>
+
+                        {/* CC */}
+                        <div style={{ marginBottom: '14px' }}>
+                            <label style={{ display: 'block', marginBottom: '6px', fontSize: '13px', fontWeight: '500', color: '#374151' }}>
+                                CC <span style={{ color: '#9CA3AF', fontWeight: '400' }}>(optional)</span>
+                            </label>
+                            <input
+                                type="text"
+                                value={outlookCc}
+                                onChange={(e) => setOutlookCc(e.target.value)}
+                                placeholder="cc@example.com, another@example.com"
+                                style={{ width: '100%', padding: '9px 12px', border: '1px solid #D1D5DB', borderRadius: '8px', fontSize: '14px', outline: 'none', boxSizing: 'border-box' }}
+                            />
+                        </div>
+
+                        {/* Subject */}
+                        <div style={{ marginBottom: '14px' }}>
+                            <label style={{ display: 'block', marginBottom: '6px', fontSize: '13px', fontWeight: '500', color: '#374151' }}>
+                                Subject <span style={{ color: '#EF4444' }}>*</span>
+                            </label>
+                            <input
+                                type="text"
+                                value={outlookSubject}
+                                onChange={(e) => setOutlookSubject(e.target.value)}
+                                placeholder="Email subject..."
+                                style={{ width: '100%', padding: '9px 12px', border: '1px solid #D1D5DB', borderRadius: '8px', fontSize: '14px', outline: 'none', boxSizing: 'border-box' }}
+                            />
+                        </div>
+
+                        {/* Body */}
+                        <div style={{ marginBottom: '20px' }}>
+                            <label style={{ display: 'block', marginBottom: '6px', fontSize: '13px', fontWeight: '500', color: '#374151' }}>
+                                Body <span style={{ color: '#EF4444' }}>*</span>
+                            </label>
+                            <textarea
+                                value={outlookBody}
+                                onChange={(e) => setOutlookBody(e.target.value)}
+                                placeholder="Write your email body here... Markdown is supported."
+                                rows={6}
+                                style={{ width: '100%', padding: '9px 12px', border: '1px solid #D1D5DB', borderRadius: '8px', fontSize: '14px', outline: 'none', boxSizing: 'border-box', resize: 'vertical', fontFamily: 'inherit' }}
+                            />
+                        </div>
+
+                        {/* Info box */}
+                        <div style={{ padding: '10px 14px', backgroundColor: '#FFF7ED', borderRadius: '8px', marginBottom: '20px', border: '1px solid #FED7AA' }}>
+                            <p style={{ margin: 0, fontSize: '12px', color: '#C2410C', lineHeight: '1.5' }}>
+                                📧 The AI will draft and confirm the email before sending. You can review it in the chat before it is dispatched.
+                            </p>
+                        </div>
+
+                        {/* Actions */}
+                        <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
+                            <button
+                                onClick={() => {
+                                    setIsOutlookModalOpen(false);
+                                    setOutlookTo('');
+                                    setOutlookCc('');
+                                    setOutlookSubject('');
+                                    setOutlookBody('');
+                                }}
+                                disabled={isSendingOutlook}
+                                style={{ padding: '10px 20px', border: '1px solid #D1D5DB', borderRadius: '8px', backgroundColor: '#F9FAFB', color: '#374151', fontSize: '14px', fontWeight: '500', cursor: isSendingOutlook ? 'not-allowed' : 'pointer', opacity: isSendingOutlook ? 0.5 : 1 }}
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                onClick={handleSendOutlookEmail}
+                                disabled={isSendingOutlook || !outlookTo.trim() || !outlookSubject.trim() || !outlookBody.trim()}
+                                style={{
+                                    padding: '10px 20px',
+                                    border: 'none',
+                                    borderRadius: '8px',
+                                    backgroundColor: (!outlookTo.trim() || !outlookSubject.trim() || !outlookBody.trim()) ? '#D1D5DB' : '#0078D4',
+                                    color: 'white',
+                                    fontSize: '14px',
+                                    fontWeight: '500',
+                                    cursor: (!outlookTo.trim() || !outlookSubject.trim() || !outlookBody.trim() || isSendingOutlook) ? 'not-allowed' : 'pointer',
+                                    opacity: isSendingOutlook ? 0.7 : 1,
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: '6px',
+                                }}
+                            >
+                                {isSendingOutlook ? 'Preparing...' : '✉️ Send Email'}
                             </button>
                         </div>
                     </div>
