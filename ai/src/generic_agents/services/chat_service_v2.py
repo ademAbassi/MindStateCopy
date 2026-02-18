@@ -161,7 +161,11 @@ def create_agent_instance(
     vector_store_id = file_service.get_agent_vector_store(conversation_id, db)
     enable_file_search = vector_store_id is not None
     
-    log.info(f"[CHAT_SERVICE] Creating agent with tools - Web:{enable_web_search}, Code:{enable_code_interpreter}, Files:{enable_file_search}, Streaming:{streaming}")
+    # Get conversation to check settings
+    conversation = db.get(Conversation, conversation_id)
+    enable_github_mcp = conversation.enable_github_mcp if conversation else False
+    
+    log.info(f"[CHAT_SERVICE] Creating agent with tools - Web:{enable_web_search}, Code:{enable_code_interpreter}, Files:{enable_file_search}, GitHub_MCP:{enable_github_mcp}, Streaming:{streaming}")
     
     agent_instance = create_generic_agent(
         model=model,
@@ -171,6 +175,8 @@ def create_agent_instance(
         enable_code_interpreter=enable_code_interpreter,
         enable_file_search=enable_file_search,
         vector_store_id=vector_store_id,
+        enable_github_mcp=enable_github_mcp,
+        conversation_id=conversation_id,
         streaming=streaming,
     )
     

@@ -31,6 +31,9 @@ class Conversation(Base, TimestampMixin):
     
     # Toggle: Enable access to all workspace files (default: only conversation files)
     enable_workspace_files = Column(Boolean, default=False)
+    
+    # Toggle: Enable GitHub MCP server (advanced GitHub tools)
+    enable_github_mcp = Column(Boolean, default=False)
 
     # ========== Memory Management (Summarization) ==========
     # Compressed conversation summary (updated every N messages)

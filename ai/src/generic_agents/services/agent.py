@@ -29,9 +29,12 @@ def create_generic_agent(
     enable_code_interpreter: bool = False,
     enable_file_search: bool = False,
     vector_store_id: Optional[str] = None,
+    enable_github_mcp: bool = False,
+    conversation_id: Optional[str] = None,
     streaming: bool = True,
 ):
     """ Create a generic LangChain agent with configurable tools """
+    from ...generic_agents.tools.github_mcp import get_github_mcp_tools
     # Initialize LLM via factory
     llm = get_llm(model=model, temperature=temperature, streaming=streaming)
     
@@ -41,6 +44,14 @@ def create_generic_agent(
     # Build tools list based on configuration
     tools = [email_tool, teams_tool, slack_tool]
     tools.extend(github_tools)
+    
+    # Add GitHub MCP tools if enabled
+    if enable_github_mcp and conversation_id:
+        log.info(f"[AGENT] Loading GitHub MCP tools for conversation: {conversation_id}")
+        mcp_tools = get_github_mcp_tools(conversation_id)
+        if mcp_tools:
+            tools.extend(mcp_tools)
+            log.info(f"[AGENT] Added {len(mcp_tools)} GitHub MCP tools")
     
     # Web search works with all providers
     if enable_web_search:

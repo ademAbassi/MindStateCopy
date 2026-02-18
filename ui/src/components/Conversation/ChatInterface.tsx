@@ -142,6 +142,7 @@ const chatTranslations = {
         sendButtonLabel: "Envoyer",
         modelButtonLabel: "Modèles",
         noModelsAvailable: "Aucun modèle disponible",
+        githubMCPMenu: "Outils GitHub avancés (MCP)",
         stopRecordingTitle: "Arrêter l'enregistrement",
         startRecordingTitle: "Reconnaissance vocale",
         uploadingLabel: "Téléversement...",
@@ -208,6 +209,7 @@ const chatTranslations = {
         sendButtonLabel: "Send",
         modelButtonLabel: "Models",
         noModelsAvailable: "No models available",
+        githubMCPMenu: "Advanced GitHub Tools (MCP)",
         stopRecordingTitle: "Stop recording",
         startRecordingTitle: "Speech recognition",
         uploadingLabel: "Uploading...",
@@ -1935,7 +1937,7 @@ export default function ChatInterface({
     // GitHub integration modal state
     const [isGitHubModalOpen, setIsGitHubModalOpen] = useState(false);
     const [gitHubRepoUrl, setGitHubRepoUrl] = useState("");
-    const [gitHubActiveTab, setGitHubActiveTab] = useState<'analyze' | 'pr'>('analyze');
+    const [gitHubActiveTab, setGitHubActiveTab] = useState<'analyze' | 'pr' | 'mcp'>('analyze');
     const [gitHubPrTitle, setGitHubPrTitle] = useState("");
     const [gitHubPrHead, setGitHubPrHead] = useState("");
     const [gitHubPrBase, setGitHubPrBase] = useState("main");
@@ -2038,6 +2040,7 @@ export default function ChatInterface({
     const [webSearchEnabled, setWebSearchEnabled] = useState<boolean>(initialWebSearch);
     const [codeIntegratorEnabled, setCodeIntegratorEnabled] = useState<boolean>(initialCodeIntegrator);
     const [enableWorkspaceFiles, setEnableWorkspaceFiles] = useState<boolean>(initialWorkspaceFiles);
+    const [enableGithubMcp, setEnableGithubMcp] = useState<boolean>(false);
 
     // Header dropdown states
     const [showLLMDropdown, setShowLLMDropdown] = useState(false);
@@ -3020,6 +3023,7 @@ export default function ChatInterface({
                 webSearchEnabled,
                 codeIntegratorEnabled,
                 enableWorkspaceFiles,
+                enableGithubMcp,
                 null,  // No file info needed
                 true,  // streaming enabled
                 (chunk) => {
@@ -4095,6 +4099,24 @@ export default function ChatInterface({
                             >
                                 Create Pull Request
                             </button>
+                            <button
+                                onClick={() => setGitHubActiveTab('mcp')}
+                                style={{
+                                    padding: '12px 16px',
+                                    fontSize: '14px',
+                                    fontWeight: '500',
+                                    color: (gitHubActiveTab as any) === 'mcp' ? '#7C3AED' : '#6B7280',
+                                    borderBottom: (gitHubActiveTab as any) === 'mcp' ? '2px solid #7C3AED' : '2px solid transparent',
+                                    background: 'none',
+                                    borderTop: 'none',
+                                    borderLeft: 'none',
+                                    borderRight: 'none',
+                                    cursor: 'pointer',
+                                    transition: 'all 0.2s',
+                                }}
+                            >
+                                {(t as any).githubMCPMenu || "Advanced Tools (MCP)"}
+                            </button>
                         </div>
 
                         <div style={{ padding: '24px', maxHeight: '70vh', overflowY: 'auto' }}>
@@ -4177,6 +4199,84 @@ export default function ChatInterface({
                                             }}
                                         >
                                             {isGitHubActionLoading ? 'Processing...' : 'Analyze Code'}
+                                        </button>
+                                    </div>
+                                </div>
+                            ) : (gitHubActiveTab as any) === 'mcp' ? (
+                                <div>
+                                    <div style={{
+                                        padding: '16px',
+                                        backgroundColor: '#F3E8FF',
+                                        borderRadius: '12px',
+                                        marginBottom: '24px',
+                                        border: '1px solid #E9D5FF',
+                                    }}>
+                                        <p style={{
+                                            margin: 0,
+                                            fontSize: '13px',
+                                            color: '#7E22CE',
+                                            lineHeight: '1.6',
+                                            fontWeight: '500',
+                                        }}>
+                                            {enableGithubMcp
+                                                ? "Advanced GitHub tools are currently ENABLED for this conversation."
+                                                : "Enable advanced tools to let the agent directly interact with your GitHub repositories using the Model Context Protocol (MCP)."}
+                                        </p>
+                                    </div>
+
+                                    <div style={{
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        gap: '12px',
+                                        padding: '16px',
+                                        backgroundColor: '#F9FAFB',
+                                        borderRadius: '12px',
+                                        border: '1px solid #E5E7EB',
+                                        marginBottom: '24px',
+                                        cursor: 'pointer'
+                                    }}
+                                        onClick={() => setEnableGithubMcp(!enableGithubMcp)}
+                                    >
+                                        <div style={{
+                                            width: '40px',
+                                            height: '20px',
+                                            backgroundColor: enableGithubMcp ? '#7C3AED' : '#D1D5DB',
+                                            borderRadius: '20px',
+                                            position: 'relative',
+                                            transition: 'background-color 0.2s',
+                                        }}>
+                                            <div style={{
+                                                width: '16px',
+                                                height: '16px',
+                                                backgroundColor: 'white',
+                                                borderRadius: '50%',
+                                                position: 'absolute',
+                                                top: '2px',
+                                                left: enableGithubMcp ? '22px' : '2px',
+                                                transition: 'left 0.2s',
+                                                boxShadow: '0 1px 2px rgba(0,0,0,0.1)',
+                                            }} />
+                                        </div>
+                                        <span style={{ fontSize: '14px', fontWeight: '500', color: '#374151' }}>
+                                            Enable GitHub MCP Server
+                                        </span>
+                                    </div>
+
+                                    <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                                        <button
+                                            onClick={() => setIsGitHubModalOpen(false)}
+                                            style={{
+                                                padding: '10px 20px',
+                                                border: '1px solid #D1D5DB',
+                                                borderRadius: '8px',
+                                                backgroundColor: 'white',
+                                                color: '#374151',
+                                                fontSize: '14px',
+                                                fontWeight: '500',
+                                                cursor: 'pointer',
+                                            }}
+                                        >
+                                            Close
                                         </button>
                                     </div>
                                 </div>
