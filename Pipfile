@@ -58,6 +58,7 @@ plotly = "*"
 kaleido = "*"
 langchain-anthropic = "*"
 langchain-xai = "*"
+markdown = "*"
 
 [dev-packages]
 pytest = "*"
