@@ -952,9 +952,9 @@ const Insurance: React.FC = () => {
     const [uploadError, setUploadError] = useState<string | null>(null);
 
     const [comarVehicleTranslations, setComarVehicleTranslations] = useState<{
-  french?: any;
-  arabic?: any;
-} | null>(null);
+        french?: any;
+        arabic?: any;
+    } | null>(null);
 
     const fileInputRef = React.useRef<HTMLInputElement>(null);
 
@@ -987,11 +987,11 @@ const Insurance: React.FC = () => {
 
     // Mettre à jour les données carte grise quand la langue change
     useEffect(() => {
-  if (carteGriseRawData) {
-    const transformed = transformOCRToCarteGrise(carteGriseRawData, dataLanguage);
-    setCarteGriseData(transformed);
-  }
-}, [carteGriseRawData, dataLanguage]);
+        if (carteGriseRawData) {
+            const transformed = transformOCRToCarteGrise(carteGriseRawData, dataLanguage);
+            setCarteGriseData(transformed);
+        }
+    }, [carteGriseRawData, dataLanguage]);
 
     // Mettre à jour les données permis quand la langue change
     useEffect(() => {
@@ -1029,21 +1029,21 @@ const Insurance: React.FC = () => {
     };
 
     const transformOCRToCarteGrise = (
-  ocrData: OCRResponseData,
-  language: "french" | "arabic"
-): Partial<CarteGriseData> => {
-  const dataInLang = getDataInLanguage(ocrData, language);
-  const fr = ocrData.frenchData as any;
-  const ar = ocrData.arabicData as any;
-  return {
-    "Nom et Prénom": `${dataInLang.prenom || ''} ${dataInLang.nom || ''}`.trim() || (fr?.nom_prenom) || "",
-    "Adresse": dataInLang.adresse || dataInLang.lieuNaissance || (fr?.adresse) || "",
-    "CIN": dataInLang.numeroCarte || (fr?.numero_cin) || "",
-    "DPMC": dataInLang.dateNaissance ? normalizeDate(dataInLang.dateNaissance) : (fr?.dpmc) || "",
-    "Immatriculation": (fr?.immatriculation) || (ar?.["رقم التسجيل"]) || "",
-    "Marque": (fr?.marque) || "",
-  };
-};
+        ocrData: OCRResponseData,
+        language: "french" | "arabic"
+    ): Partial<CarteGriseData> => {
+        const dataInLang = getDataInLanguage(ocrData, language);
+        const fr = ocrData.frenchData as any;
+        const ar = ocrData.arabicData as any;
+        return {
+            "Nom et Prénom": `${dataInLang.prenom || ''} ${dataInLang.nom || ''}`.trim() || (fr?.nom_prenom) || "",
+            "Adresse": dataInLang.adresse || dataInLang.lieuNaissance || (fr?.adresse) || "",
+            "CIN": dataInLang.numeroCarte || (fr?.numero_cin) || "",
+            "DPMC": dataInLang.dateNaissance ? normalizeDate(dataInLang.dateNaissance) : (fr?.dpmc) || "",
+            "Immatriculation": (fr?.immatriculation) || (ar?.["رقم التسجيل"]) || "",
+            "Marque": (fr?.marque) || "",
+        };
+    };
 
     const handleFileSelect = async (file: File) => {
         setIsUploading(true);
@@ -1072,7 +1072,15 @@ const Insurance: React.FC = () => {
                 }
             }
 
-            const result = await ocrService.uploadDocument(file);
+            // Map step to backend document_type
+            const STEP_TO_DOC_TYPE: Record<string, string> = {
+                cinFront: "front_id_card",
+                cinBack: "back_id_card",
+                carteGrise: "registry_card",
+                permis: "permis_card",
+            };
+            const docType = STEP_TO_DOC_TYPE[currentUploadStep] || "front_id_card";
+            const result = await ocrService.uploadDocument(file, docType);
             clearInterval(interval);
             setUploadProgress(100);
 
@@ -1170,28 +1178,28 @@ const Insurance: React.FC = () => {
         navigate(-1);
     };
 
-   const handleContinueToComar = (formData: CarteGriseData) => {
-  const transformedData = transformCombinedToComar(combinedCinData, formData);
-  setComarFormData(transformedData);
-  if (carteGriseRawData) {
-    const french = transformOCRToCarteGrise(carteGriseRawData, 'french');
-    const arabic = transformOCRToCarteGrise(carteGriseRawData, 'arabic');
-    // Use edited formData for the current language, transformed for the other
-    setComarVehicleTranslations({
-      french: dataLanguage === 'french' ? formData : french,
-      arabic: dataLanguage === 'arabic' ? formData : arabic,
-    });
-  }
-  if (permisRawData) {
-     const french = transformOCRToPermis(permisRawData, 'french');
-     const arabic = transformOCRToPermis(permisRawData, 'arabic');
-     setPermisTranslations({
-       french: dataLanguage === 'french' ? permisData : french,
-       arabic: dataLanguage === 'arabic' ? permisData : arabic,
-     });
-   }
-  setShowComarForm(true);
-};
+    const handleContinueToComar = (formData: CarteGriseData) => {
+        const transformedData = transformCombinedToComar(combinedCinData, formData);
+        setComarFormData(transformedData);
+        if (carteGriseRawData) {
+            const french = transformOCRToCarteGrise(carteGriseRawData, 'french');
+            const arabic = transformOCRToCarteGrise(carteGriseRawData, 'arabic');
+            // Use edited formData for the current language, transformed for the other
+            setComarVehicleTranslations({
+                french: dataLanguage === 'french' ? formData : french,
+                arabic: dataLanguage === 'arabic' ? formData : arabic,
+            });
+        }
+        if (permisRawData) {
+            const french = transformOCRToPermis(permisRawData, 'french');
+            const arabic = transformOCRToPermis(permisRawData, 'arabic');
+            setPermisTranslations({
+                french: dataLanguage === 'french' ? permisData : french,
+                arabic: dataLanguage === 'arabic' ? permisData : arabic,
+            });
+        }
+        setShowComarForm(true);
+    };
 
     const resetScan = () => {
         if (cinFrontPreview) URL.revokeObjectURL(cinFrontPreview);
@@ -1232,7 +1240,7 @@ const Insurance: React.FC = () => {
                     : apiStatus === "error"
                         ? "bg-yellow-100 text-yellow-700"
                         : "bg-blue-100 text-blue-700"
-                }`}
+                    }`}
             >
                 <div
                     className={`w-2 h-2 rounded-full ${apiStatus === "connected"
@@ -1240,7 +1248,7 @@ const Insurance: React.FC = () => {
                         : apiStatus === "error"
                             ? "bg-yellow-500"
                             : "bg-blue-500 animate-pulse"
-                    }`}
+                        }`}
                 ></div>
                 <span className="font-medium">
                     {apiStatus === "connected"
@@ -1411,9 +1419,9 @@ const Insurance: React.FC = () => {
                                         className="bg-blue-600 h-2.5 rounded-full transition-all duration-300"
                                         style={{
                                             width: `${(cinFrontData ? 25 : 0) +
-                                            (cinBackData ? 25 : 0) +
-                                            (carteGriseData ? 25 : 0) +
-                                            (permisData ? 25 : 0)}%`
+                                                (cinBackData ? 25 : 0) +
+                                                (carteGriseData ? 25 : 0) +
+                                                (permisData ? 25 : 0)}%`
                                         }}
                                     ></div>
                                 </div>
@@ -1543,7 +1551,7 @@ const Insurance: React.FC = () => {
                                                 className={`px-4 py-2 rounded-md text-sm font-medium transition-all ${dataLanguage === "french"
                                                     ? "bg-blue-600 text-white shadow-sm"
                                                     : "text-gray-600 hover:bg-gray-100"
-                                                }`}
+                                                    }`}
                                             >
                                                 {t.showInFrench}
                                             </button>
@@ -1553,7 +1561,7 @@ const Insurance: React.FC = () => {
                                                 className={`px-4 py-2 rounded-md text-sm font-medium transition-all ${dataLanguage === "arabic"
                                                     ? "bg-blue-600 text-white shadow-sm"
                                                     : "text-gray-600 hover:bg-gray-100"
-                                                }`}
+                                                    }`}
                                             >
                                                 {t.showInArabic}
                                             </button>
