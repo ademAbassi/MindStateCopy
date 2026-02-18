@@ -65,6 +65,10 @@ def get_conversation_messages(
             "count": len(formatted_messages),
             "agent_id": conversation.agent_id,
             "title": conversation.title,
+            "enable_workspace_files": conversation.enable_workspace_files,
+            "enable_github_mcp": conversation.enable_github_mcp,
+            "enable_outlook_mcp": conversation.enable_outlook_mcp,
+            "github_repo_url": conversation.github_repo_url,
         }
         
     except HTTPException:
@@ -198,6 +202,9 @@ def list_conversations(
                 "agent_id": conv.agent_id,
                 "workspace_id": conv.workspace_id,
                 "enable_workspace_files": conv.enable_workspace_files,
+                "enable_github_mcp": conv.enable_github_mcp,
+                "enable_outlook_mcp": conv.enable_outlook_mcp,
+                "github_repo_url": conv.github_repo_url,
                 "created_at": conv.created_at.isoformat() if conv.created_at else None,
                 "updated_at": conv.updated_at.isoformat() if conv.updated_at else None,
                 "last": last["content"] if last else None,

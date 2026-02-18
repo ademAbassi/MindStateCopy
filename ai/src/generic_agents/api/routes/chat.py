@@ -29,6 +29,9 @@ async def start_chat(
     enable_web_search: Optional[bool] = Form(False),
     enable_code_interpreter: Optional[bool] = Form(False),
     enable_workspace_files: Optional[bool] = Form(False),
+    enable_github_mcp: Optional[bool] = Form(False),
+    github_repo_url: Optional[str] = Form(None),
+    enable_outlook_mcp: Optional[bool] = Form(False),
     streaming: Optional[bool] = Form(True),
     background_tasks: BackgroundTasks = None,
     db: Session = Depends(get_db),
@@ -63,6 +66,9 @@ async def start_chat(
             agent_id=str(agent.id),
             title=generate_conversation_title(message),
             enable_workspace_files=enable_workspace_files,
+            enable_github_mcp=enable_github_mcp,
+            enable_outlook_mcp=enable_outlook_mcp,
+            github_repo_url=github_repo_url,
         )
         db.add(conversation)
         db.commit()
@@ -87,7 +93,7 @@ async def start_chat(
             )
         
         # 6. Create LangChain agent
-        agent_instance = chat_service_v2.create_agent_instance(
+        agent_instance = await chat_service_v2.create_agent_instance(
             agent=agent,
             model=model,
             conversation_id=conversation.id,
@@ -150,6 +156,9 @@ async def continue_chat(
     enable_web_search: Optional[bool] = Form(False),
     enable_code_interpreter: Optional[bool] = Form(False),
     enable_workspace_files: Optional[bool] = Form(False),
+    enable_github_mcp: Optional[bool] = Form(False),
+    github_repo_url: Optional[str] = Form(None),
+    enable_outlook_mcp: Optional[bool] = Form(False),
     streaming: Optional[bool] = Form(True),
     background_tasks: BackgroundTasks = None,
     db: Session = Depends(get_db),
@@ -175,6 +184,14 @@ async def continue_chat(
         if conversation.user_id != user_id:
             raise HTTPException(status_code=403, detail="Unauthorized access to conversation")
         
+        # Update flags if changed
+        conversation.enable_github_mcp = enable_github_mcp
+        if github_repo_url is not None:
+            conversation.github_repo_url = github_repo_url
+        conversation.enable_outlook_mcp = enable_outlook_mcp
+        db.commit()
+        db.refresh(conversation)
+        
         # 3. Get agent from conversation (ignore path agent_id - backend handles it)
         agent = db.get(Agent, int(conversation.agent_id))
         if not agent:
@@ -197,7 +214,7 @@ async def continue_chat(
         )
         
         # 6. Create LangChain agent
-        agent_instance = chat_service_v2.create_agent_instance(
+        agent_instance = await chat_service_v2.create_agent_instance(
             agent=agent,
             model=model,
             conversation_id=conversation.id,
