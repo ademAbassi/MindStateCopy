@@ -255,6 +255,18 @@ Your goal is to be maximally helpful, accurate, and concise. Respect the user's 
         )
 
     @staticmethod
+    def tool_outlook_mcp() -> str:
+        """Advanced Outlook MCP tool instructions."""
+        return (
+            "\n\n## Advanced Outlook Capabilities (Outlook MCP)\n"
+            "You have advanced access to the user's Microsoft Outlook account (email, calendar, contacts) via the Microsoft Graph MCP server.\n"
+            "- **Email**: You can read, search, list, and send emails. You can manage folders and attachments.\n"
+            "- **Calendar**: You can view, create, update, and delete calendar events and meetings.\n"
+            "- **Contacts**: You can manage the user's contact list.\n\n"
+            "Always explain your actions when using these tools and ask for confirmation for sensitive actions like deleting emails or calendar events."
+        )
+
+    @staticmethod
     def tool_github_mcp() -> str:
         """Advanced GitHub MCP tool instructions."""
         return (
@@ -305,6 +317,7 @@ Your goal is to be maximally helpful, accurate, and concise. Respect the user's 
         enable_code_interpreter: bool = False,
         enable_file_search: bool = False,
         enable_github_mcp: bool = False,
+        enable_outlook_mcp: bool = False,
         github_repo_url: Optional[str] = None,
         model_name: Optional[str] = None,
     ) -> str:
@@ -336,6 +349,9 @@ Your goal is to be maximally helpful, accurate, and concise. Respect the user's 
         
         if enable_github_mcp:
             parts.append(BasePrompts.tool_github_mcp())
+
+        if enable_outlook_mcp:
+            parts.append(BasePrompts.tool_outlook_mcp())
         
         # Add repository context if available
         if github_repo_url:

@@ -169,6 +169,7 @@ const chatTranslations = {
         slackLabel: "Slack",
         outlookLabel: "Outlook",
         sharepointLabel: "SharePoint",
+        outlookMCPMenu: "Outils Outlook avancés (MCP)",
     },
     English: {
         agentModalTitle: "Create an agent",
@@ -236,6 +237,7 @@ const chatTranslations = {
         slackLabel: "Slack",
         outlookLabel: "Outlook",
         sharepointLabel: "SharePoint",
+        outlookMCPMenu: "Advanced Outlook Tools (MCP)",
     },
     Espagnol: {
         agentModalTitle: "Crear un agente",
@@ -302,6 +304,8 @@ const chatTranslations = {
         slackLabel: "Slack",
         outlookLabel: "Outlook",
         sharepointLabel: "SharePoint",
+        githubMCPMenu: "Herramientas avanzadas de GitHub (MCP)",
+        outlookMCPMenu: "Herramientas avanzadas de Outlook (MCP)",
     },
     Deutsch: {
         agentModalTitle: "Agent erstellen",
@@ -368,6 +372,8 @@ const chatTranslations = {
         slackLabel: "Slack",
         outlookLabel: "Outlook",
         sharepointLabel: "SharePoint",
+        githubMCPMenu: "Erweiterte GitHub-Tools (MCP)",
+        outlookMCPMenu: "Erweiterte Outlook-Tools (MCP)",
     },
 };
 
@@ -912,7 +918,12 @@ interface ChatInterfaceProps {
     onPromptHandled?: () => void;
     initialWorkspaceFiles?: boolean;
     onAddAgentClick?: () => void;
+    initialGithubMcp?: boolean;
+    initialOutlookMcp?: boolean;
+    initialGithubRepoUrl?: string | null;
+    onToggleSidebar?: () => void;
 }
+
 
 /*charting libs */
 // Chart colors matching the gradient theme
@@ -1810,7 +1821,10 @@ export default function ChatInterface({
     initialModelId,
     hideHeader = false,
     onPromptHandled,
-    initialWorkspaceFiles = false
+    initialWorkspaceFiles = false,
+    initialGithubMcp = false,
+    initialOutlookMcp = false,
+    initialGithubRepoUrl = ""
 }: ChatInterfaceProps & { onPromptHandled?: () => void }) {
 
     const { userId, isAuthenticated } = useKeycloakUser();
@@ -1818,19 +1832,6 @@ export default function ChatInterface({
     const t = getChatTranslations(currentLanguage);
 
     const INTEGRATION_CONFIG: Record<Integration, { label: string; url: string; content: JSX.Element }> = {
-        teams: {
-            label: (t as any).teamsLabel,
-            url: "https://teams.microsoft.com",
-            content: (
-                <img
-                    src={teamsIcon}
-                    alt="Microsoft Teams"
-                    width={32}
-                    height={32}
-                    style={{ display: 'block' }}
-                />
-            )
-        },
         github: {
             label: (t as any).githubLabel,
             url: "https://github.com",
@@ -1838,19 +1839,6 @@ export default function ChatInterface({
                 <img
                     src={githubIcon}
                     alt="GitHub"
-                    width={32}
-                    height={32}
-                    style={{ display: 'block' }}
-                />
-            )
-        },
-        slack: {
-            label: (t as any).slackLabel,
-            url: "https://slack.com",
-            content: (
-                <img
-                    src={slackIcon}
-                    alt="Slack"
                     width={32}
                     height={32}
                     style={{ display: 'block' }}
@@ -1870,6 +1858,19 @@ export default function ChatInterface({
                 />
             )
         },
+        slack: {
+            label: (t as any).slackLabel,
+            url: "https://slack.com",
+            content: (
+                <img
+                    src={slackIcon}
+                    alt="Slack"
+                    width={32}
+                    height={32}
+                    style={{ display: 'block' }}
+                />
+            )
+        },
         sharepoint: {
             label: (t as any).sharepointLabel,
             url: "https://sharepoint.com",
@@ -1877,6 +1878,19 @@ export default function ChatInterface({
                 <img
                     src={sharepointIcon}
                     alt="Microsoft SharePoint"
+                    width={32}
+                    height={32}
+                    style={{ display: 'block' }}
+                />
+            )
+        },
+        teams: {
+            label: (t as any).teamsLabel,
+            url: "https://teams.microsoft.com",
+            content: (
+                <img
+                    src={teamsIcon}
+                    alt="Microsoft Teams"
                     width={32}
                     height={32}
                     style={{ display: 'block' }}
@@ -1936,7 +1950,6 @@ export default function ChatInterface({
 
     // GitHub integration modal state
     const [isGitHubModalOpen, setIsGitHubModalOpen] = useState(false);
-    const [gitHubRepoUrl, setGitHubRepoUrl] = useState("");
     const [gitHubActiveTab, setGitHubActiveTab] = useState<'analyze' | 'pr' | 'mcp'>('analyze');
     const [gitHubPrTitle, setGitHubPrTitle] = useState("");
     const [gitHubPrHead, setGitHubPrHead] = useState("");
@@ -1963,6 +1976,7 @@ export default function ChatInterface({
     const [outlookCc, setOutlookCc] = useState("");
     const [outlookSubject, setOutlookSubject] = useState("");
     const [outlookBody, setOutlookBody] = useState("");
+    const [outlookActiveTab, setOutlookActiveTab] = useState<'email' | 'mcp'>('email');
     const [isSendingOutlook, setIsSendingOutlook] = useState(false);
 
     // Slack message modal state
@@ -2040,7 +2054,9 @@ export default function ChatInterface({
     const [webSearchEnabled, setWebSearchEnabled] = useState<boolean>(initialWebSearch);
     const [codeIntegratorEnabled, setCodeIntegratorEnabled] = useState<boolean>(initialCodeIntegrator);
     const [enableWorkspaceFiles, setEnableWorkspaceFiles] = useState<boolean>(initialWorkspaceFiles);
-    const [enableGithubMcp, setEnableGithubMcp] = useState<boolean>(false);
+    const [enableGithubMcp, setEnableGithubMcp] = useState<boolean>(initialGithubMcp);
+    const [enableOutlookMcp, setEnableOutlookMcp] = useState<boolean>(initialOutlookMcp);
+    const [gitHubRepoUrl, setGitHubRepoUrl] = useState<string>(initialGithubRepoUrl || "");
 
     // Header dropdown states
     const [showLLMDropdown, setShowLLMDropdown] = useState(false);
@@ -2409,11 +2425,11 @@ export default function ChatInterface({
             const targetId = activeConversationId || conversationId;
 
             if (!targetId || !userId) {
-                // Only clear if we really want to reset (e.g. explicitly new chat)
-                // But avoid clearing if we have partial inputs or if just initializing.
-                // For now, let's avoiding wiping if we are in the middle of sending (handled below)
-                // or if we simply don't have an ID yet.
-                // If the parent passes null, we might be in a "new chat" state.
+                setMessages([]);
+                setEnableWorkspaceFiles(initialWorkspaceFiles);
+                setEnableGithubMcp(initialGithubMcp);
+                setEnableOutlookMcp(initialOutlookMcp);
+                setGitHubRepoUrl(initialGithubRepoUrl || "");
                 setAgentLocked(false);
                 setSelectedAgent(null);
                 setIsLoadingMessages(false);
@@ -2444,6 +2460,13 @@ export default function ChatInterface({
                 });
 
                 setMessages(mapped);
+
+                // Restore conversation settings
+                if (data.enable_workspace_files !== undefined) setEnableWorkspaceFiles(data.enable_workspace_files);
+                if (data.enable_github_mcp !== undefined) setEnableGithubMcp(data.enable_github_mcp);
+                if (data.enable_outlook_mcp !== undefined) setEnableOutlookMcp(data.enable_outlook_mcp);
+                // Also handle empty strings/nulls for repo URL
+                setGitHubRepoUrl(data.github_repo_url || "");
 
                 if (data.agent_id) {
                     const agId = String(data.agent_id);
@@ -3024,6 +3047,7 @@ export default function ChatInterface({
                 codeIntegratorEnabled,
                 enableWorkspaceFiles,
                 enableGithubMcp,
+                enableOutlookMcp,
                 gitHubRepoUrl,
                 null,  // No file info needed
                 true,  // streaming enabled
@@ -4569,7 +4593,7 @@ export default function ChatInterface({
                             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                                 <img src={outlookIcon} alt="Outlook" width={28} height={28} />
                                 <h2 style={{ margin: 0, fontSize: '18px', fontWeight: '600', color: '#111827' }}>
-                                    Compose Email via Outlook
+                                    Outlook Integration
                                 </h2>
                             </div>
                             <button
@@ -4586,377 +4610,498 @@ export default function ChatInterface({
                             </button>
                         </div>
 
-                        {/* To */}
-                        <div style={{ marginBottom: '14px' }}>
-                            <label style={{ display: 'block', marginBottom: '6px', fontSize: '13px', fontWeight: '500', color: '#374151' }}>
-                                To <span style={{ color: '#EF4444' }}>*</span>
-                            </label>
-                            <input
-                                type="email"
-                                value={outlookTo}
-                                onChange={(e) => setOutlookTo(e.target.value)}
-                                placeholder="recipient@example.com"
-                                style={{ width: '100%', padding: '9px 12px', border: '1px solid #D1D5DB', borderRadius: '8px', fontSize: '14px', outline: 'none', boxSizing: 'border-box' }}
-                            />
-                        </div>
-
-                        {/* CC */}
-                        <div style={{ marginBottom: '14px' }}>
-                            <label style={{ display: 'block', marginBottom: '6px', fontSize: '13px', fontWeight: '500', color: '#374151' }}>
-                                CC <span style={{ color: '#9CA3AF', fontWeight: '400' }}>(optional)</span>
-                            </label>
-                            <input
-                                type="text"
-                                value={outlookCc}
-                                onChange={(e) => setOutlookCc(e.target.value)}
-                                placeholder="cc@example.com, another@example.com"
-                                style={{ width: '100%', padding: '9px 12px', border: '1px solid #D1D5DB', borderRadius: '8px', fontSize: '14px', outline: 'none', boxSizing: 'border-box' }}
-                            />
-                        </div>
-
-                        {/* Subject */}
-                        <div style={{ marginBottom: '14px' }}>
-                            <label style={{ display: 'block', marginBottom: '6px', fontSize: '13px', fontWeight: '500', color: '#374151' }}>
-                                Subject <span style={{ color: '#EF4444' }}>*</span>
-                            </label>
-                            <input
-                                type="text"
-                                value={outlookSubject}
-                                onChange={(e) => setOutlookSubject(e.target.value)}
-                                placeholder="Email subject..."
-                                style={{ width: '100%', padding: '9px 12px', border: '1px solid #D1D5DB', borderRadius: '8px', fontSize: '14px', outline: 'none', boxSizing: 'border-box' }}
-                            />
-                        </div>
-
-                        {/* Body */}
-                        <div style={{ marginBottom: '20px' }}>
-                            <label style={{ display: 'block', marginBottom: '6px', fontSize: '13px', fontWeight: '500', color: '#374151' }}>
-                                Body <span style={{ color: '#EF4444' }}>*</span>
-                            </label>
-                            <textarea
-                                value={outlookBody}
-                                onChange={(e) => setOutlookBody(e.target.value)}
-                                placeholder="Write your email body here... Markdown is supported."
-                                rows={6}
-                                style={{ width: '100%', padding: '9px 12px', border: '1px solid #D1D5DB', borderRadius: '8px', fontSize: '14px', outline: 'none', boxSizing: 'border-box', resize: 'vertical', fontFamily: 'inherit' }}
-                            />
-                        </div>
-
-                        {/* Info box */}
-                        <div style={{ padding: '10px 14px', backgroundColor: '#FFF7ED', borderRadius: '8px', marginBottom: '20px', border: '1px solid #FED7AA' }}>
-                            <p style={{ margin: 0, fontSize: '12px', color: '#C2410C', lineHeight: '1.5' }}>
-                                📧 The AI will draft and confirm the email before sending. You can review it in the chat before it is dispatched.
-                            </p>
-                        </div>
-
-                        {/* Actions */}
-                        <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
+                        {/* Tabs */}
+                        <div style={{ display: 'flex', borderBottom: '1px solid #E5E7EB', marginBottom: '20px' }}>
                             <button
-                                onClick={() => {
-                                    setIsOutlookModalOpen(false);
-                                    setOutlookTo('');
-                                    setOutlookCc('');
-                                    setOutlookSubject('');
-                                    setOutlookBody('');
+                                onClick={() => setOutlookActiveTab('email')}
+                                style={{
+                                    padding: '10px 16px',
+                                    backgroundColor: 'transparent',
+                                    border: 'none',
+                                    borderBottom: outlookActiveTab === 'email' ? '2px solid #0078D4' : 'none',
+                                    color: outlookActiveTab === 'email' ? '#0078D4' : '#6B7280',
+                                    fontWeight: outlookActiveTab === 'email' ? '600' : '500',
+                                    fontSize: '14px',
+                                    cursor: 'pointer',
                                 }}
-                                disabled={isSendingOutlook}
-                                style={{ padding: '10px 20px', border: '1px solid #D1D5DB', borderRadius: '8px', backgroundColor: '#F9FAFB', color: '#374151', fontSize: '14px', fontWeight: '500', cursor: isSendingOutlook ? 'not-allowed' : 'pointer', opacity: isSendingOutlook ? 0.5 : 1 }}
                             >
-                                Cancel
+                                Compose Email
                             </button>
                             <button
-                                onClick={handleSendOutlookEmail}
-                                disabled={isSendingOutlook || !outlookTo.trim() || !outlookSubject.trim() || !outlookBody.trim()}
+                                onClick={() => setOutlookActiveTab('mcp')}
                                 style={{
-                                    padding: '10px 20px',
+                                    padding: '10px 16px',
+                                    backgroundColor: 'transparent',
                                     border: 'none',
-                                    borderRadius: '8px',
-                                    backgroundColor: (!outlookTo.trim() || !outlookSubject.trim() || !outlookBody.trim()) ? '#D1D5DB' : '#0078D4',
-                                    color: 'white',
+                                    borderBottom: outlookActiveTab === 'mcp' ? '2px solid #0078D4' : 'none',
+                                    color: outlookActiveTab === 'mcp' ? '#0078D4' : '#6B7280',
+                                    fontWeight: outlookActiveTab === 'mcp' ? '600' : '500',
                                     fontSize: '14px',
-                                    fontWeight: '500',
-                                    cursor: (!outlookTo.trim() || !outlookSubject.trim() || !outlookBody.trim() || isSendingOutlook) ? 'not-allowed' : 'pointer',
-                                    opacity: isSendingOutlook ? 0.7 : 1,
+                                    cursor: 'pointer',
+                                }}
+                            >
+                                {(t as any).outlookMCPMenu || "Advanced Tools (MCP)"}
+                            </button>
+                        </div>
+
+                        {outlookActiveTab === 'email' ? (
+                            <>
+
+                                {/* To */}
+                                <div style={{ marginBottom: '14px' }}>
+                                    <label style={{ display: 'block', marginBottom: '6px', fontSize: '13px', fontWeight: '500', color: '#374151' }}>
+                                        To <span style={{ color: '#EF4444' }}>*</span>
+                                    </label>
+                                    <input
+                                        type="email"
+                                        value={outlookTo}
+                                        onChange={(e) => setOutlookTo(e.target.value)}
+                                        placeholder="recipient@example.com"
+                                        style={{ width: '100%', padding: '9px 12px', border: '1px solid #D1D5DB', borderRadius: '8px', fontSize: '14px', outline: 'none', boxSizing: 'border-box' }}
+                                    />
+                                </div>
+
+                                {/* CC */}
+                                <div style={{ marginBottom: '14px' }}>
+                                    <label style={{ display: 'block', marginBottom: '6px', fontSize: '13px', fontWeight: '500', color: '#374151' }}>
+                                        CC <span style={{ color: '#9CA3AF', fontWeight: '400' }}>(optional)</span>
+                                    </label>
+                                    <input
+                                        type="text"
+                                        value={outlookCc}
+                                        onChange={(e) => setOutlookCc(e.target.value)}
+                                        placeholder="cc@example.com, another@example.com"
+                                        style={{ width: '100%', padding: '9px 12px', border: '1px solid #D1D5DB', borderRadius: '8px', fontSize: '14px', outline: 'none', boxSizing: 'border-box' }}
+                                    />
+                                </div>
+
+                                {/* Subject */}
+                                <div style={{ marginBottom: '14px' }}>
+                                    <label style={{ display: 'block', marginBottom: '6px', fontSize: '13px', fontWeight: '500', color: '#374151' }}>
+                                        Subject <span style={{ color: '#EF4444' }}>*</span>
+                                    </label>
+                                    <input
+                                        type="text"
+                                        value={outlookSubject}
+                                        onChange={(e) => setOutlookSubject(e.target.value)}
+                                        placeholder="Email subject..."
+                                        style={{ width: '100%', padding: '9px 12px', border: '1px solid #D1D5DB', borderRadius: '8px', fontSize: '14px', outline: 'none', boxSizing: 'border-box' }}
+                                    />
+                                </div>
+
+                                {/* Body */}
+                                <div style={{ marginBottom: '20px' }}>
+                                    <label style={{ display: 'block', marginBottom: '6px', fontSize: '13px', fontWeight: '500', color: '#374151' }}>
+                                        Body <span style={{ color: '#EF4444' }}>*</span>
+                                    </label>
+                                    <textarea
+                                        value={outlookBody}
+                                        onChange={(e) => setOutlookBody(e.target.value)}
+                                        placeholder="Write your email body here... Markdown is supported."
+                                        rows={6}
+                                        style={{ width: '100%', padding: '9px 12px', border: '1px solid #D1D5DB', borderRadius: '8px', fontSize: '14px', outline: 'none', boxSizing: 'border-box', resize: 'vertical', fontFamily: 'inherit' }}
+                                    />
+                                </div>
+
+                                {/* Info box */}
+                                <div style={{ padding: '10px 14px', backgroundColor: '#FFF7ED', borderRadius: '8px', marginBottom: '20px', border: '1px solid #FED7AA' }}>
+                                    <p style={{ margin: 0, fontSize: '12px', color: '#C2410C', lineHeight: '1.5' }}>
+                                        📧 The AI will draft and confirm the email before sending. You can review it in the chat before it is dispatched.
+                                    </p>
+                                </div>
+
+                                {/* Actions */}
+                                <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
+                                    <button
+                                        onClick={() => {
+                                            setIsOutlookModalOpen(false);
+                                            setOutlookTo('');
+                                            setOutlookCc('');
+                                            setOutlookSubject('');
+                                            setOutlookBody('');
+                                        }}
+                                        disabled={isSendingOutlook}
+                                        style={{ padding: '10px 20px', border: '1px solid #D1D5DB', borderRadius: '8px', backgroundColor: '#F9FAFB', color: '#374151', fontSize: '14px', fontWeight: '500', cursor: isSendingOutlook ? 'not-allowed' : 'pointer', opacity: isSendingOutlook ? 0.5 : 1 }}
+                                    >
+                                        Cancel
+                                    </button>
+                                    <button
+                                        onClick={handleSendOutlookEmail}
+                                        disabled={isSendingOutlook || !outlookTo.trim() || !outlookSubject.trim() || !outlookBody.trim()}
+                                        style={{
+                                            padding: '10px 20px',
+                                            border: 'none',
+                                            borderRadius: '8px',
+                                            backgroundColor: (!outlookTo.trim() || !outlookSubject.trim() || !outlookBody.trim()) ? '#D1D5DB' : '#0078D4',
+                                            color: 'white',
+                                            fontSize: '14px',
+                                            fontWeight: '500',
+                                            cursor: (!outlookTo.trim() || !outlookSubject.trim() || !outlookBody.trim() || isSendingOutlook) ? 'not-allowed' : 'pointer',
+                                            opacity: isSendingOutlook ? 0.7 : 1,
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            gap: '6px',
+                                        }}
+                                    >
+                                        {isSendingOutlook ? 'Preparing...' : '✉️ Send Email'}
+                                    </button>
+                                </div>
+                            </>
+                        ) : (
+                            <div>
+                                <div style={{
+                                    padding: '16px',
+                                    backgroundColor: '#E0F2FE',
+                                    borderRadius: '12px',
+                                    marginBottom: '24px',
+                                    border: '1px solid #BAE6FD',
+                                }}>
+                                    <p style={{
+                                        margin: 0,
+                                        fontSize: '13px',
+                                        color: '#0369A1',
+                                        lineHeight: '1.6',
+                                        fontWeight: '500',
+                                    }}>
+                                        {enableOutlookMcp
+                                            ? "Advanced Outlook tools are currently ENABLED for this conversation."
+                                            : "Enable advanced tools to let the agent directly interact with your Outlook account (mail, calendar, contacts) using the Model Context Protocol (MCP)."}
+                                    </p>
+                                </div>
+
+                                <div style={{
                                     display: 'flex',
                                     alignItems: 'center',
-                                    gap: '6px',
+                                    gap: '12px',
+                                    padding: '16px',
+                                    backgroundColor: '#F9FAFB',
+                                    borderRadius: '12px',
+                                    border: '1px solid #E5E7EB',
+                                    marginBottom: '24px',
+                                    cursor: 'pointer'
                                 }}
-                            >
-                                {isSendingOutlook ? 'Preparing...' : '✉️ Send Email'}
-                            </button>
-                        </div>
-                    </div>
-                </div>,
-                document.body
-            )}
+                                    onClick={() => setEnableOutlookMcp(!enableOutlookMcp)}
+                                >
+                                    <div style={{
+                                        width: '40px',
+                                        height: '20px',
+                                        backgroundColor: enableOutlookMcp ? '#0078D4' : '#D1D5DB',
+                                        borderRadius: '20px',
+                                        position: 'relative',
+                                        transition: 'background-color 0.2s',
+                                    }}>
+                                        <div style={{
+                                            width: '16px',
+                                            height: '16px',
+                                            backgroundColor: 'white',
+                                            borderRadius: '50%',
+                                            position: 'absolute',
+                                            top: '2px',
+                                            left: enableOutlookMcp ? '22px' : '2px',
+                                            transition: 'left 0.2s',
+                                            boxShadow: '0 1px 2px rgba(0,0,0,0.1)',
+                                        }} />
+                                    </div>
+                                    <span style={{ fontSize: '14px', fontWeight: '500', color: '#374151' }}>
+                                        Enable Outlook MCP Server
+                                    </span>
+                                </div>
 
-            {/* Teams Message Modal */}
-            {isTeamsModalOpen && createPortal(
-                <div style={{
-                    position: 'fixed',
-                    inset: 0,
-                    backgroundColor: 'rgba(0, 0, 0, 0.5)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    zIndex: 9999,
-                }}>
-                    <div style={{
-                        backgroundColor: 'white',
-                        borderRadius: '12px',
-                        padding: '28px',
-                        width: '100%',
-                        maxWidth: '520px',
-                        boxShadow: '0 20px 60px rgba(0,0,0,0.2)',
-                        margin: '0 16px',
-                    }}>
-                        {/* Header */}
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                                <img src={teamsIcon} alt="Teams" width={28} height={28} />
-                                <h2 style={{ margin: 0, fontSize: '18px', fontWeight: '600', color: '#111827' }}>
-                                    Post to Microsoft Teams
-                                </h2>
+                                <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                                    <button
+                                        onClick={() => setIsOutlookModalOpen(false)}
+                                        style={{
+                                            padding: '10px 20px',
+                                            border: '1px solid #D1D5DB',
+                                            borderRadius: '8px',
+                                            backgroundColor: 'white',
+                                            color: '#374151',
+                                            fontSize: '14px',
+                                            fontWeight: '500',
+                                            cursor: 'pointer',
+                                        }}
+                                    >
+                                        Close
+                                    </button>
+                                </div>
                             </div>
-                            <button
-                                onClick={() => {
-                                    setIsTeamsModalOpen(false);
-                                    setTeamsTeamId('');
-                                    setTeamsChannelId('');
-                                    setTeamsMessage('');
-                                    setTeamsSubject('');
-                                }}
-                                style={{ background: 'none', border: 'none', fontSize: '24px', cursor: 'pointer', color: '#6B7280', padding: '0', lineHeight: '1' }}
-                            >
-                                ×
-                            </button>
-                        </div>
-
-                        {/* Team ID */}
-                        <div style={{ marginBottom: '14px' }}>
-                            <label style={{ display: 'block', marginBottom: '6px', fontSize: '13px', fontWeight: '500', color: '#374151' }}>
-                                Team ID <span style={{ color: '#EF4444' }}>*</span>
-                            </label>
-                            <input
-                                type="text"
-                                value={teamsTeamId}
-                                onChange={(e) => setTeamsTeamId(e.target.value)}
-                                placeholder="e.g. 19:abc123..."
-                                style={{ width: '100%', padding: '9px 12px', border: '1px solid #D1D5DB', borderRadius: '8px', fontSize: '14px', outline: 'none', boxSizing: 'border-box' }}
-                            />
-                        </div>
-
-                        {/* Channel ID */}
-                        <div style={{ marginBottom: '14px' }}>
-                            <label style={{ display: 'block', marginBottom: '6px', fontSize: '13px', fontWeight: '500', color: '#374151' }}>
-                                Channel ID <span style={{ color: '#EF4444' }}>*</span>
-                            </label>
-                            <input
-                                type="text"
-                                value={teamsChannelId}
-                                onChange={(e) => setTeamsChannelId(e.target.value)}
-                                placeholder="e.g. 19:xyz789..."
-                                style={{ width: '100%', padding: '9px 12px', border: '1px solid #D1D5DB', borderRadius: '8px', fontSize: '14px', outline: 'none', boxSizing: 'border-box' }}
-                            />
-                        </div>
-
-                        {/* Subject (optional) */}
-                        <div style={{ marginBottom: '14px' }}>
-                            <label style={{ display: 'block', marginBottom: '6px', fontSize: '13px', fontWeight: '500', color: '#374151' }}>
-                                Subject <span style={{ color: '#9CA3AF', fontWeight: '400' }}>(optional)</span>
-                            </label>
-                            <input
-                                type="text"
-                                value={teamsSubject}
-                                onChange={(e) => setTeamsSubject(e.target.value)}
-                                placeholder="Message subject..."
-                                style={{ width: '100%', padding: '9px 12px', border: '1px solid #D1D5DB', borderRadius: '8px', fontSize: '14px', outline: 'none', boxSizing: 'border-box' }}
-                            />
-                        </div>
-
-                        {/* Message */}
-                        <div style={{ marginBottom: '20px' }}>
-                            <label style={{ display: 'block', marginBottom: '6px', fontSize: '13px', fontWeight: '500', color: '#374151' }}>
-                                Message <span style={{ color: '#EF4444' }}>*</span>
-                            </label>
-                            <textarea
-                                value={teamsMessage}
-                                onChange={(e) => setTeamsMessage(e.target.value)}
-                                placeholder="Type your message here... Markdown is supported."
-                                rows={5}
-                                style={{ width: '100%', padding: '9px 12px', border: '1px solid #D1D5DB', borderRadius: '8px', fontSize: '14px', outline: 'none', boxSizing: 'border-box', resize: 'vertical', fontFamily: 'inherit' }}
-                            />
-                        </div>
-
-                        {/* Info box */}
-                        <div style={{ padding: '10px 14px', backgroundColor: '#EFF6FF', borderRadius: '8px', marginBottom: '20px', border: '1px solid #BFDBFE' }}>
-                            <p style={{ margin: 0, fontSize: '12px', color: '#1D4ED8', lineHeight: '1.5' }}>
-                                💡 Find your Team ID and Channel ID in Teams → right-click a channel → <strong>Get link to channel</strong>.
-                            </p>
-                        </div>
-
-                        {/* Actions */}
-                        <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
-                            <button
-                                onClick={() => {
-                                    setIsTeamsModalOpen(false);
-                                    setTeamsTeamId('');
-                                    setTeamsChannelId('');
-                                    setTeamsMessage('');
-                                    setTeamsSubject('');
-                                }}
-                                disabled={isSendingToTeams}
-                                style={{ padding: '10px 20px', border: '1px solid #D1D5DB', borderRadius: '8px', backgroundColor: '#F9FAFB', color: '#374151', fontSize: '14px', fontWeight: '500', cursor: isSendingToTeams ? 'not-allowed' : 'pointer', opacity: isSendingToTeams ? 0.5 : 1 }}
-                            >
-                                Cancel
-                            </button>
-                            <button
-                                onClick={handleSendToTeams}
-                                disabled={isSendingToTeams || !teamsTeamId.trim() || !teamsChannelId.trim() || !teamsMessage.trim()}
-                                style={{
-                                    padding: '10px 20px',
-                                    border: 'none',
-                                    borderRadius: '8px',
-                                    backgroundColor: (!teamsTeamId.trim() || !teamsChannelId.trim() || !teamsMessage.trim()) ? '#D1D5DB' : '#5558C8',
-                                    color: 'white',
-                                    fontSize: '14px',
-                                    fontWeight: '500',
-                                    cursor: (!teamsTeamId.trim() || !teamsChannelId.trim() || !teamsMessage.trim() || isSendingToTeams) ? 'not-allowed' : 'pointer',
-                                    opacity: isSendingToTeams ? 0.7 : 1,
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    gap: '6px',
-                                }}
-                            >
-                                {isSendingToTeams ? 'Sending...' : '📨 Post to Teams'}
-                            </button>
-                        </div>
+                        )}
                     </div>
                 </div>,
                 document.body
             )}
 
-            {/* Slack Message Modal */}
-            {isSlackModalOpen && createPortal(
-                <div style={{
-                    position: 'fixed',
-                    inset: 0,
-                    backgroundColor: 'rgba(0, 0, 0, 0.5)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    zIndex: 9999,
-                }}>
-                    <div style={{
-                        backgroundColor: 'white',
-                        borderRadius: '12px',
-                        width: '100%',
-                        maxWidth: '500px',
-                        padding: '24px',
-                        boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
-                    }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-                            <h2 style={{
-                                fontSize: '20px',
-                                fontWeight: '600',
-                                color: '#1F2937',
+                    {/* Teams Message Modal */}
+                    {
+                        isTeamsModalOpen && createPortal(
+                            <div style={{
+                                position: 'fixed',
+                                inset: 0,
+                                backgroundColor: 'rgba(0, 0, 0, 0.5)',
                                 display: 'flex',
                                 alignItems: 'center',
-                                gap: '10px'
+                                justifyContent: 'center',
+                                zIndex: 9999,
                             }}>
-                                <img src={slackIcon} width={24} height={24} alt="Slack" />
-                                Post to Slack
-                            </h2>
-                            <button
-                                onClick={() => {
-                                    setIsSlackModalOpen(false);
-                                    setSlackChannel("");
-                                    setSlackMessage("");
-                                }}
-                                style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#9CA3AF' }}
-                            >
-                                <IconX size={24} />
-                            </button>
-                        </div>
+                                <div style={{
+                                    backgroundColor: 'white',
+                                    borderRadius: '12px',
+                                    padding: '28px',
+                                    width: '100%',
+                                    maxWidth: '520px',
+                                    boxShadow: '0 20px 60px rgba(0,0,0,0.2)',
+                                    margin: '0 16px',
+                                }}>
+                                    {/* Header */}
+                                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px' }}>
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                            <img src={teamsIcon} alt="Teams" width={28} height={28} />
+                                            <h2 style={{ margin: 0, fontSize: '18px', fontWeight: '600', color: '#111827' }}>
+                                                Post to Microsoft Teams
+                                            </h2>
+                                        </div>
+                                        <button
+                                            onClick={() => {
+                                                setIsTeamsModalOpen(false);
+                                                setTeamsTeamId('');
+                                                setTeamsChannelId('');
+                                                setTeamsMessage('');
+                                                setTeamsSubject('');
+                                            }}
+                                            style={{ background: 'none', border: 'none', fontSize: '24px', cursor: 'pointer', color: '#6B7280', padding: '0', lineHeight: '1' }}
+                                        >
+                                            ×
+                                        </button>
+                                    </div>
 
-                        <div style={{ marginBottom: '16px' }}>
-                            <label style={{ display: 'block', fontSize: '14px', fontWeight: '500', color: '#374151', marginBottom: '6px' }}>
-                                Channel ID or Name <span style={{ color: '#EF4444' }}>*</span>
-                            </label>
-                            <input
-                                type="text"
-                                value={slackChannel}
-                                onChange={(e) => setSlackChannel(e.target.value)}
-                                placeholder="#general or C01234ABCDE"
-                                style={{ width: '100%', padding: '10px 12px', border: '1px solid #D1D5DB', borderRadius: '8px', fontSize: '14px' }}
-                            />
-                            <p style={{ fontSize: '12px', color: '#6B7280', marginTop: '4px' }}>
-                                Tip: Right-click a channel in Slack → Copy link to find the ID.
-                            </p>
-                        </div>
+                                    {/* Team ID */}
+                                    <div style={{ marginBottom: '14px' }}>
+                                        <label style={{ display: 'block', marginBottom: '6px', fontSize: '13px', fontWeight: '500', color: '#374151' }}>
+                                            Team ID <span style={{ color: '#EF4444' }}>*</span>
+                                        </label>
+                                        <input
+                                            type="text"
+                                            value={teamsTeamId}
+                                            onChange={(e) => setTeamsTeamId(e.target.value)}
+                                            placeholder="e.g. 19:abc123..."
+                                            style={{ width: '100%', padding: '9px 12px', border: '1px solid #D1D5DB', borderRadius: '8px', fontSize: '14px', outline: 'none', boxSizing: 'border-box' }}
+                                        />
+                                    </div>
 
-                        <div style={{ marginBottom: '20px' }}>
-                            <label style={{ display: 'block', fontSize: '14px', fontWeight: '500', color: '#374151', marginBottom: '6px' }}>
-                                Message <span style={{ color: '#EF4444' }}>*</span>
-                            </label>
-                            <textarea
-                                value={slackMessage}
-                                onChange={(e) => setSlackMessage(e.target.value)}
-                                placeholder="What would you like to post?"
-                                rows={5}
-                                style={{ width: '100%', padding: '10px 12px', border: '1px solid #D1D5DB', borderRadius: '8px', fontSize: '14px', resize: 'none' }}
-                            />
-                        </div>
+                                    {/* Channel ID */}
+                                    <div style={{ marginBottom: '14px' }}>
+                                        <label style={{ display: 'block', marginBottom: '6px', fontSize: '13px', fontWeight: '500', color: '#374151' }}>
+                                            Channel ID <span style={{ color: '#EF4444' }}>*</span>
+                                        </label>
+                                        <input
+                                            type="text"
+                                            value={teamsChannelId}
+                                            onChange={(e) => setTeamsChannelId(e.target.value)}
+                                            placeholder="e.g. 19:xyz789..."
+                                            style={{ width: '100%', padding: '9px 12px', border: '1px solid #D1D5DB', borderRadius: '8px', fontSize: '14px', outline: 'none', boxSizing: 'border-box' }}
+                                        />
+                                    </div>
 
-                        <div style={{
-                            backgroundColor: '#FEF3C7',
-                            border: '1px solid #FCD34D',
-                            borderRadius: '8px',
-                            padding: '12px',
-                            marginBottom: '20px',
-                            fontSize: '13px',
-                            color: '#92400E'
-                        }}>
-                            <strong>Note:</strong> The agent will draft the message and ask for your final confirmation before actually posting it.
-                        </div>
+                                    {/* Subject (optional) */}
+                                    <div style={{ marginBottom: '14px' }}>
+                                        <label style={{ display: 'block', marginBottom: '6px', fontSize: '13px', fontWeight: '500', color: '#374151' }}>
+                                            Subject <span style={{ color: '#9CA3AF', fontWeight: '400' }}>(optional)</span>
+                                        </label>
+                                        <input
+                                            type="text"
+                                            value={teamsSubject}
+                                            onChange={(e) => setTeamsSubject(e.target.value)}
+                                            placeholder="Message subject..."
+                                            style={{ width: '100%', padding: '9px 12px', border: '1px solid #D1D5DB', borderRadius: '8px', fontSize: '14px', outline: 'none', boxSizing: 'border-box' }}
+                                        />
+                                    </div>
 
-                        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
-                            <button
-                                onClick={() => {
-                                    setIsSlackModalOpen(false);
-                                    setSlackChannel("");
-                                    setSlackMessage("");
-                                }}
-                                disabled={isSendingToSlack}
-                                style={{ padding: '10px 20px', border: '1px solid #D1D5DB', borderRadius: '8px', backgroundColor: '#F9FAFB', color: '#374151', fontSize: '14px', fontWeight: '500', cursor: isSendingToSlack ? 'not-allowed' : 'pointer', opacity: isSendingToSlack ? 0.5 : 1 }}
-                            >
-                                Cancel
-                            </button>
-                            <button
-                                onClick={handleSendToSlack}
-                                disabled={isSendingToSlack || !slackChannel.trim() || !slackMessage.trim()}
-                                style={{
-                                    padding: '10px 20px',
-                                    border: 'none',
-                                    borderRadius: '8px',
-                                    backgroundColor: (!slackChannel.trim() || !slackMessage.trim()) ? '#D1D5DB' : '#4A154B',
-                                    color: 'white',
-                                    fontSize: '14px',
-                                    fontWeight: '500',
-                                    cursor: (!slackChannel.trim() || !slackMessage.trim() || isSendingToSlack) ? 'not-allowed' : 'pointer',
-                                    opacity: isSendingToSlack ? 0.7 : 1,
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    gap: '6px',
-                                }}
-                            >
-                                {isSendingToSlack ? 'Sending...' : '📨 Post to Slack'}
-                            </button>
-                        </div>
-                    </div>
-                </div>,
-                document.body
-            )}
-        </div>
-    );
+                                    {/* Message */}
+                                    <div style={{ marginBottom: '20px' }}>
+                                        <label style={{ display: 'block', marginBottom: '6px', fontSize: '13px', fontWeight: '500', color: '#374151' }}>
+                                            Message <span style={{ color: '#EF4444' }}>*</span>
+                                        </label>
+                                        <textarea
+                                            value={teamsMessage}
+                                            onChange={(e) => setTeamsMessage(e.target.value)}
+                                            placeholder="Type your message here... Markdown is supported."
+                                            rows={5}
+                                            style={{ width: '100%', padding: '9px 12px', border: '1px solid #D1D5DB', borderRadius: '8px', fontSize: '14px', outline: 'none', boxSizing: 'border-box', resize: 'vertical', fontFamily: 'inherit' }}
+                                        />
+                                    </div>
+
+                                    {/* Info box */}
+                                    <div style={{ padding: '10px 14px', backgroundColor: '#EFF6FF', borderRadius: '8px', marginBottom: '20px', border: '1px solid #BFDBFE' }}>
+                                        <p style={{ margin: 0, fontSize: '12px', color: '#1D4ED8', lineHeight: '1.5' }}>
+                                            💡 Find your Team ID and Channel ID in Teams → right-click a channel → <strong>Get link to channel</strong>.
+                                        </p>
+                                    </div>
+
+                                    {/* Actions */}
+                                    <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
+                                        <button
+                                            onClick={() => {
+                                                setIsTeamsModalOpen(false);
+                                                setTeamsTeamId('');
+                                                setTeamsChannelId('');
+                                                setTeamsMessage('');
+                                                setTeamsSubject('');
+                                            }}
+                                            disabled={isSendingToTeams}
+                                            style={{ padding: '10px 20px', border: '1px solid #D1D5DB', borderRadius: '8px', backgroundColor: '#F9FAFB', color: '#374151', fontSize: '14px', fontWeight: '500', cursor: isSendingToTeams ? 'not-allowed' : 'pointer', opacity: isSendingToTeams ? 0.5 : 1 }}
+                                        >
+                                            Cancel
+                                        </button>
+                                        <button
+                                            onClick={handleSendToTeams}
+                                            disabled={isSendingToTeams || !teamsTeamId.trim() || !teamsChannelId.trim() || !teamsMessage.trim()}
+                                            style={{
+                                                padding: '10px 20px',
+                                                border: 'none',
+                                                borderRadius: '8px',
+                                                backgroundColor: (!teamsTeamId.trim() || !teamsChannelId.trim() || !teamsMessage.trim()) ? '#D1D5DB' : '#5558C8',
+                                                color: 'white',
+                                                fontSize: '14px',
+                                                fontWeight: '500',
+                                                cursor: (!teamsTeamId.trim() || !teamsChannelId.trim() || !teamsMessage.trim() || isSendingToTeams) ? 'not-allowed' : 'pointer',
+                                                opacity: isSendingToTeams ? 0.7 : 1,
+                                                display: 'flex',
+                                                alignItems: 'center',
+                                                gap: '6px',
+                                            }}
+                                        >
+                                            {isSendingToTeams ? 'Sending...' : '📨 Post to Teams'}
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>,
+                            document.body
+                        )
+                    }
+
+                    {/* Slack Message Modal */}
+                    {
+                        isSlackModalOpen && createPortal(
+                            <div style={{
+                                position: 'fixed',
+                                inset: 0,
+                                backgroundColor: 'rgba(0, 0, 0, 0.5)',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                zIndex: 9999,
+                            }}>
+                                <div style={{
+                                    backgroundColor: 'white',
+                                    borderRadius: '12px',
+                                    width: '100%',
+                                    maxWidth: '500px',
+                                    padding: '24px',
+                                    boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
+                                }}>
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+                                        <h2 style={{
+                                            fontSize: '20px',
+                                            fontWeight: '600',
+                                            color: '#1F2937',
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            gap: '10px'
+                                        }}>
+                                            <img src={slackIcon} width={24} height={24} alt="Slack" />
+                                            Post to Slack
+                                        </h2>
+                                        <button
+                                            onClick={() => {
+                                                setIsSlackModalOpen(false);
+                                                setSlackChannel("");
+                                                setSlackMessage("");
+                                            }}
+                                            style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#9CA3AF' }}
+                                        >
+                                            <IconX size={24} />
+                                        </button>
+                                    </div>
+
+                                    <div style={{ marginBottom: '16px' }}>
+                                        <label style={{ display: 'block', fontSize: '14px', fontWeight: '500', color: '#374151', marginBottom: '6px' }}>
+                                            Channel ID or Name <span style={{ color: '#EF4444' }}>*</span>
+                                        </label>
+                                        <input
+                                            type="text"
+                                            value={slackChannel}
+                                            onChange={(e) => setSlackChannel(e.target.value)}
+                                            placeholder="#general or C01234ABCDE"
+                                            style={{ width: '100%', padding: '10px 12px', border: '1px solid #D1D5DB', borderRadius: '8px', fontSize: '14px' }}
+                                        />
+                                        <p style={{ fontSize: '12px', color: '#6B7280', marginTop: '4px' }}>
+                                            Tip: Right-click a channel in Slack → Copy link to find the ID.
+                                        </p>
+                                    </div>
+
+                                    <div style={{ marginBottom: '20px' }}>
+                                        <label style={{ display: 'block', fontSize: '14px', fontWeight: '500', color: '#374151', marginBottom: '6px' }}>
+                                            Message <span style={{ color: '#EF4444' }}>*</span>
+                                        </label>
+                                        <textarea
+                                            value={slackMessage}
+                                            onChange={(e) => setSlackMessage(e.target.value)}
+                                            placeholder="What would you like to post?"
+                                            rows={5}
+                                            style={{ width: '100%', padding: '10px 12px', border: '1px solid #D1D5DB', borderRadius: '8px', fontSize: '14px', resize: 'none' }}
+                                        />
+                                    </div>
+
+                                    <div style={{
+                                        backgroundColor: '#FEF3C7',
+                                        border: '1px solid #FCD34D',
+                                        borderRadius: '8px',
+                                        padding: '12px',
+                                        marginBottom: '20px',
+                                        fontSize: '13px',
+                                        color: '#92400E'
+                                    }}>
+                                        <strong>Note:</strong> The agent will draft the message and ask for your final confirmation before actually posting it.
+                                    </div>
+
+                                    <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
+                                        <button
+                                            onClick={() => {
+                                                setIsSlackModalOpen(false);
+                                                setSlackChannel("");
+                                                setSlackMessage("");
+                                            }}
+                                            disabled={isSendingToSlack}
+                                            style={{ padding: '10px 20px', border: '1px solid #D1D5DB', borderRadius: '8px', backgroundColor: '#F9FAFB', color: '#374151', fontSize: '14px', fontWeight: '500', cursor: isSendingToSlack ? 'not-allowed' : 'pointer', opacity: isSendingToSlack ? 0.5 : 1 }}
+                                        >
+                                            Cancel
+                                        </button>
+                                        <button
+                                            onClick={handleSendToSlack}
+                                            disabled={isSendingToSlack || !slackChannel.trim() || !slackMessage.trim()}
+                                            style={{
+                                                padding: '10px 20px',
+                                                border: 'none',
+                                                borderRadius: '8px',
+                                                backgroundColor: (!slackChannel.trim() || !slackMessage.trim()) ? '#D1D5DB' : '#4A154B',
+                                                color: 'white',
+                                                fontSize: '14px',
+                                                fontWeight: '500',
+                                                cursor: (!slackChannel.trim() || !slackMessage.trim() || isSendingToSlack) ? 'not-allowed' : 'pointer',
+                                                opacity: isSendingToSlack ? 0.7 : 1,
+                                                display: 'flex',
+                                                alignItems: 'center',
+                                                gap: '6px',
+                                            }}
+                                        >
+                                            {isSendingToSlack ? 'Sending...' : '📨 Post to Slack'}
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>,
+                            document.body
+                        )
+                    }
+                </div >
+            );
 }

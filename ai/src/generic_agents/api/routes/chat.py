@@ -31,6 +31,7 @@ async def start_chat(
     enable_workspace_files: Optional[bool] = Form(False),
     enable_github_mcp: Optional[bool] = Form(False),
     github_repo_url: Optional[str] = Form(None),
+    enable_outlook_mcp: Optional[bool] = Form(False),
     streaming: Optional[bool] = Form(True),
     background_tasks: BackgroundTasks = None,
     db: Session = Depends(get_db),
@@ -66,6 +67,7 @@ async def start_chat(
             title=generate_conversation_title(message),
             enable_workspace_files=enable_workspace_files,
             enable_github_mcp=enable_github_mcp,
+            enable_outlook_mcp=enable_outlook_mcp,
             github_repo_url=github_repo_url,
         )
         db.add(conversation)
@@ -156,6 +158,7 @@ async def continue_chat(
     enable_workspace_files: Optional[bool] = Form(False),
     enable_github_mcp: Optional[bool] = Form(False),
     github_repo_url: Optional[str] = Form(None),
+    enable_outlook_mcp: Optional[bool] = Form(False),
     streaming: Optional[bool] = Form(True),
     background_tasks: BackgroundTasks = None,
     db: Session = Depends(get_db),
@@ -183,8 +186,9 @@ async def continue_chat(
         
         # Update flags if changed
         conversation.enable_github_mcp = enable_github_mcp
-        if github_repo_url:
+        if github_repo_url is not None:
             conversation.github_repo_url = github_repo_url
+        conversation.enable_outlook_mcp = enable_outlook_mcp
         
         # 3. Get agent from conversation (ignore path agent_id - backend handles it)
         agent = db.get(Agent, int(conversation.agent_id))

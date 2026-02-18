@@ -30,6 +30,7 @@ async def create_generic_agent(
     enable_file_search: bool = False,
     vector_store_id: Optional[str] = None,
     enable_github_mcp: bool = False,
+    enable_outlook_mcp: bool = False,
     github_repo_url: Optional[str] = None,
     conversation_id: Optional[str] = None,
     streaming: bool = True,
@@ -55,6 +56,15 @@ async def create_generic_agent(
         if mcp_tools:
             tools.extend(mcp_tools)
             log.info(f"[AGENT] Added {len(mcp_tools)} GitHub MCP tools")
+
+    # Add Outlook MCP tools if enabled
+    if enable_outlook_mcp and conversation_id:
+        from ..tools.outlook_mcp import get_outlook_mcp_tools_async
+        log.info(f"[AGENT] Loading Outlook MCP tools for conversation: {conversation_id}")
+        outlook_mcp_tools = await get_outlook_mcp_tools_async(conversation_id)
+        if outlook_mcp_tools:
+            tools.extend(outlook_mcp_tools)
+            log.info(f"[AGENT] Added {len(outlook_mcp_tools)} Outlook MCP tools")
     
     # Web search works with all providers
     if enable_web_search:
@@ -81,6 +91,7 @@ async def create_generic_agent(
         enable_code_interpreter=enable_code_interpreter and not using_non_openai,
         enable_file_search=enable_file_search and not using_non_openai,
         enable_github_mcp=enable_github_mcp,
+        enable_outlook_mcp=enable_outlook_mcp,
         github_repo_url=github_repo_url,
         model_name=model,
     )

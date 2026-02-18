@@ -1,11 +1,11 @@
-import React, {useCallback, useEffect, useMemo, useState} from "react";
-import {useLocation} from "react-router-dom";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { useLocation } from "react-router-dom";
 import "./conversations.css";
-import {deleteConversation, listConversations} from "../../api/conversations";
-import {getDefaultWorkspace, getWorkspace} from "../../api/workspaces";
+import { deleteConversation, listConversations } from "../../api/conversations";
+import { getDefaultWorkspace, getWorkspace } from "../../api/workspaces";
 import ChatInterface from "../Conversation/ChatInterface";
-import {useKeycloakUser} from "../../auth/KeycloakProvider";
-import {ChevronDown, ChevronRight, ChevronsLeft, Plus, Search ,Menu } from "lucide-react";
+import { useKeycloakUser } from "../../auth/KeycloakProvider";
+import { ChevronDown, ChevronRight, ChevronsLeft, Plus, Search, Menu } from "lucide-react";
 import DeleteConversationModal from "./DeleteConversationModal";
 import AgentInlineForm from "./AgentInlineForm";
 
@@ -16,6 +16,10 @@ interface Conversation {
     agent_id?: string;
     last_message?: string;
     updated_at?: string;
+    enable_workspace_files?: boolean;
+    enable_github_mcp?: boolean;
+    enable_outlook_mcp?: boolean;
+    github_repo_url?: string | null;
 }
 
 interface Workspace {
@@ -142,7 +146,7 @@ const ConversationItem: React.FC<{
     onDelete: () => void;
     locale: string;
     untitledLabel: string;
-}> = ({conv, isActive, onSelect, onDelete, locale, untitledLabel}) => {
+}> = ({ conv, isActive, onSelect, onDelete, locale, untitledLabel }) => {
     const time = new Date(conv.updated_at || conv.created_at).toLocaleTimeString(locale, {
         hour: '2-digit',
         minute: '2-digit'
@@ -165,7 +169,7 @@ const ConversationItem: React.FC<{
             onClick={onSelect}
         >
             <div className="conversation-item-content">
-                {isActive && <div className="conversation-indicator"/>}
+                {isActive && <div className="conversation-indicator" />}
                 <div className="conversation-title-text">{conv.title || untitledLabel}</div>
             </div>
 
@@ -177,9 +181,9 @@ const ConversationItem: React.FC<{
                     onDelete();
                 }}
             >
-                <div className="menu-dot"/>
-                <div className="menu-dot"/>
-                <div className="menu-dot"/>
+                <div className="menu-dot" />
+                <div className="menu-dot" />
+                <div className="menu-dot" />
             </button>
         </div>
 
@@ -239,8 +243,8 @@ const groupConversationsByDate = (conversations: Conversation[]) => {
 
 const ConversationsInterface: React.FC = () => {
     const location = useLocation();
-    const {agentId, workspaceId, prompt} = (location.state as any) || {};
-    const {userId, isAuthenticated} = useKeycloakUser();
+    const { agentId, workspaceId, prompt } = (location.state as any) || {};
+    const { userId, isAuthenticated } = useKeycloakUser();
     const [currentLanguage, setCurrentLanguage] = useState(() => {
         return localStorage.getItem("selectedLanguage") || "Français";
     });
@@ -285,33 +289,33 @@ const ConversationsInterface: React.FC = () => {
             return newSet;
         });
     };
-useEffect(() => {
-  const mq = window.matchMedia('(max-width: 1024px)');
+    useEffect(() => {
+        const mq = window.matchMedia('(max-width: 1024px)');
 
-  const handler = (e: MediaQueryListEvent | MediaQueryList) => {
-    // If the screen is small, auto-collapse to avoid overlaying the chat
-    setIsSidebarCollapsed(e.matches);
-  };
+        const handler = (e: MediaQueryListEvent | MediaQueryList) => {
+            // If the screen is small, auto-collapse to avoid overlaying the chat
+            setIsSidebarCollapsed(e.matches);
+        };
 
-  // initial
-  handler(mq);
+        // initial
+        handler(mq);
 
-  // attach listener (cross-browser)
-  if ('addEventListener' in mq) {
-    mq.addEventListener('change', handler);
-  } else {
-    // fallback for older browsers
-    (mq as any).addListener(handler);
-  }
+        // attach listener (cross-browser)
+        if ('addEventListener' in mq) {
+            mq.addEventListener('change', handler);
+        } else {
+            // fallback for older browsers
+            (mq as any).addListener(handler);
+        }
 
-  return () => {
-    if ('removeEventListener' in mq) {
-      mq.removeEventListener('change', handler);
-    } else {
-      (mq as any).removeListener(handler);
-    }
-  };
-}, []);
+        return () => {
+            if ('removeEventListener' in mq) {
+                mq.removeEventListener('change', handler);
+            } else {
+                (mq as any).removeListener(handler);
+            }
+        };
+    }, []);
 
     useEffect(() => {
         const handleStorageChange = () => {
@@ -429,7 +433,7 @@ useEffect(() => {
 
     useEffect(() => {
         fetchDefaultWorkspace();
-        window.scrollTo({top: 0, behavior: "auto"});
+        window.scrollTo({ top: 0, behavior: "auto" });
     }, [fetchDefaultWorkspace]);
 
     useEffect(() => {
@@ -475,7 +479,7 @@ useEffect(() => {
                                     onClick={() => setIsSidebarCollapsed(true)}
                                     title={t.collapseTitle}
                                 >
-                                    <ChevronsLeft size={20}/>
+                                    <ChevronsLeft size={20} />
                                 </button>
                             </div>
 
@@ -483,7 +487,7 @@ useEffect(() => {
                             <div className="sidebar-content">
                                 {/* Search */}
                                 <div className="search-box">
-                                    <Search className="search-icon2" size={20} color="#595959"/>
+                                    <Search className="search-icon2" size={20} color="#595959" />
                                     <input
                                         type="text"
                                         placeholder={t.searchPlaceholder}
@@ -494,33 +498,33 @@ useEffect(() => {
                                 </div>
 
                                 {/* New Conversation Button */}
-                          <button
-    type="button"
-    className="new-conversation-button"
-    onClick={handleNewConversation}
-    style={{
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: "8px",
-        width: "100%",
-        padding: "12px 16px",
-        backgroundColor: "#7A1ECB",
-        color: "white",
-        border: "none",
-        borderRadius: "12px",
-        fontSize: "14px",
-        fontWeight: "500",
-        cursor: "pointer",
-        transition: "background-color 0.2s ease",
-        marginBottom: "16px"
-    }}
-    onMouseEnter={(e) => e.currentTarget.style.backgroundColor = "#6A1AB5"}
-    onMouseLeave={(e) => e.currentTarget.style.backgroundColor = "#7A1ECB"}
->
-    <Plus size={20} strokeWidth={2.5} color="white"/>
-    <span>{t.newConversation}</span>
-</button>
+                                <button
+                                    type="button"
+                                    className="new-conversation-button"
+                                    onClick={handleNewConversation}
+                                    style={{
+                                        display: "flex",
+                                        alignItems: "center",
+                                        justifyContent: "center",
+                                        gap: "8px",
+                                        width: "100%",
+                                        padding: "12px 16px",
+                                        backgroundColor: "#7A1ECB",
+                                        color: "white",
+                                        border: "none",
+                                        borderRadius: "12px",
+                                        fontSize: "14px",
+                                        fontWeight: "500",
+                                        cursor: "pointer",
+                                        transition: "background-color 0.2s ease",
+                                        marginBottom: "16px"
+                                    }}
+                                    onMouseEnter={(e) => e.currentTarget.style.backgroundColor = "#6A1AB5"}
+                                    onMouseLeave={(e) => e.currentTarget.style.backgroundColor = "#7A1ECB"}
+                                >
+                                    <Plus size={20} strokeWidth={2.5} color="white" />
+                                    <span>{t.newConversation}</span>
+                                </button>
                                 {/* Loading/Error States */}
                                 {loadingWorkspace && <p className="status-text">{t.loading}</p>}
                                 {workspaceError && <p className="error-text">❌ {workspaceError}</p>}
@@ -553,9 +557,9 @@ useEffect(() => {
                                                             <span className="group-title">{groupTitle}</span>
                                                             <button type="button" className="group-toggle-btn">
                                                                 {isExpanded ? (
-                                                                    <ChevronDown size={18}/>
+                                                                    <ChevronDown size={18} />
                                                                 ) : (
-                                                                    <ChevronRight size={18}/>
+                                                                    <ChevronRight size={18} />
                                                                 )}
                                                             </button>
                                                         </div>
@@ -563,19 +567,19 @@ useEffect(() => {
                                                             <div className="group-items">
                                                                 {groupConvs.map(conv => (
                                                                     <ConversationItem
-    key={conv.id}
-    conv={conv}
-    isActive={selectedConversationId === conv.id}
-    locale={locale}
-    untitledLabel={t.untitledConversation}
-    onSelect={() => {
-        setSelectedConversationId(conv.id);
-        setSelectedAgentId(conv.agent_id ? String(conv.agent_id) : null);
-        setChatKey(prev => prev + 1);
-        setIsSidebarCollapsed(true); // Add this line
-    }}
-    onDelete={() => openDeleteModal(conv.id)}
-/>
+                                                                        key={conv.id}
+                                                                        conv={conv}
+                                                                        isActive={selectedConversationId === conv.id}
+                                                                        locale={locale}
+                                                                        untitledLabel={t.untitledConversation}
+                                                                        onSelect={() => {
+                                                                            setSelectedConversationId(conv.id);
+                                                                            setSelectedAgentId(conv.agent_id ? String(conv.agent_id) : null);
+                                                                            setChatKey(prev => prev + 1);
+                                                                            setIsSidebarCollapsed(true); // Add this line
+                                                                        }}
+                                                                        onDelete={() => openDeleteModal(conv.id)}
+                                                                    />
                                                                 ))}
                                                             </div>
                                                         )}
@@ -595,7 +599,7 @@ useEffect(() => {
                                 onClick={() => setIsSidebarCollapsed(false)}
                                 title={t.expandTitle}
                             >
-                                <ChevronsLeft size={20} style={{transform: 'rotate(180deg)'}}/>
+                                <ChevronsLeft size={20} style={{ transform: 'rotate(180deg)' }} />
                             </button>
                         </div>
                     )}
@@ -611,6 +615,9 @@ useEffect(() => {
                         workspaceId={defaultWorkspace?.id}
                         onToggleSidebar={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
                         workspaceNameFromParent={defaultWorkspace?.name}
+                        initialGithubMcp={conversations.find(c => c.id === selectedConversationId)?.enable_github_mcp}
+                        initialOutlookMcp={conversations.find(c => c.id === selectedConversationId)?.enable_outlook_mcp}
+                        initialGithubRepoUrl={conversations.find(c => c.id === selectedConversationId)?.github_repo_url}
                         onConversationCreated={newId => {
                             setSelectedConversationId(newId);
                             fetchConversations();
