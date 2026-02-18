@@ -1,7 +1,7 @@
 ﻿import axios from "axios";
 
 // Use environment variable for OCR API URL, fallback to production URL
-const OCR_API_URL = import.meta.env.VITE_OCR_API_URL || "https://ocrv2.mindstate.tech/ocr";
+const OCR_API_URL = "https://ocrayet2.preprodmindstate.cloud/ocr";
 
 // Check if mock mode is enabled from environment variables
 const OCR_MOCK_MODE = import.meta.env.VITE_OCR_MOCK_MODE === "true";
@@ -14,43 +14,28 @@ console.log("   Mock Mode:", OCR_MOCK_MODE);
 // Interfaces
 // ───────────────────────────────────────────────
 
+/**
+ * New Ocr-2.0 backend response shape.
+ * - original_data: Arabic OCR extraction (raw)
+ * - transliterated_data: French/Latin transliteration
+ */
 export interface NewOCRResponse {
   success: boolean;
+  document_type: string;
+  original_data: Record<string, any>;
+  transliterated_data: Record<string, any>;
   filename: string;
-  source: {
-    language: string;
-    data: {
-      side?: string;
-      [key: string]: any;
-    };
-  };
-  translation: {
-    language: string;
-    data: {
-      coté?: string;
-      numero?: string;
-      nom?: string;
-      prénom?: string;
-      nom_patern?: string;
-      prénom_patern?: string;
-      conjonction?: string;
-      nom_conjonction?: string;
-      nom_mere?: string;
-      prénom_mere?: string;
-      date_naissance?: string;
-      lieu_naissance?: string;
-      adresse?: string;
-      profession?: string;
-      date_etablissement?: string;
-      date_emission?: string;
-      numero_empreinte?: string;
-      empreinte_digitale?: string;
-      [key: string]: any;
-    };
-  };
-  timestamp: string;
 }
 
+/**
+ * Valid document types accepted by the backend.
+ */
+export type OCRDocumentType = "front_id_card" | "back_id_card" | "registry_card" | "permis_card";
+
+/**
+ * Normalized OCR data — the common interface consumed by all frontend components.
+ * Field names are kept in French for backward compatibility.
+ */
 export interface OCRResponseData {
   nom: string;
   prenom: string;
@@ -61,6 +46,7 @@ export interface OCRResponseData {
   adresse?: string;
   profession?: string;
   nomMere?: string;
+  nomPere?: string;
   numeroEmpreinte?: string;
   dateEtablissement?: string;
   dateDelivrance?: string;
@@ -75,8 +61,6 @@ export interface UploadResponse {
   data?: OCRResponseData;
   rawText?: string;
   filename?: string;
-  sourceLanguage?: string;
-  translationLanguage?: string;
 }
 
 export interface IdentityFormData {
@@ -117,26 +101,6 @@ function prefer(...values: any[]): string {
 }
 
 // ───────────────────────────────────────────────
-// Helpers: éviter d'afficher de l'arabe en mode FR
-// ───────────────────────────────────────────────
-
-function containsArabic(text: string): boolean {
-  return /[\u0600-\u06FF]/.test(text);
-}
-
-function frOnly(v: any): string {
-  if (!isNonEmpty(v)) return "";
-  const s = String(v).trim();
-  return containsArabic(s) ? "" : s;
-}
-
-function arOnly(v: any): string {
-  if (!isNonEmpty(v)) return "";
-  const s = String(v).trim();
-  return containsArabic(s) ? s : "";
-}
-
-// ───────────────────────────────────────────────
 // Fonctions de normalisation
 // ───────────────────────────────────────────────
 
@@ -167,6 +131,7 @@ function normalizeDate(dateStr: string): string {
     .replace(/أوت/gi, "08")
     .replace(/أغسطس/gi, "08")
     .replace(/août/gi, "08")
+    .replace(/aout/gi, "08")
     .replace(/سبتمبر/gi, "09")
     .replace(/septembre/gi, "09")
     .replace(/أكتوبر/gi, "10")
@@ -176,6 +141,8 @@ function normalizeDate(dateStr: string): string {
     .replace(/novembre/gi, "11")
     .replace(/ديسمبر/gi, "12")
     .replace(/décembre/gi, "12")
+    .replace(/decembre/gi, "12")
+    .replace(/fevrier/gi, "02")
     .replace(/تونس في|في تونس/gi, "")
     .trim();
 
@@ -193,217 +160,150 @@ function normalizeDate(dateStr: string): string {
 }
 
 // ───────────────────────────────────────────────
-// Parsing français
+// Per-document-type field mapping
 // ───────────────────────────────────────────────
-function parseFrenchTranslation(
-  translation: NewOCRResponse["translation"],
+
+/**
+ * Maps the new backend response (original_data + transliterated_data)
+ * into the common OCRResponseData interface.
+ *
+ * @param originalData    Arabic extraction from backend
+ * @param transliteratedData  French/Latin transliteration from backend
+ * @param docType  Document type used for the request
+ */
+function mapToOCRResponseData(
+  originalData: Record<string, any>,
+  transliteratedData: Record<string, any>,
+  docType: string,
 ): OCRResponseData {
-  const data = translation.data;
+  switch (docType) {
+    case "front_id_card":
+      return mapFrontIdCard(originalData, transliteratedData);
+    case "back_id_card":
+      return mapBackIdCard(originalData, transliteratedData);
+    case "registry_card":
+      return mapRegistryCard(originalData, transliteratedData);
+    case "permis_card":
+      return mapPermisCard(originalData, transliteratedData);
+    default:
+      // Fallback: try front_id_card mapping
+      console.warn(`⚠️ Unknown document type: ${docType}, falling back to front_id_card`);
+      return mapFrontIdCard(originalData, transliteratedData);
+  }
+}
 
-  const coteRaw = pickFirst(data as any, [
-    "coté",
-    "côté",
-    "Côté",
-    "Cote",
-    "cote",
-  ]);
-  const side =
-    coteRaw.toLowerCase().includes("devant") ||
-      coteRaw.toLowerCase().includes("front") ||
-      coteRaw.toLowerCase().includes("recto")
-      ? "front"
-      : coteRaw.toLowerCase().includes("dos") ||
-        coteRaw.toLowerCase().includes("arrière") ||
-        coteRaw.toLowerCase().includes("arriere") ||
-        coteRaw.toLowerCase().includes("back") ||
-        coteRaw.toLowerCase().includes("verso")
-        ? "back"
-        : undefined;
-
-  // Nom / Prénom
-  const nomBase = pickFirst(data as any, ["nom", "Nom"]);
-  const conjonction = pickFirst(data as any, ["conjonction", "Conjonction"]);
-  const nomConj = pickFirst(data as any, [
-    "nom_conjonction",
-    "nom conjonction",
-    "Nom conjonction",
-  ]);
-  const nom = [nomBase, conjonction, nomConj].filter(Boolean).join(" ").trim();
-
-  const prenomBase = pickFirst(data as any, [
-    "prénom",
-    "prenom",
-    "Prénom",
-    "Prenom",
-  ]);
-  const prenomPatern = pickFirst(data as any, [
-    "prénom_patern",
-    "prenom_patern",
-    "Prénom_patern",
-    "Prenom_patern",
-  ]);
-  const prenom = [prenomBase, prenomPatern].filter(Boolean).join(" ").trim();
-
-  // Recto
-  const dateNaissanceRaw = pickFirst(data as any, [
-    "date_naissance",
-    "date naissance",
-    "Date de naissance",
-    "dateNaissance",
-  ]);
-  const lieuNaissance = pickFirst(data as any, [
-    "lieu_naissance",
-    "Lieu de naissance",
-    "lieu naissance",
-    "lieuNaissance",
-  ]);
-  const numeroCarte = pickFirst(data as any, [
-    "numero",
-    "numéro",
-    "Numéro",
-    "Numero",
-    "N°",
-    "N° carte",
-    "numero_carte",
-  ]);
-
-  // Verso
-  const adresse = pickFirst(data as any, [
-    "adresse",
-    "Adresse",
-    "adresse complète",
-    "Adresse complète",
-    "domicile",
-  ]);
-
-  // ✅ profession est en fait "profession_mere" chez toi
-  const profession = pickFirst(data as any, [
-    "profession_mere",
-    "profession",
-    "Profession",
-    "emploi",
-    "métier",
-    "metier",
-  ]);
-
-  // Nom mère
-  const prenomMere = pickFirst(data as any, [
-    "prénom_mere",
-    "prenom_mere",
-    "Prénom_mere",
-    "Prenom_mere",
-    "prenom mère",
-    "prénom mère",
-  ]);
-  const nomMerePart = pickFirst(data as any, [
-    "nom_mere",
-    "nom_mère",
-    "Nom_mere",
-    "nom de la mère",
-    "mere",
-    "mère",
-  ]);
-  const nomMere = prefer(
-    [prenomMere, nomMerePart].filter(Boolean).join(" "),
-    nomMerePart,
-  );
-
-  const numeroEmpreinte = pickFirst(data as any, [
-    "numero_empreinte",
-    "numéro empreinte",
-    "numéro d'empreinte",
-    "empreinte_digitale",
-    "empreinte digitale",
-    "empreinte",
-  ]);
-
-  let dateEtablissement = pickFirst(data as any, [
-    "date_etablissement",
-    "date d'établissement",
-    "date_emission",
-    "date d'émission",
-    "date_delivrance",
-    "date de délivrance",
-  ]);
-
-  if (dateEtablissement) dateEtablissement = normalizeDate(dateEtablissement);
+function mapFrontIdCard(
+  originalData: Record<string, any>,
+  transliteratedData: Record<string, any>,
+): OCRResponseData {
+  const fr = transliteratedData;
+  const ar = originalData;
 
   return {
-    nom,
-    prenom,
-    dateNaissance: dateNaissanceRaw ? normalizeDate(dateNaissanceRaw) : "",
-    lieuNaissance,
-    // on stocke une valeur par défaut (l'affichage final dépend de getDataInLanguage)
+    nom: prefer(fr?.last_name, ar?.last_name),
+    prenom: prefer(fr?.first_name, ar?.first_name),
+    nomPere: prefer(fr?.father_name, ar?.father_name),
+    dateNaissance: normalizeDate(prefer(fr?.date_of_birth, ar?.date_of_birth)),
+    lieuNaissance: prefer(fr?.place_of_birth, ar?.place_of_birth),
     nationalite: "Tunisienne",
-    numeroCarte,
-    side,
-    frenchData: data,
-
-    adresse,
-    profession,
-    nomMere,
-    numeroEmpreinte,
-    dateEtablissement,
+    numeroCarte: prefer(fr?.id_number, ar?.id_number),
+    side: "front",
+    arabicData: ar,
+    frenchData: fr,
   };
 }
 
-// ───────────────────────────────────────────────
-// Parsing arabe
-// ───────────────────────────────────────────────
-function parseArabicData(source: NewOCRResponse["source"]): OCRResponseData {
-  const data = source.data as Record<string, any>;
+function mapBackIdCard(
+  originalData: Record<string, any>,
+  transliteratedData: Record<string, any>,
+): OCRResponseData {
+  const fr = transliteratedData;
+  const ar = originalData;
 
-  const nom = pickFirst(data, ["اللقب", "اللقب :", "اللقب\u200f"]);
-  const prenom = pickFirst(data, ["الاسم", "الاسم :", "الاسم\u200f"]);
-  const dateNaissanceRaw = pickFirst(data, [
-    "تاريخ الولادة",
-    "تاريخ الولاده",
-    "تاريخ الميلاد",
-  ]);
-  const lieuNaissance = prefer(
-    pickFirst(data, ["مكان الولادة", "مكان الولاده"]),
-    pickFirst(data, ["مكانها", "مكانها :"]),
-  );
-  const numeroCarte = prefer(
-    pickFirst(data, ["رقم بطاقة التعريف", "رقم بطاقة التعريف الوطنية"]),
-    pickFirst(data, ["رقم البطاقة", "رقم البطاقة :"]),
-  );
+  return {
+    nom: "",
+    prenom: "",
+    dateNaissance: "",
+    lieuNaissance: "",
+    nationalite: "Tunisienne",
+    numeroCarte: "",
+    side: "back",
+    arabicData: ar,
+    frenchData: fr,
 
-  const result: OCRResponseData = {
-    nom,
-    prenom,
-    dateNaissance: dateNaissanceRaw ? normalizeDate(dateNaissanceRaw) : "",
-    lieuNaissance,
-    nationalite: "تونس",
-    numeroCarte,
-    side: data.side,
-    arabicData: data,
+    nomMere: prefer(fr?.mother_name, ar?.mother_name),
+    profession: prefer(fr?.profession, ar?.profession),
+    adresse: prefer(fr?.address, ar?.address),
+    dateEtablissement: normalizeDate(prefer(fr?.issue_date, ar?.issue_date)),
   };
+}
 
-  // Verso AR
-  const adresse = pickFirst(data, ["العنوان", "عنوان السكن", "العنوان :"]);
-  const profession = pickFirst(data, ["المهنة", "الحرفة", "المهنة :"]);
-  const nomMere = pickFirst(data, [
-    "اسم ولقب الأم",
-    "اسم و لقب الأم",
-    "اسم ولقب الام",
-  ]);
-  const numeroEmpreinte = pickFirst(data, ["رقم البصمة", "رقم البصمه"]);
-  const dateEtablissementRaw = pickFirst(data, [
-    "تاريخ الإنجاز",
-    "تاريخ الانجاز",
-    "تاريخ الإصدار",
-    "تاريخ الاصدار",
-  ]);
+function mapRegistryCard(
+  originalData: Record<string, any>,
+  transliteratedData: Record<string, any>,
+): OCRResponseData {
+  const fr = transliteratedData;
+  const ar = originalData;
 
-  if (adresse) result.adresse = adresse;
-  if (profession) result.profession = profession;
-  if (nomMere) result.nomMere = nomMere;
-  if (numeroEmpreinte) result.numeroEmpreinte = numeroEmpreinte;
-  if (dateEtablissementRaw)
-    result.dateEtablissement = normalizeDate(dateEtablissementRaw);
+  // Registry card has bilingual keys like "Nom et Prénom / الإسم واللقب"
+  const nomPrenom = prefer(
+    fr?.["Nom et Prénom / الإسم واللقب"],
+    ar?.["Nom et Prénom / الإسم واللقب"],
+    fr?.["Nom et Prénom"],
+  );
 
-  return result;
+  const adresse = prefer(
+    fr?.["Adresse / العنوان"],
+    ar?.["Adresse / العنوان"],
+    fr?.["Adresse"],
+  );
+
+  const cin = prefer(
+    fr?.["CIN (ou MF) / ب ت و (أو م ج)"],
+    ar?.["CIN (ou MF) / ب ت و (أو م ج)"],
+    fr?.["CIN"],
+  );
+
+  const dpmc = prefer(
+    fr?.["DPMC / تاريخ أول إذن بالجولان"],
+    ar?.["DPMC / تاريخ أول إذن بالجولان"],
+    fr?.["DPMC"],
+  );
+
+  return {
+    nom: nomPrenom,
+    prenom: "",
+    dateNaissance: dpmc ? normalizeDate(dpmc) : "",
+    lieuNaissance: "",
+    nationalite: "Tunisienne",
+    numeroCarte: cin,
+    side: "front",
+    adresse,
+    dateEtablissement: dpmc ? normalizeDate(dpmc) : "",
+    arabicData: ar,
+    frenchData: fr,
+  };
+}
+
+function mapPermisCard(
+  originalData: Record<string, any>,
+  transliteratedData: Record<string, any>,
+): OCRResponseData {
+  const fr = transliteratedData;
+  const ar = originalData;
+
+  return {
+    nom: prefer(fr?.last_name, ar?.last_name),
+    prenom: prefer(fr?.first_name, ar?.first_name),
+    dateNaissance: "",
+    lieuNaissance: prefer(fr?.place_of_birth, ar?.place_of_birth),
+    nationalite: "Tunisienne",
+    numeroCarte: prefer(fr?.license_number, ar?.license_number),
+    side: "front",
+    adresse: prefer(fr?.address, ar?.address),
+    arabicData: ar,
+    frenchData: fr,
+  };
 }
 
 // ───────────────────────────────────────────────
@@ -430,9 +330,10 @@ export function combineFrontAndBackData(
     prenom: rectoData?.prenom || versoData?.prenom || "",
     dateNaissance: rectoData?.dateNaissance || versoData?.dateNaissance || "",
     lieuNaissance: rectoData?.lieuNaissance || versoData?.lieuNaissance || "",
-    // valeur “stockée”, l’affichage final se fait via getDataInLanguage
+    // valeur "stockée", l'affichage final se fait via getDataInLanguage
     nationalite: "Tunisienne",
     numeroCarte: rectoData?.numeroCarte || versoData?.numeroCarte || "",
+    nomPere: rectoData?.nomPere || versoData?.nomPere,
     side: rectoData?.side || versoData?.side,
     arabicData: {
       ...(rectoData?.arabicData || {}),
@@ -479,7 +380,7 @@ export function getDataInLanguage(
   const fr = ocrData.frenchData as Record<string, any> | undefined;
   const ar = ocrData.arabicData as Record<string, any> | undefined;
 
-  // Base (fallback) - mais nationalité hardcodée selon langue
+  // Base (fallback) — uses the merged top-level fields
   const base: Partial<IdentityFormData> = {
     nom: ocrData.nom || "",
     prenom: ocrData.prenom || "",
@@ -494,105 +395,59 @@ export function getDataInLanguage(
     dateEtablissement: ocrData.dateEtablissement || "",
   };
 
-  // ✅ Mode FR: ne pas afficher de champs arabes (pas de fallback base.*)
+  // ✅ Mode FR: return transliterated_data fields (already French/Latin)
   if (language === "french" && fr) {
-    const frDateN = pickFirst(fr, [
-      "date_naissance",
-      "Date de naissance",
-      "date naissance",
-    ]);
-    const frDateE = pickFirst(fr, [
-      "date_etablissement",
-      "date_emission",
-      "date d'établissement",
-      "date d'émission",
-    ]);
-
     return {
       ...base,
-
-      nom: frOnly(pickFirst(fr, ["nom", "Nom"])) || "",
-      prenom:
-        frOnly(pickFirst(fr, ["prénom", "prenom", "Prénom", "Prenom"])) || "",
-      numeroCarte:
-        frOnly(pickFirst(fr, ["numero", "numéro", "Numero", "Numéro"])) ||
-        base.numeroCarte ||
-        "",
-      dateNaissance: frDateN ? normalizeDate(frDateN) : "",
-      lieuNaissance:
-        frOnly(pickFirst(fr, ["lieu_naissance", "Lieu de naissance"])) || "",
-
-      adresse: frOnly(pickFirst(fr, ["adresse", "Adresse"])) || "",
-      // ✅ profession = profession_mere
-      profession:
-        frOnly(
-          pickFirst(fr, ["profession_mere", "profession", "Profession"]),
-        ) || "",
-      nomMere:
-        frOnly(pickFirst(fr, ["nom_mere", "nom_mère", "nom de la mère"])) || "",
-      numeroEmpreinte:
-        frOnly(
-          pickFirst(fr, [
-            "numero_empreinte",
-            "empreinte_digitale",
-            "numéro d'empreinte",
-            "empreinte",
-          ]),
-        ) || "",
-      dateEtablissement: frDateE ? normalizeDate(frDateE) : "",
-
-      // ✅ hardcode
+      nom: prefer(fr.last_name, fr["Nom et Prénom / الإسم واللقب"], fr["Nom et Prénom"], base.nom),
+      prenom: prefer(fr.first_name, base.prenom),
+      numeroCarte: prefer(
+        fr.id_number,
+        fr.license_number,
+        fr["CIN (ou MF) / ب ت و (أو م ج)"],
+        fr["CIN"],
+        base.numeroCarte,
+      ),
+      dateNaissance: (() => {
+        const d = prefer(fr.date_of_birth);
+        return d ? normalizeDate(d) : base.dateNaissance || "";
+      })(),
+      lieuNaissance: prefer(fr.place_of_birth, base.lieuNaissance),
+      adresse: prefer(fr.address, fr["Adresse / العنوان"], fr["Adresse"], base.adresse),
+      profession: prefer(fr.profession, base.profession),
+      nomMere: prefer(fr.mother_name, base.nomMere),
+      dateEtablissement: (() => {
+        const d = prefer(fr.issue_date, fr["DPMC / تاريخ أول إذن بالجولان"], fr["DPMC"]);
+        return d ? normalizeDate(d) : base.dateEtablissement || "";
+      })(),
       nationalite: "Tunisienne",
     };
   }
 
-  // ✅ Mode AR: tu peux garder le fallback base.* (ou arOnly si tu veux être strict)
+  // ✅ Mode AR: return original_data fields (Arabic)
   if (language === "arabic" && ar) {
-    const arDateN = pickFirst(ar, [
-      "تاريخ الولادة",
-      "تاريخ الولاده",
-      "تاريخ الميلاد",
-    ]);
-    const arDateE = pickFirst(ar, [
-      "تاريخ الإنجاز",
-      "تاريخ الانجاز",
-      "تاريخ الإصدار",
-      "تاريخ الاصدار",
-    ]);
-
     return {
       ...base,
-      nom: prefer(pickFirst(ar, ["اللقب"]), base.nom),
-      prenom: prefer(pickFirst(ar, ["الاسم"]), base.prenom),
+      nom: prefer(ar.last_name, ar["Nom et Prénom / الإسم واللقب"], base.nom),
+      prenom: prefer(ar.first_name, base.prenom),
       numeroCarte: prefer(
-        pickFirst(ar, [
-          "رقم البطاقة",
-          "رقم بطاقة التعريف",
-          "رقم بطاقة التعريف الوطنية",
-        ]),
+        ar.id_number,
+        ar.license_number,
+        ar["CIN (ou MF) / ب ت و (أو م ج)"],
         base.numeroCarte,
       ),
-      dateNaissance: arDateN ? normalizeDate(arDateN) : base.dateNaissance,
-      lieuNaissance: prefer(
-        pickFirst(ar, ["مكانها", "مكان الولادة", "مكان الولاده"]),
-        base.lieuNaissance,
-      ),
-
-      adresse: prefer(pickFirst(ar, ["العنوان", "عنوان السكن"]), base.adresse),
-      profession: prefer(pickFirst(ar, ["المهنة", "الحرفة"]), base.profession),
-      nomMere: prefer(
-        pickFirst(ar, ["اسم ولقب الأم", "اسم و لقب الأم", "اسم ولقب الام"]),
-        base.nomMere,
-      ),
-      numeroEmpreinte: prefer(
-        pickFirst(ar, ["رقم البصمة", "رقم البصمه"]),
-        base.numeroEmpreinte,
-      ),
-      dateEtablissement: arDateE
-        ? normalizeDate(arDateE)
-        : base.dateEtablissement,
-
-      // ✅ hardcode
+      dateNaissance: (() => {
+        const d = prefer(ar.date_of_birth);
+        return d ? normalizeDate(d) : base.dateNaissance || "";
+      })(),
+      lieuNaissance: prefer(ar.place_of_birth, base.lieuNaissance),
+      adresse: prefer(ar.address, ar["Adresse / العنوان"], base.adresse),
+      profession: prefer(ar.profession, base.profession),
+      nomMere: prefer(ar.mother_name, base.nomMere),
+      dateEtablissement: (() => {
+        const d = prefer(ar.issue_date, ar["DPMC / تاريخ أول إذن بالجولان"]);
+        return d ? normalizeDate(d) : base.dateEtablissement || "";
+      })(),
       nationalite: "تونس",
     };
   }
@@ -601,149 +456,170 @@ export function getDataInLanguage(
 }
 
 // ───────────────────────────────────────────────
-// Mock OCR Data Generator
+// Mock OCR Data Generator (updated for Ocr-2.0 shape)
 // ───────────────────────────────────────────────
-function generateMockOCRResponse(filename: string): NewOCRResponse {
-  const isCarteGrise =
-    filename.toLowerCase().includes("carte") ||
-    filename.toLowerCase().includes("grise") ||
-    filename.toLowerCase().includes("registration") ||
-    filename.toLowerCase().includes("cg") ||
-    filename.toLowerCase().includes("car");
+function generateMockOCRResponse(
+  filename: string,
+  documentType: string,
+): NewOCRResponse {
+  switch (documentType) {
+    case "back_id_card":
+      return {
+        success: true,
+        document_type: "Back ID Card",
+        filename,
+        original_data: {
+          document_type: "بطاقة التعريف الوطنية",
+          card_side: "back",
+          mother_name: "عائشة السماوي",
+          profession: "مدير تجاري",
+          address: "38 نهج 4178 الملابسين تونس",
+          issue_date: "05 جويلية 2011",
+        },
+        transliterated_data: {
+          document_type: "Bitakat At-Taarif Al-Wataniya",
+          card_side: "back",
+          mother_name: "Aicha Smaoui",
+          profession: "Moudir Tijari",
+          address: "38 Nahj 4178 Al-Malabsin Tunis",
+          issue_date: "05 juillet 2011",
+        },
+      };
 
-  if (isCarteGrise) {
-    return {
-      success: true,
-      filename: filename,
-      source: {
-        language: "arabic",
-        data: {
-          side: "front",
-          "اللقب": "العبيدي",
-          "الاسم": "محمد",
-          "العنوان": "شارع الحبيب بورقيبة، تونس",
-          "رقم بطاقة التعريف": "12345678",
-          "تاريخ أول وضع في الجولان": "20/01/2020",
-          "رقم التسجيل": "123 تونس 4567",
+    case "registry_card":
+      return {
+        success: true,
+        document_type: "Registry Card",
+        filename,
+        original_data: {
+          "N° d'immatriculation": "160 تونس 4523",
+          "Nom et Prénom / الإسم واللقب": "علي بن سالم",
+          "Adresse / العنوان": "شارع الحبيب بورقيبة، سوسة",
+          "CIN (ou MF) / ب ت و (أو م ج)": "09123456",
+          "Genre / الصنف": "سيارة سياحية",
+          "Constructeur / الصانع": "PEUGEOT",
+          "Type commercial / النوع التجاري": "PEUGEOT 208 ACTIVE",
+          "DPMC / تاريخ أول إذن بالجولان": "2019/03/15",
         },
-      },
-      translation: {
-        language: "french",
-        data: {
-          coté: "recto",
-          nom: "AL OBEIDI",
-          prénom: "Mohamed",
-          adresse: "Avenue Habib Bourguiba, Tunis",
-          numero: "12345678",
-          date_naissance: "20/01/2020", // Used as DPMC in transform
-          lieu_naissance: "Tunis",
+        transliterated_data: {
+          "N° d'immatriculation": "160 Tunis 4523",
+          "Nom et Prénom / الإسم واللقب": "Ali Ben Salem",
+          "Adresse / العنوان": "Avenue Habib Bourguiba, Sousse",
+          "CIN (ou MF) / ب ت و (أو م ج)": "09123456",
+          "Genre / الصنف": "Voiture de tourisme",
+          "Constructeur / الصانع": "PEUGEOT",
+          "Type commercial / النوع التجاري": "PEUGEOT 208 ACTIVE",
+          "DPMC / تاريخ أول إذن بالجولان": "2019/03/15",
         },
-      },
-      timestamp: new Date().toISOString(),
-    };
+      };
+
+    case "permis_card":
+      return {
+        success: true,
+        document_type: "Permis Card",
+        filename,
+        original_data: {
+          document_type: "permis_de_conduire",
+          country: "الجمهورية التونسية",
+          card_side: "front",
+          license_number: "04/18593",
+          first_name: null,
+          last_name: null,
+          place_of_birth: null,
+          national_id_number: "08123456",
+          address: null,
+          categories: "A1 B",
+        },
+        transliterated_data: {
+          document_type: "permis_de_conduire",
+          country: "Republique Tunisienne",
+          card_side: "front",
+          license_number: "04/18593",
+          first_name: null,
+          last_name: null,
+          place_of_birth: null,
+          national_id_number: "08123456",
+          address: null,
+          categories: "A1 B",
+        },
+      };
+
+    case "front_id_card":
+    default:
+      return {
+        success: true,
+        document_type: "Front ID Card",
+        filename,
+        original_data: {
+          document_type: "بطاقة التعريف الوطنية",
+          country: "الجمهورية التونسية",
+          card_side: "front",
+          id_number: "08123456",
+          last_name: "العبيدي",
+          first_name: "محمد",
+          father_name: "بن أحمد بن علي",
+          date_of_birth: "22 أوت 2002",
+          place_of_birth: "سيدي بوزيد",
+        },
+        transliterated_data: {
+          document_type: "Bitakat At-Taarif Al-Wataniya",
+          country: "Republique Tunisienne",
+          card_side: "front",
+          id_number: "08123456",
+          last_name: "Al Obeidi",
+          first_name: "Mohamed",
+          father_name: "Ben Ahmed Ben Ali",
+          date_of_birth: "22 aout 2002",
+          place_of_birth: "Sidi Bouzid",
+        },
+      };
   }
-
-  // Default ID card mock data
-  const mockData = {
-    success: true,
-    filename: filename,
-    source: {
-      language: "arabic",
-      data: {
-        side: "front",
-        "اللقب": "العبيدي",
-        "الاسم": "محمد",
-        "تاريخ الولادة": "15/05/1985",
-        "مكان الولادة": "تونس",
-        "رقم بطاقة التعريف": "12345678",
-        "رقم البطاقة": "12345678",
-      },
-    },
-    translation: {
-      language: "french",
-      data: {
-        coté: "devant",
-        nom: "AL OBEIDI",
-        prénom: "Mohamed",
-        date_naissance: "15 mai 1985",
-        lieu_naissance: "Tunis",
-        numero: "12345678",
-      },
-    },
-    timestamp: new Date().toISOString(),
-  };
-
-  return mockData;
 }
 
 // ───────────────────────────────────────────────
 // Service OCR
 // ───────────────────────────────────────────────
 export const ocrService = {
-  async uploadDocument(file: File): Promise<UploadResponse> {
+  /**
+   * Upload a document for OCR processing.
+   * @param file       The file to upload
+   * @param documentType  The type of document: "front_id_card" | "back_id_card" | "registry_card" | "permis_card"
+   */
+  async uploadDocument(
+    file: File,
+    documentType: string = "front_id_card",
+  ): Promise<UploadResponse> {
     const formData = new FormData();
     formData.append("file", file);
+    formData.append("document_type", documentType);
 
     let attempts = 0;
-    const maxRetries = 3; // Minimum changes: limit to 3 retries to avoid infinite loop, adjust if needed
+    const maxRetries = 3;
 
     while (attempts <= maxRetries) {
       try {
         // Use mock mode if enabled
         if (OCR_MOCK_MODE) {
-          console.log("🎭 Mode Mock OCR activé pour:", file.name);
+          console.log("🎭 Mode Mock OCR activé pour:", file.name, "type:", documentType);
 
           // Simulate a small delay to mimic real API call
           await new Promise(resolve => setTimeout(resolve, 1000));
 
-          const raw = generateMockOCRResponse(file.name);
+          const raw = generateMockOCRResponse(file.name, documentType);
           console.log("📥 Réponse OCR mock générée:", raw);
 
-          if (!raw.success || !raw.translation?.data || !raw.source?.data) {
+          if (!raw.success || !raw.original_data || !raw.transliterated_data) {
             return {
               success: false,
               message: "Réponse OCR mock invalide ou données manquantes",
             };
           }
 
-          const frenchParsed = parseFrenchTranslation(raw.translation);
-          const arabicParsed = parseArabicData(raw.source);
-
-          const side = frenchParsed.side || arabicParsed.side;
-
-          const combinedData: OCRResponseData = {
-            nom: prefer(frenchParsed.nom, arabicParsed.nom),
-            prenom: prefer(frenchParsed.prenom, arabicParsed.prenom),
-            dateNaissance: prefer(
-              frenchParsed.dateNaissance,
-              arabicParsed.dateNaissance,
-            ),
-            lieuNaissance: prefer(
-              frenchParsed.lieuNaissance,
-              arabicParsed.lieuNaissance,
-            ),
-
-            // ✅ stock: hardcode FR (l'affichage final dépend de getDataInLanguage)
-            nationalite: "Tunisienne",
-
-            numeroCarte: prefer(frenchParsed.numeroCarte, arabicParsed.numeroCarte),
-
-            side,
-            arabicData: arabicParsed.arabicData,
-            frenchData: frenchParsed.frenchData,
-
-            adresse: prefer(frenchParsed.adresse, arabicParsed.adresse),
-            profession: prefer(frenchParsed.profession, arabicParsed.profession),
-            nomMere: prefer(frenchParsed.nomMere, arabicParsed.nomMere),
-            numeroEmpreinte: prefer(
-              frenchParsed.numeroEmpreinte,
-              arabicParsed.numeroEmpreinte,
-            ),
-            dateEtablissement: prefer(
-              frenchParsed.dateEtablissement,
-              arabicParsed.dateEtablissement,
-            ),
-          };
+          const combinedData = mapToOCRResponseData(
+            raw.original_data,
+            raw.transliterated_data,
+            documentType,
+          );
 
           console.log("🎯 DONNÉES COMBINÉES FINALES (Mock):", {
             side: combinedData.side,
@@ -755,7 +631,7 @@ export const ocrService = {
             adresse: combinedData.adresse,
             profession: combinedData.profession,
             nomMere: combinedData.nomMere,
-            numeroEmpreinte: combinedData.numeroEmpreinte,
+            nomPere: combinedData.nomPere,
             dateEtablissement: combinedData.dateEtablissement,
             nationalite: combinedData.nationalite,
           });
@@ -766,13 +642,11 @@ export const ocrService = {
             data: combinedData,
             rawText: JSON.stringify(raw, null, 2),
             filename: raw.filename,
-            sourceLanguage: raw.source.language,
-            translationLanguage: raw.translation.language,
           };
         }
 
         // Real API call for production
-        console.log("📤 Envoi du fichier vers:", OCR_API_URL, file.name);
+        console.log("📤 Envoi du fichier vers:", OCR_API_URL, file.name, "type:", documentType);
 
         const response = await axios.post<NewOCRResponse>(OCR_API_URL, formData, {
           headers: { "Content-Type": "multipart/form-data" },
@@ -783,54 +657,20 @@ export const ocrService = {
         console.log("📥 Réponse OCR reçue:", raw);
         console.log("   ✅ Succès:", raw.success);
         console.log("   📁 Fichier:", raw.filename);
-        console.log("   🌐 Langue source:", raw.source?.language);
-        console.log("   🔄 Langue traduction:", raw.translation?.language);
+        console.log("   📄 Type document:", raw.document_type);
 
-        if (!raw.success || !raw.translation?.data || !raw.source?.data) {
+        if (!raw.success || !raw.original_data || !raw.transliterated_data) {
           return {
             success: false,
             message: "Réponse OCR invalide ou données manquantes",
           };
         }
 
-        const frenchParsed = parseFrenchTranslation(raw.translation);
-        const arabicParsed = parseArabicData(raw.source);
-
-        const side = frenchParsed.side || arabicParsed.side;
-
-        const combinedData: OCRResponseData = {
-          nom: prefer(frenchParsed.nom, arabicParsed.nom),
-          prenom: prefer(frenchParsed.prenom, arabicParsed.prenom),
-          dateNaissance: prefer(
-            frenchParsed.dateNaissance,
-            arabicParsed.dateNaissance,
-          ),
-          lieuNaissance: prefer(
-            frenchParsed.lieuNaissance,
-            arabicParsed.lieuNaissance,
-          ),
-
-          // ✅ stock: hardcode FR (l'affichage final dépend de getDataInLanguage)
-          nationalite: "Tunisienne",
-
-          numeroCarte: prefer(frenchParsed.numeroCarte, arabicParsed.numeroCarte),
-
-          side,
-          arabicData: arabicParsed.arabicData,
-          frenchData: frenchParsed.frenchData,
-
-          adresse: prefer(frenchParsed.adresse, arabicParsed.adresse),
-          profession: prefer(frenchParsed.profession, arabicParsed.profession),
-          nomMere: prefer(frenchParsed.nomMere, arabicParsed.nomMere),
-          numeroEmpreinte: prefer(
-            frenchParsed.numeroEmpreinte,
-            arabicParsed.numeroEmpreinte,
-          ),
-          dateEtablissement: prefer(
-            frenchParsed.dateEtablissement,
-            arabicParsed.dateEtablissement,
-          ),
-        };
+        const combinedData = mapToOCRResponseData(
+          raw.original_data,
+          raw.transliterated_data,
+          documentType,
+        );
 
         console.log("🎯 DONNÉES COMBINÉES FINALES:", {
           side: combinedData.side,
@@ -842,7 +682,7 @@ export const ocrService = {
           adresse: combinedData.adresse,
           profession: combinedData.profession,
           nomMere: combinedData.nomMere,
-          numeroEmpreinte: combinedData.numeroEmpreinte,
+          nomPere: combinedData.nomPere,
           dateEtablissement: combinedData.dateEtablissement,
           nationalite: combinedData.nationalite,
         });
@@ -853,8 +693,6 @@ export const ocrService = {
           data: combinedData,
           rawText: JSON.stringify(raw, null, 2),
           filename: raw.filename,
-          sourceLanguage: raw.source.language,
-          translationLanguage: raw.translation.language,
         };
       } catch (error: any) {
         attempts++;
@@ -872,8 +710,8 @@ export const ocrService = {
             filename: error.response?.data?.filename,
           };
         }
-        // Optional: add a small delay between retries
-        await new Promise(resolve => setTimeout(resolve, 2000 * attempts)); // Exponential backoff
+        // Exponential backoff
+        await new Promise(resolve => setTimeout(resolve, 2000 * attempts));
       }
     }
 
@@ -895,15 +733,17 @@ export const ocrService = {
       "image/jpeg",
       "image/jpg",
       "image/png",
+      "image/bmp",
+      "image/tiff",
       "image/heic",
       "application/pdf",
     ];
     const ext = file.name.toLowerCase().split(".").pop();
 
-    if (!validTypes.includes(file.type) && ext !== "pdf" && ext !== "heic") {
+    if (!validTypes.includes(file.type) && ext !== "pdf" && ext !== "heic" && ext !== "bmp" && ext !== "tiff") {
       return {
         isValid: false,
-        error: "Formats autorisés : JPG, PNG, HEIC, PDF",
+        error: "Formats autorisés : JPG, PNG, BMP, TIFF, HEIC, PDF",
       };
     }
 
@@ -928,32 +768,6 @@ export const ocrService = {
       dateEtablissement: ocr.dateEtablissement || "",
     };
   },
-
-  // async testConnection(): Promise<{ connected: boolean; message: string }> {
-  //   // If in mock mode, always return connected
-  //   if (OCR_MOCK_MODE) {
-  //     console.log("🎭 Test de connexion OCR en mode Mock");
-  //     return {
-  //       connected: true,
-  //       message: "API OCR connectée (mode Mock)",
-  //     };
-  //   }
-
-  //   try {
-  //     const baseUrl = OCR_API_URL.replace(/\/$/, "").replace(
-  //       "/ocr-translate",
-  //       "",
-  //     );
-  //     await axios.get(`${baseUrl}/health`, { timeout: 5000 });
-  //     return { connected: true, message: "API OCR accessible" };
-  //   } catch {
-  //     console.log("⚠️ Health check non disponible, mais on continue");
-  //     return {
-  //       connected: true,
-  //       message: "API OCR connectée (mode développement)",
-  //     };
-  //   }
-  // },
 
   async testConnection(): Promise<{ connected: boolean; message: string }> {
     // Temporary shortcut for development: always "connected"

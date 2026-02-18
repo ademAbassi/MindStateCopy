@@ -595,7 +595,7 @@ const ocrTranslations: Record<string, OCRTranslations> = {
     showInArabic: "Auf Arabisch anzeigen",
     showInFrench: "Auf Französisch anzeigen",
     dataLanguage: "Datensprache",
-    
+
     pdfLabels: {
       nom: "Nachname",
       prenom: "Vorname",
@@ -651,7 +651,8 @@ const OCRScanner: React.FC<{
     }, 300);
 
     try {
-      const result: UploadResponse = await ocrService.uploadDocument(file);
+      const docType = side === "recto" ? "front_id_card" : "back_id_card";
+      const result: UploadResponse = await ocrService.uploadDocument(file, docType);
       setProgress(100);
 
       if (!result.success || !result.data) {
@@ -1627,26 +1628,25 @@ const OCRScannerPage: React.FC = () => {
                       </button>
 
                       <button
-  onClick={() => {
-    localStorage.setItem("selectedBank", "comar");
-    setSelectedBank("comar");
-    if (showForm) setShowForm(true);
-  }}
-  className={`group transition-all hover:scale-105 focus:outline-none ${
-    selectedBank === "comar"
-      ? "ring-2 ring-red-500 ring-offset-2"
-      : ""
-  }`}
-  title="Comar Assurances"
->
-  <div className="w-16 h-16 bg-white rounded-xl flex items-center justify-center border border-gray-200 shadow-sm p-2 hover:shadow-lg transition-all">
-    <img
-      src="/comar-logo.png"
-      alt="Comar"
-      className="w-full h-auto max-h-12 object-contain"
-    />
-  </div>
-</button>
+                        onClick={() => {
+                          localStorage.setItem("selectedBank", "comar");
+                          setSelectedBank("comar");
+                          if (showForm) setShowForm(true);
+                        }}
+                        className={`group transition-all hover:scale-105 focus:outline-none ${selectedBank === "comar"
+                            ? "ring-2 ring-red-500 ring-offset-2"
+                            : ""
+                          }`}
+                        title="Comar Assurances"
+                      >
+                        <div className="w-16 h-16 bg-white rounded-xl flex items-center justify-center border border-gray-200 shadow-sm p-2 hover:shadow-lg transition-all">
+                          <img
+                            src="/comar-logo.png"
+                            alt="Comar"
+                            className="w-full h-auto max-h-12 object-contain"
+                          />
+                        </div>
+                      </button>
 
                       <button
                         onClick={() => {
@@ -1830,9 +1830,9 @@ const OCRScannerPage: React.FC = () => {
                                   ? "/atb.png"
                                   : selectedBank === "comar"
                                     ? "/comar.png"
-                                  : selectedBank === "mare"
-                                    ? "/mare2.png"
-                                    : "/bank-generic.png"
+                                    : selectedBank === "mare"
+                                      ? "/mare2.png"
+                                      : "/bank-generic.png"
                           }
                           alt={selectedBank}
                           className="w-full h-full object-contain"
@@ -1848,9 +1848,9 @@ const OCRScannerPage: React.FC = () => {
                                 ? t.bankFormTitleAtb
                                 : selectedBank === "comar"
                                   ? t.bankFormTitleComar
-                                : selectedBank === "mare"
-                                  ? "FORMULAIRE MARÉ"
-                                  : t.bankFormTitleGeneric}
+                                  : selectedBank === "mare"
+                                    ? "FORMULAIRE MARÉ"
+                                    : t.bankFormTitleGeneric}
                         </p>
                         <p className="text-sm text-blue-700">
                           {selectedBank === "stb"
@@ -2066,9 +2066,9 @@ const OCRScannerPage: React.FC = () => {
                   translations={
                     scannedData
                       ? {
-                          french: mapIdentityToBankForm(getDataInLanguage(scannedData, 'french')),
-                          arabic: mapIdentityToBankForm(getDataInLanguage(scannedData, 'arabic')),
-                        }
+                        french: mapIdentityToBankForm(getDataInLanguage(scannedData, 'french')),
+                        arabic: mapIdentityToBankForm(getDataInLanguage(scannedData, 'arabic')),
+                      }
                       : undefined
                   }
                   autoFilledFields={scannedData ? getAutoFilledFields(scannedData) : []}

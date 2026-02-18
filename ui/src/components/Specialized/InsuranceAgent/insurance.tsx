@@ -348,15 +348,15 @@ const transformOCRToPermis = (ocrData: OCRResponseData, dataLanguage: "french" |
     const ar = ocrData.arabicData as any;
 
     return {
-        "Numéro Permis": dataInLang.numeroCarte || fr?.numero_permis || ar?.["رقم الرخصة"] || "",
-        "Nom": dataInLang.nom || fr?.nom || ar?.["اللقب"] || "",
-        "Prénom": dataInLang.prenom || fr?.prenom || ar?.["الاسم"] || "",
-        "Date Naissance": dataInLang.dateNaissance || fr?.date_naissance || "",
-        "Lieu Naissance": dataInLang.lieuNaissance || fr?.lieu_naissance || "",
-        "Catégories": fr?.categories || ar?.["الفئات"] || "",
-        "Date Délivrance": fr?.date_delivrance || ar?.["تاريخ التسليم"] || "",
-        "Date Expiration": fr?.date_expiration || ar?.["تاريخ الانتهاء"] || "",
-        "Adresse": dataInLang.adresse || fr?.adresse || "",
+        "Numéro Permis": dataInLang.numeroCarte || fr?.license_number || ar?.license_number || "",
+        "Nom": dataInLang.nom || fr?.last_name || ar?.last_name || "",
+        "Prénom": dataInLang.prenom || fr?.first_name || ar?.first_name || "",
+        "Date Naissance": dataInLang.dateNaissance || "",
+        "Lieu Naissance": dataInLang.lieuNaissance || fr?.place_of_birth || ar?.place_of_birth || "",
+        "Catégories": fr?.categories || ar?.categories || "",
+        "Date Délivrance": "",
+        "Date Expiration": "",
+        "Adresse": dataInLang.adresse || fr?.address || ar?.address || "",
     };
 };
 
@@ -1047,13 +1047,44 @@ const Insurance: React.FC = () => {
         const dataInLang = getDataInLanguage(ocrData, language);
         const fr = ocrData.frenchData as any;
         const ar = ocrData.arabicData as any;
+
+        // Read from new Ocr-2.0 bilingual keys
+        const src = language === "arabic" ? (ar || fr) : (fr || ar);
+        const fallback = language === "arabic" ? fr : ar;
+
+        const nomPrenom = src?.["Nom et Prénom / الإسم واللقب"]
+            || fallback?.["Nom et Prénom / الإسم واللقب"]
+            || `${dataInLang.prenom || ''} ${dataInLang.nom || ''}`.trim();
+
+        const adresse = src?.["Adresse / العنوان"]
+            || fallback?.["Adresse / العنوان"]
+            || dataInLang.adresse || "";
+
+        const cin = src?.["CIN (ou MF) / ب ت و (أو م ج)"]
+            || fallback?.["CIN (ou MF) / ب ت و (أو م ج)"]
+            || dataInLang.numeroCarte || "";
+
+        const dpmc = src?.["DPMC / تاريخ أول إذن بالجولان"]
+            || fallback?.["DPMC / تاريخ أول إذن بالجولان"]
+            || "";
+
+        const immatriculation = src?.["N° d'immatriculation"]
+            || fallback?.["N° d'immatriculation"]
+            || "";
+
+        const marque = src?.["Type commercial / النوع التجاري"]
+            || fallback?.["Type commercial / النوع التجاري"]
+            || src?.["Constructeur / الصانع"]
+            || fallback?.["Constructeur / الصانع"]
+            || "";
+
         return {
-            "Nom et Prénom": `${dataInLang.prenom || ''} ${dataInLang.nom || ''}`.trim() || (fr?.nom_prenom) || "",
-            "Adresse": dataInLang.adresse || dataInLang.lieuNaissance || (fr?.adresse) || "",
-            "CIN": dataInLang.numeroCarte || (fr?.numero_cin) || "",
-            "DPMC": dataInLang.dateNaissance ? normalizeDate(dataInLang.dateNaissance) : (fr?.dpmc) || "",
-            "Immatriculation": (fr?.immatriculation) || (ar?.["رقم التسجيل"]) || "",
-            "Marque": (fr?.marque) || "",
+            "Nom et Prénom": nomPrenom || "",
+            "Adresse": adresse,
+            "CIN": cin,
+            "DPMC": dpmc ? normalizeDate(dpmc) : "",
+            "Immatriculation": immatriculation,
+            "Marque": marque,
         };
     };
 
@@ -1084,7 +1115,15 @@ const Insurance: React.FC = () => {
                 }
             }
 
-            const result = await ocrService.uploadDocument(file);
+            // Map step to backend document_type
+            const STEP_TO_DOC_TYPE: Record<string, string> = {
+                cinFront: "front_id_card",
+                cinBack: "back_id_card",
+                carteGrise: "registry_card",
+                permis: "permis_card",
+            };
+            const docType = STEP_TO_DOC_TYPE[currentUploadStep] || "front_id_card";
+            const result = await ocrService.uploadDocument(file, docType);
             clearInterval(interval);
             setUploadProgress(100);
 
