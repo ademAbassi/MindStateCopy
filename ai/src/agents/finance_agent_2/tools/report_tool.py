@@ -372,19 +372,32 @@ def _build_statistics_table(df: pd.DataFrame) -> Table:
     return t
 
 
-def _embed_chart_images(conversation_id: str) -> list:
-    """Collect chart PNG images from the charts directory."""
+def _embed_chart_images(conversation_id: str, styles) -> list:
+    """Collect chart PNG images and their insights."""
     chart_dir = TEMP_DIR / "charts" / conversation_id
     elements = []
     if not chart_dir.exists():
         return elements
 
+    # Get charts with metadata from current session storage
+    session_charts = {c['id']: c for c in get_charts(conversation_id)}
+
     png_files = sorted(chart_dir.glob("*.png"))
     for png_path in png_files:
         try:
+            chart_id = png_path.stem
+            chart_info = session_charts.get(chart_id, {})
+            
             img = RLImage(str(png_path), width=16 * cm, height=10 * cm)
             elements.append(img)
-            elements.append(Spacer(1, 6 * mm))
+            
+            # Add insight if available
+            insight = chart_info.get('chart_metadata', {}).get('insight')
+            if insight:
+                elements.append(Spacer(1, 2 * mm))
+                elements.append(Paragraph(f'<i>Analysis: {insight}</i>', styles['BodyText2']))
+                
+            elements.append(Spacer(1, 8 * mm))
         except Exception as e:
             log.warning(f"[REPORT] Could not embed chart image {png_path}: {e}")
     return elements
@@ -508,7 +521,7 @@ def build_report_pdf(
         elements.extend(_build_data_table(df, max_rows=15))
 
     # ─── CHARTS / VISUALIZATIONS ─────────────────────────────────
-    chart_imgs = _embed_chart_images(conversation_id)
+    chart_imgs = _embed_chart_images(conversation_id, styles)
     if chart_imgs:
         elements.append(PageBreak())
         elements.append(Paragraph('Visual Analysis', styles['SectionHeading']))
