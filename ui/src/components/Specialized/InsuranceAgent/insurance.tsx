@@ -1013,6 +1013,39 @@ const Insurance: React.FC = () => {
         }
     }, [permisRawData, dataLanguage]);
 
+    // Enrich CIN transliterated names with permis's accurate Latin names
+    useEffect(() => {
+        if (!permisRawData || !combinedCinData) return;
+
+        const permisFr = permisRawData.frenchData as Record<string, any> | undefined;
+        if (!permisFr) return;
+
+        const updates: Partial<OCRResponseData> = {};
+        const frenchUpdates: Record<string, any> = {};
+
+        if (permisFr.last_name) { updates.nom = permisFr.last_name; frenchUpdates.last_name = permisFr.last_name; }
+        if (permisFr.first_name) { updates.prenom = permisFr.first_name; frenchUpdates.first_name = permisFr.first_name; }
+        if (permisFr.place_of_birth) { updates.lieuNaissance = permisFr.place_of_birth; frenchUpdates.place_of_birth = permisFr.place_of_birth; }
+
+        if (Object.keys(frenchUpdates).length > 0) {
+            // Update combinedCinData (used by COMAR form)
+            setCombinedCinData(prev => prev ? {
+                ...prev,
+                ...updates,
+                frenchData: { ...prev.frenchData, ...frenchUpdates },
+            } : prev);
+
+            // Also update cinFrontData (used by the CIN display section)
+            setCinFrontData(prev => prev ? {
+                ...prev,
+                ...updates,
+                frenchData: { ...prev.frenchData, ...frenchUpdates },
+            } : prev);
+
+            console.log("✅ CIN enriched with permis Latin names:", frenchUpdates);
+        }
+    }, [permisRawData]);
+
     useEffect(() => {
         return () => {
             if (cinFrontPreview) URL.revokeObjectURL(cinFrontPreview);
