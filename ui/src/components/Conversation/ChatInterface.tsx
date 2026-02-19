@@ -143,6 +143,7 @@ const chatTranslations = {
         modelButtonLabel: "Modèles",
         noModelsAvailable: "Aucun modèle disponible",
         githubMCPMenu: "Outils GitHub avancés (MCP)",
+        teamsMCPMenu: "Outils Teams avancés (MCP)",
         stopRecordingTitle: "Arrêter l'enregistrement",
         startRecordingTitle: "Reconnaissance vocale",
         uploadingLabel: "Téléversement...",
@@ -211,6 +212,7 @@ const chatTranslations = {
         modelButtonLabel: "Models",
         noModelsAvailable: "No models available",
         githubMCPMenu: "Advanced GitHub Tools (MCP)",
+        teamsMCPMenu: "Advanced Teams Tools (MCP)",
         stopRecordingTitle: "Stop recording",
         startRecordingTitle: "Speech recognition",
         uploadingLabel: "Uploading...",
@@ -305,6 +307,7 @@ const chatTranslations = {
         outlookLabel: "Outlook",
         sharepointLabel: "SharePoint",
         githubMCPMenu: "Herramientas avanzadas de GitHub (MCP)",
+        teamsMCPMenu: "Herramientas avanzadas de Teams (MCP)",
         outlookMCPMenu: "Herramientas avanzadas de Outlook (MCP)",
     },
     Deutsch: {
@@ -373,6 +376,7 @@ const chatTranslations = {
         outlookLabel: "Outlook",
         sharepointLabel: "SharePoint",
         githubMCPMenu: "Erweiterte GitHub-Tools (MCP)",
+        teamsMCPMenu: "Erweiterte Teams-Tools (MCP)",
         outlookMCPMenu: "Erweiterte Outlook-Tools (MCP)",
     },
 };
@@ -920,6 +924,7 @@ interface ChatInterfaceProps {
     onAddAgentClick?: () => void;
     initialGithubMcp?: boolean;
     initialOutlookMcp?: boolean;
+    initialTeamsMcp?: boolean;
     initialGithubRepoUrl?: string | null;
     onToggleSidebar?: () => void;
 }
@@ -1824,6 +1829,7 @@ export default function ChatInterface({
     initialWorkspaceFiles = false,
     initialGithubMcp = false,
     initialOutlookMcp = false,
+    initialTeamsMcp = false,
     initialGithubRepoUrl = ""
 }: ChatInterfaceProps & { onPromptHandled?: () => void }) {
 
@@ -1968,6 +1974,7 @@ export default function ChatInterface({
     const [teamsChannelId, setTeamsChannelId] = useState("");
     const [teamsMessage, setTeamsMessage] = useState("");
     const [teamsSubject, setTeamsSubject] = useState("");
+    const [teamsActiveTab, setTeamsActiveTab] = useState<'message' | 'mcp'>('message');
     const [isSendingToTeams, setIsSendingToTeams] = useState(false);
 
     // Outlook email compose modal state
@@ -2056,6 +2063,7 @@ export default function ChatInterface({
     const [enableWorkspaceFiles, setEnableWorkspaceFiles] = useState<boolean>(initialWorkspaceFiles);
     const [enableGithubMcp, setEnableGithubMcp] = useState<boolean>(initialGithubMcp);
     const [enableOutlookMcp, setEnableOutlookMcp] = useState<boolean>(initialOutlookMcp);
+    const [enableTeamsMcp, setEnableTeamsMcp] = useState<boolean>(initialTeamsMcp);
     const [gitHubRepoUrl, setGitHubRepoUrl] = useState<string>(initialGithubRepoUrl || "");
 
     // Header dropdown states
@@ -3048,6 +3056,7 @@ export default function ChatInterface({
                 enableWorkspaceFiles,
                 enableGithubMcp,
                 enableOutlookMcp,
+                enableTeamsMcp,
                 gitHubRepoUrl,
                 null,  // No file info needed
                 true,  // streaming enabled
@@ -4867,6 +4876,7 @@ export default function ChatInterface({
                                                 setTeamsChannelId('');
                                                 setTeamsMessage('');
                                                 setTeamsSubject('');
+                                                setTeamsActiveTab('message');
                                             }}
                                             style={{ background: 'none', border: 'none', fontSize: '24px', cursor: 'pointer', color: '#6B7280', padding: '0', lineHeight: '1' }}
                                         >
@@ -4874,6 +4884,47 @@ export default function ChatInterface({
                                         </button>
                                     </div>
 
+                                    {/* Tabs */}
+                                    <div style={{ display: 'flex', borderBottom: '1px solid #F3F4F6', padding: '0 0 16px 0', marginBottom: '20px', gap: '24px' }}>
+                                        <button
+                                            onClick={() => setTeamsActiveTab('message')}
+                                            style={{
+                                                padding: '0',
+                                                fontSize: '14px',
+                                                fontWeight: '500',
+                                                color: teamsActiveTab === 'message' ? '#0078D4' : '#6B7280',
+                                                borderBottom: teamsActiveTab === 'message' ? '2px solid #0078D4' : '2px solid transparent',
+                                                background: 'none',
+                                                border: 'none',
+                                                cursor: 'pointer',
+                                                transition: 'all 0.2s',
+                                                paddingBottom: '12px',
+                                            }}
+                                        >
+                                            Send Message
+                                        </button>
+                                        <button
+                                            onClick={() => setTeamsActiveTab('mcp')}
+                                            style={{
+                                                padding: '0',
+                                                fontSize: '14px',
+                                                fontWeight: '500',
+                                                color: teamsActiveTab === 'mcp' ? '#0078D4' : '#6B7280',
+                                                borderBottom: teamsActiveTab === 'mcp' ? '2px solid #0078D4' : '2px solid transparent',
+                                                background: 'none',
+                                                border: 'none',
+                                                cursor: 'pointer',
+                                                transition: 'all 0.2s',
+                                                paddingBottom: '12px',
+                                            }}
+                                        >
+                                            {(t as any).teamsMCPMenu || "Advanced Tools (MCP)"}
+                                        </button>
+                                    </div>
+
+                                    {/* Message Tab Content */}
+                                    {teamsActiveTab === 'message' && (
+                                    <div style={{ marginTop: '20px' }}>
                                     {/* Team ID */}
                                     <div style={{ marginBottom: '14px' }}>
                                         <label style={{ display: 'block', marginBottom: '6px', fontSize: '13px', fontWeight: '500', color: '#374151' }}>
@@ -4946,6 +4997,7 @@ export default function ChatInterface({
                                                 setTeamsChannelId('');
                                                 setTeamsMessage('');
                                                 setTeamsSubject('');
+                                                setTeamsActiveTab('message');
                                             }}
                                             disabled={isSendingToTeams}
                                             style={{ padding: '10px 20px', border: '1px solid #D1D5DB', borderRadius: '8px', backgroundColor: '#F9FAFB', color: '#374151', fontSize: '14px', fontWeight: '500', cursor: isSendingToTeams ? 'not-allowed' : 'pointer', opacity: isSendingToTeams ? 0.5 : 1 }}
@@ -4973,6 +5025,92 @@ export default function ChatInterface({
                                             {isSendingToTeams ? 'Sending...' : '📨 Post to Teams'}
                                         </button>
                                     </div>
+                                    </div>
+                                    )}
+
+                                    {/* MCP Tab Content */}
+                                    {(teamsActiveTab as any) === 'mcp' && (
+                                    <div style={{ marginTop: '20px' }}>
+                                        <div style={{
+                                            padding: '16px',
+                                            backgroundColor: '#E7F3FF',
+                                            borderRadius: '12px',
+                                            marginBottom: '24px',
+                                            border: '1px solid #B3E0FF',
+                                        }}>
+                                            <p style={{
+                                                margin: 0,
+                                                fontSize: '13px',
+                                                color: '#0078D4',
+                                                lineHeight: '1.6',
+                                                fontWeight: '500',
+                                            }}>
+                                                {enableTeamsMcp
+                                                    ? "Advanced Teams tools are currently ENABLED for this conversation."
+                                                    : "Enable advanced tools to let the agent directly interact with your Microsoft Teams account using the Model Context Protocol (MCP)."}
+                                            </p>
+                                        </div>
+
+                                        <div style={{
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            gap: '12px',
+                                            padding: '16px',
+                                            backgroundColor: '#F9FAFB',
+                                            borderRadius: '12px',
+                                            border: '1px solid #E5E7EB',
+                                            marginBottom: '24px',
+                                            cursor: 'pointer'
+                                        }}
+                                            onClick={() => setEnableTeamsMcp(!enableTeamsMcp)}
+                                        >
+                                            <div style={{
+                                                width: '40px',
+                                                height: '20px',
+                                                backgroundColor: enableTeamsMcp ? '#0078D4' : '#D1D5DB',
+                                                borderRadius: '20px',
+                                                position: 'relative',
+                                                transition: 'background-color 0.2s',
+                                            }}>
+                                                <div style={{
+                                                    width: '16px',
+                                                    height: '16px',
+                                                    backgroundColor: 'white',
+                                                    borderRadius: '50%',
+                                                    position: 'absolute',
+                                                    top: '2px',
+                                                    left: enableTeamsMcp ? '22px' : '2px',
+                                                    transition: 'left 0.2s',
+                                                    boxShadow: '0 1px 2px rgba(0,0,0,0.1)',
+                                                }} />
+                                            </div>
+                                            <span style={{ fontSize: '14px', fontWeight: '500', color: '#374151' }}>
+                                                Enable Teams MCP Server
+                                            </span>
+                                        </div>
+
+                                        <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                                            <button
+                                                onClick={() => {
+                                                    setIsTeamsModalOpen(false);
+                                                    setTeamsActiveTab('message');
+                                                }}
+                                                style={{
+                                                    padding: '10px 20px',
+                                                    border: '1px solid #D1D5DB',
+                                                    borderRadius: '8px',
+                                                    backgroundColor: 'white',
+                                                    color: '#374151',
+                                                    fontSize: '14px',
+                                                    fontWeight: '500',
+                                                    cursor: 'pointer',
+                                                }}
+                                            >
+                                                Close
+                                            </button>
+                                        </div>
+                                    </div>
+                                    )}
                                 </div>
                             </div>,
                             document.body
