@@ -1016,11 +1016,20 @@ const Insurance: React.FC = () => {
         if (permisFr.place_of_birth) { updates.lieuNaissance = permisFr.place_of_birth; frenchUpdates.place_of_birth = permisFr.place_of_birth; }
 
         if (Object.keys(frenchUpdates).length > 0) {
+            // Update combinedCinData (used by COMAR form)
             setCombinedCinData(prev => prev ? {
                 ...prev,
                 ...updates,
                 frenchData: { ...prev.frenchData, ...frenchUpdates },
             } : prev);
+
+            // Also update cinFrontData (used by the CIN display section)
+            setCinFrontData(prev => prev ? {
+                ...prev,
+                ...updates,
+                frenchData: { ...prev.frenchData, ...frenchUpdates },
+            } : prev);
+
             console.log("✅ CIN enriched with permis Latin names:", frenchUpdates);
         }
     }, [permisRawData]);
