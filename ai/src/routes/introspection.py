@@ -33,7 +33,7 @@ INTROSPECT_SECRET = os.getenv("KEYCLOAK_CLIENT_SECRET")
 
 class KeycloakIntrospectionMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
-        debug_request(request)
+        #debug_request(request)
 
         # OPTIONS always allowed
         if request.method == "OPTIONS":
@@ -96,7 +96,7 @@ class KeycloakIntrospectionMiddleware(BaseHTTPMiddleware):
 
         data = resp.json()
 
-        log.info("introspection data : %s", data)
+        #log.info("introspection data : %s", data)
 
         if not data.get("active"):
             return JSONResponse(
@@ -109,7 +109,7 @@ class KeycloakIntrospectionMiddleware(BaseHTTPMiddleware):
         # =========================
         raw_requests = data.get("requests")
 
-        log.info("raw_requests : %s", raw_requests)
+        #log.info("raw_requests : %s", raw_requests)
 
         # if raw_requests is None:
         #     return JSONResponse(
@@ -126,11 +126,11 @@ class KeycloakIntrospectionMiddleware(BaseHTTPMiddleware):
         #         status_code=403
         #     )
 
-            log.info("max_requests : %d", max_requests)
+            #log.info("max_requests : %d", max_requests)
 
             user_id = data.get("user_id")
 
-            log.info("user_id : %s", user_id)
+            #log.info("user_id : %s", user_id)
 
             try:
                 db = next(get_db())

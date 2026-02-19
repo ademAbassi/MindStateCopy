@@ -322,7 +322,7 @@
 
 /* ========== Message Rows ========== */
 .message-row-modern {
-    display: flex;
+    /* display: flex; */
     margin-bottom: 1.5rem;
     animation: messageSlideIn 0.4s cubic-bezier(0.4, 0, 0.2, 1);
 }
@@ -349,13 +349,13 @@
 
 /* ========== Message Bubbles ========== */
 .message-bubble-modern {
-    max-width: 75%;
+    max-width: 100%;
     padding: 1rem 1.25rem;
     border-radius: 20px;
     word-wrap: break-word;
     overflow-wrap: break-word;
     word-break: break-word;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    /* box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08); */
     transition: all 0.3s ease;
     overflow: hidden;
 }
@@ -396,12 +396,12 @@
     max-width: 100%;
 }
 
-.message-assistant-modern {
+/* .message-assistant-modern {
     background: #f3f4f6;
     color: #1f2937;
     border-bottom-left-radius: 6px;
     border: 1px solid rgba(0, 0, 0, 0.05);
-}
+} */
 .react-markdown p {
   margin: 0 0 0.2rem 0; /* reduce bottom space */
   line-height: 1.45;
@@ -802,16 +802,36 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 12px;
 }
 
 .input-left-controls {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 12px;
+}
+
+.chat-button-group {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+}
+
+.chat-button-label {
+    font-size: 11px;
+    line-height: 1;
+    font-weight: 500;
+    color: #6B7280;
+    text-align: center;
 }
 
 /* Plus Button and Menu */
 .plus-menu-wrapper {
+    position: relative;
+}
+
+.integrations-menu-wrapper {
     position: relative;
 }
 
@@ -838,7 +858,47 @@
     background: #7A1ECB;
 }
 
+.integrations-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    padding: 8px;
+    background: #F3E8FF;
+    border-radius: 999px;
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    color: #7A1ECB;
+}
+
+.integrations-btn:hover {
+    background: #EDE3FF;
+}
+
+.integrations-btn.active {
+    background: #E5D6FF;
+    box-shadow: 0 6px 18px rgba(122, 30, 203, 0.18);
+}
+
 .plus-menu-dropdown {
+    position: absolute;
+    bottom: calc(100% + 12px);
+    left: 0;
+    padding: 12px;
+    background: white;
+    box-shadow: 0px 4px 12px rgba(0, 0, 0, 0.10);
+    border-radius: 16px;
+    border: 0.7px solid #D9D9D9;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    z-index: 1000;
+    animation: plusMenuSlideUp 0.2s ease;
+}
+
+.integrations-menu-dropdown {
     position: absolute;
     bottom: calc(100% + 12px);
     left: 0;
@@ -1486,12 +1546,25 @@
         gap: 8px;
     }
 
+    .input-left-controls {
+        gap: 10px;
+    }
+
+    .chat-button-group {
+        gap: 3px;
+    }
+
+    .chat-button-label {
+        font-size: 10px;
+    }
+
     .message-input-new {
         font-size: 14px;
         min-height: 50px;
     }
 
     .plus-btn,
+    .integrations-btn,
     .microphone-btn-new,
     .send-btn-new {
         width: 36px;
@@ -1499,6 +1572,10 @@
     }
 
     .plus-menu-dropdown {
+        left: -8px;
+    }
+
+    .integrations-menu-dropdown {
         left: -8px;
     }
 
@@ -1738,6 +1815,9 @@
     transition: all 0.2s ease;
     border-radius: 8px;
     text-align: left;
+    display: flex;
+    align-items: center;
+    gap: 8px;
 }
 
 .model-dropdown-item:hover {
@@ -1753,6 +1833,31 @@
 .model-dropdown-item.disabled {
     color: #BFBFBF;
     cursor: not-allowed;
+}
+
+.model-provider-icon {
+    width: 20px;
+    height: 20px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.model-provider-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.model-provider-icon svg {
+    display: block;
+}
+
+.model-provider-icon img {
+    display: block;
 }
 
 /* Ajuster l'espacement */
@@ -1918,4 +2023,19 @@
     right: 15%;
     animation: floatBlue 10s ease-in-out infinite;
     mix-blend-mode: screen;
+}
+
+
+
+@media (max-width: 1024px) {
+    .message-bubble-modern {
+        max-width: 100%;  /* Change from 80% to 95% */
+    }
+}
+
+@media (max-width: 768px) {
+    .message-bubble-modern {
+        max-width: 100%;  /* Change from 90% to 95% */
+        padding: 0.875rem 1rem;
+    }
 }

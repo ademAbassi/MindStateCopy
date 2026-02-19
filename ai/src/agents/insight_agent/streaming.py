@@ -29,6 +29,14 @@ def streaming(agent, messages: list) -> Generator[str, None, None]:
                 token, _metadata = data
                 if isinstance(token, AIMessageChunk) and token.text:
                     yield f"data: {token.text}\n\n"
+            
+            # Yield tool results (e.g., chart links)
+            elif stream_mode == "updates":
+                for node_name, result in data.items():
+                    if isinstance(result, dict) and "messages" in result:
+                        last_msg = result["messages"][-1]
+                        if hasattr(last_msg, "content") and any(x in last_msg.content for x in ["✅", "URL", "View"]):
+                            yield f"data: \n\n{last_msg.content}\n\n"
     except Exception as e:
         log.error("Error during streaming: %s", e)
         yield f"data: Error: {str(e)}\n\n"

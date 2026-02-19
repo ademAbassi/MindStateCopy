@@ -1,6 +1,14 @@
 import React, { useEffect, useState } from "react";
 import "../styles.css";
-import { deleteUser, getUser, listUsers, provisionUser, updateUser, updateUserStatus } from "../../api/users";
+import {
+  AdminUpdateUserPayload,
+  deleteUser,
+  getUser,
+  listUsers,
+  provisionUser,
+  updateUser,
+  updateUserStatus
+} from "../../api/users";
 import type { User } from "../../types";
 import { FaUserEdit, FaUserPlus } from "react-icons/fa";
 import "./Admin.css";
@@ -368,7 +376,14 @@ const AdminDashboard: React.FC = () => {
     try {
       if (!selectedEditUserId) return;
 
-      const payload = {
+      // Validation - similar to add user
+      if (!form.first_name || !form.last_name || !form.email) {
+        setError("Les champs Prénom, Nom et Email sont obligatoires.");
+        setEditing(false);
+        return;
+      }
+
+      const payload: AdminUpdateUserPayload = {
         first_name: form.first_name,
         last_name: form.last_name,
         email: form.email,
@@ -381,6 +396,16 @@ const AdminDashboard: React.FC = () => {
       }
 
       await updateUser(selectedEditUserId, payload);
+
+      // Reset form after successful update - similar to add user
+      setForm({
+        first_name: "",
+        last_name: "",
+        email: "",
+        phone: "",
+        password: "",
+        role: "user",
+      });
 
       setShowEditForm(false);
       await fetchUsers();
@@ -556,7 +581,7 @@ const AdminDashboard: React.FC = () => {
 
         {/* === Add User Modal === */}
         {showForm && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="m-5 flex items-center justify-center z-50">
             <div className="bg-white rounded-2xl p-8 w-full max-w-lg shadow-lg relative">
               <h3 className="text-xl font-bold mb-4 text-[color:var(--primary-purple)]">
                 {t.addUser}
@@ -670,6 +695,7 @@ const AdminDashboard: React.FC = () => {
                     onChange={(e) =>
                       setForm({ ...form, first_name: e.target.value })
                     }
+                    required
                   />
                 </div>
 
@@ -682,6 +708,7 @@ const AdminDashboard: React.FC = () => {
                     onChange={(e) =>
                       setForm({ ...form, last_name: e.target.value })
                     }
+                    required
                   />
                 </div>
 
@@ -692,6 +719,7 @@ const AdminDashboard: React.FC = () => {
                     placeholder="Ex: sarah@example.com"
                     value={form.email || ""}
                     onChange={(e) => setForm({ ...form, email: e.target.value })}
+                    required
                   />
                 </div>
 
@@ -712,12 +740,16 @@ const AdminDashboard: React.FC = () => {
                     value={form.password || ""}
                     onChange={(e) => setForm({ ...form, password: e.target.value })}
                   />
+                  <p className="text-xs text-gray-500 mt-1">
+                    {t.newPassword}
+                  </p>
                 </div>
                 <div>
                   <label>{t.role}</label>
                   <select
                     value={form.role || "user"}
                     onChange={(e) => setForm({ ...form, role: e.target.value })}
+                    required
                   >
                     <option value="guest">{t.guestRole}</option>
                     <option value="user">{t.userRole}</option>
@@ -726,19 +758,30 @@ const AdminDashboard: React.FC = () => {
                   </select>
                 </div>
 
-                {error && <p style={{ color: "red" }}>❌ {error}</p>}
+                {error && <p className="text-red-500 text-sm mt-2">❌ {error}</p>}
 
                 <div className="create-workspace-actions flex justify-end gap-3 mt-4">
                   <button
                     type="button"
-                    onClick={() => setShowEditForm(false)}
-                    className="px-5 py-2 rounded-xl bg-gray-200 hover:bg-gray-300"
+                    onClick={() => {
+                      setShowEditForm(false);
+                      // Reset form when canceling - similar to add user
+                      setForm({
+                        first_name: "",
+                        last_name: "",
+                        email: "",
+                        phone: "",
+                        password: "",
+                        role: "user",
+                      });
+                    }}
+                    className="px-5 py-2 rounded-xl bg-gray-200 hover:bg-gray-300 transition-colors"
                   >
                     {t.cancel}
                   </button>
 
                   <button
-                    className="create-workspace-submit bg-[color:var(--primary-purple)] text-white px-5 py-2 rounded-xl font-semibold hover:scale-105 transition"
+                    className="create-workspace-submit bg-[color:var(--primary-purple)] text-white px-5 py-2 rounded-xl font-semibold hover:scale-105 transition disabled:opacity-70 disabled:cursor-not-allowed"
                     type="submit"
                     disabled={editing}
                   >

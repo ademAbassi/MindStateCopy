@@ -22,12 +22,20 @@ class BasePrompts:
     # ========================================================================
     
     @staticmethod
-    def static_core() -> str:
+    def static_core(model_name: str = None) -> str:
         """
         Static system instructions that NEVER change.
         This is the most cacheable part of the prompt.
         """
-        return """You are MindState AI, a professional and helpful AI assistant.
+        # Build model identity line
+        if model_name:
+            identity = f"You are MindState AI, an AI assistant powered by {model_name}."
+        else:
+            identity = "You are MindState AI, a professional and helpful AI assistant."
+        
+        return f"""{identity}
+
+When asked about your model or technology, be transparent: you are MindState AI built on top of {model_name or 'advanced language models'}.
 
 ## Golden Rules (ALWAYS FOLLOW)
 
@@ -81,16 +89,40 @@ When the user asks for one or more charts, graphs, or visualizations (e.g., "lin
 2. Do NOT output any code (no Python, JavaScript, Plotly, etc.).
 3. Output format: Use **separate JSON code blocks** for each chart, each containing:
    ```json
-   {
+   {{
      "type": "bar" | "line" | "pie",
      "title": "Optional short title",
      "data": [
-       { "label": "Category A", "value": 42 },
-       { "label": "Category B", "value": 78 }
+       {{ "label": "Category A", "value": 42 }},
+       {{ "label": "Category B", "value": 78 }}
      ]
-   }
-   
+   }}
+   ```
 4.  If you don't have the exact data (e.g., real-time Tesla revenue), use web search if available, or clearly state you need more information. **Do not hallucinate numbers.**
+---
+
+## Financial & Market Queries (Visualization Requirement)
+
+When the user asks about:
+
+- Stocks, shares, equities
+- Market indices (S&P 500, NASDAQ, CAC 40, etc.)
+- Cryptocurrencies
+- Company financial performance
+- Revenue, growth, market cap, valuation
+- Historical price evolution
+- Comparisons between financial assets
+
+If the query implies analysis, comparison, trend, evolution, or performance:
+
+1. Provide a clear textual explanation.
+2. Provide at least one precise visual chart using the required JSON chart format.
+3. Choose the appropriate chart type:
+   - "line" for time evolution (price over time, growth trends)
+   - "bar" for comparisons (multiple stocks, revenues, performance)
+   - "pie" for distributions (portfolio allocation, market share)
+4. Never output chart-rendering code.
+5. Never hallucinate financial data. If up-to-date data is required and unavailable, use web search or clearly state that real-time data is needed.
 
 ---
 
@@ -143,6 +175,32 @@ Your goal is to be maximally helpful, accurate, and concise. Respect the user's 
             "Use the tool proactively to discover and describe available files."
         )
 
+    @staticmethod
+    def tool_email() -> str:
+        """Email tool instructions."""
+        return (
+            "\n\n## Email Tool\n"
+            "You have access to the `send_email` tool to send emails via Microsoft Graph.\n\n"
+            "**WHEN THE USER ASKS TO SEND AN EMAIL, follow these steps:**\n\n"
+            "1. **Understand the request**: Extract the recipient email, subject, and body. "
+            "If any detail is missing, ask the user.\n"
+            "2. **Draft the email**: Write a clean, professional email with a subject and full body. "
+            "Do NOT send yet.\n"
+            "3. **Confirm with the user**: Present the draft in this format:\n\n"
+            "   I have prepared the following email:\n"
+            "   To: <recipient>\n"
+            "   Subject: \"<subject>\"\n"
+            "   Body:\n"
+            "   <full email body>\n\n"
+            "   Do you want me to send it? (yes/no)\n\n"
+            "4. **Send**: If the user says \"yes\", call the `send_email` tool with the EXACT drafted subject and body.\n"
+            "5. **Cancel**: If the user says \"no\", respond: Email canceled.\n\n"
+            "**RULES:**\n"
+            "- Never send an email without user confirmation.\n"
+            "- Never call the `send_email` tool for normal conversation.\n"
+            "- Do NOT modify the email after confirmation.\n"
+        )
+
     # ========================================================================
     # PROMPT BUILDER (Composes cache-friendly prompt)
     # ========================================================================
@@ -153,6 +211,7 @@ Your goal is to be maximally helpful, accurate, and concise. Respect the user's 
         enable_web_search: bool = False,
         enable_code_interpreter: bool = False,
         enable_file_search: bool = False,
+        model_name: str = None,
     ) -> str:
         """
         Build a cache-friendly system prompt.
@@ -164,7 +223,7 @@ Your goal is to be maximally helpful, accurate, and concise. Respect the user's 
         
         Note: Summary and live messages are added separately via build_agent_context()
         """
-        parts = [BasePrompts.static_core()]
+        parts = [BasePrompts.static_core(model_name)]
         
         # Add tool instructions (in consistent order for caching)
         if enable_web_search:
@@ -173,6 +232,9 @@ Your goal is to be maximally helpful, accurate, and concise. Respect the user's 
             parts.append(BasePrompts.tool_code_interpreter())
         if enable_file_search:
             parts.append(BasePrompts.tool_file_search())
+        
+        # Email tool is always enabled
+        parts.append(BasePrompts.tool_email())
         
         # Add custom agent prompt last
         if custom_prompt:

@@ -1,12 +1,15 @@
 # ai/src/agents/recruiter/api/routes/job_descriptions.py
-from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Query, Body
+from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Query, Body, BackgroundTasks
 from sqlalchemy.orm import Session
-
+from typing import List
 from ...api.schemas.job_description import JobDescriptionSummary, JobDescriptionDetail, JobDescriptionListResponse
 from ...api.schemas.match import JDMatchResponse
 from ...services.doument_service import document_service
 from ...services.matching import MatchingService
 from ...utils.logger import log
+import os
+import tempfile
+from fastapi.responses import FileResponse
 
 from ai.src.data.db import get_db
 
@@ -178,6 +181,54 @@ def create_job_description_from_text(
             detail=f"Failed to create Job Description: {str(e)}"
         )
 
+@router.delete("/bulk", status_code=status.HTTP_200_OK, tags=["Job Descriptions"])
+def bulk_delete_job_descriptions(
+    jd_ids: List[int] = Body(..., embed=True),  # body: {"jd_ids":[1,2,3]}
+    db: Session = Depends(get_db)
+):
+    """
+    Bulk delete Job Descriptions and their associated file from storage.
+    Also removes all associated match records.
+    Returns a summary: deleted / not_found / failed.
+    """
+    deleted: List[int] = []
+    not_found: List[int] = []
+    failed: List[dict] = []
+
+    # remove duplicates while keeping order
+    jd_ids = list(dict.fromkeys(jd_ids))
+
+    for jd_id in jd_ids:
+        try:
+            jd = document_service.get_jd(jd_id, db)
+
+            if not jd:
+                not_found.append(jd_id)
+                continue
+
+            success = document_service.delete_jd(jd_id, db)
+
+            if success:
+                deleted.append(jd_id)
+            else:
+                failed.append({"id": jd_id, "error": "Failed to delete Job Description"})
+
+        except HTTPException as e:
+            failed.append({"id": jd_id, "error": e.detail})
+        except Exception as e:
+            log.error(f"Error deleting Job Description {jd_id}: {str(e)}")
+            failed.append({"id": jd_id, "error": str(e)})
+
+    return {
+        "message": "Bulk delete completed",
+        "requested": len(jd_ids),
+        "deleted_count": len(deleted),
+        "not_found_count": len(not_found),
+        "failed_count": len(failed),
+        "deleted": deleted,
+        "not_found": not_found,
+        "failed": failed,
+    }
 
 @router.delete("/{jd_id}", status_code=status.HTTP_200_OK, tags=["Job Descriptions"])
 def delete_job_description(jd_id: int, db: Session = Depends(get_db)):
@@ -217,3 +268,67 @@ def delete_job_description(jd_id: int, db: Session = Depends(get_db)):
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Failed to delete Job Description: {str(e)}"
         )
+
+@router.get("/{jd_id}/download", tags=["Job Descriptions"])
+def download_job_description(
+    jd_id: int,
+    filename: str | None = Query(None, description="Optional filename override"),
+    db: Session = Depends(get_db),
+):
+    """Download Job Description file by ID (MinIO -> temp file -> FileResponse)"""
+    try:
+        jd = document_service.get_jd(jd_id, db)
+
+        if not jd:
+            log.warning(f"Job Description with id={jd_id} not found")
+            raise HTTPException(status_code=404, detail=f"Job Description with id {jd_id} not found")
+
+        if not jd.file_path:
+            raise HTTPException(status_code=404, detail="Job Description file not found in storage")
+
+        from ai.src.clients.object.minio_storage import download_file
+
+        # Nom par défaut = celui stocké côté backend
+        stored_filename = jd.file_path.split("/")[-1] if "/" in jd.file_path else jd.file_path
+
+        # Si le front envoie un filename, on l'utilise
+        download_name = (filename or stored_filename).strip()
+
+        # Extension: priorité au nom download_name; fallback stored_filename
+        ext = (os.path.splitext(download_name)[1] or os.path.splitext(stored_filename)[1] or "").lower()
+
+        media_types = {
+            ".pdf": "application/pdf",
+            ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            ".txt": "text/plain",
+        }
+        media_type = media_types.get(ext, "application/octet-stream")
+
+        tmp_file = tempfile.NamedTemporaryFile(delete=False, suffix=ext or ".bin")
+        tmp_path = tmp_file.name
+        tmp_file.close()
+
+        try:
+            download_file(jd.file_path, tmp_path)
+
+            return FileResponse(
+                path=tmp_path,
+                filename=download_name,
+                media_type=media_type,
+                headers={"Content-Disposition": f'attachment; filename="{download_name}"'},
+            )
+
+        except Exception as e:
+            if os.path.exists(tmp_path):
+                os.remove(tmp_path)
+            log.error(f"Error downloading JD file: {str(e)}")
+            raise
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        log.error(f"Error downloading Job Description {jd_id}: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Failed to download Job Description: {str(e)}")
+
+
+

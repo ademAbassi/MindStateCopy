@@ -6,6 +6,7 @@ from sqlalchemy import text
 from ai.src.data.db import get_db
 from ai.src.generic_agents.db.models import Conversation
 from ai.src.generic_agents.services.agent import get_chat_history
+from ai.src.generic_agents.services import file_service
 from ai.src.generic_agents.utils.logger import log
 
 router = APIRouter(prefix="/conversations", tags=["Conversations"])
@@ -19,7 +20,6 @@ def get_conversation_messages(
 ):
     """
     Get all messages from a conversation using SQLChatMessageHistory.
-    
     Returns messages from the generic_agent_history table.
     """
     try:
@@ -38,13 +38,24 @@ def get_conversation_messages(
         chat_history = get_chat_history(conversation_id)
         messages = chat_history.messages
         
-        # 4. Format messages for response
+        # 4. Format messages for response (exclude system messages from UI)
         formatted_messages = []
         for msg in messages:
-            formatted_messages.append({
+            # Skip system messages - they're for agent context only, not for display
+            if msg.type == "system":
+                continue
+            
+            # Build message object
+            msg_obj = {
                 "role": msg.type,  # "human" or "ai"
                 "content": msg.content,
-            })
+            }
+            
+            # Add file metadata if present (backward compatible)
+            if hasattr(msg, "additional_kwargs") and msg.additional_kwargs.get("file"):
+                msg_obj["file"] = msg.additional_kwargs["file"]
+            
+            formatted_messages.append(msg_obj)
         
         log.info(f"[CONVERSATIONS] Retrieved {len(formatted_messages)} messages")
         
@@ -53,6 +64,7 @@ def get_conversation_messages(
             "messages": formatted_messages,
             "count": len(formatted_messages),
             "agent_id": conversation.agent_id,
+            "title": conversation.title,
         }
         
     except HTTPException:
@@ -72,9 +84,10 @@ def delete_conversation(
     Delete a conversation and all its messages.
     
     Removes:
+    - OpenAI files (from conversation.openai_file_ids)
+    - OpenAI vector store (conversation.vector_store_id)
     - All messages from generic_agent_history table
     - Conversation record
-    - Note: Vector store files remain (cleanup could be added)
     """
     try:
         log.info(f"[CONVERSATIONS] Deleting conversation: {conversation_id}")
@@ -88,7 +101,27 @@ def delete_conversation(
         if conversation.user_id != user_id:
             raise HTTPException(status_code=403, detail="Unauthorized access to conversation")
         
-        # 3. Delete messages from generic_agent_history
+        # 3. Cleanup OpenAI resources (best-effort, don't block delete on failure)
+        try:
+            # Delete OpenAI files
+            for file_id in (conversation.openai_file_ids or []):
+                try:
+                    file_service.delete_file(file_id)
+                    log.info(f"[CONVERSATIONS] Deleted OpenAI file: {file_id}")
+                except Exception as e:
+                    log.info(f"[CONVERSATIONS] Failed to delete OpenAI file {file_id}: {e}")
+            
+            # Delete vector store
+            if conversation.vector_store_id:
+                try:
+                    file_service.delete_vector_store(conversation.vector_store_id)
+                    log.info(f"[CONVERSATIONS] Deleted vector store: {conversation.vector_store_id}")
+                except Exception as e:
+                    log.info(f"[CONVERSATIONS] Failed to delete vector store: {e}")
+        except Exception as e:
+            log.info(f"[CONVERSATIONS] OpenAI cleanup failed: {e}")
+        
+        # 4. Delete messages from generic_agent_history
         # SQLChatMessageHistory doesn't have a delete method, so we use raw SQL
         delete_messages_query = text(
             "DELETE FROM generic_agent_history WHERE session_id = :session_id"
@@ -97,7 +130,7 @@ def delete_conversation(
         messages_deleted = result.rowcount
         log.info(f"[CONVERSATIONS] Deleted {messages_deleted} messages from history")
         
-        # 4. Delete conversation record
+        # 5. Delete conversation record
         db.delete(conversation)
         db.commit()
         
@@ -150,8 +183,11 @@ def list_conversations(
             chat_history = get_chat_history(conv.id)
             messages = chat_history.messages
             last = None
-            if messages:
-                last_msg = messages[-1]
+            
+            # Get last non-system message for preview (skip system messages)
+            non_system_msgs = [m for m in messages if m.type != "system"]
+            if non_system_msgs:
+                last_msg = non_system_msgs[-1]
                 last = {
                     "role": last_msg.type,
                     "content": last_msg.content,
@@ -164,7 +200,7 @@ def list_conversations(
                 "enable_workspace_files": conv.enable_workspace_files,
                 "created_at": conv.created_at.isoformat() if conv.created_at else None,
                 "updated_at": conv.updated_at.isoformat() if conv.updated_at else None,
-                "last": last_msg.content,
+                "last": last["content"] if last else None,
             })
        
         log.info(f"[CONVERSATIONS] Retrieved {len(formatted_conversations)} conversations")

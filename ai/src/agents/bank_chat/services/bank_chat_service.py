@@ -11,13 +11,14 @@ from ..utils.logger import log
 
 from ai.src.clients.object.minio_storage import delete_file, MINIO_BUCKET
 from ai.src.data.db import get_db
+from ai.src.platform_core.services.title_service import generate_conversation_title
 
 
 def create_conversation(user_id: str, title: str, db: Session = Depends(get_db)) -> BankConversation:
     """Create a new conversation in the database."""
     conversation = BankConversation(
         user_id=user_id ,
-        title=title[:50] if title else None  # First 50 chars
+        title=generate_conversation_title(title) if title else None
     )
     db.add(conversation)
     db.commit()
@@ -133,7 +134,15 @@ def run_agent_with_history(
     log.info(f"[BANK_CHAT_SERVICE] Agent completed, response length: {len(ai_message)} chars")
     
     # Save to history
-    chat_history.add_user_message(message)  # Save original message (not with doc preview)
+    if file_bytes and filename:
+        file_metadata = {"name": filename, "size": len(file_bytes)}
+        human_msg = HumanMessage(
+            content=message,
+            additional_kwargs={"file": file_metadata}
+        )
+        chat_history.add_message(human_msg)
+    else:
+        chat_history.add_user_message(message)
     chat_history.add_ai_message(ai_message)
     log.info(f"[BANK_CHAT_SERVICE] Saved messages to history")
     
@@ -177,7 +186,15 @@ async def stream_agent_response(
     all_messages = previous_messages + [current_user_message]
     
     # Save user message before streaming
-    chat_history.add_user_message(message)
+    if file_bytes and filename:
+        file_metadata = {"name": filename, "size": len(file_bytes)}
+        human_msg = HumanMessage(
+            content=message,
+            additional_kwargs={"file": file_metadata}
+        )
+        chat_history.add_message(human_msg)
+    else:
+        chat_history.add_user_message(message)
     
     # Create streaming agent
     agent = create_bank_agent(streaming=True)

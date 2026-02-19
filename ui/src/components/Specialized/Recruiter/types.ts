@@ -128,7 +128,7 @@ export interface MatchSummary {
   matching_competences_global?: number;
   matching_seniorite?: number;
   matching_secteur?: number;
-  score_global?: number;
+  score_global: number;
   recommendation?: string;
   passed_prefilter?: boolean;
   created_at: string;
@@ -173,3 +173,8 @@ export interface MatchDetail {
   recommendation?: string;
   commentaire?: string;
 }
+
+export type MatchDetailEnriched = MatchDetail & {
+  cv_full?: CVDetail;
+  job_description_full?: JobDescriptionDetail;
+};

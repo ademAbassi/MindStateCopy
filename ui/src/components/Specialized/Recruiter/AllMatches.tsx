@@ -1,55 +1,310 @@
-import React, { useState, useEffect } from 'react';
-import { listMatches } from '../../../api/recruiter/matches';
-import { getMatchById } from '../../../api/recruiter/matches';
-import { MatchSummary, MatchDetail } from './types';
-import MatchDetailModal from './MatchDetailModal';
-import { AlertCircle, X, ChevronLeft, ChevronRight } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from "react";
+import "./AllMatches.css";
+
+import { getCVById } from "../../../api/recruiter/cv";
+import { getJobDescriptionById } from "../../../api/recruiter/jobDescription";
+import { listMatches, getMatchById } from "../../../api/recruiter/matches";
+
+import {
+    MatchSummary,
+    MatchDetailEnriched,
+    CVDetail,
+    JobDescriptionDetail,
+} from "./types";
+
+import MatchDetailModal from "./MatchDetailModal";
+import {
+    AlertCircle,
+    Check,
+    X,
+    Search,
+} from "lucide-react";
+import { useRecruiterLanguage } from "./recruiterI18n";
+
+type PageItem = number | 'ellipsis';
+
+const range = (start: number, end: number) => {
+    const len = end - start + 1;
+    return Array.from({ length: len }, (_, i) => start + i);
+};
+
+const getPageItems = (
+    current: number,
+    total: number,
+    siblingCount = 1,
+    boundaryCount = 1
+): PageItem[] => {
+    if (total <= 0) return [];
+    const totalPageNumbers = boundaryCount * 2 + siblingCount * 2 + 3;
+    if (total <= totalPageNumbers) return range(1, total);
+    const startPages = range(1, boundaryCount);
+    const endPages = range(total - boundaryCount + 1, total);
+    const leftSiblingIndex = Math.max(current - siblingCount, boundaryCount + 2);
+    const rightSiblingIndex = Math.min(current + siblingCount, total - boundaryCount - 1);
+    const shouldShowLeftEllipsis = leftSiblingIndex > boundaryCount + 2;
+    const shouldShowRightEllipsis = rightSiblingIndex < total - boundaryCount - 1;
+    const items: PageItem[] = [];
+    items.push(...startPages);
+    if (shouldShowLeftEllipsis) items.push('ellipsis');
+    else items.push(boundaryCount + 1);
+    items.push(...range(leftSiblingIndex, rightSiblingIndex));
+    if (shouldShowRightEllipsis) items.push('ellipsis');
+    else items.push(total - boundaryCount);
+    items.push(...endPages);
+    return items.filter((v, i, arr) => i === 0 || v !== arr[i - 1]);
+};
+
+const matchesTranslations = {
+    Français: {
+        pageTitle: "Toutes les analyses",
+        searchPlaceholder: "Rechercher par CV/Offre, domaine ou ID",
+        recommendationAll: "Toutes les recommandations",
+        recommendationBest: "Meilleur match",
+        recommendationReview: "À challenger",
+        recommendationNo: "Non pertinent",
+        minScorePlaceholder: "Min score (0 - 100)",
+        loadingText: "Chargement des analyses...",
+        emptyTitle: "Aucune analyse trouvée",
+        emptySubtitle: "Essayez d'ajuster vos filtres de recherche",
+        cvBaseInfo: "Informations de base de CV",
+        jdBaseInfo: "Informations de base de l'offre",
+        globalScore: "Score global",
+        recommendationHeader: "Recommandation",
+        createdAt: "Créée le",
+        paginationOf: "sur",
+        rowsPerPage: "Lignes par page:",
+        prevPage: "Page précédente",
+        nextPage: "Page suivante",
+        experienceSingle: "1 année d'expérience",
+        experiencePlural: "{count} années d'expérience",
+    },
+    English: {
+        pageTitle: "All analyses",
+        searchPlaceholder: "Search by CV/offer, domain, or ID",
+        recommendationAll: "All recommendations",
+        recommendationBest: "Best match",
+        recommendationReview: "Needs review",
+        recommendationNo: "Not relevant",
+        minScorePlaceholder: "Min score (0 - 100)",
+        loadingText: "Loading analyses...",
+        emptyTitle: "No analyses found",
+        emptySubtitle: "Try adjusting your search filters",
+        cvBaseInfo: "CV base info",
+        jdBaseInfo: "Offer base info",
+        globalScore: "Global score",
+        recommendationHeader: "Recommendation",
+        createdAt: "Created on",
+        paginationOf: "of",
+        rowsPerPage: "Rows per page:",
+        prevPage: "Previous page",
+        nextPage: "Next page",
+        experienceSingle: "1 year of experience",
+        experiencePlural: "{count} years of experience",
+    },
+    Espagnol: {
+        pageTitle: "Todos los análisis",
+        searchPlaceholder: "Buscar por CV/oferta, dominio o ID",
+        recommendationAll: "Todas las recomendaciones",
+        recommendationBest: "Mejor coincidencia",
+        recommendationReview: "Para revisar",
+        recommendationNo: "No relevante",
+        minScorePlaceholder: "Puntuación mín. (0 - 100)",
+        loadingText: "Cargando análisis...",
+        emptyTitle: "No se encontraron análisis",
+        emptySubtitle: "Intenta ajustar tus filtros de búsqueda",
+        cvBaseInfo: "Información base del CV",
+        jdBaseInfo: "Información base de la oferta",
+        globalScore: "Puntuación global",
+        recommendationHeader: "Recomendación",
+        createdAt: "Creado el",
+        paginationOf: "de",
+        rowsPerPage: "Filas por página:",
+        prevPage: "Página anterior",
+        nextPage: "Página siguiente",
+        experienceSingle: "1 año de experiencia",
+        experiencePlural: "{count} años de experiencia",
+    },
+    Deutsch: {
+        pageTitle: "Alle Analysen",
+        searchPlaceholder: "Suche nach CV/Angebot, Bereich oder ID",
+        recommendationAll: "Alle Empfehlungen",
+        recommendationBest: "Beste Übereinstimmung",
+        recommendationReview: "Zu prüfen",
+        recommendationNo: "Nicht relevant",
+        minScorePlaceholder: "Min. Score (0 - 100)",
+        loadingText: "Analysen werden geladen...",
+        emptyTitle: "Keine Analysen gefunden",
+        emptySubtitle: "Passen Sie Ihre Suchfilter an",
+        cvBaseInfo: "CV-Grunddaten",
+        jdBaseInfo: "Angebotsgrunddaten",
+        globalScore: "Gesamtscore",
+        recommendationHeader: "Empfehlung",
+        createdAt: "Erstellt am",
+        paginationOf: "von",
+        rowsPerPage: "Zeilen pro Seite:",
+        prevPage: "Vorherige Seite",
+        nextPage: "Nächste Seite",
+        experienceSingle: "1 Jahr Berufserfahrung",
+        experiencePlural: "{count} Jahre Berufserfahrung",
+    },
+};
+
+const getMatchesTranslations = (language: string) => {
+    return matchesTranslations[language as keyof typeof matchesTranslations] || matchesTranslations.Français;
+};
 
 const AllMatches: React.FC = () => {
+    const currentLanguage = useRecruiterLanguage();
+    const t = useMemo(() => getMatchesTranslations(currentLanguage), [currentLanguage]);
     const [matches, setMatches] = useState<MatchSummary[]>([]);
     const [loading, setLoading] = useState(true);
-    const [searchTerm, setSearchTerm] = useState('');
-    const [selectedMatch, setSelectedMatch] = useState<MatchDetail | null>(null);
+
+    const [searchTerm, setSearchTerm] = useState("");
+    const [filters, setFilters] = useState({ min_score: "", recommendation: "" });
+
+    const [selectedMatch, setSelectedMatch] = useState<MatchDetailEnriched | null>(
+        null
+    );
     const [showDetail, setShowDetail] = useState(false);
+
     const [currentPage, setCurrentPage] = useState(1);
-    const [itemsPerPage, setItemsPerPage] = useState(6);
-    const [filters, setFilters] = useState({
-        min_score: '',
-        recommendation: '',
-    });
+    const [itemsPerPage, setItemsPerPage] = useState(10);
+
+    // Caches légers pour éviter de refetch les mêmes CV/JD plusieurs fois (pour la liste)
+    const [cvCache, setCvCache] = useState<Record<number, CVDetail | null>>({});
+    const [jdCache, setJdCache] = useState<Record<number, JobDescriptionDetail | null>>({});
 
     useEffect(() => {
         loadMatches();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     const loadMatches = async () => {
         try {
             setLoading(true);
-            const filterParams: any = {};
+            const params: any = {};
 
+            // Convertir le score de pourcentage (0-100) en décimal (0-1) pour l'API
             if (filters.min_score) {
-                filterParams.min_score = parseFloat(filters.min_score);
-            }
-            if (filters.recommendation) {
-                filterParams.recommendation = filters.recommendation;
+                const scoreValue = parseFloat(filters.min_score);
+                if (!isNaN(scoreValue)) {
+                    params.min_score = scoreValue / 100;
+                }
             }
 
-            const data = await listMatches(filterParams);
+            /**
+             * IMPORTANT:
+             * Le filtre recommendation UI ("Meilleur match / À challenger / Non pertinent")
+             * est calculé côté front via le score.
+             * Donc on ne l'envoie pas au backend ici (sinon mismatch possible).
+             */
+                // if (filters.recommendation) params.recommendation = filters.recommendation;
+
+            const data = await listMatches(params);
             setMatches(data);
-        } catch (error) {
-            console.error('Error loading matches:', error);
+
+            // Précharger la page 1 (évite les "—" au premier rendu)
+            const firstPage = data.slice(0, itemsPerPage);
+            await Promise.all([preloadCvs(firstPage), preloadJds(firstPage)]);
+        } catch (e) {
+            console.error("Error loading matches:", e);
         } finally {
             setLoading(false);
         }
     };
 
+    const preloadCvs = async (pageMatches: MatchSummary[]) => {
+        const idsToFetch = Array.from(
+            new Set(
+                pageMatches
+                    .map((m) => m.cv_id)
+                    .filter((id) => typeof id === "number" && cvCache[id] === undefined)
+            )
+        );
+
+        if (idsToFetch.length === 0) return;
+
+        try {
+            const results = await Promise.all(
+                idsToFetch.map(async (id) => {
+                    try {
+                        const cv = await getCVById(id);
+                        return { id, cv };
+                    } catch {
+                        return { id, cv: null };
+                    }
+                })
+            );
+
+            setCvCache((prev) => {
+                const next = { ...prev };
+                for (const r of results) next[r.id] = r.cv;
+                return next;
+            });
+        } catch (e) {
+            console.error("Error preloading CVs:", e);
+        }
+    };
+
+    const preloadJds = async (pageMatches: MatchSummary[]) => {
+        const idsToFetch = Array.from(
+            new Set(
+                pageMatches
+                    .map((m) => m.jd_id)
+                    .filter((id) => typeof id === "number" && jdCache[id] === undefined)
+            )
+        );
+
+        if (idsToFetch.length === 0) return;
+
+        try {
+            const results = await Promise.all(
+                idsToFetch.map(async (id) => {
+                    try {
+                        const jd = await getJobDescriptionById(id);
+                        return { id, jd };
+                    } catch {
+                        return { id, jd: null };
+                    }
+                })
+            );
+
+            setJdCache((prev) => {
+                const next = { ...prev };
+                for (const r of results) next[r.id] = r.jd;
+                return next;
+            });
+        } catch (e) {
+            console.error("Error preloading JDs:", e);
+        }
+    };
+
     const handleViewMatch = async (matchId: number) => {
         try {
-            const matchDetail = await getMatchById(matchId);
-            setSelectedMatch(matchDetail);
+            setLoading(true);
+
+            const detail = await getMatchById(matchId);
+
+            const cvId = detail?.cv?.id;
+            const jdId = detail?.job_description?.id;
+
+            const [cvFull, jdFull] = await Promise.all([
+                cvId ? getCVById(cvId) : Promise.resolve(null),
+                jdId ? getJobDescriptionById(jdId) : Promise.resolve(null),
+            ]);
+
+            const enriched: MatchDetailEnriched = {
+                ...detail,
+                cv_full: cvFull ?? undefined,
+                job_description_full: jdFull ?? undefined,
+            };
+
+            setSelectedMatch(enriched);
             setShowDetail(true);
-        } catch (error) {
-            console.error('Error loading match details:', error);
+        } catch (e) {
+            console.error("Error loading match details:", e);
+        } finally {
+            setLoading(false);
         }
     };
 
@@ -58,369 +313,380 @@ const AllMatches: React.FC = () => {
         setSelectedMatch(null);
     };
 
-    const handleApplyFilters = () => {
+    useEffect(() => {
         setCurrentPage(1);
         loadMatches();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [filters.recommendation, filters.min_score]);
+
+    const uniqueRecommendations = [t.recommendationBest, t.recommendationReview, t.recommendationNo];
+
+    const getMetricColor = (value: number) => {
+        if (value < 0.5) return "#D02B23";
+        if (value < 0.75) return "#FF8C00";
+        return "#228B22";
     };
 
-    const filteredMatches = matches.filter((match) => {
-        const matchesSearch =
-            searchTerm === '' ||
-            match.cv_category?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            match.jd_title?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            match.cv_resource_id?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            match.jd_resource_id?.toLowerCase().includes(searchTerm.toLowerCase());
+    const getRecommendationConfigByScore = (
+        score: number
+    ): {
+        label: string;
+        color: string;
+        bgColor: string;
+        icon: JSX.Element;
+    } => {
+        if (score < 0.5) {
+            return {
+                label: t.recommendationNo,
+                color: "#D02B23",
+                bgColor: "#FFF5F3",
+                icon: <X size={14} />,
+            };
+        }
 
-        return matchesSearch;
-    });
+        if (score < 0.75) {
+            return {
+                label: t.recommendationReview,
+                color: "#FF8C00",
+                bgColor: "#FFF5EA",
+                icon: <AlertCircle size={14} />,
+            };
+        }
 
-    const uniqueRecommendations = ['Go', 'À challenger', 'Non pertinent'];
+        return {
+            label: t.recommendationBest,
+            color: "#228B22",
+            bgColor: "#E6F8E4",
+            icon: <Check size={14} />,
+        };
+    };
+
+    const filteredMatches = useMemo(() => {
+        return matches.filter((m) => {
+            const q = searchTerm.trim().toLowerCase();
+
+            if (q) {
+                const matchesSearch =
+                    m.cv_category?.toLowerCase().includes(q) ||
+                    m.jd_title?.toLowerCase().includes(q) ||
+                    m.cv_resource_id?.toLowerCase().includes(q) ||
+                    m.jd_resource_id?.toLowerCase().includes(q);
+                if (!matchesSearch) return false;
+            }
+
+            if (filters.min_score) {
+                const minScore = parseFloat(filters.min_score);
+                if (!isNaN(minScore)) {
+                    const scorePct = Math.round((m.score_global ?? 0) * 100);
+                    if (scorePct < minScore) return false;
+                }
+            }
+
+            if (filters.recommendation) {
+                const label = getRecommendationConfigByScore(m.score_global ?? 0).label;
+                if (label !== filters.recommendation) return false;
+            }
+
+            return true;
+        });
+    }, [matches, searchTerm, filters.min_score, filters.recommendation]);
 
     // Pagination
-    const totalPages = Math.ceil(filteredMatches.length / itemsPerPage);
+    const totalPages = Math.max(1, Math.ceil(filteredMatches.length / itemsPerPage));
     const startIndex = (currentPage - 1) * itemsPerPage;
     const endIndex = startIndex + itemsPerPage;
     const currentMatches = filteredMatches.slice(startIndex, endIndex);
 
-    const getMetricColor = (value: number) => {
-        if (value < 0.5) return "rgba(208, 43, 35, 1)";
-        if (value < 0.75) return "rgba(255, 140, 0, 1)";
-        return "rgba(34, 139, 34, 1)";
-    };
-
-    const getRecommendationConfig = (recommendation: string): { label: string; color: string; bgColor: string; icon: JSX.Element } => {
-        const lowerRec = recommendation.toLowerCase();
-        
-        if (lowerRec.includes('go') || lowerRec.includes('top')) {
-            return {
-                label: 'Meilleur match',
-                color: 'rgba(34, 139, 34, 1)',
-                bgColor: 'rgba(230, 248, 228, 1)',
-                icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
-            };
-        }
-        
-        if (lowerRec.includes('challenger')) {
-            return {
-                label: 'À challenger',
-                color: 'rgba(255, 140, 0, 1)',
-                bgColor: 'rgba(255, 245, 234, 1)',
-                icon: <AlertCircle size={14} />
-            };
-        }
-        
-        return {
-            label: 'Non pertinent',
-            color: 'rgba(208, 43, 35, 1)',
-            bgColor: 'rgba(254, 242, 242, 1)',
-            icon: <X size={14} />
-        };
-    };
+    // Précharger CV + JD de la page courante
+    useEffect(() => {
+        Promise.all([preloadCvs(currentMatches), preloadJds(currentMatches)]).catch(() => {});
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [currentPage, itemsPerPage, filteredMatches.length]);
 
     const formatDate = (dateString: string) => {
         const date = new Date(dateString);
-        return date.toLocaleDateString('fr-FR', {
-            year: 'numeric',
-            month: 'long',
-            day: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit'
-        });
+        return date
+            .toLocaleString("fr-FR", {
+                month: "long",
+                day: "2-digit",
+                year: "numeric",
+                hour: "2-digit",
+                minute: "2-digit",
+                hour12: true,
+            })
+            .replace(",", ",");
     };
 
-    // If showing detail view, render it instead of the table
+    const safeCurrentPage = Math.min(currentPage, totalPages);
+
+    const pageItems = useMemo(() => {
+        return getPageItems(safeCurrentPage, totalPages, 1, 1);
+    }, [safeCurrentPage, totalPages]);
+
+    // Gérer la saisie du score : uniquement des nombres entre 0 et 100
+    const handleScoreChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const raw = e.target.value;
+
+        if (raw === "") {
+            setFilters({ ...filters, min_score: "" });
+            return;
+        }
+
+        const num = parseInt(raw, 10);
+        if (!isNaN(num) && num >= 0 && num <= 100) {
+            setFilters({ ...filters, min_score: String(num) });
+        }
+    };
+
+    const formatExperience = (years?: number) => {
+        if (years === undefined || years === null) return "—";
+        const n = Number(years);
+        if (Number.isNaN(n)) return "—";
+        if (n === 1) return t.experienceSingle;
+        return t.experiencePlural.replace("{count}", String(n));
+    };
+
     if (showDetail && selectedMatch) {
         return <MatchDetailModal match={selectedMatch} onClose={handleCloseDetail} />;
     }
 
     return (
-        <div className="min-h-screen bg-gray-50 p-6">
-            <div className="max-w-7xl mx-auto">
-                {/* Header */}
-                <div className="mb-8">
-                    <h1 className="text-3xl font-bold text-gray-900 mb-2">Tous les analyses</h1>
-                </div>
+        <div className="am-page">
+            <div className="am-container">
+                <div className="am-header">
+                    <h1 className="am-title">{t.pageTitle}</h1>
 
-                {/* Filters */}
-                <div className="bg-white rounded-lg shadow-sm p-4 mb-6">
-                    <div className="flex flex-wrap gap-4 items-center">
-                        {/* Search */}
-                        <div className="flex-1 min-w-[300px]">
-                            <div className="relative">
-                                <svg className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
-                                    <path fillRule="evenodd" clipRule="evenodd" d="M8 4C5.79086 4 4 5.79086 4 8C4 10.2091 5.79086 12 8 12C10.2091 12 12 10.2091 12 8C12 5.79086 10.2091 4 8 4ZM2 8C2 4.68629 4.68629 2 8 2C11.3137 2 14 4.68629 14 8C14 9.29583 13.5892 10.4957 12.8907 11.4765L17.7071 16.2929C18.0976 16.6834 18.0976 17.3166 17.7071 17.7071C17.3166 18.0976 16.6834 18.0976 16.2929 17.7071L11.4765 12.8907C10.4957 13.5892 9.29583 14 8 14C4.68629 14 2 11.3137 2 8Z" />
-                                </svg>
-                                <input
-                                    type="text"
-                                    placeholder="Rechercher par CV/Offre, domaine ou ID"
-                                    value={searchTerm}
-                                    onChange={(e) => setSearchTerm(e.target.value)}
-                                    className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                                />
-                            </div>
+                    <div className="am-filters">
+                        <div className="am-search">
+                            <Search className="am-searchIcon" size={16} />
+                            <input
+                                className="am-input"
+                                type="text"
+                                placeholder={t.searchPlaceholder}
+                                value={searchTerm}
+                                onChange={(e) => setSearchTerm(e.target.value)}
+                            />
                         </div>
 
-                        {/* Recommendation Filter */}
-                        <select
-                            value={filters.recommendation}
-                            onChange={(e) => setFilters({ ...filters, recommendation: e.target.value })}
-                            className="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white"
-                        >
-                            <option value="">Toutes les recommandations</option>
-                            {uniqueRecommendations.map((rec) => (
-                                <option key={rec} value={rec}>
-                                    {rec}
-                                </option>
-                            ))}
-                        </select>
-
-                        {/* Min Score Filter */}
-                        <input
-                            type="number"
-                            placeholder="Min score (0.0 - 1.0)"
-                            value={filters.min_score}
-                            onChange={(e) => setFilters({ ...filters, min_score: e.target.value })}
-                            className="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent w-48"
-                            min="0"
-                            max="1"
-                            step="0.1"
-                        />
-
-                        {/* Apply Button */}
-                        <button
-                            className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium"
-                            onClick={handleApplyFilters}
-                        >
-                            Appliquer
-                        </button>
-
-                        {/* Clear Button */}
-                        {(filters.min_score || filters.recommendation || searchTerm) && (
-                            <button
-                                className="px-6 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors font-medium"
-                                onClick={() => {
-                                    setFilters({ min_score: '', recommendation: '' });
-                                    setSearchTerm('');
-                                    setCurrentPage(1);
-                                    setTimeout(loadMatches, 100);
-                                }}
+                        <div className="am-selectWrap">
+                            <select
+                                className="am-select"
+                                value={filters.recommendation}
+                                onChange={(e) =>
+                                    setFilters({ ...filters, recommendation: e.target.value })
+                                }
                             >
-                                Réinitialiser
-                            </button>
-                        )}
+                                <option value="">{t.recommendationAll}</option>
+                                {uniqueRecommendations.map((rec) => (
+                                    <option key={rec} value={rec}>
+                                        {rec}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+
+                        <div className="am-minScoreWrap">
+                            <input
+                                className="am-input am-minScore"
+                                type="number"
+                                placeholder={t.minScorePlaceholder}
+                                value={filters.min_score}
+                                onChange={handleScoreChange}
+                                min="0"
+                                max="100"
+                                step="1"
+                            />
+                        </div>
                     </div>
                 </div>
 
-                {/* Table */}
-                {loading ? (
-                    <div className="flex flex-col items-center justify-center py-20">
-                        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mb-4"></div>
-                        <p className="text-gray-600">Chargement des analyses...</p>
-                    </div>
-                ) : filteredMatches.length === 0 ? (
-                    <div className="bg-white rounded-lg shadow-sm p-20 text-center">
-                        <svg className="mx-auto mb-4" width="64" height="64" viewBox="0 0 64 64" fill="none">
-                            <circle cx="32" cy="32" r="32" fill="#f0f4f8" />
-                            <path d="M28 24L36 32L28 40M20 32H36" stroke="#cbd5e0" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                        </svg>
-                        <h3 className="text-xl font-semibold text-gray-900 mb-2">Aucune analyse trouvée</h3>
-                        <p className="text-gray-600">Essayez d'ajuster vos filtres de recherche</p>
-                    </div>
-                ) : (
-                    <>
-                        <div className="bg-white rounded-lg shadow-sm overflow-hidden">
-                            <table className="w-full">
-                                <thead className="bg-gray-50 border-b border-gray-200">
+                <div className="am-card">
+                    {loading ? (
+                        <div className="am-loading">
+                            <div className="am-spinner" />
+                            <div className="am-loadingText">{t.loadingText}</div>
+                        </div>
+                    ) : filteredMatches.length === 0 ? (
+                        <div className="am-empty">
+                            <div className="am-emptyTitle">{t.emptyTitle}</div>
+                            <div className="am-emptyText">
+                                {t.emptySubtitle}
+                            </div>
+                        </div>
+                    ) : (
+                        <>
+                            <div className="am-tableWrap">
+                                <table className="am-table">
+                                    <thead>
                                     <tr>
-                                        <th className="px-6 py-4 text-left text-sm font-semibold text-gray-700">
-                                            Informations de base de CV
-                                        </th>
-                                        <th className="px-6 py-4 text-left text-sm font-semibold text-gray-700">
-                                            Informations de base de l'offre
-                                        </th>
-                                        <th className="px-6 py-4 text-center text-sm font-semibold text-gray-700">
-                                            Score global
-                                        </th>
-                                        <th className="px-6 py-4 text-center text-sm font-semibold text-gray-700">
-                                            Recommandation
-                                        </th>
-                                        <th className="px-6 py-4 text-center text-sm font-semibold text-gray-700">
-                                            Créée le
-                                        </th>
+                                        <th>{t.cvBaseInfo}</th>
+                                        <th>{t.jdBaseInfo}</th>
+                                        <th>{t.globalScore}</th>
+                                        <th>{t.recommendationHeader}</th>
+                                        <th>{t.createdAt}</th>
                                     </tr>
-                                </thead>
-                                <tbody className="divide-y divide-gray-200">
+                                    </thead>
+
+                                    <tbody>
                                     {currentMatches.map((match) => {
-                                        const recConfig = getRecommendationConfig(match.recommendation);
-                                        const scoreColor = getMetricColor(match.score_global);
-                                        const scorePercentage = (match.score_global * 100).toFixed(0);
-                                        
+                                        const score = match.score_global ?? 0;
+                                        const rec = getRecommendationConfigByScore(score);
+                                        const scoreColor = getMetricColor(score);
+                                        const scorePct = Math.round(score * 100);
+
+                                        const r = 20;
+                                        const C = 2 * Math.PI * r;
+                                        const offset = C * (1 - score);
+
+                                        // CV (via cache)
+                                        const cv = cvCache[match.cv_id];
+                                        const cvCategorySpecific = cv?.category_specific ?? "—";
+                                        const cvSeniorite = cv?.seniorite ?? "—";
+                                        const cvExperience = formatExperience(cv?.annee_experience);
+
+                                        // JD (via cache) -> ce que tu as demandé
+                                        const jd = jdCache[match.jd_id];
+                                        const jdCategoryGlobal = jd?.category_global ?? "—";
+                                        const jdCategorySpecific = jd?.category_specific ?? "—";
+                                        const jdSeniorite = jd?.seniorite_souhaitee ?? "—";
+
                                         return (
-                                            <tr 
-                                                key={match.match_id} 
-                                                className="hover:bg-gray-50 cursor-pointer transition-colors"
+                                            <tr
+                                                key={match.match_id}
+                                                className="am-row"
                                                 onClick={() => handleViewMatch(match.match_id)}
+                                                role="button"
+                                                tabIndex={0}
                                             >
-                                                {/* CV Info */}
-                                                <td className="px-6 py-4">
-                                                    <div className="text-sm">
-                                                        <div className="font-medium text-gray-900 mb-1">
-                                                            {match.cv_category || 'Data Scientist / IA'}
+                                                <td>
+                                                    <div className="am-cell">
+                                                        <div className="am-kicker">
+                                                            {match.cv_category ?? "—"}
                                                         </div>
-                                                        <div className="text-gray-500 text-xs">
-                                                            ML Engineer / AI Specialist
-                                                        </div>
-                                                        <div className="text-gray-400 text-xs mt-1">
-                                                            Junior, 1 année d'expérience
+                                                        <div className="am-main">{cvCategorySpecific}</div>
+                                                        <div className="am-sub">
+                                                            {cvSeniorite}, {cvExperience}
                                                         </div>
                                                     </div>
                                                 </td>
 
-                                                {/* JD Info */}
-                                                <td className="px-6 py-4">
-                                                    <div className="text-sm">
-                                                        <div className="font-medium text-gray-900 mb-1">
-                                                            {match.jd_title || 'Data Scientist / IA'}
-                                                        </div>
-                                                        <div className="text-gray-500 text-xs">
-                                                            ML Engineer / AI Specialist
-                                                        </div>
-                                                        <div className="text-gray-400 text-xs mt-1">
-                                                            Junior, 0-2 ans d'expérience, stage ou projet significatif acc...
-                                                        </div>
+                                                <td>
+                                                    <div className="am-cell">
+                                                        {/* ✅ jd_title -> category_global */}
+                                                        <div className="am-kicker">{jdCategoryGlobal}</div>
+
+                                                        {/* ✅ jd_resource_id (ou jd_title) -> category_specific */}
+                                                        <div className="am-main">{jdCategorySpecific}</div>
+
+                                                        {/* ✅ jd_id -> seniorite_souhaitee */}
+                                                        <div className="am-sub">{jdSeniorite}</div>
                                                     </div>
                                                 </td>
 
-                                                {/* Score Global */}
-                                                <td className="px-6 py-4">
-                                                    <div className="flex justify-center">
-                                                        <div className="relative w-16 h-16">
-                                                            <svg className="w-16 h-16 transform -rotate-90">
-                                                                <circle
-                                                                    cx="32"
-                                                                    cy="32"
-                                                                    r="28"
-                                                                    stroke="#e5e7eb"
-                                                                    strokeWidth="6"
-                                                                    fill="none"
-                                                                />
-                                                                <circle
-                                                                    cx="32"
-                                                                    cy="32"
-                                                                    r="28"
-                                                                    stroke={scoreColor}
-                                                                    strokeWidth="6"
-                                                                    fill="none"
-                                                                    strokeDasharray={`${2 * Math.PI * 28}`}
-                                                                    strokeDashoffset={`${2 * Math.PI * 28 * (1 - match.score_global)}`}
-                                                                    strokeLinecap="round"
-                                                                />
-                                                            </svg>
-                                                            <div className="absolute inset-0 flex items-center justify-center">
-                                                                <span className="text-sm font-bold" style={{ color: scoreColor }}>
-                                                                    {scorePercentage}%
-                                                                </span>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                </td>
-
-                                                {/* Recommendation */}
-                                                <td className="px-6 py-4">
-                                                    <div className="flex justify-center">
-                                                        <span
-                                                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium"
-                                                            style={{
-                                                                color: recConfig.color,
-                                                                backgroundColor: recConfig.bgColor
-                                                            }}
+                                                <td>
+                                                    <div className="am-donut">
+                                                        <svg
+                                                            width="52"
+                                                            height="52"
+                                                            viewBox="0 0 52 52"
+                                                            className="am-donutSvg"
                                                         >
-                                                            {recConfig.icon}
-                                                            {recConfig.label}
-                                                        </span>
+                                                            <circle
+                                                                cx="26"
+                                                                cy="26"
+                                                                r={r}
+                                                                className="am-donutTrack"
+                                                            />
+                                                            <circle
+                                                                cx="26"
+                                                                cy="26"
+                                                                r={r}
+                                                                className="am-donutValue"
+                                                                style={{
+                                                                    stroke: scoreColor,
+                                                                    strokeDasharray: `${C}`,
+                                                                    strokeDashoffset: `${offset}`,
+                                                                }}
+                                                            />
+                                                        </svg>
+                                                        <span
+                                                            className="am-donutText"
+                                                            style={{ color: scoreColor }}
+                                                        >
+                                {scorePct}%
+                              </span>
                                                     </div>
                                                 </td>
 
-                                                {/* Created At */}
-                                                <td className="px-6 py-4 text-center text-sm text-gray-600">
-                                                    {formatDate(match.created_at)}
+                                                <td>
+                            <span
+                                className="am-badge"
+                                style={{
+                                    color: rec.color,
+                                    backgroundColor: rec.bgColor,
+                                }}
+                            >
+                              <span className="am-badgeIcon">{rec.icon}</span>
+                                {rec.label}
+                            </span>
                                                 </td>
+
+                                                <td className="am-date">{formatDate(match.created_at)}</td>
                                             </tr>
                                         );
                                     })}
-                                </tbody>
-                            </table>
-                        </div>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </>
+                    )}
+                </div>
 
-                        {/* Pagination */}
-                        <div className="bg-white rounded-lg shadow-sm mt-4 px-6 py-4 flex items-center justify-between">
-                            <div className="flex items-center gap-2 text-sm text-gray-600">
-                                <span>1-{endIndex > filteredMatches.length ? filteredMatches.length : endIndex} sur {filteredMatches.length}</span>
-                                <span className="mx-2">|</span>
-                                <span>Lignes par page:</span>
+                {filteredMatches.length > 0 && (
+                    <div className="am-footer">
+                        <div className="am-footerLeft">
+                            <span>{filteredMatches.length === 0 ? '0-0' : `${startIndex + 1}-${Math.min(endIndex, filteredMatches.length)}`} {t.paginationOf} {filteredMatches.length}</span>
+                            <div className="am-rowsPerPage">
+                                <span>{t.rowsPerPage}</span>
                                 <select
                                     value={itemsPerPage}
                                     onChange={(e) => {
                                         setItemsPerPage(Number(e.target.value));
                                         setCurrentPage(1);
                                     }}
-                                    className="border border-gray-300 rounded px-2 py-1 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                    className="am-rowsSelect"
                                 >
-                                    <option value={6}>6</option>
                                     <option value={10}>10</option>
                                     <option value={20}>20</option>
                                     <option value={50}>50</option>
                                 </select>
                             </div>
-
-                            <div className="flex items-center gap-2">
-                                <button
-                                    onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
-                                    disabled={currentPage === 1}
-                                    className="p-2 rounded hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                                >
-                                    <ChevronLeft size={20} className="text-gray-600" />
-                                </button>
-                                
-                                {[...Array(totalPages)].map((_, index) => {
-                                    const pageNum = index + 1;
-                                    if (
-                                        pageNum === 1 ||
-                                        pageNum === totalPages ||
-                                        (pageNum >= currentPage - 1 && pageNum <= currentPage + 1)
-                                    ) {
-                                        return (
-                                            <button
-                                                key={pageNum}
-                                                onClick={() => setCurrentPage(pageNum)}
-                                                className={`w-8 h-8 rounded transition-colors ${
-                                                    currentPage === pageNum
-                                                        ? 'bg-blue-600 text-white'
-                                                        : 'hover:bg-gray-100 text-gray-600'
-                                                }`}
-                                            >
-                                                {pageNum}
-                                            </button>
-                                        );
-                                    } else if (
-                                        pageNum === currentPage - 2 ||
-                                        pageNum === currentPage + 2
-                                    ) {
-                                        return <span key={pageNum} className="text-gray-400">...</span>;
-                                    }
-                                    return null;
-                                })}
-
-                                <button
-                                    onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
-                                    disabled={currentPage === totalPages}
-                                    className="p-2 rounded hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                                >
-                                    <ChevronRight size={20} className="text-gray-600" />
-                                </button>
-                            </div>
                         </div>
-                    </>
+
+                        <div className="am-pagination">
+                            <button className="am-pageBtn" onClick={() => setCurrentPage((p) => Math.max(1, p - 1))} disabled={safeCurrentPage === 1} aria-label={t.prevPage}>
+                                <svg width="12" height="12" viewBox="0 0 16 16" fill="none">
+                                    <path d="M10 4L6 8L10 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                                </svg>
+                            </button>
+
+                            {pageItems.map((item, idx) =>
+                                item === 'ellipsis' ? (
+                                    <span key={`e-${idx}`} className="am-ellipsis">…</span>
+                                ) : (
+                                    <button key={item} className={`am-pageNum ${item === safeCurrentPage ? 'is-active' : ''}`} onClick={() => setCurrentPage(item)}>
+                                        {item}
+                                    </button>
+                                )
+                            )}
+
+                            <button className="am-pageBtn" onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))} disabled={safeCurrentPage === totalPages} aria-label={t.nextPage}>
+                                <svg width="12" height="12" viewBox="0 0 16 16" fill="none">
+                                    <path d="M6 4L10 8L6 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
                 )}
             </div>
         </div>

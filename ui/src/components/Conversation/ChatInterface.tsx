@@ -1,19 +1,28 @@
-import React, {ChangeEvent, KeyboardEvent, useCallback, useEffect, useRef, useState,} from "react";
-import {FileIcon} from "@untitledui/file-icons";
-import {createPortal} from "react-dom";
+import React, { ChangeEvent, JSX, KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState, } from "react";
+import grokIcon from "/icons/grok.png";
+import claudeIcon from "/icons/claude.png";
+import openaiIcon from "/icons/openai.png";
+import teamsIcon from "/icons/teams.png";
+import githubIcon from "/icons/github.png";
+import slackIcon from "/icons/slack.png";
+import outlookIcon from "/icons/outlook.png";
+import sharepointIcon from "/icons/sharepoint.png";
+import { FileIcon } from "@untitledui/file-icons";
+import { createPortal } from "react-dom";
 import toast from "react-hot-toast";
-import {IconX} from "@tabler/icons-react";
-import {FaCheck, FaCopy, FaStop, FaTimes} from "react-icons/fa";
-import {createAgent, getAgentsByUser, sendMessage} from "../../api/agents";
-import {deleteConversation, getConversationMessages} from "../../api/conversations";
-import {getLLMs, getUserEffectiveDefault, setDefaultLLM} from "../../api/llms";
-import {getUser} from "../../api/users";
-import {useKeycloakUser} from "../../auth/KeycloakProvider";
+import { IconX } from "@tabler/icons-react";
+import { FaCheck, FaCopy, FaDownload, FaStop, FaTimes } from "react-icons/fa";
+import { createAgent, getAgentsByUser, sendMessage } from "../../api/agents";
+import { deleteConversation, getConversationMessages } from "../../api/conversations";
+import { getLLMs, getUserEffectiveDefault, setDefaultLLM } from "../../api/llms";
+import { getUser } from "../../api/users";
+import { useKeycloakUser } from "../../auth/KeycloakProvider";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import html2pdf from "html2pdf.js";
 import "./ChatInterface.css";
 import NoMessages from "../../../lastfav.png";
+import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import {
     Bar,
     BarChart,
@@ -29,7 +38,7 @@ import {
     XAxis,
     YAxis,
 } from "recharts";
-import {AgentConfig} from "../../types";
+import { AgentConfig } from "../../types";
 
 type UntitledFileType =
     | "file"
@@ -78,6 +87,293 @@ const mapToUntitledType = (file: File): UntitledFileType => {
     }
 };
 
+const getSelectedLanguage = () => {
+    return localStorage.getItem("selectedLanguage") || "Français";
+};
+
+// Map UI language names to backend language codes
+const getLanguageCode = (languageName: string): string => {
+    const languageMap: { [key: string]: string } = {
+        "Français": "fr",
+        "English": "en",
+        "Español": "es",
+        "Deutsch": "de"
+    };
+    return languageMap[languageName] || "en";
+};
+
+const chatTranslations = {
+    Français: {
+        agentModalTitle: "Créer un agent",
+        agentNameLabel: "Nom de l'agent",
+        agentNamePlaceholder: "Entrer le nom de l'agent",
+        agentDescriptionLabel: "Description",
+        agentDescriptionPlaceholder: "Entrer la description",
+        agentBasePromptLabel: "Invite du système de base",
+        agentBasePromptPlaceholder: "Entrer l'invite",
+        agentWorkspaceLabel: "Espace de travail",
+        agentWorkspaceFallback: "Espace actuel",
+        creativityLabel: "Créativité",
+        cancel: "Annuler",
+        create: "Créer",
+        creating: "En cours...",
+        agentCreatedToast: "Agent créé !",
+        agentCreateErrorToast: "Erreur lors de la création",
+        agentCreatedSuccessToast: "Agent créé avec succès !",
+        deleteConversationError: "Impossible de supprimer la conversation.",
+        loadConversationError: "Impossible de charger cette conversation.",
+        speechStartError: "Impossible de démarrer la reconnaissance vocale.",
+        speechConnectionError: "Erreur de connexion aux services de reconnaissance vocale.",
+        speechNetworkError: "Erreur réseau persistante : la reconnaissance vocale nécessite une connexion internet stable.",
+        speechRecognitionError: "Erreur de reconnaissance vocale : {error}. Veuillez réessayer.",
+        agentsLoadError: "Erreur de chargement des agents.",
+        pdfError: "Erreur lors de la génération du PDF",
+        sendMessageError: "Erreur lors de l'envoi du message.",
+        speechPlaceholder: "Parlez maintenant...",
+        loadingConversation: "Chargement de la conversation...",
+        addAgentMenu: "Créer un agent",
+        addFilesMenu: "Ajouter fichiers/images",
+        webSearchMenu: "Recherche Web",
+        codeInterpreterMenu: "Interpréteur de code",
+        workspaceFilesMenu: "Fichiers de l'espace",
+        addButtonLabel: "Ajouter",
+        integrationsButtonLabel: "Intégrations",
+        voiceButtonLabel: "Voix",
+        sendButtonLabel: "Envoyer",
+        modelButtonLabel: "Modèles",
+        noModelsAvailable: "Aucun modèle disponible",
+        stopRecordingTitle: "Arrêter l'enregistrement",
+        startRecordingTitle: "Reconnaissance vocale",
+        uploadingLabel: "Téléversement...",
+        removeFileTitle: "Annuler le fichier",
+        fileLabel: "Fichier",
+        inputHint: "Appuyez sur Entrée pour envoyer, Shift + Entrée pour une nouvelle ligne",
+        copyCodeTitle: "Copier le code",
+        copiedTitle: "Copié !",
+        copyLabel: "Copier",
+        downloadCodeTitle: "Télécharger le code",
+        downloadedTitle: "Téléchargé !",
+        downloadLabel: "Télécharger",
+        deleteLabel: "Supprimer",
+        workspaceFallback: "Pas d'espace sélectionné",
+        emptyStateAlt: "Aucun message",
+        emptyStateTitle: "Démarrons ! Quel sujet souhaitez-vous aborder ?",
+        emptyStateSubtitle: "Sélectionnez un agent et un modèle, puis tapez votre message pour commencer.",
+        removeAgentAria: "Supprimer l'agent sélectionné",
+        inputPlaceholderWithAgent: "Décrivez la mission de votre agent...",
+        inputPlaceholderNoAgent: "Décrivez la mission de votre agent ou mentionnez-le avec @agent...",
+        conversationSubjectDefault: "Sujet de la conversation",
+        teamsLabel: "Microsoft Teams",
+        githubLabel: "GitHub",
+        slackLabel: "Slack",
+        outlookLabel: "Outlook",
+        sharepointLabel: "SharePoint",
+    },
+    English: {
+        agentModalTitle: "Create an agent",
+        agentNameLabel: "Agent name",
+        agentNamePlaceholder: "Enter the agent name",
+        agentDescriptionLabel: "Description",
+        agentDescriptionPlaceholder: "Enter the description",
+        agentBasePromptLabel: "Base system prompt",
+        agentBasePromptPlaceholder: "Enter the prompt",
+        agentWorkspaceLabel: "Workspace",
+        agentWorkspaceFallback: "Current workspace",
+        creativityLabel: "Creativity",
+        cancel: "Cancel",
+        create: "Create",
+        creating: "Creating...",
+        agentCreatedToast: "Agent created!",
+        agentCreateErrorToast: "Error while creating",
+        agentCreatedSuccessToast: "Agent created successfully!",
+        deleteConversationError: "Unable to delete the conversation.",
+        loadConversationError: "Unable to load this conversation.",
+        speechStartError: "Unable to start speech recognition.",
+        speechConnectionError: "Connection error to speech recognition services.",
+        speechNetworkError: "Persistent network error: speech recognition requires a stable internet connection.",
+        speechRecognitionError: "Speech recognition error: {error}. Please try again.",
+        agentsLoadError: "Error loading agents.",
+        pdfError: "Error generating PDF",
+        sendMessageError: "Error sending message.",
+        speechPlaceholder: "Speak now...",
+        loadingConversation: "Loading conversation...",
+        addAgentMenu: "Create an agent",
+        addFilesMenu: "Add files/images",
+        webSearchMenu: "Web search",
+        codeInterpreterMenu: "Code Interpreter",
+        workspaceFilesMenu: "Workspace files",
+        addButtonLabel: "Add",
+        integrationsButtonLabel: "Integrations",
+        voiceButtonLabel: "Voice",
+        sendButtonLabel: "Send",
+        modelButtonLabel: "Models",
+        noModelsAvailable: "No models available",
+        stopRecordingTitle: "Stop recording",
+        startRecordingTitle: "Speech recognition",
+        uploadingLabel: "Uploading...",
+        removeFileTitle: "Remove file",
+        fileLabel: "File",
+        inputHint: "Press Enter to send, Shift + Enter for a new line",
+        copyCodeTitle: "Copy code",
+        copiedTitle: "Copied!",
+        copyLabel: "Copy",
+        downloadCodeTitle: "Download code",
+        downloadedTitle: "Downloaded!",
+        downloadLabel: "Download",
+        deleteLabel: "Delete",
+        workspaceFallback: "No workspace selected",
+        emptyStateAlt: "No messages",
+        emptyStateTitle: "Let's get started! What topic would you like to discuss?",
+        emptyStateSubtitle: "Select an agent and a model, then type your message to start.",
+        removeAgentAria: "Remove selected agent",
+        inputPlaceholderWithAgent: "Describe your agent's mission...",
+        inputPlaceholderNoAgent: "Describe your agent's mission or mention @agent...",
+        conversationSubjectDefault: "Conversation subject",
+        teamsLabel: "Microsoft Teams",
+        githubLabel: "GitHub",
+        slackLabel: "Slack",
+        outlookLabel: "Outlook",
+        sharepointLabel: "SharePoint",
+    },
+    Espagnol: {
+        agentModalTitle: "Crear un agente",
+        agentNameLabel: "Nombre del agente",
+        agentNamePlaceholder: "Ingrese el nombre del agente",
+        agentDescriptionLabel: "Descripción",
+        agentDescriptionPlaceholder: "Ingrese la descripción",
+        agentBasePromptLabel: "Prompt del sistema base",
+        agentBasePromptPlaceholder: "Ingrese el prompt",
+        agentWorkspaceLabel: "Espacio de trabajo",
+        agentWorkspaceFallback: "Espacio actual",
+        creativityLabel: "Creatividad",
+        cancel: "Cancelar",
+        create: "Crear",
+        creating: "Creando...",
+        agentCreatedToast: "¡Agente creado!",
+        agentCreateErrorToast: "Error al crear",
+        agentCreatedSuccessToast: "¡Agente creado con éxito!",
+        deleteConversationError: "No se pudo eliminar la conversación.",
+        loadConversationError: "No se pudo cargar esta conversación.",
+        speechStartError: "No se pudo iniciar el reconocimiento de voz.",
+        speechConnectionError: "Error de conexión a los servicios de reconocimiento de voz.",
+        speechNetworkError: "Error de red persistente: el reconocimiento de voz requiere una conexión estable.",
+        speechRecognitionError: "Error de reconocimiento de voz: {error}. Inténtelo de nuevo.",
+        agentsLoadError: "Error al cargar los agentes.",
+        pdfError: "Error al generar el PDF",
+        sendMessageError: "Error al enviar el mensaje.",
+        speechPlaceholder: "Hable ahora...",
+        loadingConversation: "Cargando la conversación...",
+        addAgentMenu: "Crear un agente",
+        addFilesMenu: "Agregar archivos/imágenes",
+        webSearchMenu: "Búsqueda web",
+        codeInterpreterMenu: "Intérprete de código",
+        workspaceFilesMenu: "Archivos del espacio",
+        addButtonLabel: "Agregar",
+        integrationsButtonLabel: "Integraciones",
+        voiceButtonLabel: "Voz",
+        sendButtonLabel: "Enviar",
+        modelButtonLabel: "Modelos",
+        noModelsAvailable: "No hay modelos disponibles",
+        stopRecordingTitle: "Detener grabación",
+        startRecordingTitle: "Reconocimiento de voz",
+        uploadingLabel: "Cargando...",
+        removeFileTitle: "Quitar archivo",
+        fileLabel: "Archivo",
+        inputHint: "Pulse Enter para enviar, Shift + Enter para una nueva línea",
+        copyCodeTitle: "Copiar código",
+        copiedTitle: "¡Copiado!",
+        copyLabel: "Copiar",
+        downloadCodeTitle: "Descargar código",
+        downloadedTitle: "¡Descargado!",
+        downloadLabel: "Descargar",
+        deleteLabel: "Eliminar",
+        workspaceFallback: "No hay espacio seleccionado",
+        emptyStateAlt: "Sin mensajes",
+        emptyStateTitle: "¡Empecemos! ¿Qué tema desea abordar?",
+        emptyStateSubtitle: "Seleccione un agente y un modelo, luego escriba su mensaje para comenzar.",
+        removeAgentAria: "Eliminar el agente seleccionado",
+        inputPlaceholderWithAgent: "Describa la misión de su agente...",
+        inputPlaceholderNoAgent: "Describa la misión de su agente o mencione @agent...",
+        conversationSubjectDefault: "Asunto de la conversation",
+        teamsLabel: "Microsoft Teams",
+        githubLabel: "GitHub",
+        slackLabel: "Slack",
+        outlookLabel: "Outlook",
+        sharepointLabel: "SharePoint",
+    },
+    Deutsch: {
+        agentModalTitle: "Agent erstellen",
+        agentNameLabel: "Agentenname",
+        agentNamePlaceholder: "Agentennamen eingeben",
+        agentDescriptionLabel: "Beschreibung",
+        agentDescriptionPlaceholder: "Beschreibung eingeben",
+        agentBasePromptLabel: "Basis-Systemprompt",
+        agentBasePromptPlaceholder: "Prompt eingeben",
+        agentWorkspaceLabel: "Arbeitsbereich",
+        agentWorkspaceFallback: "Aktueller Arbeitsbereich",
+        creativityLabel: "Kreativität",
+        cancel: "Abbrechen",
+        create: "Erstellen",
+        creating: "Wird erstellt...",
+        agentCreatedToast: "Agent erstellt!",
+        agentCreateErrorToast: "Fehler beim Erstellen",
+        agentCreatedSuccessToast: "Agent erfolgreich erstellt!",
+        deleteConversationError: "Unterhaltung konnte nicht gelöscht werden.",
+        loadConversationError: "Diese Unterhaltung konnte nicht geladen werden.",
+        speechStartError: "Spracherkennung konnte nicht gestartet werden.",
+        speechConnectionError: "Verbindungsfehler bei den Spracherkennungsdiensten.",
+        speechNetworkError: "Anhaltender Netzwerkfehler: Spracherkennung benötigt eine stabile Internetverbindung.",
+        speechRecognitionError: "Spracherkennungsfehler: {error}. Bitte erneut versuchen.",
+        agentsLoadError: "Fehler beim Laden der Agenten.",
+        pdfError: "Fehler beim Generieren der PDF",
+        sendMessageError: "Fehler beim Senden der Nachricht.",
+        speechPlaceholder: "Sprechen Sie jetzt...",
+        loadingConversation: "Unterhaltung wird geladen...",
+        addAgentMenu: "Agent erstellen",
+        addFilesMenu: "Dateien/Bilder hinzufügen",
+        webSearchMenu: "Websuche",
+        codeInterpreterMenu: "Code-Interpreter",
+        workspaceFilesMenu: "Arbeitsbereichsdateien",
+        addButtonLabel: "Hinzufügen",
+        integrationsButtonLabel: "Integrationen",
+        voiceButtonLabel: "Sprache",
+        sendButtonLabel: "Senden",
+        modelButtonLabel: "Modelle",
+        noModelsAvailable: "Keine Modelle verfügbar",
+        stopRecordingTitle: "Aufnahme stoppen",
+        startRecordingTitle: "Spracherkennung",
+        uploadingLabel: "Hochladen...",
+        removeFileTitle: "Datei entfernen",
+        fileLabel: "Datei",
+        inputHint: "Enter zum Senden, Shift + Enter für eine neue Zeile",
+        copyCodeTitle: "Code kopieren",
+        copiedTitle: "Kopiert!",
+        copyLabel: "Kopieren",
+        downloadCodeTitle: "Code herunterladen",
+        downloadedTitle: "Heruntergeladen!",
+        downloadLabel: "Herunterladen",
+        deleteLabel: "Löschen",
+        workspaceFallback: "Kein Arbeitsbereich ausgewählt",
+        emptyStateAlt: "Keine Nachrichten",
+        emptyStateTitle: "Los geht's! Welches Thema möchten Sie besprechen?",
+        emptyStateSubtitle: "Wählen Sie einen Agenten und ein Modell, und geben Sie dann Ihre Nachricht ein, um zu beginnen.",
+        removeAgentAria: "Ausgewählten Agenten entfernen",
+        inputPlaceholderWithAgent: "Beschreiben Sie die Aufgabe Ihres Agenten...",
+        inputPlaceholderNoAgent: "Beschreiben Sie die Mission Ihres Agenten oder erwähnen Sie @agent...",
+        conversationSubjectDefault: "Gesprächsthema",
+        teamsLabel: "Microsoft Teams",
+        githubLabel: "GitHub",
+        slackLabel: "Slack",
+        outlookLabel: "Outlook",
+        sharepointLabel: "SharePoint",
+    },
+};
+
+const getChatTranslations = (language?: string) => {
+    const key = language || getSelectedLanguage();
+    return chatTranslations[key as keyof typeof chatTranslations] || chatTranslations.Français;
+};
+
 //agent config modal
 
 interface AgentModalProps {
@@ -87,16 +383,19 @@ interface AgentModalProps {
     workspaceName: string;
     userId: string;
     onAgentCreated: (agent: any) => void;
+    language: string;
 }
 
 const AgentModal: React.FC<AgentModalProps> = ({
-                                                   isOpen,
-                                                   onClose,
-                                                   workspaceId,
-                                                   workspaceName,
-                                                   userId,
-                                                   onAgentCreated,
-                                               }) => {
+    isOpen,
+    onClose,
+    workspaceId,
+    workspaceName,
+    userId,
+    onAgentCreated,
+    language,
+}) => {
+    const t = getChatTranslations(language);
     const [agent, setAgent] = useState<AgentConfig>({
         name: "",
         description: "",
@@ -108,11 +407,11 @@ const AgentModal: React.FC<AgentModalProps> = ({
     const [isSubmitting, setIsSubmitting] = useState(false);
 
     useEffect(() => {
-        setAgent(prev => ({...prev, workspaceId}));
+        setAgent(prev => ({ ...prev, workspaceId }));
     }, [workspaceId, isOpen]);
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-        const {name, value} = e.target;
+        const { name, value } = e.target;
         setAgent(prev => ({
             ...prev,
             [name]: name === "temperature" ? parseFloat(value) : value,
@@ -123,12 +422,12 @@ const AgentModal: React.FC<AgentModalProps> = ({
         e.preventDefault();
         setIsSubmitting(true);
         try {
-            const res = await createAgent({...agent, userId});
-            toast.success("Agent créé !");
+            const res = await createAgent({ ...agent, userId });
+            toast.success(t.agentCreatedToast);
             onAgentCreated(res);
             onClose();
         } catch (err: any) {
-            toast.error(err?.message || "Erreur lors de la création");
+            toast.error(err?.message || t.agentCreateErrorToast);
         } finally {
             setIsSubmitting(false);
         }
@@ -171,25 +470,25 @@ const AgentModal: React.FC<AgentModalProps> = ({
                         marginBottom: 24,
                     }}
                 >
-                    <span style={{color: "#262626", fontSize: 24, fontWeight: 600}}>
-                        Créer un agent
+                    <span style={{ color: "#262626", fontSize: 24, fontWeight: 600 }}>
+                        {t.agentModalTitle}
                     </span>
                     <button
-                        style={{background: "transparent", border: "none", cursor: "pointer", padding: 4}}
+                        style={{ background: "transparent", border: "none", cursor: "pointer", padding: 4 }}
                         onClick={onClose}
                     >
-                        <IconX style={{color: "#D6D3D1"}} stroke={1.5}/>
+                        <IconX style={{ color: "#D6D3D1" }} stroke={1.5} />
                     </button>
                 </div>
-                <form onSubmit={handleSubmit} style={{display: "flex", flexDirection: "column", gap: 16}}>
-                    <div style={{display: "flex", flexDirection: "column", gap: 8}}>
-                        <label style={{color: "#52525B", fontSize: 14, fontWeight: 500}}>
-                            Nom de l'agent <span style={{color: "#F87171"}}>*</span>
+                <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+                    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                        <label style={{ color: "#52525B", fontSize: 14, fontWeight: 500 }}>
+                            {t.agentNameLabel} <span style={{ color: "#F87171" }}>*</span>
                         </label>
                         <input
                             type="text"
                             name="name"
-                            placeholder="Entrer le nom de l'agent"
+                            placeholder={t.agentNamePlaceholder}
                             value={agent.name}
                             onChange={handleChange}
                             required
@@ -206,13 +505,13 @@ const AgentModal: React.FC<AgentModalProps> = ({
                             }}
                         />
                     </div>
-                    <div style={{display: "flex", flexDirection: "column", gap: 8}}>
-                        <label style={{color: "#52525B", fontSize: 14, fontWeight: 500}}>
-                            Description
+                    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                        <label style={{ color: "#52525B", fontSize: 14, fontWeight: 500 }}>
+                            {t.agentDescriptionLabel}
                         </label>
                         <textarea
                             name="description"
-                            placeholder="Entrer la description"
+                            placeholder={t.agentDescriptionPlaceholder}
                             value={agent.description}
                             onChange={handleChange}
                             rows={2}
@@ -229,13 +528,13 @@ const AgentModal: React.FC<AgentModalProps> = ({
                             }}
                         />
                     </div>
-                    <div style={{display: "flex", flexDirection: "column", gap: 8}}>
-                        <label style={{color: "#52525B", fontSize: 14, fontWeight: 500}}>
-                            Invite du système de base <span style={{color: "#F87171"}}>*</span>
+                    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                        <label style={{ color: "#52525B", fontSize: 14, fontWeight: 500 }}>
+                            {t.agentBasePromptLabel} <span style={{ color: "#F87171" }}>*</span>
                         </label>
                         <textarea
                             name="basePrompt"
-                            placeholder="Entrer l'invite"
+                            placeholder={t.agentBasePromptPlaceholder}
                             value={agent.basePrompt}
                             onChange={handleChange}
                             required
@@ -253,9 +552,9 @@ const AgentModal: React.FC<AgentModalProps> = ({
                             }}
                         />
                     </div>
-                    <div style={{display: "flex", flexDirection: "column", gap: 8}}>
-                        <label style={{color: "#52525B", fontSize: 14, fontWeight: 500}}>
-                            Espace de travail
+                    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                        <label style={{ color: "#52525B", fontSize: 14, fontWeight: 500 }}>
+                            {t.agentWorkspaceLabel}
                         </label>
                         <div
                             style={{
@@ -272,19 +571,19 @@ const AgentModal: React.FC<AgentModalProps> = ({
                                 boxSizing: "border-box",
                             }}
                         >
-                            {workspaceName || "Espace actuel"}
+                            {workspaceName || t.agentWorkspaceFallback}
                         </div>
                     </div>
-                    <div style={{display: "flex", flexDirection: "column", gap: 8}}>
-                        <div style={{display: "flex", alignItems: "center", gap: 12}}>
-                            <span style={{color: "#52525B", fontSize: 14, fontWeight: 500}}>
-                                Créativité
+                    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                            <span style={{ color: "#52525B", fontSize: 14, fontWeight: 500 }}>
+                                {t.creativityLabel}
                             </span>
-                            <span style={{color: "#262626", fontSize: 14, fontWeight: 500}}>
+                            <span style={{ color: "#262626", fontSize: 14, fontWeight: 500 }}>
                                 {agent.temperature.toFixed(1)}
                             </span>
                         </div>
-                        <div style={{position: "relative", height: 20}}>
+                        <div style={{ position: "relative", height: 20 }}>
                             <div
                                 style={{
                                     position: "absolute",
@@ -328,7 +627,7 @@ const AgentModal: React.FC<AgentModalProps> = ({
                             />
                         </div>
                     </div>
-                    <div style={{display: "flex", gap: 12, marginTop: 8}}>
+                    <div style={{ display: "flex", gap: 12, marginTop: 8 }}>
                         <button
                             type="button"
                             onClick={onClose}
@@ -344,7 +643,7 @@ const AgentModal: React.FC<AgentModalProps> = ({
                                 cursor: "pointer",
                             }}
                         >
-                            Annuler
+                            {t.cancel}
                         </button>
                         <button
                             type="submit"
@@ -362,7 +661,7 @@ const AgentModal: React.FC<AgentModalProps> = ({
                                 opacity: isSubmitting ? 0.5 : 1,
                             }}
                         >
-                            {isSubmitting ? "En cours..." : "Créer"}
+                            {isSubmitting ? t.creating : t.create}
                         </button>
                     </div>
                 </form>
@@ -397,6 +696,7 @@ interface Agent {
 interface LLM {
     id: string;
     name?: string;
+    provider?: string;
 }
 
 interface LLMListResponse {
@@ -406,6 +706,138 @@ interface LLMListResponse {
 interface DefaultLLMResponse {
     id: string;
 }
+
+const OpenAIIcon: React.FC<{ className?: string }> = ({ className }) => (
+    <img
+        className={className}
+        src={openaiIcon}
+        alt="OpenAI"
+        width={18}
+        height={18}
+    />
+);
+
+const AnthropicIcon: React.FC<{ className?: string }> = ({ className }) => (
+    <img
+        className={className}
+        src={claudeIcon}
+        alt="Claude"
+        width={18}
+        height={18}
+    />
+);
+
+const GoogleIcon: React.FC<{ className?: string }> = ({ className }) => (
+    <svg
+        className={className}
+        xmlns="http://www.w3.org/2000/svg"
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+    >
+        <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+        <path d="M20.945 11a9 9 0 1 1 -3.284 -5.997l-2.655 2.392a5.5 5.5 0 1 0 2.119 6.605h-4.125v-3h7.945" />
+    </svg>
+);
+
+const MetaIcon: React.FC<{ className?: string }> = ({ className }) => (
+    <svg
+        className={className}
+        xmlns="http://www.w3.org/2000/svg"
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+    >
+        <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+        <path d="M12 10.174c1.766 -2.784 3.315 -4.174 4.648 -4.174c2 0 3.263 2.213 4 5.217c.704 2.869 .5 6.783 -2 6.783c-1.114 0 -2.648 -1.565 -4.148 -3.652a27.627 27.627 0 0 1 -2.5 -4.174" />
+        <path d="M12 10.174c-1.766 -2.784 -3.315 -4.174 -4.648 -4.174c-2 0 -3.263 2.213 -4 5.217c-.704 2.869 -.5 6.783 2 6.783c1.114 0 2.648 -1.565 4.148 -3.652c1 -1.391 1.833 -2.783 2.5 -4.174" />
+    </svg>
+);
+
+const GrokIcon: React.FC<{ className?: string }> = ({ className }) => (
+    <img
+        className={className}
+        src={grokIcon}
+        alt="Grok"
+        width={18}
+        height={18}
+    />
+);
+
+const MistralIcon: React.FC<{ className?: string }> = ({ className }) => (
+    <svg
+        className={className}
+        xmlns="http://www.w3.org/2000/svg"
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+    >
+        <path d="M4 19V5l4 6l4 -6l4 6l4 -6v14" />
+    </svg>
+);
+
+const CohereIcon: React.FC<{ className?: string }> = ({ className }) => (
+    <svg
+        className={className}
+        xmlns="http://www.w3.org/2000/svg"
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+    >
+        <circle cx="9" cy="12" r="4" />
+        <circle cx="15" cy="12" r="4" />
+    </svg>
+);
+
+const getModelIcon = (llm: LLM) => {
+    const source = `${llm.provider || llm.name || llm.id || ""}`.toLowerCase();
+    if (source.includes("anthropic") || source.includes("claude")) {
+        return { node: <AnthropicIcon />, color: "#F97316" };
+    }
+    if (source.includes("grok") || source.includes("xai")) {
+        return { node: <GrokIcon />, color: "#111827" };
+    }
+    if (source.includes("google") || source.includes("gemini")) {
+        return { node: <GoogleIcon />, color: "#2563EB" };
+    }
+    if (source.includes("meta") || source.includes("llama")) {
+        return { node: <MetaIcon />, color: "#0B5FFF" };
+    }
+    if (source.includes("mistral")) {
+        return { node: <MistralIcon />, color: "#F59E0B" };
+    }
+    if (source.includes("cohere")) {
+        return { node: <CohereIcon />, color: "#0EA5E9" };
+    }
+    if (source.includes("openai") || source.includes("gpt")) {
+        return { node: <OpenAIIcon />, color: "#111827" };
+    }
+    return { node: <OpenAIIcon />, color: "#6B7280" };
+};
 
 // Speech Recognition Types
 interface SpeechRecognitionEvent extends Event {
@@ -489,16 +921,16 @@ const CHART_COLORS = ['#E73C7E', '#C471ED', '#A855F7', '#8B5CF6', '#7C3AED', '#6
 // Function to detect if text contains chart data - UPDATED to handle multiple charts
 const detectChartData = (text: string): { type: string; data: any[] }[] | null => {
     const charts: { type: string; data: any[] }[] = [];
-    
+
     // Try to parse ALL JSON blocks
     const jsonMatches = Array.from(text.matchAll(/```json\s*([\s\S]*?)\s*```/g));
-    
+
     for (let i = 0; i < jsonMatches.length; i++) {
         const jsonMatch = jsonMatches[i];
         try {
             const parsed = JSON.parse(jsonMatch[1]);
             let chartData = null;
-            
+
             // Check for explicit type in the JSON itself
             if (parsed && typeof parsed === 'object' && parsed.type && Array.isArray(parsed.data) && parsed.data.length > 0) {
                 const explicitType = parsed.type;
@@ -507,22 +939,22 @@ const detectChartData = (text: string): { type: string; data: any[] }[] | null =
                 } else {
                     chartData = { type: 'line', data: parsed.data };
                 }
-            } 
+            }
             // Handle array format
             else if (Array.isArray(parsed) && parsed.length > 0) {
                 // Get text BEFORE this specific JSON block (within 300 chars)
                 const matchIndex = jsonMatch.index || 0;
                 const textBeforeBlock = text.substring(Math.max(0, matchIndex - 500), matchIndex).toLowerCase();
-                
+
                 // Get text BETWEEN this block and previous block (to isolate context)
                 //const prevMatchEnd = i > 0 ? (jsonMatches[i-1].index || 0) + jsonMatches[i-1][0].length : 0;
                 //const textSegment = text.substring(prevMatchEnd, matchIndex).toLowerCase();
-                
+
                 // Check keywords in the local context
                 const hasBar = /bar chart|bar graph/i.test(textBeforeBlock);
                 const hasPie = /pie chart|pie graph|distribution|percentage|proportion/i.test(textBeforeBlock);
                 const hasLine = /line chart|line graph|trend|over time|timeline/i.test(textBeforeBlock);
-                
+
                 // Determine type based on local context
                 let type = 'line'; // default
                 if (hasBar) type = 'bar';
@@ -538,10 +970,10 @@ const detectChartData = (text: string): { type: string; data: any[] }[] | null =
                         type = 'line';
                     }
                 }
-                
+
                 chartData = { type, data: parsed };
             }
-            
+
             if (chartData) {
                 charts.push(chartData);
             }
@@ -572,9 +1004,9 @@ const detectChartData = (text: string): { type: string; data: any[] }[] | null =
         if (data.length > 0) {
             // Get text BEFORE this specific table (within 300 chars)
             const matchIndex = match.index || 0;
-            const prevMatchEnd = i > 0 ? (tableMatches[i-1].index || 0) + tableMatches[i-1][0].length : 0;
+            const prevMatchEnd = i > 0 ? (tableMatches[i - 1].index || 0) + tableMatches[i - 1][0].length : 0;
             const textSegment = text.substring(Math.max(prevMatchEnd, matchIndex - 300), matchIndex).toLowerCase();
-            
+
             let type = 'bar';
             if (/pie chart|pie graph|distribution|percentage|proportion/i.test(textSegment)) type = 'pie';
             else if (/line chart|line graph|trend|over time|timeline/i.test(textSegment)) type = 'line';
@@ -712,6 +1144,7 @@ const normalizeNewlines = (text: string): string => {
 
 // Helper function to get file type label
 const getFileTypeLabel = (contentType: string, filename: string): string => {
+    const t = getChatTranslations();
     const ext = filename.split('.').pop()?.toUpperCase() || '';
 
     if (contentType.startsWith('image/')) return 'Image';
@@ -721,12 +1154,81 @@ const getFileTypeLabel = (contentType: string, filename: string): string => {
     if (contentType.includes('powerpoint') || contentType.includes('presentation')) return 'PowerPoint';
     if (contentType.startsWith('text/')) return 'Texte';
     if (ext) return ext;
-    return 'Fichier';
+    return t.fileLabel;
 };
 
-// Code Block with Copy Button Component
-const CodeBlock: React.FC<{ children: any; className?: string }> = ({children, className}) => {
+// Custom theme with only RGB/HEX colors (PDF-safe)
+const pdfSafeTheme = {
+    'code[class*="language-"]': {
+        color: '#d4d4d4',
+        background: '#1e1e1e',
+        fontFamily: 'Consolas, Monaco, "Andale Mono", "Ubuntu Mono", monospace',
+        fontSize: '0.875rem',
+        textAlign: 'left',
+        whiteSpace: 'pre',
+        wordSpacing: 'normal',
+        wordBreak: 'normal',
+        wordWrap: 'normal',
+        lineHeight: '1.5',
+        tabSize: '4',
+        hyphens: 'none',
+    },
+    'pre[class*="language-"]': {
+        color: '#d4d4d4',
+        background: '#1e1e1e',
+        fontFamily: 'Consolas, Monaco, "Andale Mono", "Ubuntu Mono", monospace',
+        fontSize: '0.875rem',
+        textAlign: 'left',
+        whiteSpace: 'pre',
+        wordSpacing: 'normal',
+        wordBreak: 'normal',
+        wordWrap: 'normal',
+        lineHeight: '1.5',
+        tabSize: '4',
+        hyphens: 'none',
+        padding: '1em',
+        margin: '0',
+        overflow: 'auto',
+    },
+    'comment': { color: '#6A9955' },
+    'prolog': { color: '#6A9955' },
+    'doctype': { color: '#6A9955' },
+    'cdata': { color: '#6A9955' },
+    'punctuation': { color: '#d4d4d4' },
+    'property': { color: '#9CDCFE' },
+    'tag': { color: '#569CD6' },
+    'boolean': { color: '#569CD6' },
+    'number': { color: '#B5CEA8' },
+    'constant': { color: '#9CDCFE' },
+    'symbol': { color: '#9CDCFE' },
+    'deleted': { color: '#CE9178' },
+    'selector': { color: '#D7BA7D' },
+    'attr-name': { color: '#9CDCFE' },
+    'string': { color: '#CE9178' },
+    'char': { color: '#CE9178' },
+    'builtin': { color: '#4EC9B0' },
+    'inserted': { color: '#B5CEA8' },
+    'operator': { color: '#d4d4d4' },
+    'entity': { color: '#569CD6' },
+    'url': { color: '#CE9178' },
+    'variable': { color: '#9CDCFE' },
+    'atrule': { color: '#C586C0' },
+    'attr-value': { color: '#CE9178' },
+    'function': { color: '#DCDCAA' },
+    'class-name': { color: '#4EC9B0' },
+    'keyword': { color: '#569CD6' },
+    'regex': { color: '#D16969' },
+    'important': { color: '#569CD6', fontWeight: 'bold' },
+    'bold': { fontWeight: 'bold' },
+    'italic': { fontStyle: 'italic' },
+};
+
+const CodeBlock: React.FC<{ children: any; className?: string }> = ({
+    children,
+    className
+}) => {
     const [copied, setCopied] = useState(false);
+    const [downloaded, setDownloaded] = useState(false);
 
     const handleCopy = () => {
         const code = String(children).replace(/\n$/, '');
@@ -736,31 +1238,199 @@ const CodeBlock: React.FC<{ children: any; className?: string }> = ({children, c
         });
     };
 
-    // Check if it's a code block (pre) or inline code
+    // 🆕 Download handler - plain code file
+    const handleDownload = () => {
+        const code = String(children).replace(/\n$/, '');
+        const match = /language-(\w+)/.exec(className || '');
+        const language = match ? match[1] : 'txt';
+
+        // Map language names to proper file extensions
+        const extensionMap: { [key: string]: string } = {
+            'javascript': 'js',
+            'typescript': 'ts',
+            'typescriptreact': 'tsx',
+            'javascriptreact': 'jsx',
+            'python': 'py',
+            'java': 'java',
+            'csharp': 'cs',
+            'cpp': 'cpp',
+            'c': 'c',
+            'php': 'php',
+            'ruby': 'rb',
+            'go': 'go',
+            'rust': 'rs',
+            'swift': 'swift',
+            'kotlin': 'kt',
+            'scala': 'scala',
+            'html': 'html',
+            'css': 'css',
+            'scss': 'scss',
+            'json': 'json',
+            'xml': 'xml',
+            'yaml': 'yaml',
+            'yml': 'yml',
+            'markdown': 'md',
+            'sql': 'sql',
+            'bash': 'sh',
+            'shell': 'sh',
+            'powershell': 'ps1',
+            'text': 'txt',
+        };
+
+        const extension = extensionMap[language.toLowerCase()] || 'txt';
+
+        // Download as plain text file
+        const blob = new Blob([code], { type: 'text/plain' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `code.${extension}`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+
+        setDownloaded(true);
+        setTimeout(() => setDownloaded(false), 2000);
+    };
+
+    const match = /language-(\w+)/.exec(className || '');
+    const language = match ? match[1] : 'text';
     const isCodeBlock = className?.includes('language-');
 
     if (!isCodeBlock) {
-        return <code className={className}>{children}</code>;
+        return (
+            <code
+                className="px-1.5 py-0.5 rounded text-sm"
+                style={{
+                    backgroundColor: '#1e1e1e',
+                    color: '#d4d4d4'
+                }}
+            >
+                {children}
+            </code>
+        );
     }
 
+    const t = getChatTranslations(language);
+
     return (
-        <div className="code-block-wrapper">
-            <button
-                className="copy-code-btn"
-                onClick={handleCopy}
-                title={copied ? "Copié !" : "Copier le code"}
+        <div className="relative group my-4 rounded-lg overflow-hidden">
+            {/* Language badge */}
+            <div
+                className="flex items-center justify-between px-4 py-2 border-b"
+                style={{
+                    backgroundColor: '#252526',
+                    borderBottomColor: '#3e3e42'
+                }}
             >
-                {copied ? <FaCheck/> : <FaCopy/>}
-            </button>
-            <pre>
-                <code className={className}>{children}</code>
-            </pre>
+                <span
+                    className="text-xs font-semibold uppercase"
+                    style={{ color: '#858585' }}
+                >
+                    {language}
+                </span>
+                {/* 🆕 Button group */}
+                <div className="flex items-center gap-2">
+                    {/* Copy button */}
+                    <button
+                        className="flex items-center gap-2 px-3 py-1 text-xs rounded transition-colors"
+                        style={{
+                            backgroundColor: '#3e3e42',
+                            color: '#cccccc'
+                        }}
+                        onMouseEnter={(e) => {
+                            e.currentTarget.style.backgroundColor = '#505050';
+                        }}
+                        onMouseLeave={(e) => {
+                            e.currentTarget.style.backgroundColor = '#3e3e42';
+                        }}
+                        onClick={handleCopy}
+                        title={copied ? t.copiedTitle : t.copyCodeTitle}
+                    >
+                        {copied ? (
+                            <>
+                                <FaCheck className="w-3 h-3" />
+                                <span>{t.copiedTitle}</span>
+                            </>
+                        ) : (
+                            <>
+                                <FaCopy className="w-3 h-3" />
+                                <span>{t.copyLabel}</span>
+                            </>
+                        )}
+                    </button>
+
+                    {/* 🆕 Download button */}
+                    <button
+                        className="flex items-center gap-2 px-3 py-1 text-xs rounded transition-colors"
+                        style={{
+                            backgroundColor: '#3e3e42',
+                            color: '#cccccc'
+                        }}
+                        onMouseEnter={(e) => {
+                            e.currentTarget.style.backgroundColor = '#505050';
+                        }}
+                        onMouseLeave={(e) => {
+                            e.currentTarget.style.backgroundColor = '#3e3e42';
+                        }}
+                        onClick={handleDownload}
+                        title={downloaded ? t.downloadedTitle : t.downloadCodeTitle}
+                    >
+                        {downloaded ? (
+                            <>
+                                <FaCheck className="w-3 h-3" />
+                                <span>{t.downloadedTitle}</span>
+                            </>
+                        ) : (
+                            <>
+                                <FaDownload className="w-3 h-3" />
+                                <span>{t.downloadLabel}</span>
+                            </>
+                        )}
+                    </button>
+                </div>
+            </div>
+
+            {/* Code with syntax highlighting - PDF safe */}
+            <SyntaxHighlighter
+                language={language}
+                style={pdfSafeTheme}
+                customStyle={{
+                    margin: 0,
+                    padding: '1rem',
+                    fontSize: '0.875rem',
+                    lineHeight: '1.5',
+                    backgroundColor: '#1e1e1e',
+                }}
+                showLineNumbers={true}
+                wrapLines={true}
+                lineNumberStyle={{
+                    color: '#858585',
+                    paddingRight: '1em',
+                    userSelect: 'none',
+                }}
+            >
+                {String(children).replace(/\n$/, '')}
+            </SyntaxHighlighter>
         </div>
     );
 };
 
+// 🆕 Helper function for HTML escaping
+function escapeHtml(text: string): string {
+    const map: { [key: string]: string } = {
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#039;'
+    };
+    return text.replace(/[&<>"']/g, (m) => map[m]);
+}
+
 // Chart Renderer Component
-const ChartRenderer: React.FC<{ type: string; data: any[] }> = ({type, data}) => {
+const ChartRenderer: React.FC<{ type: string; data: any[] }> = ({ type, data }) => {
     if (!data || data.length === 0) return null;
 
     const keys = Object.keys(data[0]);
@@ -783,16 +1453,16 @@ const ChartRenderer: React.FC<{ type: string; data: any[] }> = ({type, data}) =>
                             cx="50%"
                             cy="45%"
                             labelLine={false}
-                            label={({name, percent}) => `${name}: ${((percent || 0) * 100).toFixed(0)}%`}
+                            label={({ name, percent }) => `${name}: ${((percent || 0) * 100).toFixed(0)}%`}
                             outerRadius={100}
                             fill="#8884d8"
                             dataKey="value"
                         >
                             {pieData.map((entry, index) => (
-                                <Cell key={`cell-${index}`} fill={CHART_COLORS[index % CHART_COLORS.length]}/>
+                                <Cell key={`cell-${index}`} fill={CHART_COLORS[index % CHART_COLORS.length]} />
                             ))}
                         </Pie>
-                        <Tooltip/>
+                        <Tooltip />
 
                     </PieChart>
                 </ResponsiveContainer>
@@ -805,18 +1475,18 @@ const ChartRenderer: React.FC<{ type: string; data: any[] }> = ({type, data}) =>
         return (
             <div className="chart-container-modern">
                 <ResponsiveContainer width="100%" height={400}>
-                    <LineChart data={data} margin={{top: 20, right: 30, left: 20, bottom: 80}}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb"/>
+                    <LineChart data={data} margin={{ top: 20, right: 30, left: 20, bottom: 80 }}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
                         <XAxis
                             dataKey={nameKey}
                             stroke="#6b7280"
                             angle={0}
                             textAnchor="middle"
                             interval={0}
-                            tick={{fontSize: 12}}
+                            tick={{ fontSize: 12 }}
                             height={60}
                         />
-                        <YAxis stroke="#6b7280"/>
+                        <YAxis stroke="#6b7280" />
                         <Tooltip
                             contentStyle={{
                                 background: 'white',
@@ -824,7 +1494,7 @@ const ChartRenderer: React.FC<{ type: string; data: any[] }> = ({type, data}) =>
                                 borderRadius: '8px'
                             }}
                         />
-                        <Legend layout="horizontal" verticalAlign="bottom" height={36}/>
+                        <Legend layout="horizontal" verticalAlign="bottom" height={36} />
                         {valueKeys.map((key, index) => (
                             <Line
                                 key={key}
@@ -832,7 +1502,7 @@ const ChartRenderer: React.FC<{ type: string; data: any[] }> = ({type, data}) =>
                                 dataKey={key}
                                 stroke={CHART_COLORS[index % CHART_COLORS.length]}
                                 strokeWidth={2}
-                                dot={{fill: CHART_COLORS[index % CHART_COLORS.length], r: 4}}
+                                dot={{ fill: CHART_COLORS[index % CHART_COLORS.length], r: 4 }}
                             />
                         ))}
                     </LineChart>
@@ -845,18 +1515,18 @@ const ChartRenderer: React.FC<{ type: string; data: any[] }> = ({type, data}) =>
     return (
         <div className="chart-container-modern">
             <ResponsiveContainer width="100%" height={380}>
-                <BarChart data={data} margin={{top: 20, right: 30, left: 20, bottom: 60}} barCategoryGap="20%">
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb"/>
+                <BarChart data={data} margin={{ top: 20, right: 30, left: 20, bottom: 60 }} barCategoryGap="20%">
+                    <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
                     <XAxis
                         dataKey={nameKey}
                         stroke="#6b7280"
                         angle={0}
                         textAnchor="middle"
                         interval={0}
-                        tick={{fontSize: 12}}
+                        tick={{ fontSize: 12 }}
                         height={60}
                     />
-                    <YAxis stroke="#6b7280"/>
+                    <YAxis stroke="#6b7280" />
                     <Tooltip
                         contentStyle={{
                             background: 'white',
@@ -864,7 +1534,7 @@ const ChartRenderer: React.FC<{ type: string; data: any[] }> = ({type, data}) =>
                             borderRadius: '8px'
                         }}
                     />
-                    <Legend layout="horizontal"/>
+                    <Legend layout="horizontal" />
                     {valueKeys.map((key, index) => (
                         <Bar
                             key={key}
@@ -879,12 +1549,12 @@ const ChartRenderer: React.FC<{ type: string; data: any[] }> = ({type, data}) =>
     );
 };
 
-const VoiceVisualizer: React.FC<{ isRecording: boolean; audioLevel: number }> = ({isRecording, audioLevel}) => {
+const VoiceVisualizer: React.FC<{ isRecording: boolean; audioLevel: number }> = ({ isRecording, audioLevel }) => {
     const bars = 5;
 
     return (
         <div className="flex items-center justify-center gap-1.5 h-16 px-5">
-            {Array.from({length: bars}).map((_, i) => {
+            {Array.from({ length: bars }).map((_, i) => {
                 const baseHeight = isRecording ? 20 + (audioLevel * 30) : 8;
                 const randomOffset = isRecording ? Math.sin(Date.now() / 200 + i) * 10 : 0;
                 const height = Math.max(8, Math.min(50, baseHeight + randomOffset));
@@ -912,9 +1582,10 @@ interface FileAttachmentCardProps {
     isUserMessage?: boolean;
 }
 
-const FileAttachmentCard: React.FC<FileAttachmentCardProps> = ({file, workspaceId, isUserMessage}) => {
+const FileAttachmentCard: React.FC<FileAttachmentCardProps> = ({ file, workspaceId, isUserMessage }) => {
+    const t = getChatTranslations();
     // Create a temporary File object for the icon
-    const tempFile = new File([], file.filename, {type: file.content_type});
+    const tempFile = new File([], file.filename, { type: file.content_type });
 
     return (
         <div
@@ -933,7 +1604,7 @@ const FileAttachmentCard: React.FC<FileAttachmentCardProps> = ({file, workspaceI
                 display: "inline-flex",
             }}
         >
-            <div style={{justifyContent: "flex-start", alignItems: "center", gap: 4, display: "flex"}}>
+            <div style={{ justifyContent: "flex-start", alignItems: "center", gap: 4, display: "flex" }}>
                 <div
                     style={{
                         width: 36,
@@ -944,7 +1615,7 @@ const FileAttachmentCard: React.FC<FileAttachmentCardProps> = ({file, workspaceI
                         flexShrink: 0,
                     }}
                 >
-                    <FileIcon type={mapToUntitledType(tempFile)} size={28}/>
+                    <FileIcon type={mapToUntitledType(tempFile)} size={28} />
                 </div>
                 <div
                     style={{
@@ -986,61 +1657,61 @@ const FileAttachmentCard: React.FC<FileAttachmentCardProps> = ({file, workspaceI
 };
 
 // Stars Icon Component for LLM selector
-const StarsIcon: React.FC<{ className?: string }> = ({className}) => (
+const StarsIcon: React.FC<{ className?: string }> = ({ className }) => (
     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" fill="none"
-         className={className}>
+        className={className}>
         <g clipPath="url(#clip0_1387_6776)">
             <path
                 d="M10.832 5.83333C11.2655 5.7185 11.6882 5.56626 12.0954 5.37833C12.8545 5.01333 13.3404 4.5325 13.7095 3.76833C13.882 3.41167 14.0279 2.995 14.1654 2.5C14.3029 2.99583 14.4487 3.4125 14.6212 3.7675C14.9904 4.5325 15.4762 5.01333 16.2354 5.37833C16.5904 5.54917 17.0062 5.695 17.4987 5.83333C17.0652 5.94843 16.6425 6.10095 16.2354 6.28917C15.4762 6.65417 14.9904 7.135 14.6212 7.89917C14.4315 8.30714 14.279 8.73135 14.1654 9.16667C14.0279 8.67167 13.882 8.25417 13.7095 7.89917C13.3404 7.13417 12.8545 6.65417 12.0954 6.28917C11.6887 6.09975 11.2659 5.94719 10.832 5.83333Z"
-                stroke="#595959" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                stroke="#595959" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
             <path
                 d="M2.5 11.6668C2.9648 11.5381 3.42408 11.3902 3.87667 11.2235C5.995 10.4293 7.0875 9.3585 7.89 7.2185C8.05786 6.7635 8.20578 6.30139 8.33333 5.8335C8.46089 6.30139 8.60881 6.7635 8.77667 7.2185C9.57917 9.35766 10.6725 10.4293 12.79 11.2235C13.2067 11.3791 13.6656 11.5268 14.1667 11.6668C13.7019 11.7956 13.2426 11.9435 12.79 12.1102C10.6717 12.9043 9.57833 13.9752 8.77667 16.1152C8.60881 16.5702 8.46089 17.0323 8.33333 17.5002C8.20578 17.0323 8.05786 16.5702 7.89 16.1152C7.0875 13.9752 5.99417 12.9043 3.87667 12.1102C3.42408 11.9435 2.9648 11.7956 2.5 11.6668Z"
-                stroke="#595959" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                stroke="#595959" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
         </g>
         <defs>
             <clipPath id="clip0_1387_6776">
-                <rect width="20" height="20" fill="white"/>
+                <rect width="20" height="20" fill="white" />
             </clipPath>
         </defs>
     </svg>
 );
 
 // Chevron Down Icon
-const ChevronDownIcon: React.FC<{ className?: string }> = ({className}) => (
+const ChevronDownIcon: React.FC<{ className?: string }> = ({ className }) => (
     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" fill="none"
-         className={className}>
+        className={className}>
         <g clipPath="url(#clip0_1408_2593)">
             <path d="M5 7.5L10 12.5L15 7.5" stroke="#262626" strokeWidth="1.5" strokeLinecap="round"
-                  strokeLinejoin="round"/>
+                strokeLinejoin="round" />
         </g>
         <defs>
             <clipPath id="clip0_1408_2593">
-                <rect width="20" height="20" fill="white"/>
+                <rect width="20" height="20" fill="white" />
             </clipPath>
         </defs>
     </svg>
 );
 
 // Three Dots Vertical Icon
-const ThreeDotsIcon: React.FC<{ className?: string }> = ({className}) => (
+const ThreeDotsIcon: React.FC<{ className?: string }> = ({ className }) => (
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" className={className}>
-        <circle cx="12" cy="5" r="1.5" fill="#BFBFBF"/>
-        <circle cx="12" cy="12" r="1.5" fill="#BFBFBF"/>
-        <circle cx="12" cy="19" r="1.5" fill="#BFBFBF"/>
+        <circle cx="12" cy="5" r="1.5" fill="#BFBFBF" />
+        <circle cx="12" cy="12" r="1.5" fill="#BFBFBF" />
+        <circle cx="12" cy="19" r="1.5" fill="#BFBFBF" />
     </svg>
 );
 
 // Plus Icon Component
-const PlusIcon: React.FC<{ className?: string }> = ({className}) => (
+const PlusIcon: React.FC<{ className?: string }> = ({ className }) => (
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" className={className}>
-        <path d="M12 5V19M5 12H19" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M12 5V19M5 12H19" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
 
 // Create Agent Icon
 const CreateAgentIcon: React.FC = () => (
     <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-        <path d="M10 4V16M4 10H16" stroke="#595959" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M10 4V16M4 10H16" stroke="#595959" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
 
@@ -1049,34 +1720,45 @@ const AddFilesIcon: React.FC = () => (
     <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
         <path
             d="M11.67 2.5H5.83C5.39 2.5 4.97 2.67 4.66 2.98C4.35 3.29 4.17 3.72 4.17 4.17V15.83C4.17 16.28 4.35 16.71 4.66 17.02C4.97 17.33 5.39 17.5 5.83 17.5H14.17C14.61 17.5 15.03 17.33 15.34 17.02C15.65 16.71 15.83 16.28 15.83 15.83V6.67L11.67 2.5Z"
-            stroke="#595959" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+            stroke="#595959" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
         <path d="M11.67 2.5V6.67H15.83" stroke="#595959" strokeWidth="1.5" strokeLinecap="round"
-              strokeLinejoin="round"/>
-        <path d="M10 10V14.17" stroke="#595959" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-        <path d="M7.92 12.08H12.08" stroke="#595959" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+            strokeLinejoin="round" />
+        <path d="M10 10V14.17" stroke="#595959" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M7.92 12.08H12.08" stroke="#595959" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
 
 // Web Search Icon
-const WebSearchIcon: React.FC<{ active?: boolean }> = ({active}) => (
+const WebSearchIcon: React.FC<{ active?: boolean }> = ({ active }) => (
     <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-        <circle cx="10" cy="10" r="7.5" stroke={active ? "#7A1ECB" : "#595959"} strokeWidth="1.5"/>
-        <path d="M2.5 10H17.5" stroke={active ? "#7A1ECB" : "#595959"} strokeWidth="1.5"/>
+        <circle cx="10" cy="10" r="7.5" stroke={active ? "#7A1ECB" : "#595959"} strokeWidth="1.5" />
+        <path d="M2.5 10H17.5" stroke={active ? "#7A1ECB" : "#595959"} strokeWidth="1.5" />
         <path
             d="M10 2.5C11.93 4.63 13.04 7.25 13.17 10C13.04 12.75 11.93 15.37 10 17.5C8.07 15.37 6.96 12.75 6.83 10C6.96 7.25 8.07 4.63 10 2.5Z"
-            stroke={active ? "#7A1ECB" : "#595959"} strokeWidth="1.5"/>
+            stroke={active ? "#7A1ECB" : "#595959"} strokeWidth="1.5" />
     </svg>
 );
 
 // Code Integrator Icon
-const CodeIntegratorIcon: React.FC<{ active?: boolean }> = ({active}) => (
+const CodeIntegratorIcon: React.FC<{ active?: boolean }> = ({ active }) => (
     <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
         <rect x="2.5" y="6.67" width="3.33" height="6.67" rx="0.5" stroke={active ? "#7A1ECB" : "#595959"}
-              strokeWidth="1.5"/>
+            strokeWidth="1.5" />
         <rect x="14.17" y="6.67" width="3.33" height="6.67" rx="0.5" stroke={active ? "#7A1ECB" : "#595959"}
-              strokeWidth="1.5"/>
+            strokeWidth="1.5" />
         <rect x="8.33" y="3.33" width="3.33" height="13.33" rx="0.5" stroke={active ? "#7A1ECB" : "#595959"}
-              strokeWidth="1.5"/>
+            strokeWidth="1.5" />
+    </svg>
+);
+
+// Integrations Grid Icon
+const IntegrationsGridIcon: React.FC = () => (
+    <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
+        <rect x="3" y="3" width="6" height="6" rx="1.5" stroke="currentColor" strokeWidth="1.6" />
+        <rect x="13" y="3" width="6" height="6" rx="1.5" stroke="currentColor" strokeWidth="1.6" />
+        <rect x="3" y="13" width="6" height="6" rx="1.5" stroke="currentColor" strokeWidth="1.6" />
+        <path d="M16 13V19" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+        <path d="M13 16H19" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
     </svg>
 );
 
@@ -1084,45 +1766,143 @@ const CodeIntegratorIcon: React.FC<{ active?: boolean }> = ({active}) => (
 const MicrophoneIcon: React.FC = () => (
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
         <path d="M12 2C10.9 2 10 2.9 10 4V12C10 13.1 10.9 14 12 14C13.1 14 14 13.1 14 12V4C14 2.9 13.1 2 12 2Z"
-              stroke="#595959" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/>
+            stroke="#595959" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
         <path d="M17 10V12C17 14.76 14.76 17 12 17C9.24 17 7 14.76 7 12V10" stroke="#595959" strokeWidth="1.7"
-              strokeLinecap="round" strokeLinejoin="round"/>
-        <path d="M12 17V21" stroke="#595959" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/>
-        <path d="M8 21H16" stroke="#595959" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/>
+            strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M12 17V21" stroke="#595959" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M8 21H16" stroke="#595959" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
+// Après les autres définitions de composants (après MicrophoneIcon, SendIcon)
+// et AVANT export default function ChatInterface
+
+type Integration = 'teams' | 'github' | 'slack' | 'outlook' | 'sharepoint';
+
+
+
 
 // Send Icon
 const SendIcon: React.FC = () => (
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-        <path d="M10 14L21 3" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M10 14L21 3" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
         <path
             d="M21 3L14.5 21C14.4 21.2 14.2 21.3 14 21.3C13.8 21.3 13.6 21.2 13.5 21L10 14L3 10.5C2.8 10.4 2.7 10.2 2.7 10C2.7 9.8 2.8 9.6 3 9.5L21 3Z"
-            stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+            stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
 
 export default function ChatInterface({
-                                          agentId: initialAgentId,
-                                          onSendFromDashboard,
-                                          initialPrompt,
-                                          conversationId,
-                                          onConversationCreated,
-                                          workspaceId,
-                                          workspaceName = "Pas d'espace sélectionné", // valeur par défaut
-                                          workspaceNameFromParent,                   // ← nouveau prop
-                                          onConversationDeleted,
-                                          headerSlot,              // ← nouveau callback
-                                          initialWebSearch = false,
-                                          initialCodeIntegrator = false,
-                                          initialFile = null,
-                                          initialModelId,
-                                          hideHeader = false,
-                                          onPromptHandled,
-                                          initialWorkspaceFiles = false
-                                      }: ChatInterfaceProps & { onPromptHandled?: () => void }) {
+    agentId: initialAgentId,
+    onSendFromDashboard,
+    initialPrompt,
+    conversationId,
+    onConversationCreated,
+    workspaceId,
+    workspaceName = "", // valeur par défaut
+    workspaceNameFromParent,                   // ← nouveau prop
+    onConversationDeleted,
+    headerSlot,              // ← nouveau callback
+    initialWebSearch = false,
+    initialCodeIntegrator = false,
+    initialFile = null,
+    initialModelId,
+    hideHeader = false,
+    onPromptHandled,
+    initialWorkspaceFiles = false
+}: ChatInterfaceProps & { onPromptHandled?: () => void }) {
 
-    const {userId, isAuthenticated} = useKeycloakUser();
+    const { userId, isAuthenticated } = useKeycloakUser();
+    const [currentLanguage, setCurrentLanguage] = useState(getSelectedLanguage());
+    const t = getChatTranslations(currentLanguage);
+
+    const INTEGRATION_CONFIG: Record<Integration, { label: string; url: string; content: JSX.Element }> = {
+        teams: {
+            label: (t as any).teamsLabel,
+            url: "https://teams.microsoft.com",
+            content: (
+                <img
+                    src={teamsIcon}
+                    alt="Microsoft Teams"
+                    width={32}
+                    height={32}
+                    style={{ display: 'block' }}
+                />
+            )
+        },
+        github: {
+            label: (t as any).githubLabel,
+            url: "https://github.com",
+            content: (
+                <img
+                    src={githubIcon}
+                    alt="GitHub"
+                    width={32}
+                    height={32}
+                    style={{ display: 'block' }}
+                />
+            )
+        },
+        slack: {
+            label: (t as any).slackLabel,
+            url: "https://slack.com",
+            content: (
+                <img
+                    src={slackIcon}
+                    alt="Slack"
+                    width={32}
+                    height={32}
+                    style={{ display: 'block' }}
+                />
+            )
+        },
+        outlook: {
+            label: (t as any).outlookLabel,
+            url: "https://outlook.live.com",
+            content: (
+                <img
+                    src={outlookIcon}
+                    alt="Microsoft Outlook"
+                    width={32}
+                    height={32}
+                    style={{ display: 'block' }}
+                />
+            )
+        },
+        sharepoint: {
+            label: (t as any).sharepointLabel,
+            url: "https://sharepoint.com",
+            content: (
+                <img
+                    src={sharepointIcon}
+                    alt="Microsoft SharePoint"
+                    width={32}
+                    height={32}
+                    style={{ display: 'block' }}
+                />
+            )
+        },
+    };
+
+    useEffect(() => {
+        const handleStorageChange = () => {
+            const lang = localStorage.getItem("selectedLanguage") || "Français";
+            setCurrentLanguage(lang);
+        };
+
+        window.addEventListener("storage", handleStorageChange);
+
+        const interval = setInterval(() => {
+            const lang = localStorage.getItem("selectedLanguage") || "Français";
+            if (lang !== currentLanguage) {
+                setCurrentLanguage(lang);
+            }
+        }, 500);
+
+        return () => {
+            window.removeEventListener("storage", handleStorageChange);
+            clearInterval(interval);
+        };
+    }, [currentLanguage]);
 
     const [agents, setAgents] = useState<Agent[]>([]);
     const [selectedAgent, setSelectedAgent] = useState<string | null>(
@@ -1152,11 +1932,22 @@ export default function ChatInterface({
     const [isStreaming, setIsStreaming] = useState(false);
     const [isLoadingMessages, setIsLoadingMessages] = useState(!!conversationId);
 
+    // GitHub code analysis modal state
+    const [isGitHubModalOpen, setIsGitHubModalOpen] = useState(false);
+    const [gitHubRepoUrl, setGitHubRepoUrl] = useState("");
+    const [isAnalyzingGitHub, setIsAnalyzingGitHub] = useState(false);
+
+    // SharePoint folder analysis modal state
+    const [isSharePointModalOpen, setIsSharePointModalOpen] = useState(false);
+    const [sharePointFolderUrl, setSharePointFolderUrl] = useState("");
+    const [isAnalyzingSharePoint, setIsAnalyzingSharePoint] = useState(false);
+
+
     const [activeConversationId, setActiveConversationId] = useState<string | null>(
         conversationId || null
     );
     // Nom d’espace affiché : priorité au nom réel passé par le parent
-    const displayedWorkspaceName = workspaceNameFromParent || workspaceName;
+    const displayedWorkspaceName = workspaceNameFromParent || workspaceName || t.workspaceFallback;
 
     // NEW: local workspace id that can be auto-created from backend
     const [effectiveWorkspaceId, setEffectiveWorkspaceId] = useState<string | null>(
@@ -1169,11 +1960,26 @@ export default function ChatInterface({
 
     // Profile image for the current user (used in user message bubbles)
     const [profileImage, setProfileImage] = useState<string | null>(null);
+    const [userProfile, setUserProfile] = useState<{
+        firstName?: string;
+        lastName?: string;
+    }>({});
 
+    const getInitialsFromName = () => {
+        if (!userProfile.firstName && !userProfile.lastName) return 'U';
+        const first = userProfile.firstName?.charAt(0) || '';
+        const last = userProfile.lastName?.charAt(0) || '';
+        return (first + last).toUpperCase() || 'U';
+    };
+    const initials = useMemo(() => getInitialsFromName(), [userProfile.firstName, userProfile.lastName]);
     const fetchUserProfile = useCallback(async () => {
         if (!isAuthenticated || !userId) return;
         try {
             const data = await getUser(userId);
+            setUserProfile({
+                firstName: data.first_name,
+                lastName: data.last_name,
+            });
             setProfileImage((data as any).profile_image_url || null);
         } catch (err) {
             console.error("ChatInterface: failed to fetch user profile", err);
@@ -1188,7 +1994,7 @@ export default function ChatInterface({
 
     const renderFileIcon = (file?: File | null) => {
         if (!file) {
-            return <span style={{fontSize: 20}}>📎</span>;
+            return <span style={{ fontSize: 20 }}>📎</span>;
         }
 
         return (
@@ -1202,6 +2008,7 @@ export default function ChatInterface({
 
     // Plus menu and options states
     const [showPlusMenu, setShowPlusMenu] = useState(false);
+    const [showIntegrationsMenu, setShowIntegrationsMenu] = useState(false);
     const [webSearchEnabled, setWebSearchEnabled] = useState<boolean>(initialWebSearch);
     const [codeIntegratorEnabled, setCodeIntegratorEnabled] = useState<boolean>(initialCodeIntegrator);
     const [enableWorkspaceFiles, setEnableWorkspaceFiles] = useState<boolean>(initialWorkspaceFiles);
@@ -1211,6 +2018,8 @@ export default function ChatInterface({
     const [showHeaderMenu, setShowHeaderMenu] = useState(false);
     const [agentLocked, setAgentLocked] = useState(false);
     const [conversationAgentMap, setConversationAgentMap] = useState<Record<string, string>>({});
+    const [conversationTitle, setConversationTitle] = useState(t.conversationSubjectDefault);
+
     const lastPromptRef = useRef<string>("");
     // Check speech recognition support
     useEffect(() => {
@@ -1236,7 +2045,7 @@ export default function ChatInterface({
             setShowHeaderMenu(false);
         } catch (err: any) {
             console.error("Erreur suppression conversation:", err);
-            setError(err?.message || "Impossible de supprimer la conversation.");
+            setError(err?.message || t.deleteConversationError);
         }
     };
     // Cleanup on unmount
@@ -1260,7 +2069,7 @@ export default function ChatInterface({
     // Audio level analyzer for visualizer
     const startAudioAnalyzer = async () => {
         try {
-            const stream = await navigator.mediaDevices.getUserMedia({audio: true});
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
             mediaStreamRef.current = stream;
 
             audioContextRef.current = new AudioContext();
@@ -1359,7 +2168,7 @@ export default function ChatInterface({
                             console.error("Retry failed:", e);
                             isRetrying = false;
                             stopRecording();
-                            setError("Erreur de connexion aux services de reconnaissance vocale.");
+                            setError(t.speechConnectionError);
                         }
                     }
                 }, 1000);
@@ -1369,9 +2178,9 @@ export default function ChatInterface({
             if (event.error === 'not-allowed') {
                 setError("L'accès au microphone a été refusé. Veuillez autoriser l'accès.");
             } else if (event.error === 'network') {
-                setError("Erreur réseau persistante : la reconnaissance vocale nécessite une connexion internet stable.");
+                setError(t.speechNetworkError);
             } else if (event.error !== 'aborted') {
-                setError(`Erreur de reconnaissance vocale : ${event.error}. Veuillez réessayer.`);
+                setError(t.speechRecognitionError.replace("{error}", event.error));
             }
             stopRecording();
         };
@@ -1392,7 +2201,7 @@ export default function ChatInterface({
         try {
             recognition.start();
         } catch (err) {
-            setError("Impossible de démarrer la reconnaissance vocale.");
+            setError(t.speechStartError);
         }
     };
 
@@ -1421,6 +2230,66 @@ export default function ChatInterface({
         setSpeechText("");
         setInterimText("");
     };
+
+    // Handle GitHub code analysis
+    const handleAnalyzeGitHub = async () => {
+        if (!gitHubRepoUrl.trim()) {
+            toast.error("Please enter a valid GitHub repository URL");
+            return;
+        }
+
+        setIsAnalyzingGitHub(true);
+        try {
+            // Enable web search for GitHub analysis
+            setWebSearchEnabled(true);
+
+            // Add a message to the chat about the GitHub analysis request
+            const analysisMessage = `Please analyze the code from this GitHub repository: ${gitHubRepoUrl}`;
+            setInput(analysisMessage);
+
+            // Close the modal
+            setIsGitHubModalOpen(false);
+            setGitHubRepoUrl("");
+
+            toast.success("GitHub repository URL loaded. Ready to analyze!");
+        } catch (err) {
+            console.error("Error handling GitHub analysis:", err);
+            toast.error("Failed to process GitHub repository");
+        } finally {
+            setIsAnalyzingGitHub(false);
+        }
+    };
+
+    // Handle SharePoint folder analysis
+    const handleAnalyzeSharePoint = async () => {
+        if (!sharePointFolderUrl.trim()) {
+            toast.error("Please enter a valid SharePoint folder URL");
+            return;
+        }
+
+        setIsAnalyzingSharePoint(true);
+        try {
+            // Enable web search for SharePoint analysis
+            setWebSearchEnabled(true);
+
+            // Add a message to the chat about the SharePoint analysis request
+            const analysisMessage = `Please analyze the public folder from this SharePoint location: ${sharePointFolderUrl}`;
+            setInput(analysisMessage);
+
+            // Close the modal
+            setIsSharePointModalOpen(false);
+            setSharePointFolderUrl("");
+
+            toast.success("SharePoint folder URL loaded. Ready to analyze!");
+        } catch (err) {
+            console.error("Error handling SharePoint analysis:", err);
+            toast.error("Failed to process SharePoint folder");
+        } finally {
+            setIsAnalyzingSharePoint(false);
+        }
+    };
+
+
     // keep in sync with prop if parent passes something later
     useEffect(() => {
         setEffectiveWorkspaceId(workspaceId || null);
@@ -1435,6 +2304,7 @@ export default function ChatInterface({
     const fileInputRef = useRef<HTMLInputElement>(null);
     const inputRef = useRef<HTMLTextAreaElement>(null);
     const plusMenuRef = useRef<HTMLDivElement>(null);
+    const integrationsMenuRef = useRef<HTMLDivElement>(null);
     const llmDropdownRef = useRef<HTMLDivElement>(null);
     const headerMenuRef = useRef<HTMLDivElement>(null);
 
@@ -1451,6 +2321,9 @@ export default function ChatInterface({
         const handleClickOutside = (event: MouseEvent) => {
             if (plusMenuRef.current && !plusMenuRef.current.contains(event.target as Node)) {
                 setShowPlusMenu(false);
+            }
+            if (integrationsMenuRef.current && !integrationsMenuRef.current.contains(event.target as Node)) {
+                setShowIntegrationsMenu(false);
             }
             if (llmDropdownRef.current && !llmDropdownRef.current.contains(event.target as Node)) {
                 setShowLLMDropdown(false);
@@ -1488,10 +2361,20 @@ export default function ChatInterface({
             setIsLoadingMessages(true);
             try {
                 const data = await getConversationMessages(targetId, userId);
+                setConversationTitle(data.title || t.conversationSubjectDefault);
                 const mapped = (data.messages || []).map((m: any) => {
                     const message: Message = {
                         from: m.role === 'human' ? 'user' : 'assistant',
-                        text: m.content
+                        text: m.content,
+                        // Include file metadata if present
+                        ...(m.file && {
+                            file: {
+                                id: m.file.openai_file_id || m.file.id,
+                                filename: m.file.filename,
+                                content_type: m.file.content_type,
+                                size: m.file.size,
+                            }
+                        })
                     };
                     return message;
                 });
@@ -1500,7 +2383,7 @@ export default function ChatInterface({
 
                 if (data.agent_id) {
                     const agId = String(data.agent_id);
-                    setConversationAgentMap(prev => ({...prev, [targetId]: agId}));
+                    setConversationAgentMap(prev => ({ ...prev, [targetId]: agId }));
                     setSelectedAgent(agId);
                     setAgentLocked(true);
                 }
@@ -1510,7 +2393,7 @@ export default function ChatInterface({
                 }
             } catch (err) {
                 console.error('[ChatInterface] Failed to load conversation messages:', err);
-                setError("Impossible de charger cette conversation.");
+                setError(t.loadConversationError);
             } finally {
                 setIsLoadingMessages(false);
             }
@@ -1565,7 +2448,7 @@ export default function ChatInterface({
                     }
                 }
             } catch {
-                setError("Erreur de chargement des agents.");
+                setError(t.agentsLoadError);
                 setAgents([]);
             }
         };
@@ -1661,7 +2544,25 @@ export default function ChatInterface({
             const bubbleEl = el as HTMLElement;
             bubbleEl.style.background = '#7C3AED'; // Solid purple to replace gradient
         });
+        // Fix code blocks for PDF (remove any oklch colors)
+        clone.querySelectorAll(".code-block-wrapper, pre, code").forEach((el) => {
+            const element = el as HTMLElement;
 
+            // Force PDF-safe colors
+            const computedStyle = window.getComputedStyle(element);
+            const bgColor = computedStyle.backgroundColor;
+            const textColor = computedStyle.color;
+
+            // Convert oklch to rgb if needed (fallback to defaults)
+            if (bgColor.includes('oklch') || bgColor === 'transparent') {
+                element.style.backgroundColor = '#1e1e1e';
+            }
+            if (textColor.includes('oklch')) {
+                element.style.color = '#d4d4d4';
+            }
+
+            element.style.pageBreakInside = "auto";
+        });
         // Fix text content (enforce wrapping and visibility)
         clone.querySelectorAll(".message-text-modern").forEach((text) => {
             const el = text as HTMLElement;
@@ -1674,6 +2575,14 @@ export default function ChatInterface({
             el.style.pageBreakInside = "avoid";
             el.style.height = "auto";
             el.style.maxHeight = "none";
+        });
+
+        // Fix code blocks for PDF - BEFORE other pre/code fixes
+        clone.querySelectorAll("pre, code, .code-block-wrapper").forEach((el) => {
+            const element = el as HTMLElement;
+            element.style.backgroundColor = '#1e1e1e';
+            element.style.color = '#d4d4d4';
+            element.style.border = '1px solid #3e3e42';
         });
 
         // Fix code blocks
@@ -1791,7 +2700,7 @@ export default function ChatInterface({
             await html2pdf().set(opt).from(clone).save();
         } catch (error) {
             console.error("Error generating PDF:", error);
-            setError("Erreur lors de la génération du PDF");
+            setError(t.pdfError);
         } finally {
             cloneContainer.innerHTML = "";
         }
@@ -1800,7 +2709,7 @@ export default function ChatInterface({
 
     /* ------------------------ Auto scroll to bottom ------------------------ */
     useEffect(() => {
-        messagesEndRef.current?.scrollIntoView({behavior: "smooth"});
+        messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
     }, [messages]);
 
     /* ------------------------ Auto send initial prompt ------------------------ */
@@ -1994,7 +2903,7 @@ export default function ChatInterface({
         const workspaceIdToUse = effectiveWorkspaceId ?? null;
 
         // Create message with file attachment if present (optimistic UI)
-        const userMessage: Message = {from: "user", text: textToSend};
+        const userMessage: Message = { from: "user", text: textToSend };
         if (selectedFile) {
             userMessage.file = {
                 id: "", // Will be set by backend
@@ -2035,6 +2944,10 @@ export default function ChatInterface({
             let streamedText = "";
             let receivedAnyChunk = false;
 
+            // Get current language code
+            const currentLanguage = getSelectedLanguage();
+            const languageCode = getLanguageCode(currentLanguage);
+
             const res = await sendMessage(
                 agentIdToUse,
                 userId,
@@ -2055,20 +2968,21 @@ export default function ChatInterface({
                         // first chunk: mark streaming and append a new assistant message
                         receivedAnyChunk = true;
                         setIsStreaming(true);
-                        setMessages((prev) => [...prev, {from: 'assistant', text: streamedText}]);
+                        setMessages((prev) => [...prev, { from: 'assistant', text: streamedText }]);
                     } else {
                         setMessages((prev) => {
                             const updated = [...prev];
                             // update last assistant message
                             if (updated.length > 0 && updated[updated.length - 1].from === 'assistant') {
-                                updated[updated.length - 1] = {from: 'assistant', text: streamedText};
+                                updated[updated.length - 1] = { from: 'assistant', text: streamedText };
                             } else {
-                                updated.push({from: 'assistant', text: streamedText});
+                                updated.push({ from: 'assistant', text: streamedText });
                             }
                             return updated;
                         });
                     }
-                }
+                },
+                languageCode  // Pass language code to backend
             );
 
             // If the streaming produced no chunks, try to use any final content from the response
@@ -2081,9 +2995,9 @@ export default function ChatInterface({
                     // streaming occurred: update last assistant message or remove if empty
                     if (finalText) {
                         if (updated.length > 0 && updated[updated.length - 1].from === 'assistant') {
-                            updated[updated.length - 1] = {from: 'assistant', text: finalText};
+                            updated[updated.length - 1] = { from: 'assistant', text: finalText };
                         } else {
-                            updated.push({from: 'assistant', text: finalText});
+                            updated.push({ from: 'assistant', text: finalText });
                         }
                         return updated;
                     }
@@ -2097,7 +3011,7 @@ export default function ChatInterface({
 
                 // no streaming happened: if finalText exists append assistant message
                 if (finalText) {
-                    return [...prev, {from: 'assistant', text: finalText}];
+                    return [...prev, { from: 'assistant', text: finalText }];
                 }
 
                 return prev;
@@ -2110,7 +3024,7 @@ export default function ChatInterface({
 
                 const convId = res.conversation_id || activeConversationId;
                 if (convId) {
-                    setConversationAgentMap(prev => ({...prev, [String(convId)]: agentIdStr}));
+                    setConversationAgentMap(prev => ({ ...prev, [String(convId)]: agentIdStr }));
                 }
             }
 
@@ -2135,7 +3049,7 @@ export default function ChatInterface({
                 }
                 return trimmed;
             });
-            setError(err?.message || "Erreur lors de l'envoi du message.");
+            setError(err?.message || t.sendMessageError);
         } finally {
             setIsSending(false);
             setIsAssistantTyping(false);
@@ -2237,20 +3151,17 @@ export default function ChatInterface({
                         <div className="chat-header-new">
                             <div className="header-left">
                                 <span className="header-workspace-name">{displayedWorkspaceName} :</span>
-                                <span className="header-conversation-subject">{getConversationSubject()}</span>
+                                <span className="header-conversation-subject">{conversationTitle}</span>
                             </div>
                             <div className="header-right">
-                                {/* LLM Selector */}
-                                {/* LLM Selector */}
 
-
-                                {/* Three dots menu */}
+                                {/* Menu trois points */}
                                 <div className="header-menu" ref={headerMenuRef}>
                                     <button
                                         className="header-menu-btn"
                                         onClick={() => setShowHeaderMenu(!showHeaderMenu)}
                                     >
-                                        <ThreeDotsIcon/>
+                                        <ThreeDotsIcon />
                                     </button>
                                     {showHeaderMenu && (
                                         <div className="header-menu-dropdown">
@@ -2261,29 +3172,24 @@ export default function ChatInterface({
                                                     setShowHeaderMenu(false);
                                                 }}
                                             >
-                                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
-                                                     stroke="#595959" strokeWidth="2" strokeLinecap="round"
-                                                     strokeLinejoin="round">
+                                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                                                     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
                                                     <polyline points="7 10 12 15 17 10"></polyline>
                                                     <line x1="12" y1="15" x2="12" y2="3"></line>
                                                 </svg>
-                                                <span>Télécharger</span>
+                                                <span>{t.downloadLabel}</span>
                                             </div>
                                             <div
                                                 className="header-menu-item delete"
                                                 onClick={handleDeleteConversation}
                                             >
-                                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
-                                                     stroke="#DC2626" strokeWidth="2" strokeLinecap="round"
-                                                     strokeLinejoin="round">
+                                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#DC2626" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                                                     <polyline points="3 6 5 6 21 6"></polyline>
-                                                    <path
-                                                        d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
                                                     <line x1="10" y1="11" x2="10" y2="17"></line>
                                                     <line x1="14" y1="11" x2="14" y2="17"></line>
                                                 </svg>
-                                                <span>Supprimer</span>
+                                                <span>{t.deleteLabel}</span>
                                             </div>
                                         </div>
                                     )}
@@ -2304,21 +3210,17 @@ export default function ChatInterface({
                             {isLoadingMessages ? (
                                 <div className="loading-messages-container">
                                     <div className="loading-spinner-modern"></div>
-                                    <p>Chargement de la conversation...</p>
+                                    <p>{t.loadingConversation}</p>
                                 </div>
                             ) : messages.length === 0 ? (
                                 <div className="empty-state-modern">
                                     <img
                                         src={NoMessages}
-                                        alt="Aucun message"
+                                        alt={t.emptyStateAlt}
                                         className="empty-image-modern"
                                     />
-                                    <h3 className="empty-title-modern">
-                                        Démarrons ! Quel sujet souhaitez-vous aborder ?
-                                    </h3>
-                                    <p className="empty-subtitle-modern">
-                                        Sélectionnez un agent et un modèle, puis tapez votre message pour commencer.
-                                    </p>
+                                    <h3 className="empty-title-modern">{t.emptyStateTitle}</h3>
+                                    <p className="empty-subtitle-modern">{t.emptyStateSubtitle}</p>
                                 </div>
                             ) : (
                                 <>
@@ -2328,13 +3230,13 @@ export default function ChatInterface({
                                             className={`message-row-modern ${msg.from === "user"
                                                 ? "message-row-user-modern"
                                                 : "message-row-assistant-modern"
-                                            }`}
+                                                }`}
                                         >
                                             <div
                                                 className={`message-bubble-modern ${msg.from === "user"
                                                     ? "message-user-modern"
                                                     : "message-assistant-modern"
-                                                }`}
+                                                    }`}
                                                 style={msg.file ? {
                                                     display: 'flex',
                                                     flexDirection: 'column',
@@ -2354,30 +3256,30 @@ export default function ChatInterface({
                                                 )}
 
                                                 <div className="message-text-modern"
-                                                     style={msg.file ? {width: '100%'} : undefined}>
-                                                    { msg.from === "assistant" ? (
-    (() => {
-        const chartInfos = detectChartData(msg.text);
+                                                    style={msg.file ? { width: '100%' } : undefined}>
+                                                    {msg.from === "assistant" ? (
+                                                        (() => {
+                                                            const chartInfos = detectChartData(msg.text);
 
-        if (chartInfos && chartInfos.length > 0) {
-    return renderTextWithInterleavedCharts(msg.text, chartInfos);
-}
+                                                            if (chartInfos && chartInfos.length > 0) {
+                                                                return renderTextWithInterleavedCharts(msg.text, chartInfos);
+                                                            }
 
                                                             return (
                                                                 <ReactMarkdown
                                                                     remarkPlugins={[remarkGfm]}
                                                                     components={{
-                                                                        table: ({node, ...props}) => (
+                                                                        table: ({ node, ...props }) => (
                                                                             <div className="table-wrapper-modern">
                                                                                 <table {...props} />
                                                                             </div>
                                                                         ),
                                                                         code: ({
-                                                                                   node,
-                                                                                   className,
-                                                                                   children,
-                                                                                   ...props
-                                                                               }: any) => {
+                                                                            node,
+                                                                            className,
+                                                                            children,
+                                                                            ...props
+                                                                        }: any) => {
                                                                             const match = /language-(\w+)/.exec(className || '');
                                                                             return match ? (
                                                                                 <CodeBlock
@@ -2452,20 +3354,24 @@ export default function ChatInterface({
                                                                             height: 40,
                                                                             position: 'relative',
                                                                             borderRadius: 1000
-                                                                        }}/>
+                                                                        }} />
                                                                     ) : (
-                                                                        <div style={{
-                                                                            width: 40,
-                                                                            height: 40,
-                                                                            display: 'flex',
-                                                                            alignItems: 'center',
-                                                                            justifyContent: 'center',
-                                                                            borderRadius: 1000,
-                                                                            background: '#E5E7EB',
-                                                                            color: '#374151',
-                                                                            fontWeight: 600
-                                                                        }}>
-                                                                            {(userId || 'U')[0].toUpperCase()}
+                                                                        <div
+                                                                            aria-label={`User initials: ${initials}`}
+                                                                            style={{
+                                                                                width: 40,
+                                                                                height: 40,
+                                                                                display: 'flex',
+                                                                                alignItems: 'center',
+                                                                                justifyContent: 'center',
+                                                                                borderRadius: 1000,
+                                                                                background: '#E5E7EB',
+                                                                                color: '#374151',
+                                                                                fontWeight: 600,
+                                                                                userSelect: 'none',
+                                                                            }}
+                                                                        >
+                                                                            {initials}
                                                                         </div>
                                                                     )}
                                                                 </div>
@@ -2489,7 +3395,7 @@ export default function ChatInterface({
                                         </div>
                                     )}
 
-                                    <div ref={messagesEndRef}/>
+                                    <div ref={messagesEndRef} />
                                 </>
                             )}
                         </div>
@@ -2517,7 +3423,7 @@ export default function ChatInterface({
                                     </div>
 
                                     {/* Visualizer */}
-                                    <VoiceVisualizer isRecording={isRecording} audioLevel={audioLevel}/>
+                                    <VoiceVisualizer isRecording={isRecording} audioLevel={audioLevel} />
 
                                     {/* Text Preview */}
                                     <div className="speech-text-preview">
@@ -2527,7 +3433,7 @@ export default function ChatInterface({
                                                 <span className="speech-interim-text">{interimText}</span>
                                             </>
                                         ) : (
-                                            <span className="speech-placeholder">Parlez maintenant...</span>
+                                            <span className="speech-placeholder">{t.speechPlaceholder}</span>
                                         )}
                                     </div>
 
@@ -2538,7 +3444,7 @@ export default function ChatInterface({
                                             onClick={cancelSpeechRecording}
                                             type="button"
                                         >
-                                            <FaTimes/>
+                                            <FaTimes />
                                             <span>Annuler</span>
                                         </button>
                                         <button
@@ -2547,7 +3453,7 @@ export default function ChatInterface({
                                             type="button"
                                             disabled={!speechText && !interimText}
                                         >
-                                            <FaCheck/>
+                                            <FaCheck />
                                             <span>Confirmer</span>
                                         </button>
                                     </div>
@@ -2566,12 +3472,12 @@ export default function ChatInterface({
                                             className="agent-dropdown-item-modern"
                                             onClick={() => selectAgent(agent)}
                                         >
-            <span className="agent-avatar-modern">
-              {(agent.name || `Agent ${agent.id}`)[0].toUpperCase()}
-            </span>
+                                            <span className="agent-avatar-modern">
+                                                {(agent.name || `Agent ${agent.id}`)[0].toUpperCase()}
+                                            </span>
                                             <span className="agent-name-modern">
-              {agent.name || `Agent ${agent.id}`}
-            </span>
+                                                {agent.name || `Agent ${agent.id}`}
+                                            </span>
                                         </div>
                                     ))}
                                 </div>
@@ -2579,22 +3485,22 @@ export default function ChatInterface({
 
                             {selectedAgent && (
                                 <div className="selected-agent-chip">
-        <span className="agent-avatar-chip">
-          {(getAgentNameById(selectedAgent) || 'A')[0].toUpperCase()}
-        </span>
+                                    <span className="agent-avatar-chip">
+                                        {(getAgentNameById(selectedAgent) || 'A')[0].toUpperCase()}
+                                    </span>
 
                                     <span className="agent-name-chip">
-          {getAgentNameById(selectedAgent)}
-        </span>
+                                        {getAgentNameById(selectedAgent)}
+                                    </span>
 
                                     {!agentLocked && (
                                         <button
                                             type="button"
                                             className="agent-remove-btn"
                                             onClick={removeSelectedAgent}
-                                            aria-label="Supprimer l'agent sélectionné"
+                                            aria-label={t.removeAgentAria}
                                         >
-                                            <FaTimes/>
+                                            <FaTimes />
                                         </button>
                                     )}
                                 </div>
@@ -2604,8 +3510,8 @@ export default function ChatInterface({
                                 ref={inputRef}
                                 placeholder={
                                     selectedAgent
-                                        ? "Décrivez la mission de votre agent..."
-                                        : "Décrivez la mission de votre agent ou lui mentionner @agent..."
+                                        ? t.inputPlaceholderWithAgent
+                                        : t.inputPlaceholderNoAgent
                                 }
                                 value={input}
                                 onChange={handleInputChange}
@@ -2622,13 +3528,19 @@ export default function ChatInterface({
                             <div className="input-left-controls">
                                 {/* Plus Button with Menu */}
                                 <div className="plus-menu-wrapper" ref={plusMenuRef}>
-                                    <button
-                                        className={`plus-btn ${showPlusMenu ? 'active' : ''}`}
-                                        onClick={() => setShowPlusMenu(!showPlusMenu)}
-                                        type="button"
-                                    >
-                                        <PlusIcon/>
-                                    </button>
+                                    <div className="chat-button-group">
+                                        <button
+                                            className={`plus-btn ${showPlusMenu ? 'active' : ''}`}
+                                            onClick={() => {
+                                                setShowPlusMenu(!showPlusMenu);
+                                                setShowIntegrationsMenu(false);
+                                            }}
+                                            type="button"
+                                        >
+                                            <PlusIcon />
+                                        </button>
+                                        {/*<span className="chat-button-label">{t.addButtonLabel}</span>*/}
+                                    </div>
 
                                     {showPlusMenu && (
                                         <div className="plus-menu-dropdown">
@@ -2639,12 +3551,12 @@ export default function ChatInterface({
                                                     setShowPlusMenu(false);
                                                 }}
                                             >
-                                                <CreateAgentIcon/>
-                                                <span>Créer un agent</span>
+                                                <CreateAgentIcon />
+                                                <span>{t.addAgentMenu}</span>
                                             </div>
                                             <div className="plus-menu-item" onClick={handleFileUploadClick}>
-                                                <AddFilesIcon/>
-                                                <span>Ajouter fichiers/images</span>
+                                                <AddFilesIcon />
+                                                <span>{t.addFilesMenu}</span>
                                             </div>
                                             <div
                                                 className={`plus-menu-item ${webSearchEnabled ? 'active' : ''}`}
@@ -2652,37 +3564,15 @@ export default function ChatInterface({
                                                     setWebSearchEnabled(!webSearchEnabled);
                                                 }}
                                             >
-                                                <WebSearchIcon active={webSearchEnabled}/>
-                                                <span>Recherche Web</span>
+                                                <WebSearchIcon active={webSearchEnabled} />
+                                                <span>{t.webSearchMenu}</span>
                                             </div>
                                             <div
                                                 className={`plus-menu-item ${codeIntegratorEnabled ? 'active' : ''}`}
                                                 onClick={() => setCodeIntegratorEnabled(!codeIntegratorEnabled)}
                                             >
-                                                <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-                                                    <path
-                                                        d="M5.83333 6.66699L2.5 10.0003L5.83333 13.3337"
-                                                        stroke={codeIntegratorEnabled ? "#7C3AED" : "#595959"}
-                                                        strokeWidth="1.5"
-                                                        strokeLinecap="round"
-                                                        strokeLinejoin="round"
-                                                    />
-                                                    <path
-                                                        d="M14.167 6.66699L17.5003 10.0003L14.167 13.3337"
-                                                        stroke={codeIntegratorEnabled ? "#7C3AED" : "#595959"}
-                                                        strokeWidth="1.5"
-                                                        strokeLinecap="round"
-                                                        strokeLinejoin="round"
-                                                    />
-                                                    <path
-                                                        d="M11.6663 3.33301L8.33301 16.6663"
-                                                        stroke={codeIntegratorEnabled ? "#7C3AED" : "#595959"}
-                                                        strokeWidth="1.5"
-                                                        strokeLinecap="round"
-                                                        strokeLinejoin="round"
-                                                    />
-                                                </svg>
-                                                <span>Code Interpreter</span>
+                                                <CodeIntegratorIcon active={codeIntegratorEnabled} />
+                                                <span>{t.codeInterpreterMenu}</span>
                                             </div>
                                             <div
                                                 className={`plus-menu-item ${enableWorkspaceFiles ? 'active' : ''}`}
@@ -2711,99 +3601,159 @@ export default function ChatInterface({
                                                         strokeLinejoin="round"
                                                     />
                                                 </svg>
-                                                <span>Workspace Files</span>
+                                                <span>{t.workspaceFilesMenu}</span>
                                             </div>
                                         </div>
                                     )}
                                 </div>
 
-                                {/* Model display */}
-                                <div className="model-display-area" ref={llmDropdownRef}>
-                                    <div
-                                        className={`model-text-display ${showLLMDropdown ? 'active' : ''}`}
-                                        onClick={() => setShowLLMDropdown(!showLLMDropdown)}
-                                    >
-                                        <svg
-                                            xmlns="http://www.w3.org/2000/svg"
-                                            width="20"
-                                            height="20"
-                                            viewBox="0 0 20 20"
-                                            fill="none"
-                                            className={`model-star-icon ${showLLMDropdown ? 'active' : ''}`}
+                                {/* App Integrations Button */}
+                                <div className="integrations-menu-wrapper" ref={integrationsMenuRef}>
+                                    <div className="chat-button-group">
+                                        <button
+                                            className={`integrations-btn ${showIntegrationsMenu ? 'active' : ''}`}
+                                            onClick={() => {
+                                                setShowIntegrationsMenu(!showIntegrationsMenu);
+                                                setShowPlusMenu(false);
+                                            }}
+                                            type="button"
                                         >
-                                            <g clipPath="url(#clip0_1387_6776)">
-                                                <path
-                                                    d="M10.832 5.83333C11.2655 5.7185 11.6882 5.56626 12.0954 5.37833C12.8545 5.01333 13.3404 4.5325 13.7095 3.76833C13.882 3.41167 14.0279 2.995 14.1654 2.5C14.3029 2.99583 14.4487 3.4125 14.6212 3.7675C14.9904 4.5325 15.4762 5.01333 16.2354 5.37833C16.5904 5.54917 17.0062 5.695 17.4987 5.83333C17.0652 5.94843 16.6425 6.10095 16.2354 6.28917C15.4762 6.65417 14.9904 7.135 14.6212 7.89917C14.4315 8.30714 14.279 8.73135 14.1654 9.16667C14.0279 8.67167 13.882 8.25417 13.7095 7.89917C13.3404 7.13417 12.8545 6.65417 12.0954 6.28917C11.6887 6.09975 11.2659 5.94719 10.832 5.83333Z"
-                                                    stroke={showLLMDropdown ? "#7C3AED" : "#595959"}
-                                                    strokeWidth="1.5"
-                                                    strokeLinecap="round"
-                                                    strokeLinejoin="round"
-                                                />
-                                                <path
-                                                    d="M2.5 11.6668C2.9648 11.5381 3.42408 11.3902 3.87667 11.2235C5.995 10.4293 7.0875 9.3585 7.89 7.2185C8.05786 6.7635 8.20578 6.30139 8.33333 5.8335C8.46089 6.30139 8.60881 6.7635 8.77667 7.2185C9.57917 9.35766 10.6725 10.4293 12.79 11.2235C13.2067 11.3791 13.6656 11.5268 14.1667 11.6668C13.7019 11.7956 13.2426 11.9435 12.79 12.1102C10.6717 12.9043 9.57833 13.9752 8.77667 16.1152C8.60881 16.5702 8.46089 17.0323 8.33333 17.5002C8.20578 17.0323 8.05786 16.5702 7.89 16.1152C7.0875 13.9752 5.99417 12.9043 3.87667 12.1102C3.42408 11.9435 2.9648 11.7956 2.5 11.6668Z"
-                                                    stroke={showLLMDropdown ? "#7C3AED" : "#595959"}
-                                                    strokeWidth="1.5"
-                                                    strokeLinecap="round"
-                                                    strokeLinejoin="round"
-                                                />
-                                            </g>
-                                            <defs>
-                                                <clipPath id="clip0_1387_6776">
-                                                    <rect width="20" height="20" fill="white"/>
-                                                </clipPath>
-                                            </defs>
-                                        </svg>
-
-                                        {(selectedLLM && (hasUserSelectedLLM || initialModelId)) && (
-                                            <span className={`model-name-plain ${showLLMDropdown ? 'active' : ''}`}>
-                            {getSelectedLLMName()}
-                        </span>
-                                        )}
+                                            <IntegrationsGridIcon />
+                                        </button>
+                                        {/*<span className="chat-button-label">{t.integrationsButtonLabel}</span>*/}
                                     </div>
 
-                                    {showLLMDropdown && (
-                                        <div className="model-dropdown-list">
-                                            {llms.length > 0 ? (
-                                                llms.map((llm) => (
+                                    {showIntegrationsMenu && (
+                                        <div className="integrations-menu-dropdown">
+                                            {(Object.keys(INTEGRATION_CONFIG) as Integration[]).map((key) => {
+                                                const conf = INTEGRATION_CONFIG[key];
+                                                return (
                                                     <div
-                                                        key={llm.id}
-                                                        className={`model-dropdown-item ${llm.id === selectedLLM ? 'selected' : ''}`}
-                                                        onClick={() => handleLLMChange(llm.id)}
+                                                        key={key}
+                                                        className="plus-menu-item"
+                                                        onClick={() => {
+                                                            if (key === 'github') {
+                                                                setIsGitHubModalOpen(true);
+                                                            } else if (key === 'sharepoint') {
+                                                                setIsSharePointModalOpen(true);
+                                                            } else {
+                                                                window.open(conf.url, "_blank", "noopener,noreferrer");
+                                                            }
+                                                            setShowIntegrationsMenu(false);
+                                                        }}
                                                     >
-                                                        {llm.name || llm.id}
+                                                        <div style={{ width: 20, height: 20, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                                            {React.cloneElement(conf.content as React.ReactElement<any>, { width: 20, height: 20 })}
+                                                        </div>
+                                                        <span>{conf.label}</span>
                                                     </div>
-                                                ))
-                                            ) : (
-                                                <div className="model-dropdown-item disabled">Aucun modèle
-                                                    disponible</div>
-                                            )}
+                                                );
+                                            })}
                                         </div>
                                     )}
                                 </div>
 
+                                {/* Model display */}
+                                <div className="chat-button-group">
+                                    <div className="model-display-area" ref={llmDropdownRef}>
+                                        <div
+                                            className={`model-text-display ${showLLMDropdown ? 'active' : ''}`}
+                                            onClick={() => setShowLLMDropdown(!showLLMDropdown)}
+                                        >
+                                            <svg
+                                                xmlns="http://www.w3.org/2000/svg"
+                                                width="20"
+                                                height="20"
+                                                viewBox="0 0 20 20"
+                                                fill="none"
+                                                className={`model-star-icon ${showLLMDropdown ? 'active' : ''}`}
+                                            >
+                                                <g clipPath="url(#clip0_1387_6776)">
+                                                    <path
+                                                        d="M10.832 5.83333C11.2655 5.7185 11.6882 5.56626 12.0954 5.37833C12.8545 5.01333 13.3404 4.5325 13.7095 3.76833C13.882 3.41167 14.0279 2.995 14.1654 2.5C14.3029 2.99583 14.4487 3.4125 14.6212 3.7675C14.9904 4.5325 15.4762 5.01333 16.2354 5.37833C16.5904 5.54917 17.0062 5.695 17.4987 5.83333C17.0652 5.94843 16.6425 6.10095 16.2354 6.28917C15.4762 6.65417 14.9904 7.135 14.6212 7.89917C14.4315 8.30714 14.279 8.73135 14.1654 9.16667C14.0279 8.67167 13.882 8.25417 13.7095 7.89917C13.3404 7.13417 12.8545 6.65417 12.0954 6.28917C11.6887 6.09975 11.2659 5.94719 10.832 5.83333Z"
+                                                        stroke={showLLMDropdown ? "#7C3AED" : "#595959"}
+                                                        strokeWidth="1.5"
+                                                        strokeLinecap="round"
+                                                        strokeLinejoin="round"
+                                                    />
+                                                    <path
+                                                        d="M2.5 11.6668C2.9648 11.5381 3.42408 11.3902 3.87667 11.2235C5.995 10.4293 7.0875 9.3585 7.89 7.2185C8.05786 6.7635 8.20578 6.30139 8.33333 5.8335C8.46089 6.30139 8.60881 6.7635 8.77667 7.2185C9.57917 9.35766 10.6725 10.4293 12.79 11.2235C13.2067 11.3791 13.6656 11.5268 14.1667 11.6668C13.7019 11.7956 13.2426 11.9435 12.79 12.1102C10.6717 12.9043 9.57833 13.9752 8.77667 16.1152C8.60881 16.5702 8.46089 17.0323 8.33333 17.5002C8.20578 17.0323 8.05786 16.5702 7.89 16.1152C7.0875 13.9752 5.99417 12.9043 3.87667 12.1102C3.42408 11.9435 2.9648 11.7956 2.5 11.6668Z"
+                                                        stroke={showLLMDropdown ? "#7C3AED" : "#595959"}
+                                                        strokeWidth="1.5"
+                                                        strokeLinecap="round"
+                                                        strokeLinejoin="round"
+                                                    />
+                                                </g>
+                                                <defs>
+                                                    <clipPath id="clip0_1387_6776">
+                                                        <rect width="20" height="20" fill="white" />
+                                                    </clipPath>
+                                                </defs>
+                                            </svg>
+
+                                            {(selectedLLM && (hasUserSelectedLLM || initialModelId)) && (
+                                                <span className={`model-name-plain ${showLLMDropdown ? 'active' : ''}`}>
+                                                    {getSelectedLLMName()}
+                                                </span>
+                                            )}
+                                        </div>
+
+                                        {showLLMDropdown && (
+                                            <div className="model-dropdown-list">
+                                                {llms.length > 0 ? (
+                                                    llms.map((llm) => {
+                                                        const icon = getModelIcon(llm);
+                                                        return (
+                                                            <div
+                                                                key={llm.id}
+                                                                className={`model-dropdown-item ${llm.id === selectedLLM ? 'selected' : ''}`}
+                                                                onClick={() => handleLLMChange(llm.id)}
+                                                            >
+                                                                <span className="model-provider-icon" style={{ color: icon.color }}>
+                                                                    {icon.node}
+                                                                </span>
+                                                                <span className="model-provider-name">{llm.name || llm.id}</span>
+                                                            </div>
+                                                        );
+                                                    })
+                                                ) : (
+                                                    <div className="model-dropdown-item disabled">{t.noModelsAvailable}</div>
+                                                )}
+                                            </div>
+                                        )}
+                                    </div>
+                                    {/*<span className="chat-button-label">{t.modelButtonLabel}</span>*/}
+                                </div>
+
                                 {/* Microphone Button */}
                                 {speechSupported && (
-                                    <button
-                                        className={`microphone-btn-new ${isRecording ? 'recording' : ''}`}
-                                        onClick={isRecording ? stopRecording : startRecording}
-                                        disabled={isSending}
-                                        type="button"
-                                        title={isRecording ? "Arrêter l'enregistrement" : "Reconnaissance vocale"}
-                                    >
-                                        {isRecording ? <FaStop/> : <MicrophoneIcon/>}
-                                    </button>
+                                    <div className="chat-button-group">
+                                        <button
+                                            className={`microphone-btn-new ${isRecording ? 'recording' : ''}`}
+                                            onClick={isRecording ? stopRecording : startRecording}
+                                            disabled={isSending}
+                                            type="button"
+                                            title={isRecording ? t.stopRecordingTitle : t.startRecordingTitle}
+                                        >
+                                            {isRecording ? <FaStop /> : <MicrophoneIcon />}
+                                        </button>
+                                        {/*<span className="chat-button-label">{t.voiceButtonLabel}</span>*/}
+                                    </div>
                                 )}
                             </div>
 
                             {/* Send Button */}
-                            <button
-                                type="button"
-                                onClick={() => handleSend()}
-                                disabled={!input.trim() || isSending}
-                                className="send-btn-new"
-                            >
-                                {isSending ? <div className="spinner-new"></div> : <SendIcon/>}
-                            </button>
+                            <div className="chat-button-group">
+                                <button
+                                    type="button"
+                                    onClick={() => handleSend()}
+                                    disabled={!input.trim() || isSending}
+                                    className="send-btn-new"
+                                >
+                                    {isSending ? <div className="spinner-new"></div> : <SendIcon />}
+                                </button>
+                                <span className="chat-button-label">{t.sendButtonLabel}</span>
+                            </div>
                         </div>
 
                         {/* File preview displayed under the input controls */}
@@ -2824,7 +3774,7 @@ export default function ChatInterface({
                                     marginTop: 12,
                                 }}
                             >
-                                <div style={{display: "flex", alignItems: "center", gap: 4}}>
+                                <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
                                     <div
                                         style={{
                                             width: 36,
@@ -2838,7 +3788,7 @@ export default function ChatInterface({
                                         {renderFileIcon(selectedFile)}
                                     </div>
 
-                                    <div style={{display: "flex", flexDirection: "column", gap: 4}}>
+                                    <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
                                         <div
                                             style={{
                                                 width: 220,
@@ -2864,7 +3814,7 @@ export default function ChatInterface({
                                             {selectedFile
                                                 ? formatFileSize(selectedFile.size)
                                                 : isUploading
-                                                    ? "Téléversement..."
+                                                    ? t.uploadingLabel
                                                     : ""}
                                         </div>
                                     </div>
@@ -2888,24 +3838,22 @@ export default function ChatInterface({
                                         }}
                                         onMouseEnter={(e) => (e.currentTarget.style.color = "#454545")}
                                         onMouseLeave={(e) => (e.currentTarget.style.color = "#8C8C8C")}
-                                        title="Annuler le fichier"
+                                        title={t.removeFileTitle}
                                     >
-                                        <FaTimes size={16}/>
+                                        <FaTimes size={16} />
                                     </button>
                                 )}
                             </div>
                         )}
 
                         {/* Hint Text */}
-                        <div className="input-hint-new">
-                            Appuyez sur Entrée pour Envoyer, Shift + Entrée pour une nouvelle ligne
-                        </div>
+                        <div className="input-hint-new">{t.inputHint}</div>
 
                         <input
                             type="file"
                             ref={fileInputRef}
                             onChange={handleFileChange}
-                            style={{display: "none"}}
+                            style={{ display: "none" }}
                             accept=".txt,.pdf,.doc,.docx,.jpg,.jpeg,.png,.csv"
                         />
                     </div>
@@ -2930,12 +3878,315 @@ export default function ChatInterface({
                 workspaceId={effectiveWorkspaceId || ""}
                 workspaceName={displayedWorkspaceName}
                 userId={userId || ""}
+                language={currentLanguage}
                 onAgentCreated={(newAgent) => {
                     // Optionnel : sélectionner automatiquement le nouvel agent créé
                     setSelectedAgent(String(newAgent.id));
-                    toast.success("Agent créé avec succès !");
+                    toast.success(t.agentCreatedSuccessToast);
                 }}
             />
-        </div>
+
+            {/* GitHub Code Analysis Modal */}
+            {isGitHubModalOpen && createPortal(
+                <div style={{
+                    position: 'fixed',
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    zIndex: 1000,
+                }}>
+                    <div style={{
+                        backgroundColor: 'white',
+                        borderRadius: '12px',
+                        padding: '32px',
+                        maxWidth: '500px',
+                        width: '90%',
+                        boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1)',
+                    }}>
+                        <div style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            marginBottom: '24px',
+                        }}>
+                            <h2 style={{
+                                margin: 0,
+                                fontSize: '20px',
+                                fontWeight: '600',
+                                color: '#1F2937',
+                            }}>
+                                Analyze GitHub Repository
+                            </h2>
+                            <button
+                                onClick={() => {
+                                    setIsGitHubModalOpen(false);
+                                    setGitHubRepoUrl("");
+                                }}
+                                style={{
+                                    background: 'none',
+                                    border: 'none',
+                                    fontSize: '24px',
+                                    cursor: 'pointer',
+                                    color: '#6B7280',
+                                }}
+                            >
+                                ✕
+                            </button>
+                        </div>
+
+                        <div style={{ marginBottom: '24px' }}>
+                            <label style={{
+                                display: 'block',
+                                marginBottom: '8px',
+                                fontSize: '14px',
+                                fontWeight: '500',
+                                color: '#374151',
+                            }}>
+                                GitHub Repository URL
+                            </label>
+                            <input
+                                type="text"
+                                placeholder="https://github.com/username/repository"
+                                value={gitHubRepoUrl}
+                                onChange={(e) => setGitHubRepoUrl(e.target.value)}
+                                onKeyPress={(e) => {
+                                    if (e.key === 'Enter' && !isAnalyzingGitHub) {
+                                        handleAnalyzeGitHub();
+                                    }
+                                }}
+                                style={{
+                                    width: '100%',
+                                    padding: '12px 16px',
+                                    border: '1px solid #D1D5DB',
+                                    borderRadius: '8px',
+                                    fontSize: '14px',
+                                    fontFamily: 'inherit',
+                                    boxSizing: 'border-box',
+                                    transition: 'border-color 0.2s',
+                                }}
+                                onFocus={(e) => {
+                                    e.currentTarget.style.borderColor = '#7C3AED';
+                                    e.currentTarget.style.outline = 'none';
+                                }}
+                                onBlur={(e) => {
+                                    e.currentTarget.style.borderColor = '#D1D5DB';
+                                }}
+                            />
+                            <p style={{
+                                marginTop: '8px',
+                                fontSize: '12px',
+                                color: '#6B7280',
+                            }}>
+                                Enter a GitHub repository URL to analyze the code structure, dependencies, and codebase.
+                            </p>
+                        </div>
+
+                        <div style={{
+                            display: 'flex',
+                            gap: '12px',
+                            justifyContent: 'flex-end',
+                        }}>
+                            <button
+                                onClick={() => {
+                                    setIsGitHubModalOpen(false);
+                                    setGitHubRepoUrl("");
+                                }}
+                                disabled={isAnalyzingGitHub}
+                                style={{
+                                    padding: '10px 20px',
+                                    border: '1px solid #D1D5DB',
+                                    borderRadius: '8px',
+                                    backgroundColor: '#F9FAFB',
+                                    color: '#374151',
+                                    fontSize: '14px',
+                                    fontWeight: '500',
+                                    cursor: isAnalyzingGitHub ? 'not-allowed' : 'pointer',
+                                    opacity: isAnalyzingGitHub ? 0.5 : 1,
+                                }}
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                onClick={handleAnalyzeGitHub}
+                                disabled={isAnalyzingGitHub || !gitHubRepoUrl.trim()}
+                                style={{
+                                    padding: '10px 20px',
+                                    border: 'none',
+                                    borderRadius: '8px',
+                                    backgroundColor: !gitHubRepoUrl.trim() ? '#D1D5DB' : '#7C3AED',
+                                    color: 'white',
+                                    fontSize: '14px',
+                                    fontWeight: '500',
+                                    cursor: !gitHubRepoUrl.trim() || isAnalyzingGitHub ? 'not-allowed' : 'pointer',
+                                    opacity: isAnalyzingGitHub ? 0.7 : 1,
+                                }}
+                            >
+                                {isAnalyzingGitHub ? 'Analyzing...' : 'Analyze Code'}
+                            </button>
+                        </div>
+                    </div>
+                </div>,
+                document.body
+            )}
+
+            {/* SharePoint Folder Analysis Modal */}
+            {isSharePointModalOpen && createPortal(
+                <div style={{
+                    position: 'fixed',
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    zIndex: 10000,
+                }}
+                    onClick={() => {
+                        setIsSharePointModalOpen(false);
+                        setSharePointFolderUrl("");
+                    }}
+                >
+                    <div style={{
+                        backgroundColor: 'white',
+                        borderRadius: '12px',
+                        padding: '24px',
+                        width: '90%',
+                        maxWidth: '500px',
+                        boxShadow: '0 4px 6px rgba(0, 0, 0, 0.1)',
+                    }}
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <div style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            marginBottom: '20px',
+                        }}>
+                            <h2 style={{
+                                margin: 0,
+                                fontSize: '20px',
+                                fontWeight: '600',
+                                color: '#111827',
+                            }}>
+                                Analyze SharePoint Folder
+                            </h2>
+                            <button
+                                onClick={() => {
+                                    setIsSharePointModalOpen(false);
+                                    setSharePointFolderUrl("");
+                                }}
+                                style={{
+                                    background: 'none',
+                                    border: 'none',
+                                    fontSize: '24px',
+                                    cursor: 'pointer',
+                                    color: '#6B7280',
+                                    padding: '0',
+                                    lineHeight: '1',
+                                }}
+                            >
+                                ×
+                            </button>
+                        </div>
+
+                        <div style={{ marginBottom: '20px' }}>
+                            <label style={{
+                                display: 'block',
+                                marginBottom: '8px',
+                                fontSize: '14px',
+                                fontWeight: '500',
+                                color: '#374151',
+                            }}>
+                                SharePoint Folder URL
+                            </label>
+                            <input
+                                type="text"
+                                value={sharePointFolderUrl}
+                                onChange={(e) => setSharePointFolderUrl(e.target.value)}
+                                placeholder="https://yourcompany.sharepoint.com/sites/yoursite/Shared Documents/folder"
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter' && !isAnalyzingSharePoint) {
+                                        handleAnalyzeSharePoint();
+                                    }
+                                }}
+                                style={{
+                                    width: '100%',
+                                    padding: '10px 12px',
+                                    border: '1px solid #D1D5DB',
+                                    borderRadius: '8px',
+                                    fontSize: '14px',
+                                    outline: 'none',
+                                    boxSizing: 'border-box',
+                                }}
+                            />
+                        </div>
+
+                        <div style={{
+                            padding: '12px',
+                            backgroundColor: '#F3F4F6',
+                            borderRadius: '8px',
+                            marginBottom: '20px',
+                        }}>
+                            <p style={{
+                                margin: 0,
+                                fontSize: '13px',
+                                color: '#6B7280',
+                                lineHeight: '1.5',
+                            }}>
+                                Enter a SharePoint folder URL to analyze the public documents, structure, and content within the folder.
+                            </p>
+                        </div>
+
+                        <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
+                            <button
+                                onClick={() => {
+                                    setIsSharePointModalOpen(false);
+                                    setSharePointFolderUrl("");
+                                }}
+                                disabled={isAnalyzingSharePoint}
+                                style={{
+                                    padding: '10px 20px',
+                                    border: '1px solid #D1D5DB',
+                                    borderRadius: '8px',
+                                    backgroundColor: '#F9FAFB',
+                                    color: '#374151',
+                                    fontSize: '14px',
+                                    fontWeight: '500',
+                                    cursor: isAnalyzingSharePoint ? 'not-allowed' : 'pointer',
+                                    opacity: isAnalyzingSharePoint ? 0.5 : 1,
+                                }}
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                onClick={handleAnalyzeSharePoint}
+                                disabled={isAnalyzingSharePoint || !sharePointFolderUrl.trim()}
+                                style={{
+                                    padding: '10px 20px',
+                                    border: 'none',
+                                    borderRadius: '8px',
+                                    backgroundColor: !sharePointFolderUrl.trim() ? '#D1D5DB' : '#7C3AED',
+                                    color: 'white',
+                                    fontSize: '14px',
+                                    fontWeight: '500',
+                                    cursor: !sharePointFolderUrl.trim() || isAnalyzingSharePoint ? 'not-allowed' : 'pointer',
+                                    opacity: isAnalyzingSharePoint ? 0.7 : 1,
+                                }}
+                            >
+                                {isAnalyzingSharePoint ? 'Analyzing...' : 'Analyze Folder'}
+                            </button>
+                        </div>
+                    </div>
+                </div>,
+                document.body
+            )}
+        </div >
     );
 }

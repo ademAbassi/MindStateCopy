@@ -3,7 +3,8 @@ import "./profile.css";
 // API helpers
 import { getUser, updateOwnProfile, uploadUserImage } from "../../api/users";
 import { listWorkspaces } from "../../api/workspaces";
-import { getLLMs, getDefaultLLM, setDefaultLLM ,getUserEffectiveDefault} from "../../api/llms";
+import { getLLMs, getDefaultLLM, setDefaultLLM, getUserEffectiveDefault } from "../../api/llms";
+import { getProfile, updateProfile } from "../../api/profile";
 import { User, Workspace, LLM } from "../../types";
 import { useKeycloakUser } from "../../auth/KeycloakProvider";
 
@@ -23,6 +24,9 @@ export default function ProfilePage() {
     const [showSuccessAlert, setShowSuccessAlert] = useState(false);
     const { userId, isAuthenticated } = useKeycloakUser();
     const [isEditing, setIsEditing] = useState(false);
+    const [currentLanguage, setCurrentLanguage] = useState(() => {
+        return localStorage.getItem("selectedLanguage") || "Français";
+    });
 
     // États pour tous les champs éditables
     const [phone, setPhone] = useState<string>("");
@@ -34,6 +38,7 @@ export default function ProfilePage() {
     const [defaultWorkspaceId, setDefaultWorkspaceId] = useState<string>("");
     const [emailNotifications, setEmailNotifications] = useState<boolean>(false);
 
+    const [preferOriginalLanguage, setPreferOriginalLanguage] = useState<boolean>(true);
     const [availableLLMs, setAvailableLLMs] = useState<LLM[]>([]);
     const [workspaces, setWorkspaces] = useState<{ workspaces: Workspace[] }>({ workspaces: [] });
     const [profile, setProfile] = useState<User | null>(null);
@@ -48,6 +53,131 @@ export default function ProfilePage() {
         { value: "es-ES", label: "Español" },
         { value: "de-DE", label: "Deutsch" }
     ];
+
+    const translations = {
+        Français: {
+            pageTitle: "Profil et Paramètres",
+            userInfoTitle: "Informations d'utilisateur",
+            userNameLabel: "Nom de l'utilisateur",
+            firstNamePlaceholder: "Prénom",
+            lastNamePlaceholder: "Nom",
+            roleLabel: "Rôle",
+            emailLabel: "Email",
+            userIdLabel: "ID de l'utilisateur",
+            copyIdTitle: "Copier ID",
+            phoneLabel: "Téléphone",
+            phonePlaceholder: "Téléphone",
+            lastConnectionLabel: "Dernière connexion",
+            defaultPreferencesTitle: "Préférences par défaut",
+            languageLabel: "Langue",
+            defaultModelLabel: "Modèle d'IA par défaut",
+            defaultWorkspaceLabel: "Espace de travail par défaut",
+            selectWorkspacePlaceholder: "-- Sélectionner un espace de travail --",
+            saveChanges: "Enregistrer les modifications",
+            saving: "Sauvegarde...",
+            updateSuccess: "Mise à jour avec succès",
+            uploadFailed: "L'upload de l'image a échoué.",
+            updateFailed: "La mise à jour a échoué.",
+            imageTooLarge: "L'image est trop volumineuse. Maximum 5MB.",
+            imageInvalid: "Veuillez sélectionner une image valide.",
+            copySuccess: "ID copié dans le presse-papier !",
+            unableToLoadProfile: "Impossible de charger le profil",
+            selectModelPlaceholder: "Sélectionner un modèle",
+            preferOriginalLanguageLabel: "Garder la langue d'origine pour les réponses IA",
+        },
+        English: {
+            pageTitle: "Profile & Settings",
+            userInfoTitle: "User information",
+            userNameLabel: "User name",
+            firstNamePlaceholder: "First name",
+            lastNamePlaceholder: "Last name",
+            roleLabel: "Role",
+            emailLabel: "Email",
+            userIdLabel: "User ID",
+            copyIdTitle: "Copy ID",
+            phoneLabel: "Phone",
+            phonePlaceholder: "Phone",
+            lastConnectionLabel: "Last connection",
+            defaultPreferencesTitle: "Default preferences",
+            languageLabel: "Language",
+            defaultModelLabel: "Default AI model",
+            defaultWorkspaceLabel: "Default workspace",
+            selectWorkspacePlaceholder: "-- Select a workspace --",
+            saveChanges: "Save changes",
+            saving: "Saving...",
+            updateSuccess: "Updated successfully",
+            uploadFailed: "Image upload failed.",
+            updateFailed: "Update failed.",
+            imageTooLarge: "The image is too large. Maximum 5MB.",
+            imageInvalid: "Please select a valid image.",
+            copySuccess: "ID copied to clipboard!",
+            unableToLoadProfile: "Unable to load profile",
+            selectModelPlaceholder: "Select a model",
+            preferOriginalLanguageLabel: "Keep original language for AI responses",
+        },
+        Espagnol: {
+            pageTitle: "Perfil y configuración",
+            userInfoTitle: "Información del usuario",
+            userNameLabel: "Nombre del usuario",
+            firstNamePlaceholder: "Nombre",
+            lastNamePlaceholder: "Apellido",
+            roleLabel: "Rol",
+            emailLabel: "Correo",
+            userIdLabel: "ID de usuario",
+            copyIdTitle: "Copiar ID",
+            phoneLabel: "Teléfono",
+            phonePlaceholder: "Teléfono",
+            lastConnectionLabel: "Última conexión",
+            defaultPreferencesTitle: "Preferencias predeterminadas",
+            languageLabel: "Idioma",
+            defaultModelLabel: "Modelo de IA predeterminado",
+            defaultWorkspaceLabel: "Espacio de trabajo predeterminado",
+            selectWorkspacePlaceholder: "-- Seleccionar un espacio de trabajo --",
+            saveChanges: "Guardar cambios",
+            saving: "Guardando...",
+            updateSuccess: "Actualizado con éxito",
+            uploadFailed: "La carga de la imagen falló.",
+            updateFailed: "La actualización falló.",
+            imageTooLarge: "La imagen es demasiado grande. Máximo 5MB.",
+            imageInvalid: "Seleccione una imagen válida.",
+            copySuccess: "¡ID copiado al portapapeles!",
+            unableToLoadProfile: "No se pudo cargar el perfil",
+            selectModelPlaceholder: "Seleccionar un modelo",
+            preferOriginalLanguageLabel: "Mantener el idioma original para las respuestas de IA",
+        },
+        Deutsch: {
+            pageTitle: "Profil und Einstellungen",
+            userInfoTitle: "Benutzerinformationen",
+            userNameLabel: "Benutzername",
+            firstNamePlaceholder: "Vorname",
+            lastNamePlaceholder: "Nachname",
+            roleLabel: "Rolle",
+            emailLabel: "E-Mail",
+            userIdLabel: "Benutzer-ID",
+            copyIdTitle: "ID kopieren",
+            phoneLabel: "Telefon",
+            phonePlaceholder: "Telefon",
+            lastConnectionLabel: "Letzte Verbindung",
+            defaultPreferencesTitle: "Standardeinstellungen",
+            languageLabel: "Sprache",
+            defaultModelLabel: "Standard-KI-Modell",
+            defaultWorkspaceLabel: "Standard-Arbeitsbereich",
+            selectWorkspacePlaceholder: "-- Arbeitsbereich auswählen --",
+            saveChanges: "Änderungen speichern",
+            saving: "Speichern...",
+            updateSuccess: "Erfolgreich aktualisiert",
+            uploadFailed: "Bildupload fehlgeschlagen.",
+            updateFailed: "Aktualisierung fehlgeschlagen.",
+            imageTooLarge: "Das Bild ist zu groß. Maximum 5MB.",
+            imageInvalid: "Bitte wählen Sie ein gültiges Bild aus.",
+            copySuccess: "ID in die Zwischenablage kopiert!",
+            unableToLoadProfile: "Profil konnte nicht geladen werden",
+            selectModelPlaceholder: "Modell auswählen",
+            preferOriginalLanguageLabel: "Originalsprache der KI-Antworten beibehalten",
+        },
+    };
+
+    const t = translations[currentLanguage as keyof typeof translations] || translations.Français;
 
     useEffect(() => {
         loadProfile();
@@ -73,17 +203,39 @@ export default function ProfilePage() {
         }
     }, [showSuccessAlert]);
 
+    useEffect(() => {
+        const handleStorageChange = () => {
+            const lang = localStorage.getItem("selectedLanguage") || "Français";
+            setCurrentLanguage(lang);
+        };
+
+        window.addEventListener("storage", handleStorageChange);
+
+        const interval = setInterval(() => {
+            const lang = localStorage.getItem("selectedLanguage") || "Français";
+            if (lang !== currentLanguage) {
+                setCurrentLanguage(lang);
+            }
+        }, 500);
+
+        return () => {
+            window.removeEventListener("storage", handleStorageChange);
+            clearInterval(interval);
+        };
+    }, [currentLanguage]);
+
     const loadProfile = async () => {
         if (!userId) return;
 
         try {
             setIsLoading(true);
 
-            // Fetch user profile, available LLMs, and default LLM details in parallel
-            const [data, llmsData, defaultLLMData] = await Promise.all([
+            // Fetch user profile, available LLMs, default LLM details, and user locale in parallel
+            const [data, llmsData, defaultLLMData, profileData] = await Promise.all([
                 getUser(userId),
                 getLLMs(),
-                getUserEffectiveDefault(userId)
+                getUserEffectiveDefault(userId),
+                getProfile(userId).catch(() => null) // Get locale from profile
             ]);
 
             console.log("Loaded profile data:", data);
@@ -93,6 +245,18 @@ export default function ProfilePage() {
             setFamilyName(data.last_name ?? "");
             setEmail(data.email ?? "");
             setPhone(data?.phone || "");
+
+            // Set locale from profile if available
+            if (profileData) {
+                if (profileData.locale) {
+                    setLocale(profileData.locale);
+                }
+                if (profileData.prefer_original_language !== undefined && profileData.prefer_original_language !== null) {
+                    setPreferOriginalLanguage(profileData.prefer_original_language);
+                } else {
+                    setPreferOriginalLanguage(true);
+                }
+            }
 
             // Set dynamic LLM data
             setAvailableLLMs(llmsData.llms);
@@ -136,7 +300,7 @@ export default function ProfilePage() {
                     setProfileImage(res.profile_image_url || null);
                 } catch (err) {
                     console.error("Image upload failed", err);
-                    alert("L'upload de l'image a échoué.");
+                    alert(t.uploadFailed);
                     return;
                 }
             }
@@ -153,7 +317,15 @@ export default function ProfilePage() {
             // send update profile
             const updated = await updateOwnProfile(userId, payload);
 
-            // 3) Update default LLM
+            // 3) Update profile with locale
+            await updateProfile(userId, {
+                user_id: userId,
+                locale: locale,
+                default_workspace_id: defaultWorkspaceId || undefined,
+                prefer_original_language: preferOriginalLanguage
+            });
+
+            // 4) Update default LLM
             await setDefaultLLM({
                 scope: "user",
                 scope_id: userId,
@@ -167,7 +339,7 @@ export default function ProfilePage() {
             window.location.reload();
         } catch (err) {
             console.error(err);
-            alert("La mise à jour a échoué.");
+            alert(t.updateFailed);
         } finally {
             setIsSaving(false);
         }
@@ -179,14 +351,14 @@ export default function ProfilePage() {
     };
 
     const getSelectedModelLabel = () => {
-        if (!defaultModel) return "Sélectionner un modèle";
+        if (!defaultModel) return t.selectModelPlaceholder;
         const model = availableLLMs.find(m => m.id === defaultModel);
         return model?.name || defaultModel;
     };
 
     const copyToClipboard = (text: string) => {
         navigator.clipboard.writeText(text).then(() => {
-            alert("ID copié dans le presse-papier !");
+            alert(t.copySuccess);
         });
     };
 
@@ -194,11 +366,11 @@ export default function ProfilePage() {
         const file = event.target.files?.[0];
         if (file) {
             if (file.size > 5 * 1024 * 1024) {
-                alert("L'image est trop volumineuse. Maximum 5MB.");
+                alert(t.imageTooLarge);
                 return;
             }
             if (!file.type.startsWith('image/')) {
-                alert("Veuillez sélectionner une image valide.");
+                alert(t.imageInvalid);
                 return;
             }
             setImageFile(file);
@@ -234,7 +406,7 @@ export default function ProfilePage() {
     }
 
     if (isLoading) return null;
-    if (!profile) return <div>Unable to load profile</div>;
+    if (!profile) return <div>{t.unableToLoadProfile}</div>;
 
 
     // helper to format last connection
@@ -254,7 +426,7 @@ export default function ProfilePage() {
             <div className="profile-header">
                 <div className="header-content">
                     <div className="title-section">
-                        <div className="profil-et-parametres">Profil et Paramètres</div>
+                        <div className="profil-et-parametres">{t.pageTitle}</div>
                         {/* Icône crayon à côté du titre - visible mais non cliquable */}
                         <svg
                             className="edit-icon decorative"
@@ -284,7 +456,7 @@ export default function ProfilePage() {
             <div className="profile-content">
                 {/* Informations d'utilisateur */}
                 <div className="section-container">
-                    <div className="section-title">Informations d'utilisateur</div>
+                    <div className="section-title">{t.userInfoTitle}</div>
                     <div className="user-info-section">
                         <div className="avatar-section">
                             <div className="avatar-wrapper">
@@ -316,7 +488,7 @@ export default function ProfilePage() {
                             <div className="info-row">
                                 {/* FULL NAME (firstname + lastname) */}
                                 <div className="info-field">
-                                    <div className="field-label">Nom de l'utilisateur</div>
+                                    <div className="field-label">{t.userNameLabel}</div>
 
                                     <div className="field-value-container name-fields">
                                         <input
@@ -324,7 +496,7 @@ export default function ProfilePage() {
                                             className="field-input"
                                             value={givenName}
                                             onChange={e => setGivenName(e.target.value)}
-                                            placeholder="Prénom"
+                                            placeholder={t.firstNamePlaceholder}
                                             onFocus={() => setIsEditing(true)}
                                         />
 
@@ -333,7 +505,7 @@ export default function ProfilePage() {
                                             className="field-input"
                                             value={familyName}
                                             onChange={e => setFamilyName(e.target.value)}
-                                            placeholder="Nom"
+                                            placeholder={t.lastNamePlaceholder}
                                             onFocus={() => setIsEditing(true)}
                                         />
                                     </div>
@@ -341,7 +513,7 @@ export default function ProfilePage() {
 
                                 {/* ROLE */}
                                 <div className="info-field">
-                                    <div className="field-label">Rôle</div>
+                                    <div className="field-label">{t.roleLabel}</div>
                                     <div className="field-value-container">
                                         <div className="field-value role-value">
                                             {profile.role || "user"}
@@ -353,7 +525,7 @@ export default function ProfilePage() {
 
                             <div className="info-row">
                                 <div className="info-field">
-                                    <div className="field-label">Email</div>
+                                    <div className="field-label">{t.emailLabel}</div>
                                     <div className="field-value-container">
                                         <input
                                             type="email"
@@ -366,10 +538,10 @@ export default function ProfilePage() {
                                 </div>
 
                                 <div className="info-field">
-                                    <div className="field-label">ID de l'utilisateur</div>
+                                    <div className="field-label">{t.userIdLabel}</div>
                                     <div className="field-value-container id-field">
                                         <div className="field-value user-id">{profile.id || profile.id}</div>
-                                        <button className="copy-btn" onClick={() => copyToClipboard(profile.id || profile.user_id)} title="Copier ID">
+                                        <button className="copy-btn" onClick={() => copyToClipboard(profile.id || "")} title={t.copyIdTitle}>
                                             <svg className="copy-icon" viewBox="0 0 24 24" width="24" height="24">
                                                 <path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z" fill="#595959" />
                                             </svg>
@@ -380,21 +552,21 @@ export default function ProfilePage() {
 
                             <div className="info-row">
                                 <div className="info-field">
-                                    <div className="field-label">Téléphone</div>
+                                    <div className="field-label">{t.phoneLabel}</div>
                                     <div className="field-value-container">
                                         <input
                                             type="text"
                                             className="field-input"
                                             onChange={e => setPhone(e.target.value)}
                                             value={phone}
-                                            placeholder="Téléphone"
+                                            placeholder={t.phonePlaceholder}
                                             onFocus={() => setIsEditing(true)}
                                         />
                                     </div>
                                 </div>
 
                                 <div className="info-field">
-                                    <div className="field-label">Dernière connexion</div>
+                                    <div className="field-label">{t.lastConnectionLabel}</div>
                                     <div className="field-value-container">
                                         <div className="field-value">{formatLastConnection(profile.last_connection)}</div>
                                     </div>
@@ -406,52 +578,35 @@ export default function ProfilePage() {
 
                 {/* Préférences par défaut */}
                 <div className="section-container">
-                    <div className="section-title">Préférences par défaut</div>
+                    <div className="section-title">{t.defaultPreferencesTitle}</div>
                     <div className="preferences-grid">
-                        {/* Langue 
-                        <div className={`language-dropdown-container ${isLanguageDropdownOpen ? 'open' : ''}`} ref={languageDropdownRef}>
+
+                        <div className="info-row">
+                            {/* Prefer Original Language Checkbox */}
                             <div className="preference-field">
-                                <div className="field-label">Langue</div>
+                                <div className="field-label">{t.languageLabel || "Langue"}</div>
                                 <div className="field-value-container">
-                                    <div className="language-dropdown-trigger" onClick={() => setIsLanguageDropdownOpen(!isLanguageDropdownOpen)}>
-                                        <span>{getSelectedLanguageLabel()}</span>
-                                        <svg className={`dropdown-arrow ${isLanguageDropdownOpen ? 'open' : ''}`} viewBox="0 0 24 24" width="18" height="18">
-                                            <path d="M7 10l5 5 5-5z" fill="#262626"/>
-                                        </svg>
-                                    </div>
+                                    <label className="checkbox-container" style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '14px', color: '#262626' }}>
+                                        <input
+                                            type="checkbox"
+                                            checked={preferOriginalLanguage}
+                                            onChange={(e) => {
+                                                setPreferOriginalLanguage(e.target.checked);
+                                                setIsEditing(true);
+                                            }}
+                                            style={{ accentColor: '#7A1ECB', width: '16px', height: '16px' }}
+                                        />
+                                        {t.preferOriginalLanguageLabel || "Garder la langue d'origine pour les réponses IA"}
+                                    </label>
                                 </div>
                             </div>
-
-                            {isLanguageDropdownOpen && (
-                                <div className="language-options">
-                                    {languageOptions.map((language) => (
-                                        <div
-                                            key={language.value}
-                                            className={`language-option ${locale === language.value ? 'selected' : ''}`}
-                                            onClick={() => {
-                                                setLocale(language.value);
-                                                setIsLanguageDropdownOpen(false);
-                                            }}
-                                        >
-                                            <div className="language-option-check">
-                                                {locale === language.value && (
-                                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                                                        <path d="M20 6L9 17L4 12" stroke="#7A1ECB" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                                                    </svg>
-                                                )}
-                                            </div>
-                                            {language.label}
-                                        </div>
-                                    ))}
-                                </div>
-                            )}
-                        </div>*/}
+                        </div>
 
                         <div className="info-row">
                             {/* Modèle IA */}
                             <div className={`ia-model-dropdown-container ${isModelDropdownOpen ? 'open' : ''}`} ref={modelDropdownRef}>
                                 <div className="preference-field">
-                                    <div className="field-label">Modèle d'IA par défaut</div>
+                                    <div className="field-label">{t.defaultModelLabel}</div>
                                     <div className="field-value-container">
                                         <div className="model-dropdown-trigger" onClick={() => setIsModelDropdownOpen(!isModelDropdownOpen)}>
                                             <span>{getSelectedModelLabel()}</span>
@@ -490,7 +645,7 @@ export default function ProfilePage() {
 
                             {/* Espace de travail par défaut - dropdown populated from API */}
                             <div className="preference-field">
-                                <div className="field-label">Espace de travail par défaut</div>
+                                <div className="field-label">{t.defaultWorkspaceLabel}</div>
                                 <div className="field-value-container">
                                     <div className="editable-field-wrapper">
                                         <select
@@ -502,7 +657,7 @@ export default function ProfilePage() {
                                             }}
                                             onFocus={() => setIsEditing(true)}
                                         >
-                                            <option value="">-- Sélectionner un espace de travail --</option>
+                                            <option value="">{t.selectWorkspacePlaceholder}</option>
                                             {workspaces.workspaces.map(ws => (
                                                 <option key={ws.id} value={ws.id}>
                                                     {ws.name || ws.id}
@@ -517,23 +672,6 @@ export default function ProfilePage() {
                     </div>
                 </div>
 
-                {/* Notifications 
-                <div className="section-container email-notifications-container">
-                    <div className="notifications-header">
-                        <div className="section-title">Notifications par e-mail</div>
-                        <div className="notification-toggle">
-                            <label className="switch">
-                                <input
-                                    type="checkbox"
-                                    checked={emailNotifications}
-                                    onChange={e => setEmailNotifications(e.target.checked)}
-                                />
-                                <span className="slider round"></span>
-                            </label>
-                        </div>
-                    </div>
-                </div>*/}
-
                 {/* Bouton Enregistrer */}
                 {isEditing && (
                     <div className="save-button-container">
@@ -542,7 +680,7 @@ export default function ProfilePage() {
                             onClick={handleSave}
                             disabled={isSaving}
                         >
-                            {isSaving ? 'Sauvegarde...' : 'Enregistrer les modifications'}
+                            {isSaving ? t.saving : t.saveChanges}
                         </button>
                     </div>
                 )}
@@ -562,7 +700,7 @@ export default function ProfilePage() {
                                 </clipPath>
                             </defs>
                         </svg>
-                        <span className="success-message">Mise à jour avec succès</span>
+                        <span className="success-message">{t.updateSuccess}</span>
                         <button className="close-alert-btn" onClick={() => setShowSuccessAlert(false)}>
                             <svg className="close-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
                                 <g clipPath="url(#clip0_207_3675)">

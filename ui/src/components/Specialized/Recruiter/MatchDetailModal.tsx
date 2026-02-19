@@ -1,7 +1,7 @@
 import React from 'react';
 import { MatchDetail } from './types';
 import { downloadCV } from '../../../api/recruiter/cv';
-import { Download, ArrowLeft, CheckCircle2, AlertCircle, XCircle } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 
 interface MatchDetailModalProps {
     match: MatchDetail;
@@ -40,29 +40,23 @@ const MatchDetailModal: React.FC<MatchDetailModalProps> = ({ match, onClose }) =
         }
     };
 
-    const getRecommendationTitle = (recommendation: string): { title: string; icon: JSX.Element; color: string } => {
+    const getRecommendationTitle = (recommendation: string): { title: string } => {
         const lowerRec = recommendation.toLowerCase();
 
         if (lowerRec.includes('go') || lowerRec.includes('meilleur')) {
             return {
                 title: 'Votre CV correspond parfaitement à la description de l\'offre',
-                icon: <CheckCircle2 size={24} className="text-green-600" />,
-                color: 'text-green-600'
             };
         }
 
         if (lowerRec.includes('challenger')) {
             return {
                 title: 'Votre CV correspond bien à la description de l\'offre',
-                icon: <AlertCircle size={24} className="text-orange-500" />,
-                color: 'text-orange-500'
             };
         }
 
         return {
             title: 'Votre CV ne correspond pas à la description de l\'offre',
-            icon: <XCircle size={24} className="text-red-600" />,
-            color: 'text-red-600'
         };
     };
 
@@ -91,58 +85,57 @@ const MatchDetailModal: React.FC<MatchDetailModalProps> = ({ match, onClose }) =
     ];
 
     return (
-        <div className="min-h-screen bg-gray-50">
+        <div className="min-h-screen bg-white">
             {/* Header */}
-            <div className="bg-white border-b border-gray-200">
-                <div className="max-w-7xl mx-auto px-6 py-4">
+            <div className="bg-white">
+                <div className="px-6 py-4 flex items-center gap-3">
                     <button
                         onClick={onClose}
-                        className="flex items-center gap-2 text-gray-600 hover:text-gray-900 transition-colors"
+                        className="flex items-center justify-center w-10 h-10 rounded-lg border border-gray-300 text-gray-600 hover:text-gray-900 hover:bg-gray-50 transition-colors"
                     >
                         <ArrowLeft size={20} />
-                        <span className="text-sm font-medium">Détails d'analyse</span>
                     </button>
+                    <span className="text-lg font-semibold text-gray-900">Détails d'analyse</span>
                 </div>
             </div>
 
             {/* Main Content */}
-            <div className="max-w-7xl mx-auto px-6 py-8">
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="px-6 py-8">
+                <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
                     {/* Left Column - Main Content */}
-                    <div className="lg:col-span-2 space-y-6">
+                    <div className="lg:col-span-3 space-y-6">
                         {/* Recommendation Header */}
-                        <div className="bg-white rounded-lg shadow-sm p-6">
-                            <div className="flex items-start gap-3 mb-4">
-                                {recInfo.icon}
-                                <h2 className={`text-xl font-semibold ${recInfo.color}`}>
-                                    {recInfo.title}
-                                </h2>
-                            </div>
+                        <div className="bg-white rounded-lg border border-gray-200 p-6">
+                            <h2 className="text-lg font-semibold text-gray-900 mb-3">
+                                {recInfo.title}
+                            </h2>
 
                             {/* Comment Points */}
                             {commentPoints.length > 0 && (
-                                <div className="mt-4">
-                                    <p className="text-sm text-gray-600 mb-3">
-                                        Excellent profil avec compétences très proches du besoin:
+                                <div>
+                                    <p className="text-sm text-gray-700 mb-3">
+                                        {commentPoints[0]}.
                                     </p>
-                                    <ul className="space-y-2">
-                                        {commentPoints.map((point, index) => (
-                                            <li key={index} className="flex items-start gap-2 text-sm text-gray-700">
-                                                <span className="text-gray-400 mt-1">•</span>
-                                                <span>{point}</span>
-                                            </li>
-                                        ))}
-                                    </ul>
+                                    {commentPoints.length > 1 && (
+                                        <ul className="space-y-2">
+                                            {commentPoints.slice(1).map((point, index) => (
+                                                <li key={index} className="flex items-start gap-2 text-sm text-gray-700">
+                                                    <span className="text-gray-400 mt-1">•</span>
+                                                    <span>{point}</span>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    )}
                                 </div>
                             )}
                         </div>
 
                         {/* CV Information */}
-                        <div className="bg-white rounded-lg shadow-sm p-6">
+                        <div className="bg-white rounded-lg border border-gray-200 p-6">
                             <h3 className="text-lg font-semibold text-gray-900 mb-4">
                                 Informations de base de CV
                             </h3>
-                            <div className="grid grid-cols-2 gap-4">
+                            <div className="grid grid-cols-4 gap-4">
                                 <div>
                                     <p className="text-sm text-gray-500 mb-1">Domaine</p>
                                     <p className="text-sm font-medium text-gray-900">
@@ -170,29 +163,14 @@ const MatchDetailModal: React.FC<MatchDetailModalProps> = ({ match, onClose }) =
                                     </p>
                                 </div>
                             </div>
-
-                            {/* Download CV Button */}
-                            <button
-                                onClick={() =>
-                                    handleDownloadCV(
-                                        match.cv.id,
-                                        match.cv.resource_id,
-                                        match.cv.category_specific
-                                    )
-                                }
-                                className="mt-6 w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium"
-                            >
-                                <Download size={18} />
-                                <span>Télécharger CV</span>
-                            </button>
                         </div>
 
                         {/* Job Description Information */}
-                        <div className="bg-white rounded-lg shadow-sm p-6">
+                        <div className="bg-white rounded-lg border border-gray-200 p-6">
                             <h3 className="text-lg font-semibold text-gray-900 mb-4">
                                 Informations de base de l'offre
                             </h3>
-                            <div className="grid grid-cols-2 gap-4">
+                            <div className="grid grid-cols-3 gap-4">
                                 <div>
                                     <p className="text-sm text-gray-500 mb-1">Domaine</p>
                                     <p className="text-sm font-medium text-gray-900">
@@ -205,7 +183,7 @@ const MatchDetailModal: React.FC<MatchDetailModalProps> = ({ match, onClose }) =
                                         {match.job_description.category_specific || 'N/A'}
                                     </p>
                                 </div>
-                                <div className="col-span-2">
+                                <div>
                                     <p className="text-sm text-gray-500 mb-1">Séniorité requise</p>
                                     <p className="text-sm font-medium text-gray-900">
                                         {match.job_description.seniorite_souhaitee || 'N/A'}
@@ -216,13 +194,13 @@ const MatchDetailModal: React.FC<MatchDetailModalProps> = ({ match, onClose }) =
                     </div>
 
                     {/* Right Column - Scores */}
-                    <div className="lg:col-span-1 space-y-6">
+                    <div className="lg:col-span-2 space-y-6">
                         {/* Global Score */}
-                        <div className="bg-white rounded-lg shadow-sm p-6">
+                        <div className="bg-white rounded-lg border border-gray-200 p-6">
                             <h3 className="text-lg font-semibold text-gray-900 mb-6 text-center">
                                 Score Global
                             </h3>
-                            <div className="flex justify-center mb-6">
+                            <div className="flex justify-center mb-4">
                                 <div className="relative w-40 h-40">
                                     <svg className="w-40 h-40 transform -rotate-90">
                                         <circle
@@ -255,33 +233,28 @@ const MatchDetailModal: React.FC<MatchDetailModalProps> = ({ match, onClose }) =
                                     </div>
                                 </div>
                             </div>
+                            <p className="text-xs text-gray-400 text-center">
+                                Un score de {formatScore(globalScore)} est vraiment recommandé pour candidater à une offre
+                            </p>
                         </div>
 
                         {/* Score Details */}
-                        <div className="bg-white rounded-lg shadow-sm p-6">
+                        <div className="bg-white rounded-lg border border-gray-200 p-6">
                             <h3 className="text-lg font-semibold text-gray-900 mb-4">
                                 Détails du score
                             </h3>
-                            <div className="space-y-4">
-                                {scoreDetails.map((item, index) => {
+                            <div className="space-y-3">
+                                {scoreDetails.slice(0, 3).map((item, index) => {
                                     const value = item.value || 0;
                                     const color = getDetailScoreColor(value);
                                     const percentage = (value * 100).toFixed(0);
 
                                     return (
-                                        <div key={index}>
-                                            <div className="flex items-center justify-between mb-2">
-                                                <span className="text-sm text-gray-700">
-                                                    {item.label}
-                                                </span>
-                                                <span
-                                                    className="text-sm font-semibold"
-                                                    style={{ color }}
-                                                >
-                                                    {percentage}%
-                                                </span>
-                                            </div>
-                                            <div className="w-full bg-gray-200 rounded-full h-2">
+                                        <div key={index} className="flex items-center gap-3">
+                                            <span className="text-sm text-gray-700 w-52 shrink-0">
+                                                {item.label}
+                                            </span>
+                                            <div className="flex-1 bg-gray-200 rounded-full h-2">
                                                 <div
                                                     className="h-2 rounded-full transition-all duration-300"
                                                     style={{
@@ -290,6 +263,43 @@ const MatchDetailModal: React.FC<MatchDetailModalProps> = ({ match, onClose }) =
                                                     }}
                                                 />
                                             </div>
+                                            <span
+                                                className="text-sm font-semibold w-12 text-right shrink-0"
+                                                style={{ color }}
+                                            >
+                                                {percentage}%
+                                            </span>
+                                        </div>
+                                    );
+                                })}
+
+                                <div className="border-t border-gray-200 my-1" />
+
+                                {scoreDetails.slice(3).map((item, index) => {
+                                    const value = item.value || 0;
+                                    const color = getDetailScoreColor(value);
+                                    const percentage = (value * 100).toFixed(0);
+
+                                    return (
+                                        <div key={index + 3} className="flex items-center gap-3">
+                                            <span className="text-sm text-gray-700 w-52 shrink-0">
+                                                {item.label}
+                                            </span>
+                                            <div className="flex-1 bg-gray-200 rounded-full h-2">
+                                                <div
+                                                    className="h-2 rounded-full transition-all duration-300"
+                                                    style={{
+                                                        width: `${percentage}%`,
+                                                        backgroundColor: color,
+                                                    }}
+                                                />
+                                            </div>
+                                            <span
+                                                className="text-sm font-semibold w-12 text-right shrink-0"
+                                                style={{ color }}
+                                            >
+                                                {percentage}%
+                                            </span>
                                         </div>
                                     );
                                 })}

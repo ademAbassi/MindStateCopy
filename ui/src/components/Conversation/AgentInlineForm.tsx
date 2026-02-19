@@ -14,6 +14,9 @@ interface Workspace {
 
 export default function AgentInlineForm({ onCreated }: { onCreated: (id: string) => void }) {
     const { userId } = useKeycloakUser();
+    const [currentLanguage, setCurrentLanguage] = useState(() => {
+        return localStorage.getItem("selectedLanguage") || "Français";
+    });
 
     const [agent, setAgent] = useState({
         name: "",
@@ -26,6 +29,88 @@ export default function AgentInlineForm({ onCreated }: { onCreated: (id: string)
 
     const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
     const [isLoadingWorkspaces, setIsLoadingWorkspaces] = useState(true);
+
+    const translations = {
+        Français: {
+            title: "Configurer votre agent IA",
+            agentNamePlaceholder: "Nom de l'agent",
+            descriptionPlaceholder: "Description",
+            basePromptPlaceholder: "Prompt système de base",
+            clientIdPlaceholder: "ID client",
+            loadingWorkspaces: "Chargement des espaces de travail...",
+            noWorkspace: "Aucun espace de travail disponible",
+            temperatureLabel: "Température :",
+            createAgent: "Créer un agent",
+            createSuccess: "Agent créé avec succès !",
+            createError: "La création de l'agent a échoué",
+            loadWorkspacesError: "Échec du chargement des espaces de travail",
+        },
+        English: {
+            title: "Configure your AI Agent",
+            agentNamePlaceholder: "Agent name",
+            descriptionPlaceholder: "Description",
+            basePromptPlaceholder: "Base system prompt",
+            clientIdPlaceholder: "Client ID",
+            loadingWorkspaces: "Loading workspaces...",
+            noWorkspace: "No workspace available",
+            temperatureLabel: "Temperature:",
+            createAgent: "Create Agent",
+            createSuccess: "Agent created successfully!",
+            createError: "Agent creation failed",
+            loadWorkspacesError: "Failed to load workspaces",
+        },
+        Espagnol: {
+            title: "Configura tu agente de IA",
+            agentNamePlaceholder: "Nombre del agente",
+            descriptionPlaceholder: "Descripción",
+            basePromptPlaceholder: "Prompt del sistema base",
+            clientIdPlaceholder: "ID del cliente",
+            loadingWorkspaces: "Cargando espacios de trabajo...",
+            noWorkspace: "No hay espacios de trabajo disponibles",
+            temperatureLabel: "Temperatura:",
+            createAgent: "Crear agente",
+            createSuccess: "¡Agente creado con éxito!",
+            createError: "La creación del agente falló",
+            loadWorkspacesError: "Error al cargar espacios de trabajo",
+        },
+        Deutsch: {
+            title: "Ihren KI-Agenten konfigurieren",
+            agentNamePlaceholder: "Agentenname",
+            descriptionPlaceholder: "Beschreibung",
+            basePromptPlaceholder: "Basis-Systemprompt",
+            clientIdPlaceholder: "Client-ID",
+            loadingWorkspaces: "Arbeitsbereiche werden geladen...",
+            noWorkspace: "Keine Arbeitsbereiche verfügbar",
+            temperatureLabel: "Temperatur:",
+            createAgent: "Agent erstellen",
+            createSuccess: "Agent erfolgreich erstellt!",
+            createError: "Agent konnte nicht erstellt werden",
+            loadWorkspacesError: "Arbeitsbereiche konnten nicht geladen werden",
+        },
+    };
+
+    const t = translations[currentLanguage as keyof typeof translations] || translations.Français;
+
+    useEffect(() => {
+        const handleStorageChange = () => {
+            const lang = localStorage.getItem("selectedLanguage") || "Français";
+            setCurrentLanguage(lang);
+        };
+
+        window.addEventListener("storage", handleStorageChange);
+
+        const interval = setInterval(() => {
+            const lang = localStorage.getItem("selectedLanguage") || "Français";
+            if (lang !== currentLanguage) {
+                setCurrentLanguage(lang);
+            }
+        }, 500);
+
+        return () => {
+            window.removeEventListener("storage", handleStorageChange);
+            clearInterval(interval);
+        };
+    }, [currentLanguage]);
 
     // 🔥 Load workspaces for this user (same logic as ConfigForm)
     useEffect(() => {
@@ -45,12 +130,12 @@ export default function AgentInlineForm({ onCreated }: { onCreated: (id: string)
                     }));
                 }
             } catch (error: any) {
-                toast.error(error.message || "Failed to load workspaces");
+                toast.error(error.message || t.loadWorkspacesError);
             } finally {
                 setIsLoadingWorkspaces(false);
             }
         })();
-    }, [userId]);
+    }, [userId, currentLanguage]);
 
     const handleChange = (
         e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
@@ -68,7 +153,7 @@ export default function AgentInlineForm({ onCreated }: { onCreated: (id: string)
             const payload = { ...agent, userId }; // same pattern as ConfigForm
             const res = await createAgent(payload);
 
-            toast.success("Agent créé avec succès !", {
+            toast.success(t.createSuccess, {
                 style: {
                     background: "linear-gradient(135deg, #667eea, #764ba2)",
                     color: "white",
@@ -81,7 +166,7 @@ export default function AgentInlineForm({ onCreated }: { onCreated: (id: string)
 
             if (onCreated && res.id) onCreated(res.id);
         } catch (err: any) {
-            toast.error(err?.message || "La création de l'agent a échoué", {
+            toast.error(err?.message || t.createError, {
                 style: {
                     background: "linear-gradient(135deg, #ff5f6d, #ff71c9ff)",
                     color: "white",
@@ -101,13 +186,13 @@ export default function AgentInlineForm({ onCreated }: { onCreated: (id: string)
                 bg-[linear-gradient(135deg,#FF8B66_0%,#FF6B9D_25%,#E73C7E_50%,#C471ED_75%,#A855F7_100%)]
                 bg-clip-text text-transparent"
             >
-                Configure your AI Agent
+                {t.title}
             </h2>
 
             <form onSubmit={handleSubmit} className="space-y-5">
                 <input
                     name="name"
-                    placeholder="Agent Name"
+                    placeholder={t.agentNamePlaceholder}
                     value={agent.name}
                     onChange={handleChange}
                     className="w-full bg-[color:var(--gray-light)] rounded-2xl p-3 shadow-sm"
@@ -116,7 +201,7 @@ export default function AgentInlineForm({ onCreated }: { onCreated: (id: string)
 
                 <input
                     name="description"
-                    placeholder="Description"
+                    placeholder={t.descriptionPlaceholder}
                     value={agent.description}
                     onChange={handleChange}
                     className="w-full bg-[color:var(--gray-light)] rounded-2xl p-3 shadow-sm"
@@ -124,7 +209,7 @@ export default function AgentInlineForm({ onCreated }: { onCreated: (id: string)
 
                 <textarea
                     name="basePrompt"
-                    placeholder="Base system prompt"
+                    placeholder={t.basePromptPlaceholder}
                     value={agent.basePrompt}
                     onChange={handleChange}
                     className="w-full bg-[color:var(--gray-light)] rounded-2xl p-3 h-28 shadow-sm"
@@ -133,7 +218,7 @@ export default function AgentInlineForm({ onCreated }: { onCreated: (id: string)
 
                 <input
                     name="clientId"
-                    placeholder="Client ID"
+                    placeholder={t.clientIdPlaceholder}
                     value={agent.clientId}
                     onChange={handleChange}
                     className="w-full bg-[color:var(--gray-light)] rounded-2xl p-3 shadow-sm"
@@ -149,10 +234,10 @@ export default function AgentInlineForm({ onCreated }: { onCreated: (id: string)
                     disabled={isLoadingWorkspaces || workspaces.length === 0}
                     className="w-full bg-[color:var(--gray-light)] rounded-2xl p-3 shadow-sm"
                 >
-                    {isLoadingWorkspaces && <option value="">Loading workspaces...</option>}
+                    {isLoadingWorkspaces && <option value="">{t.loadingWorkspaces}</option>}
 
                     {!isLoadingWorkspaces && workspaces.length === 0 && (
-                        <option value="">No workspace available</option>
+                        <option value="">{t.noWorkspace}</option>
                     )}
 
                     {!isLoadingWorkspaces &&
@@ -165,7 +250,7 @@ export default function AgentInlineForm({ onCreated }: { onCreated: (id: string)
                 </select>
 
                 <div className="space-y-2 mt-4">
-                    <label className="block text-sm font-semibold">Temperature:</label>
+                    <label className="block text-sm font-semibold">{t.temperatureLabel}</label>
                     <div className="flex items-center gap-4">
                         <input
                             type="range"
@@ -187,7 +272,7 @@ export default function AgentInlineForm({ onCreated }: { onCreated: (id: string)
                     type="submit"
                     className="w-full py-3 rounded-2xl font-semibold text-white bg-pink hover:scale-105 transition"
                 >
-                    Create Agent
+                    {t.createAgent}
                 </button>
             </form>
 

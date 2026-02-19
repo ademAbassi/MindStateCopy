@@ -1,4 +1,4 @@
-import React, {useCallback, useEffect, useRef, useState} from "react";
+import React, {useCallback, useEffect, useMemo, useRef, useState} from "react";
 import {
     Clock,
     Download,
@@ -27,6 +27,187 @@ import TravelMap from "./TravelMap";
 import {extractLocationCandidates} from "./extractLocationCandidates";
 import {geocodeCity} from "./geocodeCity";
 
+const getSelectedLanguage = () => {
+    return localStorage.getItem("selectedLanguage") || "Français";
+};
+
+const getLocaleForLanguage = (language: string) => {
+    switch (language) {
+        case "English":
+            return "en-US";
+        case "Espagnol":
+            return "es-ES";
+        case "Deutsch":
+            return "de-DE";
+        case "Français":
+        default:
+            return "fr-FR";
+    }
+};
+
+const travelAgentTranslations = {
+    Français: {
+        agentTitle: "Assistant de voyage",
+        welcomeMessage: (firstName?: string, lastName?: string) =>
+            `Bonjour, je suis votre **Assistant de voyage**.\n\nJe peux vous aider à réserver des billets d'avion, de train ... pour votre client **${firstName || "?"} ${lastName || "?"}** et vous fournir des conseils pour le logement.\n\nQue souhaitez-vous faire aujourd'hui ?`,
+        requiredFirstName: "Prénom obligatoire",
+        requiredLastName: "Nom obligatoire",
+        requiredPhone: "Téléphone obligatoire",
+        invalidPhone: "Téléphone invalide",
+        requiredEmail: "Email obligatoire",
+        invalidEmail: "Email invalide",
+        sessionLoaded: "Session chargée",
+        sessionNotFound: "Session introuvable.",
+        sendError: "Désolé, je rencontre un problème temporaire. Veuillez réessayer.",
+        fileNotAvailable: "Le fichier n'est plus disponible. Veuillez le régénérer.",
+        loginPrompt: "Veuillez vous connecter pour continuer.",
+        newBooking: "Nouvelle réservation",
+        noBookings: "Aucune réservation",
+        newClient: "Nouveau client",
+        clientModalTitle: (isEdit: boolean) => (isEdit ? "Mettre à jour le client" : "Créer un client"),
+        firstNamePlaceholder: "Prénom",
+        lastNamePlaceholder: "Nom",
+        phonePlaceholder: "Téléphone",
+        emailPlaceholder: "Email",
+        cancel: "Annuler",
+        save: "Sauvegarder",
+        saving: "Enregistrement...",
+        clientSaveError: "Erreur lors de l'enregistrement du client",
+        deleteClientTitle: "Supprimer le client ?",
+        deleteBookingTitle: "Supprimer la réservation ?",
+        deleteBookingWarning: "Cette action est irréversible.",
+        delete: "Supprimer",
+        generatedDocuments: (count: number) => `Documents générés (${count})`,
+        tripDetailsPlaceholder: "Saisir les détails de votre voyage ...",
+        fileTypeWord: "Document Word",
+        fileTypePdf: "PDF",
+        fileTypeSpreadsheet: "Tableur",
+        fileTypeText: "Texte",
+        fileTypeRichText: "Texte enrichi",
+        fileTypeDocument: "Document"
+    },
+    English: {
+        agentTitle: "Travel assistant",
+        welcomeMessage: (firstName?: string, lastName?: string) =>
+            `Hello, I am your **travel assistant**.\n\nI can help you book flights, trains ... for your client **${firstName || "?"} ${lastName || "?"}** and provide accommodation advice.\n\nWhat would you like to do today?`,
+        requiredFirstName: "First name is required",
+        requiredLastName: "Last name is required",
+        requiredPhone: "Phone number is required",
+        invalidPhone: "Invalid phone number",
+        requiredEmail: "Email is required",
+        invalidEmail: "Invalid email",
+        sessionLoaded: "Session loaded",
+        sessionNotFound: "Session not found.",
+        sendError: "Sorry, I'm experiencing a temporary issue. Please try again.",
+        fileNotAvailable: "The file is no longer available. Please regenerate it.",
+        loginPrompt: "Please log in to continue.",
+        newBooking: "New booking",
+        noBookings: "No bookings",
+        newClient: "New client",
+        clientModalTitle: (isEdit: boolean) => (isEdit ? "Update client" : "Create client"),
+        firstNamePlaceholder: "First name",
+        lastNamePlaceholder: "Last name",
+        phonePlaceholder: "Phone",
+        emailPlaceholder: "Email",
+        cancel: "Cancel",
+        save: "Save",
+        saving: "Saving...",
+        clientSaveError: "Error while saving the client",
+        deleteClientTitle: "Delete the client?",
+        deleteBookingTitle: "Delete the booking?",
+        deleteBookingWarning: "This action is irreversible.",
+        delete: "Delete",
+        generatedDocuments: (count: number) => `Generated documents (${count})`,
+        tripDetailsPlaceholder: "Enter your trip details ...",
+        fileTypeWord: "Word document",
+        fileTypePdf: "PDF",
+        fileTypeSpreadsheet: "Spreadsheet",
+        fileTypeText: "Text",
+        fileTypeRichText: "Rich text",
+        fileTypeDocument: "Document"
+    },
+    Espagnol: {
+        agentTitle: "Asistente de viajes",
+        welcomeMessage: (firstName?: string, lastName?: string) =>
+            `Hola, soy su **asistente de viajes**.\n\nPuedo ayudarle a reservar vuelos, trenes ... para su cliente **${firstName || "?"} ${lastName || "?"}** y darle consejos sobre alojamiento.\n\n¿Qué le gustaría hacer hoy?`,
+        requiredFirstName: "El nombre es obligatorio",
+        requiredLastName: "El apellido es obligatorio",
+        requiredPhone: "El teléfono es obligatorio",
+        invalidPhone: "Teléfono inválido",
+        requiredEmail: "El email es obligatorio",
+        invalidEmail: "Email inválido",
+        sessionLoaded: "Sesión cargada",
+        sessionNotFound: "Sesión no encontrada.",
+        sendError: "Lo siento, tengo un problema temporal. Inténtelo de nuevo.",
+        fileNotAvailable: "El archivo ya no está disponible. Vuelva a generarlo.",
+        loginPrompt: "Por favor, inicie sesión para continuar.",
+        newBooking: "Nueva reserva",
+        noBookings: "Sin reservas",
+        newClient: "Nuevo cliente",
+        clientModalTitle: (isEdit: boolean) => (isEdit ? "Actualizar cliente" : "Crear cliente"),
+        firstNamePlaceholder: "Nombre",
+        lastNamePlaceholder: "Apellido",
+        phonePlaceholder: "Teléfono",
+        emailPlaceholder: "Email",
+        cancel: "Cancelar",
+        save: "Guardar",
+        saving: "Guardando...",
+        clientSaveError: "Error al guardar el cliente",
+        deleteClientTitle: "¿Eliminar al cliente?",
+        deleteBookingTitle: "¿Eliminar la reserva?",
+        deleteBookingWarning: "Esta acción es irreversible.",
+        delete: "Eliminar",
+        generatedDocuments: (count: number) => `Documentos generados (${count})`,
+        tripDetailsPlaceholder: "Ingrese los detalles de su viaje ...",
+        fileTypeWord: "Documento Word",
+        fileTypePdf: "PDF",
+        fileTypeSpreadsheet: "Hoja de cálculo",
+        fileTypeText: "Texto",
+        fileTypeRichText: "Texto enriquecido",
+        fileTypeDocument: "Documento"
+    },
+    Deutsch: {
+        agentTitle: "Reiseassistent",
+        welcomeMessage: (firstName?: string, lastName?: string) =>
+            `Hallo, ich bin Ihr **Reiseassistent**.\n\nIch kann Ihnen helfen, Flug- und Zugtickets ... für Ihren Kunden **${firstName || "?"} ${lastName || "?"}** zu buchen und Ihnen Unterkunftstipps geben.\n\nWas möchten Sie heute tun?`,
+        requiredFirstName: "Vorname ist erforderlich",
+        requiredLastName: "Nachname ist erforderlich",
+        requiredPhone: "Telefonnummer ist erforderlich",
+        invalidPhone: "Ungültige Telefonnummer",
+        requiredEmail: "E-Mail ist erforderlich",
+        invalidEmail: "Ungültige E-Mail",
+        sessionLoaded: "Sitzung geladen",
+        sessionNotFound: "Sitzung nicht gefunden.",
+        sendError: "Entschuldigung, es gibt ein temporäres Problem. Bitte versuchen Sie es erneut.",
+        fileNotAvailable: "Die Datei ist nicht mehr verfügbar. Bitte neu erstellen.",
+        loginPrompt: "Bitte melden Sie sich an, um fortzufahren.",
+        newBooking: "Neue Buchung",
+        noBookings: "Keine Buchungen",
+        newClient: "Neuer Kunde",
+        clientModalTitle: (isEdit: boolean) => (isEdit ? "Kunde aktualisieren" : "Kunden erstellen"),
+        firstNamePlaceholder: "Vorname",
+        lastNamePlaceholder: "Nachname",
+        phonePlaceholder: "Telefon",
+        emailPlaceholder: "E-Mail",
+        cancel: "Abbrechen",
+        save: "Speichern",
+        saving: "Speichern...",
+        clientSaveError: "Fehler beim Speichern des Kunden",
+        deleteClientTitle: "Kunden löschen?",
+        deleteBookingTitle: "Buchung löschen?",
+        deleteBookingWarning: "Diese Aktion ist unwiderruflich.",
+        delete: "Löschen",
+        generatedDocuments: (count: number) => `Erstellte Dokumente (${count})`,
+        tripDetailsPlaceholder: "Geben Sie die Reisedetails ein ...",
+        fileTypeWord: "Word-Dokument",
+        fileTypePdf: "PDF",
+        fileTypeSpreadsheet: "Tabelle",
+        fileTypeText: "Text",
+        fileTypeRichText: "Rich Text",
+        fileTypeDocument: "Dokument"
+    }
+};
+
 
 // ============================================
 // Helper Functions
@@ -53,23 +234,23 @@ const getFileIcon = (filename: string, type?: string) => {
     }
 };
 
-const getFileTypeLabel = (type: string): string => {
+const getFileTypeLabel = (type: string, t: (typeof travelAgentTranslations)["Français"]): string => {
     switch (type) {
         case "docx":
         case "doc":
-            return "Document Word";
+            return t.fileTypeWord;
         case "pdf":
-            return "PDF";
+            return t.fileTypePdf;
         case "xlsx":
         case "xls":
         case "csv":
-            return "Tableur";
+            return t.fileTypeSpreadsheet;
         case "txt":
-            return "Texte";
+            return t.fileTypeText;
         case "rtf":
-            return "Texte enrichi";
+            return t.fileTypeRichText;
         default:
-            return "Document";
+            return t.fileTypeDocument;
     }
 };
 
@@ -81,8 +262,8 @@ const formatFileSize = (bytes: number): string => {
     return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + " " + sizes[i];
 };
 
-const formatDateShort = (dateString: string) => {
-    return new Intl.DateTimeFormat("fr-FR", {
+const formatDateShort = (dateString: string, locale: string) => {
+    return new Intl.DateTimeFormat(locale, {
         month: "short",
         day: "2-digit",
         hour: "2-digit",
@@ -97,13 +278,23 @@ const formatDateShort = (dateString: string) => {
 export default function TravelAgentChat() {
     // Auth
     const {userId, isAuthenticated} = useKeycloakUser();
+    const [currentLanguage, setCurrentLanguage] = useState(getSelectedLanguage());
+    const t = useMemo(
+        () =>
+            travelAgentTranslations[currentLanguage as keyof typeof travelAgentTranslations] ||
+            travelAgentTranslations.Français,
+        [currentLanguage]
+    );
+    const locale = useMemo(() => getLocaleForLanguage(currentLanguage), [currentLanguage]);
 
     const [clients, setClients] = useState<Client[]>([]);
 
     const [selectedClient, setSelectedClient] = useState<Client | null>(null);
 
-    const welcome_msg =
-        `Bonjour, je suis votre **Assistant de voyage**.\n\nJe peux vous aider à réserver des billets d'avion, de train ... pour votre client **${selectedClient?.first_name ? selectedClient.first_name : "?"} ${selectedClient?.last_name ? selectedClient.last_name : "?"}** et vous fournir des conseils pour le logement.\n\nQue souhaitez-vous faire aujourd'hui ?`;
+    const welcome_msg = t.welcomeMessage(
+        selectedClient?.first_name,
+        selectedClient?.last_name
+    );
 
     // State
     const [messages, setMessages] = useState<LegalMessage[]>([
@@ -147,6 +338,31 @@ export default function TravelAgentChat() {
 
     const [clientToDelete, setClientToDelete] = useState<Client | null>(null);
     const [clientToEdit, setClientToEdit] = useState<Client | null>(null);
+    const [clientErrors, setClientErrors] = useState<Record<string, string>>({});
+    const [clientApiError, setClientApiError] = useState<string | null>(null);
+    const [isSavingClient, setIsSavingClient] = useState(false);
+
+    const validateClient = () => {
+        const errors: Record<string, string> = {};
+
+        if (!newClient.firstName.trim()) errors.firstName = t.requiredFirstName;
+        if (!newClient.lastName.trim()) errors.lastName = t.requiredLastName;
+
+        if (!newClient.phone) {
+            errors.phone = t.requiredPhone;
+        } else if (newClient.phone.length < 6) {
+            errors.phone = t.invalidPhone;
+        }
+
+        if (!newClient.email) {
+            errors.email = t.requiredEmail;
+        } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newClient.email)) {
+            errors.email = t.invalidEmail;
+        }
+
+        setClientErrors(errors);
+        return Object.keys(errors).length === 0;
+    };
 
     useEffect(() => {
         if (clientToEdit) {
@@ -159,6 +375,19 @@ export default function TravelAgentChat() {
             setOpenNewClientModal(true);
         }
     }, [clientToEdit]);
+
+    useEffect(() => {
+        const syncLanguage = () => {
+            const lang = getSelectedLanguage();
+            if (lang !== currentLanguage) setCurrentLanguage(lang);
+        };
+        window.addEventListener("storage", syncLanguage);
+        const intervalId = window.setInterval(syncLanguage, 500);
+        return () => {
+            window.removeEventListener("storage", syncLanguage);
+            window.clearInterval(intervalId);
+        };
+    }, [currentLanguage]);
 
     useEffect(() => {
         clientService.list(userId).then(setClients);
@@ -238,7 +467,7 @@ export default function TravelAgentChat() {
     // Load bookings on mount
     useEffect(() => {
         if (isAuthenticated && userId) {
-            loadConversations();
+            loadAllConversations();
         }
     }, [isAuthenticated, userId]);
 
@@ -246,7 +475,7 @@ export default function TravelAgentChat() {
     // API Functions
     // ============================================
 
-    const loadConversations = useCallback(async () => {
+    const loadAllConversations = useCallback(async () => {
         if (!userId) return;
         try {
             const response = await travelAgentService.listConversations(userId);
@@ -277,13 +506,13 @@ export default function TravelAgentChat() {
             setMessages(
                 formatted.length > 0
                     ? formatted
-                    : [{role: "assistant", content: "Session chargée", timestamp: new Date()}]
+                    : [{role: "assistant", content: t.sessionLoaded, timestamp: new Date()}]
             );
             setBookingId(id);
         } catch (error) {
             console.error("Failed to load conversation:", error);
             setMessages([
-                {role: "assistant", content: "Session introuvable.", timestamp: new Date()},
+                {role: "assistant", content: t.sessionNotFound, timestamp: new Date()},
             ]);
             setSelectedBooking("new");
         } finally {
@@ -373,7 +602,7 @@ export default function TravelAgentChat() {
                 }
 
                 // Reload bookings to show new one in sidebar
-                await loadConversations();
+                await loadAllConversations();
 
             } else {
                 // Continue existing conversation with streaming
@@ -412,7 +641,7 @@ export default function TravelAgentChat() {
                 if (updated.length > 0 && updated[updated.length - 1].role === "assistant") {
                     updated[updated.length - 1] = {
                         role: "assistant",
-                        content: "Désolé, je rencontre un problème temporaire. Veuillez réessayer.",
+                        content: t.sendError,
                         timestamp: new Date(),
                     };
                 }
@@ -447,7 +676,7 @@ export default function TravelAgentChat() {
             await travelAgentService.downloadDocument(filename);
         } catch (error) {
             console.error("Download failed:", error);
-            alert("Le fichier n'est plus disponible. Veuillez le régénérer.");
+            alert(t.fileNotAvailable);
         } finally {
             setIsDownloading((prev) => ({...prev, [filename]: false}));
         }
@@ -510,9 +739,9 @@ export default function TravelAgentChat() {
                 <div className="bg-white rounded-2xl shadow-xl p-8 text-center">
                     <FileText className="w-16 h-16 text-indigo-600 mx-auto mb-4"/>
                     <h2 className="text-xl font-semibold text-gray-900 mb-2">
-                        Assistant Juridique
+                        {t.agentTitle}
                     </h2>
-                    <p className="text-gray-600">Veuillez vous connecter pour continuer.</p>
+                    <p className="text-gray-600">{t.loginPrompt}</p>
                 </div>
             </div>
         );
@@ -548,7 +777,7 @@ export default function TravelAgentChat() {
         }
       `}</style>
 
-            <div className="h-screen bg-gray-100 p-6 flex gap-8">
+            <div className="h-screen p-6 flex gap-8">
                 {/* SIDEBAR */}
                 <div
                     className={`w-80 bg-white rounded-3xl shadow-xl border border-gray-200 flex flex-col overflow-hidden fixed lg:static inset-y-6 left-6 z-30 transition-transform ${sidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
@@ -559,7 +788,7 @@ export default function TravelAgentChat() {
                             onClick={resetToNewConversation}
                             className="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-xl flex items-center justify-center gap-2 shadow-md"
                         >
-                            <Plus size={18}/> Nouvelle réservation
+                            <Plus size={18}/> {t.newBooking}
                         </button>
                     </div>
                     <div className="flex-1 overflow-y-auto p-4 space-y-3">
@@ -588,7 +817,7 @@ export default function TravelAgentChat() {
                                             {conv.document_type || conv.stage}
                                         </p>
                                         <p className="text-xs text-gray-400 mt-1 flex items-center gap-1">
-                                            <Clock size={11}/> {formatDateShort(conv.updated_at)}
+                                            <Clock size={11}/> {formatDateShort(conv.updated_at, locale)}
                                         </p>
                                     </div>
                                 </div>
@@ -596,7 +825,7 @@ export default function TravelAgentChat() {
                         ))}
                         {bookings.length === 0 && (
                             <p className="text-center text-gray-400 py-10 text-sm">
-                                Aucune réservation
+                                {t.noBookings}
                             </p>
                         )}
                     </div>
@@ -609,7 +838,7 @@ export default function TravelAgentChat() {
                                 console.log("Nouveau client");
                             }}
                             className="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-xl flex items-center justify-center gap-2 shadow-md">
-                            <Plus size={18}/> Nouveau client
+                            <Plus size={18}/> {t.newClient}
                         </button>
                     </div>
 
@@ -672,92 +901,129 @@ export default function TravelAgentChat() {
                     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
                         <div className="bg-white rounded-3xl shadow-2xl p-6 max-w-md w-full mx-4">
                             <h3 className="text-lg font-semibold text-gray-900 mb-4">
-                                {clientToEdit ? "Mettre à jour" : "Créer"} client
+                                {t.clientModalTitle(!!clientToEdit)}
                             </h3>
 
                             <div className="space-y-4">
                                 <input
                                     type="text"
-                                    placeholder="Prénom"
+                                    placeholder={t.firstNamePlaceholder}
                                     value={newClient.firstName}
                                     onChange={(e) =>
                                         setNewClient({...newClient, firstName: e.target.value})
                                     }
                                     className="w-full px-4 py-3 border rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
                                 />
+                                {clientErrors.firstName && (
+                                    <p className="text-xs text-red-600 mt-1">{clientErrors.firstName}</p>
+                                )}
 
                                 <input
                                     type="text"
-                                    placeholder="Nom"
+                                    placeholder={t.lastNamePlaceholder}
                                     value={newClient.lastName}
                                     onChange={(e) =>
                                         setNewClient({...newClient, lastName: e.target.value})
                                     }
                                     className="w-full px-4 py-3 border rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
                                 />
+                                {clientErrors.lastName && (
+                                    <p className="text-xs text-red-600 mt-1">{clientErrors.lastName}</p>
+                                )}
 
                                 <input
                                     type="tel"
-                                    placeholder="Téléphone"
+                                    placeholder={t.phonePlaceholder}
                                     value={newClient.phone}
                                     onChange={(e) =>
                                         setNewClient({...newClient, phone: e.target.value})
                                     }
                                     className="w-full px-4 py-3 border rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
                                 />
+                                {clientErrors.phone && (
+                                    <p className="text-xs text-red-600 mt-1">{clientErrors.phone}</p>
+                                )}
 
                                 <input
                                     type="email"
-                                    placeholder="Email"
+                                    placeholder={t.emailPlaceholder}
                                     value={newClient.email}
                                     onChange={(e) =>
                                         setNewClient({...newClient, email: e.target.value})
                                     }
                                     className="w-full px-4 py-3 border rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
                                 />
+                                {clientErrors.email && (
+                                    <p className="text-xs text-red-600 mt-1">{clientErrors.email}</p>
+                                )}
                             </div>
+
+                            {clientApiError && (
+                                <div
+                                    className="mt-4 p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm">
+                                    {clientApiError}
+                                </div>
+                            )}
 
                             <div className="flex justify-end gap-3 mt-6">
                                 <button
-                                    onClick={() => setOpenNewClientModal(false)}
+                                    onClick={() => {
+                                        setOpenNewClientModal(false);
+                                        setClientErrors({});
+                                    }}
                                     className="px-5 py-2.5 bg-gray-100 hover:bg-gray-200 rounded-lg transition"
                                 >
-                                    Annuler
+                                    {t.cancel}
                                 </button>
-
                                 <button
-                                    onClick={() => {
-                                        const payload = {
-                                            first_name: newClient.firstName,
-                                            last_name: newClient.lastName,
+                                    disabled={isSavingClient}
+                                    onClick={async () => {
+                                        setClientApiError(null);
+
+                                        if (!validateClient()) return;
+
+                                        setIsSavingClient(true);
+
+                                        const payload : Partial<Client> = {
+                                            first_name: newClient.firstName.trim(),
+                                            last_name: newClient.lastName.trim(),
                                             phone: newClient.phone,
                                             email: newClient.email,
                                             user_id: userId!,
                                         };
 
-                                        const action = clientToEdit
-                                            ? clientService.update(clientToEdit.id, payload)
-                                            : clientService.create(payload);
+                                        try {
+                                            const saved = clientToEdit
+                                                ? await clientService.update(clientToEdit.id, payload)
+                                                : await clientService.create(payload);
 
-                                        action
-                                            .then((saved) => {
-                                                setClients(prev =>
-                                                    clientToEdit
-                                                        ? prev.map(c => (c.id === saved.id ? saved : c))
-                                                        : [saved, ...prev]
-                                                );
-                                                setSelectedClient(saved);
-                                            })
-                                            .finally(() => {
-                                                setClientToEdit(null);
-                                                setOpenNewClientModal(false);
-                                                setNewClient({firstName: "", lastName: "", phone: "", email: ""});
-                                            });
+                                            setClients(prev =>
+                                                clientToEdit
+                                                    ? prev.map(c => (c.id === saved.id ? saved : c))
+                                                    : [saved, ...prev]
+                                            );
+
+                                            setSelectedClient(saved);
+                                            setOpenNewClientModal(false);
+                                            setClientToEdit(null);
+                                            setNewClient({firstName: "", lastName: "", phone: "", email: ""});
+                                            setClientErrors({});
+                                        } catch (err: any) {
+                                            console.error(err);
+                                            setClientApiError(
+                                                err?.response?.data?.message || t.clientSaveError
+                                            );
+                                        } finally {
+                                            setIsSavingClient(false);
+                                        }
                                     }}
-
-                                    className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition"
+                                    className={`px-5 py-2.5 rounded-lg transition text-white ${
+                                        isSavingClient
+                                            ? "bg-gray-400 cursor-not-allowed"
+                                            : "bg-indigo-600 hover:bg-indigo-700"
+                                    }`}
                                 >
-                                    Sauvegarder
+                                    {isSavingClient ? t.saving : t.save}
                                 </button>
                             </div>
                         </div>
@@ -768,7 +1034,7 @@ export default function TravelAgentChat() {
                     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
                         <div className="bg-white rounded-2xl p-6 max-w-sm w-full">
                             <h3 className="text-lg font-semibold mb-4">
-                                Supprimer le client ?
+                                {t.deleteClientTitle}
                             </h3>
                             <p className="text-sm text-gray-600 mb-6">
                                 {clientToDelete.first_name} {clientToDelete.last_name}
@@ -778,7 +1044,7 @@ export default function TravelAgentChat() {
                                     onClick={() => setClientToDelete(null)}
                                     className="px-4 py-2 bg-gray-100 rounded-lg"
                                 >
-                                    Annuler
+                                    {t.cancel}
                                 </button>
                                 <button
                                     onClick={() => {
@@ -794,7 +1060,7 @@ export default function TravelAgentChat() {
                                     }}
                                     className="px-4 py-2 bg-red-600 text-white rounded-lg"
                                 >
-                                    Supprimer
+                                    {t.delete}
                                 </button>
                             </div>
                         </div>
@@ -803,7 +1069,7 @@ export default function TravelAgentChat() {
 
                 {/* CHAT */}
                 <div
-                    className="flex-1 max-w-5xl bg-white rounded-3xl shadow-2xl border border-gray-200 flex flex-col overflow-hidden">
+                    className="flex-1 max-w-5xl bg-white rounded-3xl shadow-xl border border-gray-200 flex flex-col overflow-hidden">
                     <div className="flex-1 overflow-y-auto p-8">
                         <div className="max-w-3xl mx-auto space-y-6">
                             {messages.map((msg, i) => (
@@ -832,7 +1098,7 @@ export default function TravelAgentChat() {
                                                 <div className="flex items-center gap-2 mb-3 text-gray-800">
                                                     <FileText className="w-4 h-4 text-black"/>
                                                     <span className="text-sm font-medium">
-                            Documents générés ({msg.files.length})
+                                                        {t.generatedDocuments(msg.files.length)}
                           </span>
                                                 </div>
                                                 <div className="space-y-3">
@@ -849,7 +1115,7 @@ export default function TravelAgentChat() {
                                                                         {f.name}
                                                                     </div>
                                                                     <div className="text-xs text-gray-600">
-                                                                        {getFileTypeLabel(f.type)}
+                                                                        {getFileTypeLabel(f.type, t)}
                                                                     </div>
                                                                 </div>
                                                             </div>
@@ -918,7 +1184,7 @@ export default function TravelAgentChat() {
                         adjustTextareaHeight();
                     }}
                     onKeyDown={handleKeyPress}
-                    placeholder="Saisir les détails de votre voyage ..."
+                    placeholder={t.tripDetailsPlaceholder}
                     className="flex-1 py-5 pl-6 bg-transparent resize-none focus:outline-none text-gray-900 placeholder-gray-500 break-words"
                     rows={1}
                     style={{minHeight: "60px", maxHeight: "160px"}}
@@ -947,7 +1213,8 @@ export default function TravelAgentChat() {
                         </h3>
                     </div>
                     */}
-                    <div className="flex-1 min-h-0 relative z-0">
+                    <div
+                        className="flex-1 min-h-0 relative z-0 bg-white rounded-3xl shadow-xl border border-gray-200 overflow-hidden">
                         <TravelMap locations={mapLocations} autoFit/>
                     </div>
                 </div>
@@ -961,22 +1228,22 @@ export default function TravelAgentChat() {
                             <div className="flex items-center gap-3 mb-4">
                                 <Trash2 className="w-6 h-6 text-red-500"/>
                                 <h3 className="text-lg font-semibold text-gray-900">
-                                    Supprimer la réservation ?
+                                    {t.deleteBookingTitle}
                                 </h3>
                             </div>
-                            <p className="text-sm text-gray-600 mb-6">Cette action est irréversible.</p>
+                            <p className="text-sm text-gray-600 mb-6">{t.deleteBookingWarning}</p>
                             <div className="flex justify-end gap-3">
                                 <button
                                     onClick={() => setDeleteCustomer(null)}
                                     className="px-5 py-2.5 text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg transition"
                                 >
-                                    Annuler
+                                    {t.cancel}
                                 </button>
                                 <button
                                     onClick={deleteConversation}
                                     className="px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-lg transition"
                                 >
-                                    Supprimer
+                                    {t.delete}
                                 </button>
                             </div>
                         </div>

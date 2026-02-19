@@ -1,4 +1,7 @@
-import React, { useEffect, useState, useRef, ChangeEvent, forwardRef, useImperativeHandle } from "react";
+import React, { useEffect, useMemo, useState, useRef, ChangeEvent, forwardRef, useImperativeHandle } from "react";
+import grokIcon from "/icons/grok.png";
+import claudeIcon from "/icons/claude.png";
+import openaiIcon from "/icons/openai.png";
 import { createPortal } from "react-dom";
 import { useParams, useNavigate } from "react-router-dom";
 import { useKeycloakUser } from "../../auth/KeycloakProvider";
@@ -7,7 +10,7 @@ import { KeycloakTokenParsed } from "keycloak-js";
 import { FaTimes } from "react-icons/fa";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { getUser } from "../../api/users"; 
+import { getUser } from "../../api/users";
 import {
   listWorkspaces,
   listWorkspaceFiles,
@@ -22,8 +25,7 @@ import { getAgentsByUser, createAgent, updateAgent, deleteAgent } from "../../ap
 import toast from "react-hot-toast";
 import { IconX, IconPencil, IconTrash } from "@tabler/icons-react";
 import { listConversations, deleteConversation } from "../../api/conversations";
-import { getLLMs, getDefaultLLM, setDefaultLLM ,getUserEffectiveDefault } from "../../api/llms";
-import { sendMessage } from "../../api/agents";
+import { getLLMs, getDefaultLLM, setDefaultLLM, getUserEffectiveDefault } from "../../api/llms";
 import { FaCheck, FaStop } from "react-icons/fa";
 interface Conversation {
   id: string;
@@ -84,6 +86,474 @@ declare global {
     webkitSpeechRecognition: new () => SpeechRecognition;
   }
 }
+
+const getSelectedLanguage = () => {
+  return localStorage.getItem("selectedLanguage") || "Français";
+};
+
+const workspaceTranslations = {
+  Français: {
+    modelsLoading: "Chargement des modèles...",
+    modelsNone: "Aucun modèle disponible",
+    editAgentTitle: "Modifier l'agent",
+    createAgentTitle: "Créer un agent",
+    editWorkspaceTitle: "Modifier l'espace",
+    agentNameLabel: "Nom de l'agent",
+    agentNamePlaceholder: "Entrer le nom de l'agent",
+    agentDescriptionLabel: "Description",
+    agentDescriptionPlaceholder: "Entrer la description",
+    agentRulesLabel: "Règles et rôle de l'agent",
+    agentRulesPlaceholder: "Décrivez le prompt principal de l'agent",
+    workspaceSelectLabel: "Sélectionner un espace de travail",
+    creativityLabel: "Créativité",
+    submitting: "En cours...",
+    saveAgent: "Enregistrer",
+    createAgentAction: "Créer l'agent",
+    workspaceLabel: "Espace de travail",
+    workspaceFallback: "Espace",
+    workspaceUpdated: "Espace modifié !",
+    workspaceDeleted: "Espace supprimé !",
+    conversationDeleted: "Conversation supprimée !",
+    deleteAction: "Supprimer",
+    deletingAction: "Suppression...",
+    editAction: "Modifier",
+    historyTab: "Historique des conversations",
+    agentsTab: "Agents créés",
+    documentsTab: "Documents et médias",
+    noConversations: "Vos conversations apparaîtront ici. Lancez vos automatisations ci-dessus pour commencer.",
+    noMessage: "Aucun message",
+    noAgents: "Il n'y a pas d'agents à afficher !",
+    createFirstAgent: "Créez votre premier Agent IA",
+    automationSuffix: "et lancez une automatisation",
+    noAgentDescription: "Aucune description fournie.",
+    noDocuments: "Il n'y a pas de documents à afficher !",
+    tableName: "Nom",
+    tableAdded: "Ajouté le",
+    tableSize: "Taille",
+    deleteWorkspaceTitle: "Supprimer l'espace",
+    deleteAgentTitle: "Supprimer l'agent",
+    deleteMessage: "Voulez-vous vraiment supprimer",
+    workspaceDescriptionFallback: "Description de l'utilisation de cet espace et son fonctionnement",
+    workspaceNotFound: "Espace introuvable.",
+    addAgent: "Ajouter un agent",
+    uploading: "Téléversement...",
+    addDocument: "Ajouter un document",
+    openConversation: "Ouvrir la conversation",
+    workspaceFilesLabel: "Fichiers Workspace",
+    uploadFileAction: "Importer un fichier",
+    webSearchLabel: "Recherche Web",
+    codeInterpreterLabel: "Interpréteur de code",
+    basePromptLabel: "Invite du système de base",
+    basePromptPlaceholder: "Entrer l'invite",
+    cancelAction: "Annuler",
+    confirmAction: "Confirmer",
+    nameLabel: "Nom",
+    descriptionLabel: "Description",
+    modelUnknown: "Modèle inconnu",
+    modelError: "Erreur",
+    modelChanged: "Modèle changé pour",
+    modelChangeError: "Erreur lors du changement de modèle",
+    fileAttached: "Fichier attaché",
+    documentAdded: "Document ajouté !",
+    fileDeleted: "Supprimé !",
+    agentDeleted: "Agent supprimé !",
+    deleteError: "Erreur lors de la suppression",
+    genericError: "Erreur",
+    speechNotSupported: "La reconnaissance vocale n'est pas supportée par votre navigateur.",
+    speechServiceError: "Erreur de connexion au service vocal.",
+    speechMicDenied: "Accès au microphone refusé. Autorisez l'accès dans les paramètres.",
+    speechNetworkError: "Erreur réseau. Vérifiez votre connexion internet.",
+    speechErrorPrefix: "Erreur",
+    speechStartError: "Impossible de démarrer la reconnaissance vocale.",
+    speechStartHint: "Commencez à parler...",
+    speechRecordingTitle: "Enregistrement en cours...",
+    speechRecordingHint: "Parlez maintenant. Vos mots apparaîtront ci-dessous.",
+    speechStopTitle: "Arrêter l'enregistrement",
+    speechStartTitle: "Reconnaissance vocale",
+    inputHint: "Appuyez sur Entrée pour envoyer, Shift + Entrée pour une nouvelle ligne",
+    inputPlaceholderNoAgent: "Décrivez la mission de votre agent ou mentionnez-le avec @agent...",
+  },
+  English: {
+    modelsLoading: "Loading models...",
+    modelsNone: "No models available",
+    editAgentTitle: "Edit agent",
+    createAgentTitle: "Create an agent",
+    editWorkspaceTitle: "Edit workspace",
+    agentNameLabel: "Agent name",
+    agentNamePlaceholder: "Enter the agent name",
+    agentDescriptionLabel: "Description",
+    agentDescriptionPlaceholder: "Enter the description",
+    agentRulesLabel: "Agent rules and role",
+    agentRulesPlaceholder: "Describe the agent's main prompt",
+    workspaceSelectLabel: "Select a workspace",
+    creativityLabel: "Creativity",
+    submitting: "Submitting...",
+    saveAgent: "Save",
+    createAgentAction: "Create agent",
+    workspaceLabel: "Workspace",
+    workspaceFallback: "Workspace",
+    workspaceUpdated: "Workspace updated!",
+    workspaceDeleted: "Workspace deleted!",
+    conversationDeleted: "Conversation deleted!",
+    deleteAction: "Delete",
+    deletingAction: "Deleting...",
+    editAction: "Edit",
+    historyTab: "Conversation history",
+    agentsTab: "Created agents",
+    documentsTab: "Documents and media",
+    noConversations: "Your conversations will appear here. Start your automations above to begin.",
+    noMessage: "No message",
+    noAgents: "There are no agents to display!",
+    createFirstAgent: "Create your first AI Agent",
+    automationSuffix: "and start automation",
+    noAgentDescription: "No description provided.",
+    noDocuments: "There are no documents to display!",
+    tableName: "Name",
+    tableAdded: "Added on",
+    tableSize: "Size",
+    deleteWorkspaceTitle: "Delete workspace",
+    deleteAgentTitle: "Delete agent",
+    deleteMessage: "Do you really want to delete",
+    workspaceDescriptionFallback: "Description of how this workspace is used and how it works",
+    workspaceNotFound: "Workspace not found.",
+    addAgent: "Add agent",
+    uploading: "Uploading...",
+    addDocument: "Add document",
+    openConversation: "Open conversation",
+    workspaceFilesLabel: "Workspace files",
+    uploadFileAction: "Upload a file",
+    webSearchLabel: "Web search",
+    codeInterpreterLabel: "Code interpreter",
+    basePromptLabel: "Base system prompt",
+    basePromptPlaceholder: "Enter the prompt",
+    cancelAction: "Cancel",
+    confirmAction: "Confirm",
+    nameLabel: "Name",
+    descriptionLabel: "Description",
+    modelUnknown: "Unknown model",
+    modelError: "Error",
+    modelChanged: "Model changed to",
+    modelChangeError: "Error changing model",
+    fileAttached: "File attached",
+    documentAdded: "Document added!",
+    fileDeleted: "Deleted!",
+    agentDeleted: "Agent deleted!",
+    deleteError: "Error during deletion",
+    genericError: "Error",
+    speechNotSupported: "Speech recognition is not supported by your browser.",
+    speechServiceError: "Unable to connect to the speech service.",
+    speechMicDenied: "Microphone access denied. Allow access in your settings.",
+    speechNetworkError: "Network error. Check your internet connection.",
+    speechErrorPrefix: "Error",
+    speechStartError: "Unable to start speech recognition.",
+    speechStartHint: "Start speaking...",
+    speechRecordingTitle: "Recording in progress...",
+    speechRecordingHint: "Speak now. Your words will appear below.",
+    speechStopTitle: "Stop recording",
+    speechStartTitle: "Speech recognition",
+    inputHint: "Press Enter to send, Shift + Enter for a new line",
+    inputPlaceholderNoAgent: "Describe your agent's mission or mention @agent...",
+  },
+  Espagnol: {
+    modelsLoading: "Cargando modelos...",
+    modelsNone: "No hay modelos disponibles",
+    editAgentTitle: "Editar agente",
+    createAgentTitle: "Crear un agente",
+    editWorkspaceTitle: "Editar espacio",
+    agentNameLabel: "Nombre del agente",
+    agentNamePlaceholder: "Ingrese el nombre del agente",
+    agentDescriptionLabel: "Descripción",
+    agentDescriptionPlaceholder: "Ingrese la descripción",
+    agentRulesLabel: "Reglas y rol del agente",
+    agentRulesPlaceholder: "Describa el prompt principal del agente",
+    workspaceSelectLabel: "Seleccionar un espacio de trabajo",
+    creativityLabel: "Creatividad",
+    submitting: "Enviando...",
+    saveAgent: "Guardar",
+    createAgentAction: "Crear agente",
+    workspaceLabel: "Espacio de trabajo",
+    workspaceFallback: "Espacio",
+    workspaceUpdated: "¡Espacio actualizado!",
+    workspaceDeleted: "¡Espacio eliminado!",
+    conversationDeleted: "¡Conversación eliminada!",
+    deleteAction: "Eliminar",
+    deletingAction: "Eliminando...",
+    editAction: "Editar",
+    historyTab: "Historial de conversaciones",
+    agentsTab: "Agentes creados",
+    documentsTab: "Documentos y medios",
+    noConversations: "Tus conversaciones aparecerán aquí. Inicia tus automatizaciones arriba para comenzar.",
+    noMessage: "Sin mensajes",
+    noAgents: "No hay agentes para mostrar.",
+    createFirstAgent: "Cree su primer Agente IA",
+    automationSuffix: "y comience la automatización",
+    noAgentDescription: "No se proporcionó descripción.",
+    noDocuments: "No hay documentos para mostrar.",
+    tableName: "Nombre",
+    tableAdded: "Agregado el",
+    tableSize: "Tamaño",
+    deleteWorkspaceTitle: "Eliminar espacio",
+    deleteAgentTitle: "Eliminar agente",
+    deleteMessage: "¿Realmente desea eliminar",
+    workspaceDescriptionFallback: "Descripción de cómo se usa este espacio y cómo funciona",
+    workspaceNotFound: "Espacio no encontrado.",
+    addAgent: "Agregar agente",
+    uploading: "Cargando...",
+    addDocument: "Agregar documento",
+    openConversation: "Abrir conversación",
+    workspaceFilesLabel: "Archivos del espacio",
+    uploadFileAction: "Subir un archivo",
+    webSearchLabel: "Búsqueda web",
+    codeInterpreterLabel: "Intérprete de código",
+    basePromptLabel: "Prompt del sistema base",
+    basePromptPlaceholder: "Ingrese el prompt",
+    cancelAction: "Cancelar",
+    confirmAction: "Confirmar",
+    nameLabel: "Nombre",
+    descriptionLabel: "Descripción",
+    modelUnknown: "Modelo desconocido",
+    modelError: "Error",
+    modelChanged: "Modelo cambiado a",
+    modelChangeError: "Error al cambiar el modelo",
+    fileAttached: "Archivo adjunto",
+    documentAdded: "¡Documento agregado!",
+    fileDeleted: "¡Eliminado!",
+    agentDeleted: "¡Agente eliminado!",
+    deleteError: "Error al eliminar",
+    genericError: "Error",
+    speechNotSupported: "El reconocimiento de voz no es compatible con tu navegador.",
+    speechServiceError: "Error de conexión al servicio de voz.",
+    speechMicDenied: "Acceso al micrófono denegado. Permite el acceso en la configuración.",
+    speechNetworkError: "Error de red. Verifica tu conexión a internet.",
+    speechErrorPrefix: "Error",
+    speechStartError: "No se puede iniciar el reconocimiento de voz.",
+    speechStartHint: "Empieza a hablar...",
+    speechRecordingTitle: "Grabación en curso...",
+    speechRecordingHint: "Habla ahora. Tus palabras aparecerán abajo.",
+    speechStopTitle: "Detener grabación",
+    speechStartTitle: "Reconocimiento de voz",
+    inputHint: "Pulse Enter para enviar, Shift + Enter para una nueva línea",
+    inputPlaceholderNoAgent: "Describa la misión de su agente o mencione @agent...",
+  },
+  Deutsch: {
+    modelsLoading: "Modelle werden geladen...",
+    modelsNone: "Keine Modelle verfügbar",
+    editAgentTitle: "Agent bearbeiten",
+    createAgentTitle: "Agent erstellen",
+    editWorkspaceTitle: "Arbeitsbereich bearbeiten",
+    agentNameLabel: "Agentenname",
+    agentNamePlaceholder: "Agentennamen eingeben",
+    agentDescriptionLabel: "Beschreibung",
+    agentDescriptionPlaceholder: "Beschreibung eingeben",
+    agentRulesLabel: "Agentenregeln und Rolle",
+    agentRulesPlaceholder: "Beschreiben Sie den Hauptprompt des Agenten",
+    workspaceSelectLabel: "Arbeitsbereich auswählen",
+    creativityLabel: "Kreativität",
+    submitting: "Wird gesendet...",
+    saveAgent: "Speichern",
+    createAgentAction: "Agent erstellen",
+    workspaceLabel: "Arbeitsbereich",
+    workspaceFallback: "Arbeitsbereich",
+    workspaceUpdated: "Arbeitsbereich aktualisiert!",
+    workspaceDeleted: "Arbeitsbereich gelöscht!",
+    conversationDeleted: "Unterhaltung gelöscht!",
+    deleteAction: "Löschen",
+    deletingAction: "Wird gelöscht...",
+    editAction: "Bearbeiten",
+    historyTab: "Unterhaltungsverlauf",
+    agentsTab: "Erstellte Agenten",
+    documentsTab: "Dokumente und Medien",
+    noConversations: "Ihre Unterhaltungen erscheinen hier. Starten Sie oben Ihre Automatisierungen, um zu beginnen.",
+    noMessage: "Keine Nachricht",
+    noAgents: "Es gibt keine Agenten zum Anzeigen.",
+    createFirstAgent: "Erstellen Sie Ihren ersten KI-Agenten",
+    automationSuffix: "und starten Sie die Automatisierung",
+    noAgentDescription: "Keine Beschreibung vorhanden.",
+    noDocuments: "Es gibt keine Dokumente zum Anzeigen.",
+    tableName: "Name",
+    tableAdded: "Hinzugefügt am",
+    tableSize: "Größe",
+    deleteWorkspaceTitle: "Arbeitsbereich löschen",
+    deleteAgentTitle: "Agent löschen",
+    deleteMessage: "Möchten Sie wirklich löschen",
+    workspaceDescriptionFallback: "Beschreibung der Nutzung dieses Arbeitsbereichs und seiner Funktionsweise",
+    workspaceNotFound: "Arbeitsbereich nicht gefunden.",
+    addAgent: "Agent hinzufügen",
+    uploading: "Hochladen...",
+    addDocument: "Dokument hinzufügen",
+    openConversation: "Unterhaltung öffnen",
+    workspaceFilesLabel: "Arbeitsbereich-Dateien",
+    uploadFileAction: "Datei hochladen",
+    webSearchLabel: "Websuche",
+    codeInterpreterLabel: "Code-Interpreter",
+    basePromptLabel: "Basis-Systemprompt",
+    basePromptPlaceholder: "Prompt eingeben",
+    cancelAction: "Abbrechen",
+    confirmAction: "Bestätigen",
+    nameLabel: "Name",
+    descriptionLabel: "Beschreibung",
+    modelUnknown: "Unbekanntes Modell",
+    modelError: "Fehler",
+    modelChanged: "Modell gewechselt zu",
+    modelChangeError: "Fehler beim Modellwechsel",
+    fileAttached: "Datei angehängt",
+    documentAdded: "Dokument hinzugefügt!",
+    fileDeleted: "Gelöscht!",
+    agentDeleted: "Agent gelöscht!",
+    deleteError: "Fehler beim Löschen",
+    genericError: "Fehler",
+    speechNotSupported: "Spracherkennung wird von Ihrem Browser nicht unterstützt.",
+    speechServiceError: "Verbindung zum Sprachdienst fehlgeschlagen.",
+    speechMicDenied: "Mikrofonzugriff verweigert. Erlauben Sie den Zugriff in den Einstellungen.",
+    speechNetworkError: "Netzwerkfehler. Prüfen Sie Ihre Internetverbindung.",
+    speechErrorPrefix: "Fehler",
+    speechStartError: "Spracherkennung konnte nicht gestartet werden.",
+    speechStartHint: "Beginnen Sie zu sprechen...",
+    speechRecordingTitle: "Aufnahme läuft...",
+    speechRecordingHint: "Sprechen Sie jetzt. Ihre Worte erscheinen unten.",
+    speechStopTitle: "Aufnahme stoppen",
+    speechStartTitle: "Spracherkennung",
+    inputHint: "Enter zum Senden, Shift + Enter für eine neue Zeile",
+    inputPlaceholderNoAgent: "Beschreiben Sie die Aufgabe Ihres Agenten oder erwähnen Sie @agent...",
+  },
+};
+
+const getWorkspaceTranslations = (language?: string) => {
+  const key = language || getSelectedLanguage();
+  return workspaceTranslations[key as keyof typeof workspaceTranslations] || workspaceTranslations.Français;
+};
+
+const OpenAIIcon: React.FC<{ className?: string }> = ({ className }) => (
+  <img
+    className={className}
+    src={openaiIcon}
+    alt="OpenAI"
+    width={18}
+    height={18}
+  />
+);
+
+const AnthropicIcon: React.FC<{ className?: string }> = ({ className }) => (
+  <img
+    className={className}
+    src={claudeIcon}
+    alt="Claude"
+    width={18}
+    height={18}
+  />
+);
+
+const GoogleIcon: React.FC<{ className?: string }> = ({ className }) => (
+  <svg
+    className={className}
+    xmlns="http://www.w3.org/2000/svg"
+    width="18"
+    height="18"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+    <path d="M20.945 11a9 9 0 1 1 -3.284 -5.997l-2.655 2.392a5.5 5.5 0 1 0 2.119 6.605h-4.125v-3h7.945" />
+  </svg>
+);
+
+const MetaIcon: React.FC<{ className?: string }> = ({ className }) => (
+  <svg
+    className={className}
+    xmlns="http://www.w3.org/2000/svg"
+    width="18"
+    height="18"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+    <path d="M12 10.174c1.766 -2.784 3.315 -4.174 4.648 -4.174c2 0 3.263 2.213 4 5.217c.704 2.869 .5 6.783 -2 6.783c-1.114 0 -2.648 -1.565 -4.148 -3.652a27.627 27.627 0 0 1 -2.5 -4.174" />
+    <path d="M12 10.174c-1.766 -2.784 -3.315 -4.174 -4.648 -4.174c-2 0 -3.263 2.213 -4 5.217c-.704 2.869 -.5 6.783 2 6.783c1.114 0 2.648 -1.565 4.148 -3.652c1 -1.391 1.833 -2.783 2.5 -4.174" />
+  </svg>
+);
+
+const GrokIcon: React.FC<{ className?: string }> = ({ className }) => (
+  <img
+    className={className}
+    src={grokIcon}
+    alt="Grok"
+    width={18}
+    height={18}
+  />
+);
+
+const MistralIcon: React.FC<{ className?: string }> = ({ className }) => (
+  <svg
+    className={className}
+    xmlns="http://www.w3.org/2000/svg"
+    width="18"
+    height="18"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M4 19V5l4 6l4 -6l4 6l4 -6v14" />
+  </svg>
+);
+
+const CohereIcon: React.FC<{ className?: string }> = ({ className }) => (
+  <svg
+    className={className}
+    xmlns="http://www.w3.org/2000/svg"
+    width="18"
+    height="18"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <circle cx="9" cy="12" r="4" />
+    <circle cx="15" cy="12" r="4" />
+  </svg>
+);
+
+const getModelIcon = (model: LLM) => {
+  const source = `${model.provider || model.name || model.id || ""}`.toLowerCase();
+  if (source.includes("anthropic") || source.includes("claude")) {
+    return { node: <AnthropicIcon />, color: "#F97316" };
+  }
+  if (source.includes("grok") || source.includes("xai")) {
+    return { node: <GrokIcon />, color: "#111827" };
+  }
+  if (source.includes("google") || source.includes("gemini")) {
+    return { node: <GoogleIcon />, color: "#2563EB" };
+  }
+  if (source.includes("meta") || source.includes("llama")) {
+    return { node: <MetaIcon />, color: "#0B5FFF" };
+  }
+  if (source.includes("mistral")) {
+    return { node: <MistralIcon />, color: "#F59E0B" };
+  }
+  if (source.includes("cohere")) {
+    return { node: <CohereIcon />, color: "#0EA5E9" };
+  }
+  if (source.includes("openai") || source.includes("gpt")) {
+    return { node: <OpenAIIcon />, color: "#111827" };
+  }
+  return { node: <OpenAIIcon />, color: "#6B7280" };
+};
 
 const BackIcon = () => (
   <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
@@ -464,6 +934,7 @@ const ToolsMenuPopover: React.FC<{
   enableWorkspaceFiles: boolean;
   setEnableWorkspaceFiles: (v: boolean) => void;
 }> = ({ fileInputRef, webSearch, setWebSearch, codeIntegrator, setCodeIntegrator, enableWorkspaceFiles, setEnableWorkspaceFiles }) => {
+  const t = getWorkspaceTranslations();
   const [isOpen, setIsOpen] = useState(false);
   const buttonRef = useRef<HTMLDivElement>(null);
   const [buttonRect, setButtonRect] = useState<DOMRect | null>(null);
@@ -485,7 +956,7 @@ const ToolsMenuPopover: React.FC<{
     // Update on scroll and resize
     window.addEventListener('scroll', updatePosition, true);
     window.addEventListener('resize', updatePosition);
-    
+
     return () => {
       window.removeEventListener('scroll', updatePosition, true);
       window.removeEventListener('resize', updatePosition);
@@ -496,9 +967,9 @@ const ToolsMenuPopover: React.FC<{
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (
-        popoverRef.current && 
+        popoverRef.current &&
         !popoverRef.current.contains(event.target as Node) &&
-        buttonRef.current && 
+        buttonRef.current &&
         !buttonRef.current.contains(event.target as Node)
       ) {
         setIsOpen(false);
@@ -508,7 +979,7 @@ const ToolsMenuPopover: React.FC<{
     if (isOpen) {
       document.addEventListener('mousedown', handleClickOutside);
     }
-    
+
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
     };
@@ -552,7 +1023,7 @@ const ToolsMenuPopover: React.FC<{
                     <path d="M5.83301 10H14.1663" stroke="#525252" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
                 </div>
-                <div className="text-neutral-600 text-sm font-medium font-['Inter'] leading-tight">Importer un fichier</div>
+                <div className="text-neutral-600 text-sm font-medium font-['Inter'] leading-tight">{t.uploadFileAction}</div>
               </div>
 
               <div
@@ -614,7 +1085,7 @@ const ToolsMenuPopover: React.FC<{
                   className={`text-sm font-medium ${webSearch ? "text-purple-700" : "text-zinc-600"
                     }`}
                 >
-                  Recherche Web
+                  {t.webSearchLabel}
                 </span>
               </div>
 
@@ -630,7 +1101,7 @@ const ToolsMenuPopover: React.FC<{
                     <path d="M11.6663 3.33329L8.33301 16.6666" stroke={codeIntegrator ? "#7C3AED" : "#525252"} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
                 </div>
-                <div style={{ color: codeIntegrator ? "#7C3AED" : "#525252" }} className="text-sm font-medium font-['Inter'] leading-tight">Interpréteur de code</div>
+                <div style={{ color: codeIntegrator ? "#7C3AED" : "#525252" }} className="text-sm font-medium font-['Inter'] leading-tight">{t.codeInterpreterLabel}</div>
               </div>
               <div
                 onClick={() => { setEnableWorkspaceFiles(!enableWorkspaceFiles); setIsOpen(false); }}
@@ -643,7 +1114,7 @@ const ToolsMenuPopover: React.FC<{
                     <path d="M13.3337 11.667H6.66699" stroke={enableWorkspaceFiles ? "#7C3AED" : "#525252"} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
                 </div>
-                <div style={{ color: enableWorkspaceFiles ? "#7C3AED" : "#525252" }} className="text-sm font-medium font-['Inter'] leading-tight">Fichiers Workspace</div>
+                <div style={{ color: enableWorkspaceFiles ? "#7C3AED" : "#525252" }} className="text-sm font-medium font-['Inter'] leading-tight">{t.workspaceFilesLabel}</div>
               </div>
             </div>
           </div>
@@ -669,6 +1140,7 @@ const ModelSelectPopover: React.FC<{
   setSelectedModelName,
   userId,
 }) => {
+    const t = getWorkspaceTranslations();
     const [isOpen, setIsOpen] = useState(false);
     const [llms, setLlms] = useState<LLM[]>([]);
     const [loading, setLoading] = useState(true);
@@ -691,11 +1163,11 @@ const ModelSelectPopover: React.FC<{
           const defaultId = def.model;
           setSelectedModelId(defaultId);
           const defaultModel = models.find((m) => m.id === defaultId);
-          setSelectedModelName(defaultModel?.name || defaultId || "Modèle inconnu");
+          setSelectedModelName(defaultModel?.name || defaultId || t.modelUnknown);
         } catch (err) {
           console.error("Erreur chargement modèles :", err);
-          toast.error("Impossible de charger les modèles");
-          setSelectedModelName("Erreur");
+          toast.error(t.genericError);
+          setSelectedModelName(t.modelError);
         } finally {
           setLoading(false);
         }
@@ -721,7 +1193,7 @@ const ModelSelectPopover: React.FC<{
       // Update on scroll and resize
       window.addEventListener('scroll', updatePosition, true);
       window.addEventListener('resize', updatePosition);
-      
+
       return () => {
         window.removeEventListener('scroll', updatePosition, true);
         window.removeEventListener('resize', updatePosition);
@@ -732,9 +1204,9 @@ const ModelSelectPopover: React.FC<{
     useEffect(() => {
       const handleClickOutside = (event: MouseEvent) => {
         if (
-          popoverRef.current && 
+          popoverRef.current &&
           !popoverRef.current.contains(event.target as Node) &&
-          buttonRef.current && 
+          buttonRef.current &&
           !buttonRef.current.contains(event.target as Node)
         ) {
           setIsOpen(false);
@@ -744,7 +1216,7 @@ const ModelSelectPopover: React.FC<{
       if (isOpen) {
         document.addEventListener('mousedown', handleClickOutside);
       }
-      
+
       return () => {
         document.removeEventListener('mousedown', handleClickOutside);
       };
@@ -760,9 +1232,9 @@ const ModelSelectPopover: React.FC<{
           scope: "global",
           scope_id: "global"
         });
-        toast.success(`Modèle changé pour ${modelName}`);
+        toast.success(`${t.modelChanged} ${modelName}`);
       } catch (err) {
-        toast.error("Erreur lors du changement de modèle");
+        toast.error(t.modelChangeError);
       }
     };
 
@@ -784,9 +1256,9 @@ const ModelSelectPopover: React.FC<{
         {isOpen && buttonPosition &&
           createPortal(
             <>
-              <div 
-                className="fixed inset-0 z-40" 
-                onClick={() => setIsOpen(false)} 
+              <div
+                className="fixed inset-0 z-40"
+                onClick={() => setIsOpen(false)}
               />
               <div
                 ref={popoverRef}
@@ -800,29 +1272,41 @@ const ModelSelectPopover: React.FC<{
               >
                 <div className="self-stretch flex flex-col justify-start items-start gap-1">
                   {loading ? (
-                    <div className="w-full p-4 text-center text-neutral-500">Chargement des modèles...</div>
+                    <div className="w-full p-4 text-center text-neutral-500">{t.modelsLoading}</div>
                   ) : llms.length === 0 ? (
-                    <div className="w-full p-4 text-center text-neutral-500">Aucun modèle disponible</div>
+                    <div className="w-full p-4 text-center text-neutral-500">{t.modelsNone}</div>
                   ) : (
-                    llms.map((model) => (
-                      <div
-                        key={model.id}
-                        onClick={() => handleModelSelect(model.id, model.name || model.id)}
-                        className={`w-full p-2 rounded-lg flex items-center gap-2 cursor-pointer transition-colors ${selectedModelId === model.id ? "bg-purple-50" : "hover:bg-neutral-50"
-                          }`}
-                      >
+                    llms.map((model) => {
+                      const icon = getModelIcon(model);
+                      return (
                         <div
-                          className={`w-2 h-2 rounded-full ${selectedModelId === model.id ? "bg-purple-600" : "bg-neutral-300"
-                            }`}
-                        />
-                        <span
-                          className={`text-sm font-medium ${selectedModelId === model.id ? "text-purple-700" : "text-zinc-700"
+                          key={model.id}
+                          onClick={() => handleModelSelect(model.id, model.name || model.id)}
+                          className={`w-full p-2 rounded-lg flex items-center gap-2 cursor-pointer transition-colors ${selectedModelId === model.id ? "bg-purple-50" : "hover:bg-neutral-50"
                             }`}
                         >
-                          {model.name || model.id}
-                        </span>
-                      </div>
-                    ))
+                          <div
+                            style={{
+                              width: 20,
+                              height: 20,
+                              display: "flex",
+                              alignItems: "center",
+                              justifyContent: "center",
+                              flexShrink: 0,
+                              color: icon.color,
+                            }}
+                          >
+                            {icon.node}
+                          </div>
+                          <span
+                            className={`text-sm font-medium ${selectedModelId === model.id ? "text-purple-700" : "text-zinc-700"
+                              }`}
+                          >
+                            {model.name || model.id}
+                          </span>
+                        </div>
+                      );
+                    })
                   )}
                 </div>
               </div>
@@ -832,12 +1316,13 @@ const ModelSelectPopover: React.FC<{
       </div>
     );
   };
-  const FileMenuPopover: React.FC<{
+const FileMenuPopover: React.FC<{
   file: WorkspaceFile;
   onDownload: () => void;
   onDelete: () => void;
   isDeleting: boolean;
 }> = ({ file, onDownload, onDelete, isDeleting }) => {
+  const t = getWorkspaceTranslations();
   const [isOpen, setIsOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
@@ -861,7 +1346,7 @@ const ModelSelectPopover: React.FC<{
     // Update on scroll and resize
     window.addEventListener('scroll', updatePosition, true);
     window.addEventListener('resize', updatePosition);
-    
+
     return () => {
       window.removeEventListener('scroll', updatePosition, true);
       window.removeEventListener('resize', updatePosition);
@@ -872,9 +1357,9 @@ const ModelSelectPopover: React.FC<{
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (
-        popoverRef.current && 
+        popoverRef.current &&
         !popoverRef.current.contains(event.target as Node) &&
-        buttonRef.current && 
+        buttonRef.current &&
         !buttonRef.current.contains(event.target as Node)
       ) {
         setIsOpen(false);
@@ -884,7 +1369,7 @@ const ModelSelectPopover: React.FC<{
     if (isOpen) {
       document.addEventListener('mousedown', handleClickOutside);
     }
-    
+
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
     };
@@ -918,9 +1403,9 @@ const ModelSelectPopover: React.FC<{
       {isOpen && buttonPosition &&
         createPortal(
           <>
-            <div 
-              className="fixed inset-0 z-40" 
-              onClick={() => setIsOpen(false)} 
+            <div
+              className="fixed inset-0 z-40"
+              onClick={() => setIsOpen(false)}
               style={{ zIndex: 9998 }}
             />
             <div
@@ -984,7 +1469,7 @@ const ModelSelectPopover: React.FC<{
                 onMouseLeave={(e) => e.currentTarget.style.backgroundColor = "transparent"}
               >
                 <IconTrash size={16} />
-                {isDeleting ? "Suppression..." : "Supprimer"}
+                {isDeleting ? t.deletingAction : t.deleteAction}
               </button>
             </div>
           </>,
@@ -999,6 +1484,7 @@ const AgentMenuPopover: React.FC<{
   onDelete: () => void;
   onOpenConversation?: () => void;
 }> = ({ agent, onEdit, onDelete, onOpenConversation }) => {
+  const t = getWorkspaceTranslations();
   const [isOpen, setIsOpen] = useState(false);
   const buttonRef = useRef<HTMLDivElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
@@ -1022,7 +1508,7 @@ const AgentMenuPopover: React.FC<{
     // Update on scroll and resize
     window.addEventListener('scroll', updatePosition, true);
     window.addEventListener('resize', updatePosition);
-    
+
     return () => {
       window.removeEventListener('scroll', updatePosition, true);
       window.removeEventListener('resize', updatePosition);
@@ -1033,9 +1519,9 @@ const AgentMenuPopover: React.FC<{
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (
-        popoverRef.current && 
+        popoverRef.current &&
         !popoverRef.current.contains(event.target as Node) &&
-        buttonRef.current && 
+        buttonRef.current &&
         !buttonRef.current.contains(event.target as Node)
       ) {
         setIsOpen(false);
@@ -1045,7 +1531,7 @@ const AgentMenuPopover: React.FC<{
     if (isOpen) {
       document.addEventListener('mousedown', handleClickOutside);
     }
-    
+
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
     };
@@ -1070,9 +1556,9 @@ const AgentMenuPopover: React.FC<{
       {isOpen && buttonPosition &&
         createPortal(
           <>
-            <div 
-              className="fixed inset-0 z-40" 
-              onClick={() => setIsOpen(false)} 
+            <div
+              className="fixed inset-0 z-40"
+              onClick={() => setIsOpen(false)}
               style={{ zIndex: 9998 }}
             />
             <div
@@ -1094,13 +1580,13 @@ const AgentMenuPopover: React.FC<{
                   className="w-full px-4 py-3 flex items-center gap-3 text-gray-700 hover:bg-gray-50 transition-colors text-sm"
                 >
                   <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style={{ marginRight: "4px" }}>
-                    <path d="M8 3.33337V12.6667" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                    <path d="M3.33301 8H12.6663" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                    <path d="M8 3.33337V12.6667" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                    <path d="M3.33301 8H12.6663" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
-                  Ouvrir la conversation
+                  {t.openConversation}
                 </button>
               )}
-              
+
               <button
                 onClick={() => {
                   onEdit();
@@ -1109,9 +1595,9 @@ const AgentMenuPopover: React.FC<{
                 className="w-full px-4 py-3 flex items-center gap-3 text-gray-700 hover:bg-gray-50 transition-colors text-sm"
               >
                 <IconPencil size={16} />
-                Modifier
+                {t.editAction}
               </button>
-              
+
               <button
                 onClick={() => {
                   onDelete();
@@ -1120,7 +1606,7 @@ const AgentMenuPopover: React.FC<{
                 className="w-full px-4 py-3 flex items-center gap-3 text-red-600 hover:bg-red-50 transition-colors text-sm"
               >
                 <IconTrash size={16} />
-                Supprimer
+                {t.deleteAction}
               </button>
             </div>
           </>,
@@ -1206,6 +1692,7 @@ const AgentModal: React.FC<AgentModalProps> = ({
   onAgentUpdated,
   editingAgent,
 }) => {
+  const t = getWorkspaceTranslations();
   const [agent, setAgent] = useState<AgentConfig>({
     name: "",
     description: "",
@@ -1262,16 +1749,16 @@ const AgentModal: React.FC<AgentModalProps> = ({
           clientId: agent.clientId,
           workspaceId: agent.workspaceId,
         });
-        toast.success("Agent modifié !");
+        toast.success(t.editAgentTitle);
         onAgentUpdated({ ...editingAgent, ...updated });
       } else {
         const res = await createAgent({ ...agent, userId });
-        toast.success("Agent créé !");
+        toast.success(t.createAgentTitle);
         onAgentCreated(res);
       }
       onClose();
     } catch (err: any) {
-      toast.error(err?.message || "Erreur");
+      toast.error(err?.message || t.genericError);
     } finally {
       setIsSubmitting(false);
     }
@@ -1291,7 +1778,7 @@ const AgentModal: React.FC<AgentModalProps> = ({
         {/* Header avec X gris */}
         <div className="self-stretch flex items-center justify-between">
           <div className="text-neutral-800 text-2xl font-semibold font-['Inter']">
-            {editingAgent ? "Modifier l'agent" : "Créer un agent"}
+            {editingAgent ? t.editAgentTitle : t.createAgentTitle}
           </div>
           <button
             onClick={onClose}
@@ -1306,7 +1793,7 @@ const AgentModal: React.FC<AgentModalProps> = ({
           <div className="self-stretch flex flex-col gap-3">
             <div className="self-stretch flex items-center gap-1">
               <span className="text-zinc-600 text-sm font-medium font-['Inter'] leading-5">
-                Nom de l'agent
+                {t.agentNameLabel}
               </span>
               <span className="text-red-400 text-sm font-medium font-['Inter'] leading-5">*</span>
             </div>
@@ -1316,7 +1803,7 @@ const AgentModal: React.FC<AgentModalProps> = ({
               value={agent.name}
               onChange={handleChange}
               required
-              placeholder="Entrer le nom de l'agent"
+              placeholder={t.agentNamePlaceholder}
               className="self-stretch h-11 px-2 py-3 bg-white rounded-xl outline outline-1 outline-zinc-300 focus:outline-purple-600 text-neutral-800 text-sm font-medium font-['Inter'] leading-4"
             />
           </div>
@@ -1324,14 +1811,14 @@ const AgentModal: React.FC<AgentModalProps> = ({
           {/* Description */}
           <div className="self-stretch flex flex-col gap-3">
             <div className="text-zinc-600 text-sm font-medium font-['Inter'] leading-5">
-              Description
+              {t.agentDescriptionLabel}
             </div>
             <textarea
               name="description"
               value={agent.description}
               onChange={handleChange}
               rows={4}
-              placeholder="Entrer la description"
+              placeholder={t.agentDescriptionPlaceholder}
               className="self-stretch min-h-20 px-2 py-3 bg-white rounded-xl outline outline-1 outline-zinc-300 focus:outline-purple-600 resize-none text-neutral-800 text-sm font-medium font-['Inter'] leading-4"
             />
           </div>
@@ -1340,7 +1827,7 @@ const AgentModal: React.FC<AgentModalProps> = ({
           <div className="self-stretch flex flex-col gap-3">
             <div className="flex items-center gap-1">
               <span className="text-zinc-600 text-sm font-medium font-['Inter'] leading-5">
-                Invite du système de base
+                {t.basePromptLabel}
               </span>
               <span className="text-red-400 text-sm font-medium font-['Inter'] leading-5">*</span>
             </div>
@@ -1350,19 +1837,19 @@ const AgentModal: React.FC<AgentModalProps> = ({
               onChange={handleChange}
               required
               rows={4}
-              placeholder="Entrer l'invite"
+              placeholder={t.basePromptPlaceholder}
               className="self-stretch min-h-20 px-2 py-3 bg-white rounded-xl outline outline-1 outline-zinc-300 focus:outline-purple-600 resize-none text-neutral-800 text-sm font-medium font-['Inter'] leading-4"
             />
           </div>
 
-          {/* Espace de travail */}
+          {/* Workspace */}
           <div className="self-stretch flex flex-col gap-3">
             <div className="text-zinc-600 text-sm font-medium font-['Inter'] leading-5">
-              Espace de travail
+              {t.workspaceLabel}
             </div>
             <div className="self-stretch h-11 px-2 py-3 bg-neutral-100 rounded-xl outline outline-[0.50px] outline-zinc-300 flex items-center">
               <div className="text-neutral-400 text-sm font-medium font-['Inter'] leading-4">
-                {workspaceName || "Espace"}
+                {workspaceName || t.workspaceFallback}
               </div>
             </div>
           </div>
@@ -1371,7 +1858,7 @@ const AgentModal: React.FC<AgentModalProps> = ({
           <div className="self-stretch flex flex-col gap-3">
             <div className="self-stretch flex items-center justify-between">
               <div className="text-zinc-600 text-sm font-medium font-['Inter'] leading-5">
-                Créativité
+                {t.creativityLabel}
               </div>
               <div className="text-neutral-800 text-sm font-medium font-['Inter'] leading-5">
                 {agent.temperature.toFixed(1)}
@@ -1412,7 +1899,7 @@ const AgentModal: React.FC<AgentModalProps> = ({
               className="flex-1 px-4 py-3 bg-neutral-50 rounded-2xl outline outline-[0.50px] outline-offset-[-0.25px] outline-zinc-300 flex justify-center items-center text-zinc-700 text-base font-semibold font-['Inter'] transition-all duration-200 hover:bg-neutral-100"
               style={{ borderRadius: "16px" }}
             >
-              Annuler
+              {t.cancelAction}
             </button>
             <button
               type="submit"
@@ -1424,7 +1911,7 @@ const AgentModal: React.FC<AgentModalProps> = ({
                 opacity: isFormValid ? 1 : 0.5
               }}
             >
-              {isSubmitting ? "En cours..." : editingAgent ? "Enregistrer" : "Créer l'agent"}
+              {isSubmitting ? t.submitting : editingAgent ? t.saveAgent : t.createAgentAction}
             </button>
           </div>
         </form>
@@ -1442,6 +1929,7 @@ interface WorkspaceModalProps {
 }
 
 const WorkspaceEditModal: React.FC<WorkspaceModalProps> = ({ isOpen, onClose, workspace, userId, onWorkspaceUpdated }) => {
+  const t = getWorkspaceTranslations();
   const [form, setForm] = useState({ name: "", description: "" });
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -1455,11 +1943,11 @@ const WorkspaceEditModal: React.FC<WorkspaceModalProps> = ({ isOpen, onClose, wo
     setIsSubmitting(true);
     try {
       const updated = await updateWorkspace(workspace.id, { name: form.name, description: form.description, user_id: userId });
-      toast.success("Espace modifié !");
+      toast.success(t.workspaceUpdated);
       onWorkspaceUpdated(updated);
       onClose();
     } catch (err: any) {
-      toast.error(err.message || "Erreur");
+      toast.error(err.message || t.genericError);
     } finally {
       setIsSubmitting(false);
     }
@@ -1471,7 +1959,7 @@ const WorkspaceEditModal: React.FC<WorkspaceModalProps> = ({ isOpen, onClose, wo
     <div style={{ position: "fixed", inset: 0, zIndex: 9999, display: "flex", alignItems: "center", justifyContent: "center", padding: 16, background: "rgba(0,0,0,0.4)" }} onClick={onClose}>
       <div style={{ width: 480, padding: "20px 24px", background: "#fff", boxShadow: "0px 0px 20px rgba(0,0,0,0.1)", borderRadius: 16, border: "1px solid #D9D9D9" }} onClick={(e) => e.stopPropagation()}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 24 }}>
-          <span style={{ color: "#262626", fontSize: 24, fontWeight: 600, fontFamily: "Inter" }}>Modifier l'espace</span>
+          <span style={{ color: "#262626", fontSize: 24, fontWeight: 600, fontFamily: "Inter" }}>{t.editWorkspaceTitle}</span>
           <button style={{ background: "transparent", border: "none", cursor: "pointer", padding: 4 }} onClick={onClose}>
             <IconX style={{ color: "#D6D3D1" }} stroke={1.5} />
           </button>
@@ -1479,7 +1967,7 @@ const WorkspaceEditModal: React.FC<WorkspaceModalProps> = ({ isOpen, onClose, wo
         <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
             <label style={{ color: "#52525B", fontSize: 14, fontWeight: 500 }}>
-              Nom <span style={{ color: "#F87171" }}>*</span>
+              {t.nameLabel} <span style={{ color: "#F87171" }}>*</span>
             </label>
             <input
               type="text"
@@ -1500,7 +1988,7 @@ const WorkspaceEditModal: React.FC<WorkspaceModalProps> = ({ isOpen, onClose, wo
             />
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            <label style={{ color: "#52525B", fontSize: 14, fontWeight: 500 }}>Description</label>
+            <label style={{ color: "#52525B", fontSize: 14, fontWeight: 500 }}>{t.descriptionLabel}</label>
             <textarea
               value={form.description}
               onChange={(e) => setForm({ ...form, description: e.target.value })}
@@ -1534,7 +2022,7 @@ const WorkspaceEditModal: React.FC<WorkspaceModalProps> = ({ isOpen, onClose, wo
                 cursor: "pointer",
               }}
             >
-              Annuler
+              {t.cancelAction}
             </button>
             <button
               type="submit"
@@ -1552,7 +2040,7 @@ const WorkspaceEditModal: React.FC<WorkspaceModalProps> = ({ isOpen, onClose, wo
                 opacity: isSubmitting ? 0.5 : 1,
               }}
             >
-              {isSubmitting ? "..." : "Modifier"}
+              {isSubmitting ? t.submitting : t.editAction}
             </button>
           </div>
         </form>
@@ -1571,6 +2059,7 @@ interface DeleteModalProps {
 }
 
 const DeleteModal: React.FC<DeleteModalProps> = ({ isOpen, title, message, onClose, onConfirm }) => {
+  const t = getWorkspaceTranslations();
   if (!isOpen) return null;
 
   return createPortal(
@@ -1593,7 +2082,7 @@ const DeleteModal: React.FC<DeleteModalProps> = ({ isOpen, title, message, onClo
               cursor: "pointer",
             }}
           >
-            Annuler
+            {t.cancelAction}
           </button>
           <button
             onClick={onConfirm}
@@ -1609,7 +2098,7 @@ const DeleteModal: React.FC<DeleteModalProps> = ({ isOpen, title, message, onClo
               cursor: "pointer",
             }}
           >
-            Supprimer
+            {t.deleteAction}
           </button>
         </div>
       </div>
@@ -1619,6 +2108,7 @@ const DeleteModal: React.FC<DeleteModalProps> = ({ isOpen, title, message, onClo
 };
 
 const AgentMentionPopover: React.FC<{ agents: Agent[]; onSelect: (agentName: string) => void }> = ({ agents, onSelect }) => {
+  const t = getWorkspaceTranslations();
   if (agents.length === 0) return null;
 
   return createPortal(
@@ -1626,7 +2116,7 @@ const AgentMentionPopover: React.FC<{ agents: Agent[]; onSelect: (agentName: str
       <div className="p-3 bg-white rounded-2xl shadow-[0px_4px_12px_0px_rgba(0,0,0,0.10)] outline outline-[0.70px] outline-offset-[-0.70px] outline-zinc-300 inline-flex flex-col justify-start items-start gap-3">
         <div className="self-stretch flex flex-col justify-start items-start gap-1">
           <div className="self-stretch p-2 rounded-lg inline-flex justify-start items-center gap-2">
-            <div className="text-neutral-400 text-sm font-medium font-['Inter'] leading-4">Agents créés</div>
+            <div className="text-neutral-400 text-sm font-medium font-['Inter'] leading-4">{t.agentsTab}</div>
           </div>
           {agents.map((agent) => (
             <div
@@ -1663,10 +2153,36 @@ export interface WorkspaceDetailHandle {
   triggerFileUpload: () => void;
 }
 
-const WorkspaceDetail = forwardRef<WorkspaceDetailHandle, WorkspaceDetailProps>(({ onStartChat }, ref) => {
+const WorkspaceDetail = forwardRef(function WorkspaceDetail(
+  { onStartChat }: WorkspaceDetailProps,
+  ref: React.ForwardedRef<WorkspaceDetailHandle>
+) {
   const [openConvMenuId, setOpenConvMenuId] = useState<string | null>(null);
   const [hoveredConvId, setHoveredConvId] = useState<string | null>(null);
   const convMenuRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const [currentLanguage, setCurrentLanguage] = useState(getSelectedLanguage());
+  const t = useMemo(() => getWorkspaceTranslations(currentLanguage), [currentLanguage]);
+
+  useEffect(() => {
+    const handleStorageChange = () => {
+      const lang = localStorage.getItem("selectedLanguage") || "Français";
+      setCurrentLanguage(lang);
+    };
+
+    window.addEventListener("storage", handleStorageChange);
+
+    const interval = setInterval(() => {
+      const lang = localStorage.getItem("selectedLanguage") || "Français";
+      if (lang !== currentLanguage) {
+        setCurrentLanguage(lang);
+      }
+    }, 500);
+
+    return () => {
+      window.removeEventListener("storage", handleStorageChange);
+      clearInterval(interval);
+    };
+  }, [currentLanguage]);
 
   const [userProfile, setUserProfile] = useState<KeycloakTokenParsed | null>(null);
   const { workspaceId } = useParams<{ workspaceId: string }>();
@@ -1699,22 +2215,22 @@ const WorkspaceDetail = forwardRef<WorkspaceDetailHandle, WorkspaceDetailProps>(
   const [isFocused, setIsFocused] = useState(false);
   const { userId, isAuthenticated } = useKeycloakUser();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-const [isRecording, setIsRecording] = useState(false);
-const [speechText, setSpeechText] = useState("");
-const [interimText, setInterimText] = useState("");
-const [audioLevel, setAudioLevel] = useState(0);
-const [speechSupported, setSpeechSupported] = useState(true);
+  const [isRecording, setIsRecording] = useState(false);
+  const [speechText, setSpeechText] = useState("");
+  const [interimText, setInterimText] = useState("");
+  const [audioLevel, setAudioLevel] = useState(0);
+  const [speechSupported, setSpeechSupported] = useState(true);
 
-const recognitionRef = useRef<SpeechRecognition | null>(null);
-const audioContextRef = useRef<AudioContext | null>(null);
-const analyserRef = useRef<AnalyserNode | null>(null);
-const mediaStreamRef = useRef<MediaStream | null>(null);
-const animationFrameRef = useRef<number | null>(null);
+  const recognitionRef = useRef<SpeechRecognition | null>(null);
+  const audioContextRef = useRef<AudioContext | null>(null);
+  const analyserRef = useRef<AnalyserNode | null>(null);
+  const mediaStreamRef = useRef<MediaStream | null>(null);
+  const animationFrameRef = useRef<number | null>(null);
   const [showMentionPopover, setShowMentionPopover] = useState(false);
   const [currentConversationId, setCurrentConversationId] = useState<string | null>(null);
   const [isSending, setIsSending] = useState(false);
   const [selectedModelId, setSelectedModelId] = useState<string | null>(null);
-  const [selectedModelName, setSelectedModelName] = useState<string>("Chargement...");
+  const [selectedModelName, setSelectedModelName] = useState<string>(t.modelsLoading);
   const [messages, setMessages] = useState<Array<{ role: "user" | "assistant"; content: string }>>([]);
   const [isLoadingResponse, setIsLoadingResponse] = useState(false);
 
@@ -1733,7 +2249,7 @@ const animationFrameRef = useRef<number | null>(null);
     const file = e.target.files?.[0];
     if (file) {
       setChatFile(file);
-      toast.success(`Fichier "${file.name}" attaché`);
+      toast.success(`${t.fileAttached} "${file.name}"`);
     }
   };
 
@@ -1787,54 +2303,54 @@ const animationFrameRef = useRef<number | null>(null);
       .finally(() => setLoadingConversations(false));
   }, [workspaceId, userId]);
 
-useEffect(() => {
-  const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SpeechRecognitionAPI) {
-    console.warn("Reconnaissance vocale non supportée par ce navigateur");
-    setSpeechSupported(false);
-  } else {
-    console.log("Reconnaissance vocale supportée ✓");
-  }
-}, []);
-
-useEffect(() => {
-  return () => {
-    // Arrêter la reconnaissance vocale si active
-    if (recognitionRef.current) {
-      recognitionRef.current.abort();
+  useEffect(() => {
+    const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognitionAPI) {
+      console.warn("Reconnaissance vocale non supportée par ce navigateur");
+      setSpeechSupported(false);
+    } else {
+      console.log("Reconnaissance vocale supportée ✓");
     }
-    
-    // Arrêter le flux média
-    if (mediaStreamRef.current) {
-      mediaStreamRef.current.getTracks().forEach(track => track.stop());
-    }
-    
-    // Fermer le contexte audio
-    if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
-      audioContextRef.current.close();
-    }
-    
-    // Arrêter l'animation frame
-    if (animationFrameRef.current) {
-      cancelAnimationFrame(animationFrameRef.current);
-    }
-  };
-}, []);
+  }, []);
 
   useEffect(() => {
-  if (!userId || !isAuthenticated) return;
+    return () => {
+      // Arrêter la reconnaissance vocale si active
+      if (recognitionRef.current) {
+        recognitionRef.current.abort();
+      }
 
-  const loadUserProfile = async () => {
-    try {
-      const profileData = await getUser(userId);
-      setUserProfile(profileData);
-    } catch (err) {
-      console.error("Erreur chargement profil pour avatar:", err);
-    }
-  };
+      // Arrêter le flux média
+      if (mediaStreamRef.current) {
+        mediaStreamRef.current.getTracks().forEach(track => track.stop());
+      }
 
-  loadUserProfile();
-}, [userId, isAuthenticated]);
+      // Fermer le contexte audio
+      if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
+        audioContextRef.current.close();
+      }
+
+      // Arrêter l'animation frame
+      if (animationFrameRef.current) {
+        cancelAnimationFrame(animationFrameRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!userId || !isAuthenticated) return;
+
+    const loadUserProfile = async () => {
+      try {
+        const profileData = await getUser(userId);
+        setUserProfile(profileData);
+      } catch (err) {
+        console.error("Erreur chargement profil pour avatar:", err);
+      }
+    };
+
+    loadUserProfile();
+  }, [userId, isAuthenticated]);
 
   // delete a conversation
   const handleDeleteConversation = async (id: string) => {
@@ -1843,10 +2359,10 @@ useEffect(() => {
     try {
       await deleteConversation(id, userId);
       setConversations((prev) => prev.filter((c) => c.id !== id));
-      toast.success("Conversation supprimée !");
+      toast.success(t.conversationDeleted);
     } catch (err: any) {
       console.error(err);
-      toast.error(err?.message || "Erreur lors de la suppression");
+      toast.error(err?.message || t.deleteError);
     } finally {
       setDeletingConvId(null);
     }
@@ -1882,7 +2398,7 @@ useEffect(() => {
     listWorkspaces(userId)
       .then((d) => {
         const found = (d.workspaces || []).find((w: Workspace) => w.id === workspaceId);
-        if (!found) setError("Espace introuvable.");
+        if (!found) setError(t.workspaceNotFound);
         else setWorkspace(found);
       })
       .catch((e) => setError(e.message))
@@ -1937,36 +2453,36 @@ useEffect(() => {
       const nf = await uploadWorkspaceFile(workspaceId, file);
       setFiles((p) => [nf, ...p]);
       setFileCount((p) => p + 1);
-      toast.success("Document ajouté !");
+      toast.success(t.documentAdded);
     } catch (err: any) {
-      toast.error(err.message || "Erreur");
+      toast.error(err.message || t.genericError);
     } finally {
       setUploading(false);
       e.target.value = "";
     }
   };
 
-const handleDeleteFile = async (fileId: string) => {
-  if (!workspaceId) return;
-  setDeletingFileId(fileId);
-  try {
-    await deleteWorkspaceFile(workspaceId, fileId);
-    setFiles((p) => p.filter((f) => f.id !== fileId));
-    setFileCount((p) => Math.max(p - 1, 0));
-    toast.success("Supprimé !");
-  } catch (err: any) {
-    toast.error(err.message || "Erreur");
-  } finally {
-    setDeletingFileId(null);
-  }
-};
+  const handleDeleteFile = async (fileId: string) => {
+    if (!workspaceId) return;
+    setDeletingFileId(fileId);
+    try {
+      await deleteWorkspaceFile(workspaceId, fileId);
+      setFiles((p) => p.filter((f) => f.id !== fileId));
+      setFileCount((p) => Math.max(p - 1, 0));
+      toast.success(t.fileDeleted);
+    } catch (err: any) {
+      toast.error(err.message || t.genericError);
+    } finally {
+      setDeletingFileId(null);
+    }
+  };
 
   const handleDownloadFile = async (file: WorkspaceFile) => {
     if (!workspaceId) return;
     try {
       await downloadWorkspaceFile(workspaceId, file.id, file.filename);
     } catch (err: any) {
-      toast.error(err.message || "Erreur");
+      toast.error(err.message || t.genericError);
     }
   };
 
@@ -1986,13 +2502,13 @@ const handleDeleteFile = async (fileId: string) => {
   const handleEditAgent = (a: Agent) => {
     setEditingAgent(a);
     setIsAgentModalOpen(true);
-    
+
   };
 
   const handleDeleteAgent = (id: string, name: string) => {
     setDeleteTarget({ type: "agent", id, name });
     setDeleteModalOpen(true);
-   
+
   };
 
   const confirmDelete = async () => {
@@ -2002,17 +2518,17 @@ const handleDeleteFile = async (fileId: string) => {
         await deleteAgent(Number(deleteTarget.id));
         setAgents((p) => p.filter((a) => a.id !== deleteTarget.id));
         setAgentCount((p) => Math.max(p - 1, 0));
-        toast.success("Agent supprimé !");
+        toast.success(t.agentDeleted);
       } catch {
-        toast.error("Erreur");
+        toast.error(t.genericError);
       }
     } else {
       try {
         await deleteWorkspace(deleteTarget.id);
-        toast.success("Espace supprimé !");
+        toast.success(t.workspaceDeleted);
         navigate("/workspaces");
       } catch {
-        toast.error("Erreur");
+        toast.error(t.genericError);
       }
     }
     setDeleteModalOpen(false);
@@ -2176,190 +2692,190 @@ const handleDeleteFile = async (fileId: string) => {
     }
   };
 
-const startAudioAnalyzer = async () => {
-  try {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    mediaStreamRef.current = stream;
+  const startAudioAnalyzer = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      mediaStreamRef.current = stream;
 
-    audioContextRef.current = new AudioContext();
-    analyserRef.current = audioContextRef.current.createAnalyser();
-    const source = audioContextRef.current.createMediaStreamSource(stream);
-    source.connect(analyserRef.current);
+      audioContextRef.current = new AudioContext();
+      analyserRef.current = audioContextRef.current.createAnalyser();
+      const source = audioContextRef.current.createMediaStreamSource(stream);
+      source.connect(analyserRef.current);
 
-    analyserRef.current.fftSize = 256;
-    const bufferLength = analyserRef.current.frequencyBinCount;
-    const dataArray = new Uint8Array(bufferLength);
+      analyserRef.current.fftSize = 256;
+      const bufferLength = analyserRef.current.frequencyBinCount;
+      const dataArray = new Uint8Array(bufferLength);
 
-    const updateLevel = () => {
-      if (!analyserRef.current || !isRecording) return;
+      const updateLevel = () => {
+        if (!analyserRef.current || !isRecording) return;
 
-      analyserRef.current.getByteFrequencyData(dataArray);
-      const average = dataArray.reduce((a, b) => a + b) / bufferLength;
-      setAudioLevel(average / 255);
+        analyserRef.current.getByteFrequencyData(dataArray);
+        const average = dataArray.reduce((a, b) => a + b) / bufferLength;
+        setAudioLevel(average / 255);
 
-      animationFrameRef.current = requestAnimationFrame(updateLevel);
-    };
+        animationFrameRef.current = requestAnimationFrame(updateLevel);
+      };
 
-    updateLevel();
-  } catch (err) {
-    console.error("Erreur d'accès au microphone :", err);
-  }
-};
-
-// Arrêter l'analyseur audio
-const stopAudioAnalyzer = () => {
-  if (animationFrameRef.current) {
-    cancelAnimationFrame(animationFrameRef.current);
-  }
-  if (mediaStreamRef.current) {
-    mediaStreamRef.current.getTracks().forEach(track => track.stop());
-  }
-  if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
-    audioContextRef.current.close();
-  }
-  setAudioLevel(0);
-};
-
-// Démarrer l'enregistrement vocal
-const startRecording = () => {
-  const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SpeechRecognitionAPI) {
-    setError("La reconnaissance vocale n'est pas supportée par votre navigateur.");
-    return;
-  }
-
-  const recognition = new SpeechRecognitionAPI();
-  recognition.continuous = true;
-  recognition.interimResults = true;
-  recognition.lang = 'fr-FR';
-
-  recognition.onstart = () => {
-    setIsRecording(true);
-    setSpeechText("");
-    setInterimText("");
-    startAudioAnalyzer();
+      updateLevel();
+    } catch (err) {
+      console.error("Erreur d'accès au microphone :", err);
+    }
   };
 
-  recognition.onresult = (event: SpeechRecognitionEvent) => {
-    let finalTranscript = "";
-    let interimTranscript = "";
-
-    for (let i = event.resultIndex; i < event.results.length; i++) {
-      const transcript = event.results[i][0].transcript;
-      if (event.results[i].isFinal) {
-        finalTranscript += transcript;
-      } else {
-        interimTranscript += transcript;
-      }
+  // Arrêter l'analyseur audio
+  const stopAudioAnalyzer = () => {
+    if (animationFrameRef.current) {
+      cancelAnimationFrame(animationFrameRef.current);
     }
-
-    if (finalTranscript) {
-      setSpeechText(prev => prev + finalTranscript);
+    if (mediaStreamRef.current) {
+      mediaStreamRef.current.getTracks().forEach(track => track.stop());
     }
-    setInterimText(interimTranscript);
+    if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
+      audioContextRef.current.close();
+    }
+    setAudioLevel(0);
   };
 
-  let isRetrying = false;
-  let retryCount = 0;
-  const maxRetries = 2;
-
-  recognition.onerror = (event: any) => {
-    console.error("Erreur reconnaissance vocale :", event.error);
-
-    if (event.error === 'network' && retryCount < maxRetries) {
-      retryCount++;
-      isRetrying = true;
-      console.log(`Nouvelle tentative... (${retryCount}/${maxRetries})`);
-      setTimeout(() => {
-        if (isRecording) {
-          try {
-            recognition.start();
-            isRetrying = false;
-          } catch (e) {
-            console.error("Échec de la tentative :", e);
-            isRetrying = false;
-            stopRecording();
-            setError("Erreur de connexion au service vocal.");
-          }
-        }
-      }, 1000);
+  // Démarrer l'enregistrement vocal
+  const startRecording = () => {
+    const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognitionAPI) {
+      setError(t.speechNotSupported);
       return;
     }
 
-    if (event.error === 'not-allowed') {
-      setError("Accès au microphone refusé. Autorisez l'accès dans les paramètres.");
-    } else if (event.error === 'network') {
-      setError("Erreur réseau. Vérifiez votre connexion internet.");
-    } else if (event.error !== 'aborted') {
-      setError(`Erreur : ${event.error}`);
+    const recognition = new SpeechRecognitionAPI();
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.lang = 'fr-FR';
+
+    recognition.onstart = () => {
+      setIsRecording(true);
+      setSpeechText("");
+      setInterimText("");
+      startAudioAnalyzer();
+    };
+
+    recognition.onresult = (event: SpeechRecognitionEvent) => {
+      let finalTranscript = "";
+      let interimTranscript = "";
+
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const transcript = event.results[i][0].transcript;
+        if (event.results[i].isFinal) {
+          finalTranscript += transcript;
+        } else {
+          interimTranscript += transcript;
+        }
+      }
+
+      if (finalTranscript) {
+        setSpeechText(prev => prev + finalTranscript);
+      }
+      setInterimText(interimTranscript);
+    };
+
+    let isRetrying = false;
+    let retryCount = 0;
+    const maxRetries = 2;
+
+    recognition.onerror = (event: any) => {
+      console.error("Erreur reconnaissance vocale :", event.error);
+
+      if (event.error === 'network' && retryCount < maxRetries) {
+        retryCount++;
+        isRetrying = true;
+        console.log(`Nouvelle tentative... (${retryCount}/${maxRetries})`);
+        setTimeout(() => {
+          if (isRecording) {
+            try {
+              recognition.start();
+              isRetrying = false;
+            } catch (e) {
+              console.error("Échec de la tentative :", e);
+              isRetrying = false;
+              stopRecording();
+              setError(t.speechServiceError);
+            }
+          }
+        }, 1000);
+        return;
+      }
+
+      if (event.error === 'not-allowed') {
+        setError(t.speechMicDenied);
+      } else if (event.error === 'network') {
+        setError(t.speechNetworkError);
+      } else if (event.error !== 'aborted') {
+        setError(`${t.speechErrorPrefix} : ${event.error}`);
+      }
+      stopRecording();
+    };
+
+    recognition.onend = () => {
+      if (isRecording && !isRetrying && recognitionRef.current) {
+        try {
+          recognition.start();
+        } catch (e) {
+          console.error("Redémarrage échoué :", e);
+          stopRecording();
+        }
+      }
+    };
+
+    recognitionRef.current = recognition;
+
+    try {
+      recognition.start();
+    } catch (err) {
+      setError(t.speechStartError);
+    }
+  };
+
+  // Arrêter l'enregistrement
+  const stopRecording = () => {
+    setIsRecording(false);
+    if (recognitionRef.current) {
+      recognitionRef.current.abort();
+      recognitionRef.current = null;
+    }
+    stopAudioAnalyzer();
+  };
+
+  // Confirmer et insérer le texte vocal
+  const confirmSpeechText = () => {
+    const finalText = (speechText + interimText).trim();
+    if (finalText) {
+      setMessage(prev => prev + (prev ? " " : "") + finalText);
     }
     stopRecording();
+    setSpeechText("");
+    setInterimText("");
+    textareaRef.current?.focus();
   };
 
-  recognition.onend = () => {
-    if (isRecording && !isRetrying && recognitionRef.current) {
-      try {
-        recognition.start();
-      } catch (e) {
-        console.error("Redémarrage échoué :", e);
-        stopRecording();
-      }
-    }
+  // Annuler l'enregistrement
+  const cancelSpeechRecording = () => {
+    stopRecording();
+    setSpeechText("");
+    setInterimText("");
   };
+  const getInitials = () => {
+    if (!userProfile) return "A";
 
-  recognitionRef.current = recognition;
+    const first = userProfile.first_name || userProfile.given_name || "";
+    const last = userProfile.last_name || userProfile.family_name || "";
 
-  try {
-    recognition.start();
-  } catch (err) {
-    setError("Impossible de démarrer la reconnaissance vocale.");
-  }
-};
+    if (first && last) return `${first.charAt(0)}${last.charAt(0)}`.toUpperCase();
+    if (first) return first.charAt(0).toUpperCase();
+    if (last) return last.charAt(0).toUpperCase();
+    if (userProfile.preferred_username) return userProfile.preferred_username.charAt(0).toUpperCase();
+    if (userProfile.email) return userProfile.email.charAt(0).toUpperCase();
 
-// Arrêter l'enregistrement
-const stopRecording = () => {
-  setIsRecording(false);
-  if (recognitionRef.current) {
-    recognitionRef.current.abort();
-    recognitionRef.current = null;
-  }
-  stopAudioAnalyzer();
-};
-
-// Confirmer et insérer le texte vocal
-const confirmSpeechText = () => {
-  const finalText = (speechText + interimText).trim();
-  if (finalText) {
-    setMessage(prev => prev + (prev ? " " : "") + finalText);
-  }
-  stopRecording();
-  setSpeechText("");
-  setInterimText("");
-  textareaRef.current?.focus();
-};
-
-// Annuler l'enregistrement
-const cancelSpeechRecording = () => {
-  stopRecording();
-  setSpeechText("");
-  setInterimText("");
-};
- const getInitials = () => {
-  if (!userProfile) return "A";
-
-  const first = userProfile.first_name || userProfile.given_name || "";
-  const last = userProfile.last_name || userProfile.family_name || "";
-
-  if (first && last) return `${first.charAt(0)}${last.charAt(0)}`.toUpperCase();
-  if (first) return first.charAt(0).toUpperCase();
-  if (last) return last.charAt(0).toUpperCase();
-  if (userProfile.preferred_username) return userProfile.preferred_username.charAt(0).toUpperCase();
-  if (userProfile.email) return userProfile.email.charAt(0).toUpperCase();
-
-  return "A";
-};
+    return "A";
+  };
   return (
-    <div style={{ width: "100%", minHeight: "100vh", padding: 24, background: "#fff", fontFamily: "'Inter', sans-serif" }}>
+    <div style={{ width: "100%", minHeight: "100vh", padding: 24, fontFamily: "'Inter', sans-serif" }}>
       <div style={{ maxWidth: 1617, margin: "0 auto", background: "#fff", borderRadius: 16, border: "1px solid #f4f4f5", padding: 24, display: "flex", flexDirection: "column", gap: 32 }}>
         {/* Header removed from here, renders in Dashboard */}
 
@@ -2367,387 +2883,384 @@ const cancelSpeechRecording = () => {
           <div className="flex flex-col gap-4">
 
             <div style={{ color: "#737373", fontSize: 16, fontWeight: 500 }}>
-              {workspace?.description || "Description de l'utilisation de cet espace et son fonctionnement"}
+              {workspace?.description || t.workspaceDescriptionFallback}
             </div>
           </div>
           {/* ChatInterface moderne avec le même style de conteneur que avant */}
           {/* Description de l'espace */}
           {/* ==================== CHAT INPUT - ESPACE RÉDUIT ENTRE PLACEHOLDER ET HINT ==================== */}
-     <div
-  data-propriété-1="activated"
-  style={{
-    alignSelf: 'stretch',
-    padding: 24,
-    background: 'white',
-    borderRadius: 12,
-    outline: '1px solid #BB8DFE',
-    display: 'flex',
-    flexDirection: 'column',
-    justifyContent: 'flex-end',
-    minHeight: 180,
-    gap: 8,
-    position: 'relative', // ⭐ AJOUTEZ CETTE LIGNE
-  }}
->
-  {/* ============ OVERLAY D'ENREGISTREMENT VOCAL ============ */}
-{isRecording && (
-  <div style={{
-    position: 'fixed',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: 'rgba(0, 0, 0, 0.7)',
-    display: 'flex',
-    alignItems: 'flex-start',  // ← Aligne en haut
-    justifyContent: 'center',
-    zIndex: 9999,
-    backdropFilter: 'blur(4px)',
-  }}>
-    
-    <div style={{
-      backgroundColor: 'white',
-      borderRadius: '20px',
-      padding: '32px',
-      maxWidth: '500px',
-      width: '90%',
-      boxShadow: '0 20px 60px rgba(0, 0, 0, 0.3)',
-      position: 'absolute',
-      top: '20%',             // ← Positionne à 20% du haut de l'écran
-      left: '50%',
-      transform: 'translateX(-50%)',
-    }}>
-        {/* En-tête */}
-        <div style={{ textAlign: 'center', marginBottom: '24px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '12px', marginBottom: '8px' }}>
-            <div style={{
-              width: '12px',
-              height: '12px',
-              backgroundColor: '#EF4444',
-              borderRadius: '50%',
-              animation: 'pulse 1.5s infinite',
-            }} />
-            <span style={{
-              fontSize: '18px',
-              fontWeight: 600,
-              color: '#1F2937',
-            }}>
-              Enregistrement en cours...
-            </span>
-          </div>
-          <p style={{ fontSize: '14px', color: '#6B7280' }}>
-            Parlez maintenant. Vos mots apparaîtront ci-dessous.
-          </p>
-        </div>
-
-        {/* Visualiseur audio */}
-        <VoiceVisualizer isRecording={isRecording} audioLevel={audioLevel} />
-
-        {/* Aperçu du texte */}
-        <div style={{
-          marginTop: '24px',
-          padding: '16px',
-          backgroundColor: '#F9FAFB',
-          borderRadius: '12px',
-          minHeight: '96px',
-        }}>
-          {speechText || interimText ? (
-            <div>
-              <p style={{ color: '#1F2937', fontSize: '16px', lineHeight: 1.5, marginBottom: '4px' }}>
-                {speechText}
-              </p>
-              {interimText && (
-                <p style={{ color: '#7C3AED', fontSize: '16px', lineHeight: 1.5, fontStyle: 'italic' }}>
-                  {interimText}
-                </p>
-              )}
-            </div>
-          ) : (
-            <p style={{ color: '#9CA3AF', fontSize: '16px', fontStyle: 'italic', textAlign: 'center' }}>
-              Commencez à parler...
-            </p>
-          )}
-        </div>
-
-        {/* Boutons d'action */}
-        <div style={{ display: 'flex', gap: '12px', marginTop: '32px' }}>
-          <button
-            onClick={cancelSpeechRecording}
+          <div
+            data-propriété-1="activated"
             style={{
-              flex: 1,
-              padding: '14px 20px',
-              backgroundColor: '#F3F4F6',
-              border: '1px solid #E5E7EB',
-              borderRadius: '12px',
-              color: '#4B5563',
-              fontSize: '16px',
-              fontWeight: 500,
-              cursor: 'pointer',
+              alignSelf: 'stretch',
+              padding: 24,
+              background: 'white',
+              borderRadius: 12,
+              outline: '1px solid #BB8DFE',
               display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '8px',
-              transition: 'all 0.2s',
-            }}
-            onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#E5E7EB'}
-            onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#F3F4F6'}
-          >
-            <FaTimes style={{ fontSize: '18px', color: '#6B7280' }} />
-            Annuler
-          </button>
-          
-          <button
-            onClick={confirmSpeechText}
-            disabled={!speechText && !interimText}
-            style={{
-              flex: 1,
-              padding: '14px 20px',
-              backgroundColor: (!speechText && !interimText) ? '#9CA3AF' : '#7C3AED',
-              border: 'none',
-              borderRadius: '12px',
-              color: 'white',
-              fontSize: '16px',
-              fontWeight: 500,
-              cursor: (!speechText && !interimText) ? 'not-allowed' : 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '8px',
-              transition: 'all 0.2s',
-            }}
-            onMouseEnter={(e) => {
-              if (!(!speechText && !interimText)) {
-                e.currentTarget.style.backgroundColor = '#6D28D9';
-              }
-            }}
-            onMouseLeave={(e) => {
-              if (!(!speechText && !interimText)) {
-                e.currentTarget.style.backgroundColor = '#7C3AED';
-              }
+              flexDirection: 'column',
+              justifyContent: 'flex-end',
+              minHeight: 180,
+              gap: 8,
+              position: 'relative', // ⭐ AJOUTEZ CETTE LIGNE
             }}
           >
-            <FaCheck style={{ fontSize: '18px' }} />
-            Confirmer
-          </button>
-        </div>
+            {/* ============ OVERLAY D'ENREGISTREMENT VOCAL ============ */}
+            {isRecording && createPortal(
+              <div style={{
+                position: 'fixed',
+                inset: 0,
+                backgroundColor: 'rgba(0, 0, 0, 0.7)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                zIndex: 9999,
+                backdropFilter: 'blur(4px)',
+                padding: '24px',
+              }}>
+                <div style={{
+                  backgroundColor: 'white',
+                  borderRadius: '20px',
+                  padding: '32px',
+                  maxWidth: '500px',
+                  width: '100%',
+                  boxShadow: '0 20px 60px rgba(0, 0, 0, 0.3)',
+                  maxHeight: '85vh',
+                  overflowY: 'auto',
+                }}>
+                  {/* En-tête */}
+                  <div style={{ textAlign: 'center', marginBottom: '24px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '12px', marginBottom: '8px' }}>
+                      <div style={{
+                        width: '12px',
+                        height: '12px',
+                        backgroundColor: '#EF4444',
+                        borderRadius: '50%',
+                        animation: 'pulse 1.5s infinite',
+                      }} />
+                      <span style={{
+                        fontSize: '18px',
+                        fontWeight: 600,
+                        color: '#1F2937',
+                      }}>
+                        {t.speechRecordingTitle}
+                      </span>
+                    </div>
+                    <p style={{ fontSize: '14px', color: '#6B7280' }}>
+                      {t.speechRecordingHint}
+                    </p>
+                  </div>
 
-      </div>
-    </div>
-  )}
+                  {/* Visualiseur audio */}
+                  <VoiceVisualizer isRecording={isRecording} audioLevel={audioLevel} />
+
+                  {/* Aperçu du texte */}
+                  <div style={{
+                    marginTop: '24px',
+                    padding: '16px',
+                    backgroundColor: '#F9FAFB',
+                    borderRadius: '12px',
+                    minHeight: '96px',
+                  }}>
+                    {speechText || interimText ? (
+                      <div>
+                        <p style={{ color: '#1F2937', fontSize: '16px', lineHeight: 1.5, marginBottom: '4px' }}>
+                          {speechText}
+                        </p>
+                        {interimText && (
+                          <p style={{ color: '#7C3AED', fontSize: '16px', lineHeight: 1.5, fontStyle: 'italic' }}>
+                            {interimText}
+                          </p>
+                        )}
+                      </div>
+                    ) : (
+                      <p style={{ color: '#9CA3AF', fontSize: '16px', fontStyle: 'italic', textAlign: 'center' }}>
+                        {t.speechStartHint}
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Boutons d'action */}
+                  <div style={{ display: 'flex', gap: '12px', marginTop: '32px' }}>
+                    <button
+                      onClick={cancelSpeechRecording}
+                      style={{
+                        flex: 1,
+                        padding: '14px 20px',
+                        backgroundColor: '#F3F4F6',
+                        border: '1px solid #E5E7EB',
+                        borderRadius: '12px',
+                        color: '#4B5563',
+                        fontSize: '16px',
+                        fontWeight: 500,
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '8px',
+                        transition: 'all 0.2s',
+                      }}
+                      onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#E5E7EB'}
+                      onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#F3F4F6'}
+                    >
+                      <FaTimes style={{ fontSize: '18px', color: '#6B7280' }} />
+                      {t.cancelAction}
+                    </button>
+
+                    <button
+                      onClick={confirmSpeechText}
+                      disabled={!speechText && !interimText}
+                      style={{
+                        flex: 1,
+                        padding: '14px 20px',
+                        backgroundColor: (!speechText && !interimText) ? '#9CA3AF' : '#7C3AED',
+                        border: 'none',
+                        borderRadius: '12px',
+                        color: 'white',
+                        fontSize: '16px',
+                        fontWeight: 500,
+                        cursor: (!speechText && !interimText) ? 'not-allowed' : 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '8px',
+                        transition: 'all 0.2s',
+                      }}
+                      onMouseEnter={(e) => {
+                        if (!(!speechText && !interimText)) {
+                          e.currentTarget.style.backgroundColor = '#6D28D9';
+                        }
+                      }}
+                      onMouseLeave={(e) => {
+                        if (!(!speechText && !interimText)) {
+                          e.currentTarget.style.backgroundColor = '#7C3AED';
+                        }
+                      }}
+                    >
+                      <FaCheck style={{ fontSize: '18px' }} />
+                      {t.confirmAction}
+                    </button>
+                  </div>
+
+                </div>
+              </div>,
+              document.body
+            )}
 
 
             {/* Zone de texte - grandit vers le haut */}
-  {/* Zone de texte - fichiers EN HAUT, texte EN BAS */}
-<div style={{ position: 'relative', display: 'flex', flexDirection: 'column', width: '100%' }}>
-  
-  {/* ==================== FICHIERS ATTACHÉS (EN HAUT) ==================== */}
-  {(chatFile || files.length > 0) && (
-    <div style={{
-      display: 'flex',
-      flexWrap: 'wrap',
-      gap: 8,
-      marginBottom: 12, // ← marginBottom pour espace avec le texte
-    }}>
-      {/* Fichier uploadé via chat - MÊME DESIGN QUE VOTRE CAPTURE */}
-      {chatFile && (
-        <div style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 8,
-          padding: '6px 12px',
-          background: '#fff',
-          borderRadius: 12,
-          border: '0.5px solid #E4E4E7',
-          maxWidth: '200px',
-          minWidth: '120px',
-          flexShrink: 0,
-        }}>
-          {getFileIcon(chatFile.type, chatFile.name)}
-          <div style={{
-            display: 'flex',
-            flexDirection: 'column',
-            flex: 1,
-            minWidth: 0,
-          }}>
-            <span style={{
-              color: '#52525B',
-              fontSize: 14,
-              fontWeight: 500,
-              fontFamily: 'Inter',
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-              whiteSpace: 'nowrap',
-            }}>
-              {chatFile.name}
-            </span>
-            <span style={{
-              color: '#A3A3A3',
-              fontSize: 12,
-              fontFamily: 'Inter',
-              marginTop: 2,
-            }}>
-              {formatFileSize(chatFile.size)}
-            </span>
-          </div>
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              setChatFile(null);
-            }}
-            style={{
-              background: 'none',
-              border: 'none',
-              padding: '4px',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: '#A3A3A3',
-              flexShrink: 0,
-              marginLeft: 'auto',
-              borderRadius: '50%',
-              transition: 'background-color 0.2s',
-            }}
-            onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#F5F5F5'}
-            onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
-          >
-            <FaTimes size={12} />
-          </button>
-        </div>
-      )}
-      
-      {/* Fichiers du workspace - MÊME DESIGN */}
-    
-      
-      {files.length > (chatFile ? 2 : 3) && (
-        <div style={{
-          padding: '6px 12px',
-          background: '#fafafa',
-          borderRadius: 12,
-          border: '0.5px solid #E4E4E7',
-          color: '#A3A3A3',
-          fontSize: 14,
-          fontWeight: 500,
-          flexShrink: 0,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}>
-          +{files.length - (chatFile ? 2 : 3)} autres
-        </div>
-      )}
-    </div>
-  )}
+            {/* Zone de texte - fichiers EN HAUT, texte EN BAS */}
+            <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', width: '100%' }}>
 
-  {/* ==================== AGENT BADGE (si sélectionné) ==================== */}
-  {selectedAgentId && (
-    <div style={{
-      display: 'flex',
-      alignItems: 'center',
-      background: 'rgba(124, 58, 237, 0.1)',
-      padding: '4px 8px',
-      borderRadius: '8px',
-      gap: '8px',
-      marginBottom: '8px',
-      alignSelf: 'flex-start',
-      border: '1px solid rgba(124, 58, 237, 0.2)'
-    }}>
-      <span style={{
-        width: '20px',
-        height: '20px',
-        borderRadius: '50%',
-        background: '#7C3AED',
-        color: 'white',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        fontSize: '10px',
-        fontWeight: 'bold'
-      }}>
-        {(getAgentNameById(selectedAgentId) || 'A')[0].toUpperCase()}
-      </span>
-      <span style={{ fontSize: '13px', fontWeight: 500, color: '#7C3AED' }}>
-        {getAgentNameById(selectedAgentId)}
-      </span>
-      {!agentLocked && (
-        <button
-          onClick={removeSelectedAgent}
-          style={{
-            background: 'none',
-            border: 'none',
-            padding: '2px',
-            cursor: 'pointer',
-            color: '#7C3AED',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            borderRadius: '50%',
-            transition: 'background 0.2s'
-          }}
-        >
-          <FaTimes size={12} />
-        </button>
-      )}
-    </div>
-  )}
+              {/* ==================== FICHIERS ATTACHÉS (EN HAUT) ==================== */}
+              {(chatFile || files.length > 0) && (
+                <div style={{
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  gap: 8,
+                  marginBottom: 12, // ← marginBottom pour espace avec le texte
+                }}>
+                  {/* Fichier uploadé via chat - MÊME DESIGN QUE VOTRE CAPTURE */}
+                  {chatFile && (
+                    <div style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 8,
+                      padding: '6px 12px',
+                      background: '#fff',
+                      borderRadius: 12,
+                      border: '0.5px solid #E4E4E7',
+                      maxWidth: '200px',
+                      minWidth: '120px',
+                      flexShrink: 0,
+                    }}>
+                      {getFileIcon(chatFile.type, chatFile.name)}
+                      <div style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        flex: 1,
+                        minWidth: 0,
+                      }}>
+                        <span style={{
+                          color: '#52525B',
+                          fontSize: 14,
+                          fontWeight: 500,
+                          fontFamily: 'Inter',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          whiteSpace: 'nowrap',
+                        }}>
+                          {chatFile.name}
+                        </span>
+                        <span style={{
+                          color: '#A3A3A3',
+                          fontSize: 12,
+                          fontFamily: 'Inter',
+                          marginTop: 2,
+                        }}>
+                          {formatFileSize(chatFile.size)}
+                        </span>
+                      </div>
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setChatFile(null);
+                        }}
+                        style={{
+                          background: 'none',
+                          border: 'none',
+                          padding: '4px',
+                          cursor: 'pointer',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          color: '#A3A3A3',
+                          flexShrink: 0,
+                          marginLeft: 'auto',
+                          borderRadius: '50%',
+                          transition: 'background-color 0.2s',
+                        }}
+                        onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#F5F5F5'}
+                        onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
+                      >
+                        <FaTimes size={12} />
+                      </button>
+                    </div>
+                  )}
 
-  {/* ==================== PLACEHOLDER (quand vide) ==================== */}
-{/* ==================== PLACEHOLDER (quand vide ET pas de fichier) ==================== */}
-{message.trim() === '' && !isFocused && !chatFile && (
-  <div
-    onClick={() => textareaRef.current?.focus()}
-    style={{
-      position: 'absolute',
-      top: selectedAgentId ? 48 : 12,
-      left: 0,
-      right: 0,
-      pointerEvents: 'auto',
-      cursor: 'text',
-      color: '#8C8C8C',
-      fontSize: 16,
-      fontFamily: 'Inter',
-      fontWeight: '400',
-      lineHeight: '19.2px',
-    }}
-  >
-    Décrivez la mission de votre agent ou mentionnez-le avec{' '}
-    <span style={{ color: '#BB8DFE' }}>@agent</span>
-  </div>
-)}
+                  {/* Fichiers du workspace - MÊME DESIGN */}
 
-  {/* ==================== TEXTAREA (message) EN BAS ==================== */}
-  <textarea
-    ref={textareaRef}
-    value={message}
-    onChange={handleMessageChange}
-    onFocus={() => setIsFocused(true)}
-    onBlur={() => setIsFocused(false)}
-    onKeyDown={(e) => {
-      if (e.key === "Enter" && !e.shiftKey) {
-        e.preventDefault();
-        if (message.trim()) handleSendMessage();
-      }
-    }}
-    placeholder=""
-    style={{
-      alignSelf: 'stretch',
-      minHeight: 80,
-      maxHeight: 300,
-      padding: '8px 0',
-      background: 'transparent',
-      border: 'none',
-      resize: 'none',
-      fontSize: 16,
-      fontFamily: 'Inter',
-      color: '#262626',
-      outline: 'none',
-      marginTop: 4, // ← marginTop pour espace avec les fichiers
-      position: 'relative',
-      zIndex: 1,
-    }}
-    rows={3}
-  />
-</div>
+
+                  {files.length > (chatFile ? 2 : 3) && (
+                    <div style={{
+                      padding: '6px 12px',
+                      background: '#fafafa',
+                      borderRadius: 12,
+                      border: '0.5px solid #E4E4E7',
+                      color: '#A3A3A3',
+                      fontSize: 14,
+                      fontWeight: 500,
+                      flexShrink: 0,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}>
+                      +{files.length - (chatFile ? 2 : 3)} autres
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* ==================== AGENT BADGE (si sélectionné) ==================== */}
+              {selectedAgentId && (
+                <div style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  background: 'rgba(124, 58, 237, 0.1)',
+                  padding: '4px 8px',
+                  borderRadius: '8px',
+                  gap: '8px',
+                  marginBottom: '8px',
+                  alignSelf: 'flex-start',
+                  border: '1px solid rgba(124, 58, 237, 0.2)'
+                }}>
+                  <span style={{
+                    width: '20px',
+                    height: '20px',
+                    borderRadius: '50%',
+                    background: '#7C3AED',
+                    color: 'white',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: '10px',
+                    fontWeight: 'bold'
+                  }}>
+                    {(getAgentNameById(selectedAgentId) || 'A')[0].toUpperCase()}
+                  </span>
+                  <span style={{ fontSize: '13px', fontWeight: 500, color: '#7C3AED' }}>
+                    {getAgentNameById(selectedAgentId)}
+                  </span>
+                  {!agentLocked && (
+                    <button
+                      onClick={removeSelectedAgent}
+                      style={{
+                        background: 'none',
+                        border: 'none',
+                        padding: '2px',
+                        cursor: 'pointer',
+                        color: '#7C3AED',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        borderRadius: '50%',
+                        transition: 'background 0.2s'
+                      }}
+                    >
+                      <FaTimes size={12} />
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {/* ==================== PLACEHOLDER (quand vide) ==================== */}
+              {/* ==================== PLACEHOLDER (quand vide ET pas de fichier) ==================== */}
+              {message.trim() === '' && !isFocused && !chatFile && (
+                <div
+                  onClick={() => textareaRef.current?.focus()}
+                  style={{
+                    position: 'absolute',
+                    top: selectedAgentId ? 48 : 12,
+                    left: 0,
+                    right: 0,
+                    pointerEvents: 'auto',
+                    cursor: 'text',
+                    color: '#8C8C8C',
+                    fontSize: 16,
+                    fontFamily: 'Inter',
+                    fontWeight: '400',
+                    lineHeight: '19.2px',
+                  }}
+                >
+                  {t.inputPlaceholderNoAgent.split("@agent")[0]}
+                  <span style={{ color: '#BB8DFE' }}>@agent</span>
+                  {t.inputPlaceholderNoAgent.split("@agent")[1]}
+                </div>
+              )}
+
+              {/* ==================== TEXTAREA (message) EN BAS ==================== */}
+              <textarea
+                ref={textareaRef}
+                value={message}
+                onChange={handleMessageChange}
+                onFocus={() => setIsFocused(true)}
+                onBlur={() => setIsFocused(false)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    if (message.trim()) handleSendMessage();
+                  }
+                }}
+                placeholder=""
+                style={{
+                  alignSelf: 'stretch',
+                  minHeight: 80,
+                  maxHeight: 300,
+                  padding: '8px 0',
+                  background: 'transparent',
+                  border: 'none',
+                  resize: 'none',
+                  fontSize: 16,
+                  fontFamily: 'Inter',
+                  color: '#262626',
+                  outline: 'none',
+                  marginTop: 4, // ← marginTop pour espace avec les fichiers
+                  position: 'relative',
+                  zIndex: 1,
+                }}
+                rows={3}
+              />
+            </div>
 
             {/* Hint + icônes - tout en bas, plus compact */}
             <div style={{
@@ -2762,7 +3275,7 @@ const cancelSpeechRecording = () => {
                 fontFamily: 'Inter',
                 fontWeight: '500',
               }}>
-                Appuyez sur Entrée pour Envoyer, Shift + Entrée pour une nouvelle ligne
+                {t.inputHint}
               </div>
 
               {/* Icônes en bas */}
@@ -2784,7 +3297,7 @@ const cancelSpeechRecording = () => {
                     enableWorkspaceFiles={enableWorkspaceFiles}
                     setEnableWorkspaceFiles={setEnableWorkspaceFiles}
                   />
-                 {/*{chatFile && (
+                  {/*{chatFile && (
   <div className="flex items-center gap-2 bg-neutral-100 px-2 py-1 rounded text-xs">
     <span>📎 {chatFile.name}</span>
     <button onClick={(e) => { e.stopPropagation(); setChatFile(null); }}>×</button>
@@ -2799,65 +3312,65 @@ const cancelSpeechRecording = () => {
                   />
                 </div>
 
-        <div style={{ display: 'flex', gap: 12 }}>
-  {/* ============ BOUTON MICROPHONE MODIFIÉ ============ */}
-  {speechSupported ? (
-    <button
-      onClick={isRecording ? stopRecording : startRecording}
-      disabled={isSending}
-      style={{
-        padding: '8px',
-        borderRadius: '50%',
-        backgroundColor: isRecording ? '#FEE2E2' : '#FAFAFA',
-        border: 'none',
-        cursor: isSending ? 'not-allowed' : 'pointer',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        transition: 'all 0.2s',
-        animation: isRecording ? 'pulse 1.5s infinite' : 'none',
-      }}
-      title={isRecording ? "Arrêter l'enregistrement" : "Reconnaissance vocale"}
-      type="button"
-      onMouseEnter={(e) => {
-        if (!isRecording && !isSending) {
-          e.currentTarget.style.backgroundColor = '#F5F5F5';
-        }
-      }}
-      onMouseLeave={(e) => {
-        if (!isRecording && !isSending) {
-          e.currentTarget.style.backgroundColor = '#FAFAFA';
-        }
-      }}
-    >
-      {isRecording ? (
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <FaStop style={{ fontSize: '18px', color: '#DC2626' }} />
-        </div>
-      ) : (
-        <AudioIconChat />
-      )}
-    </button>
-  ) : (
-    <div style={{ padding: 8, borderRadius: 16, cursor: 'not-allowed', opacity: 0.5 }}>
-      <AudioIconChat />
-    </div>
-  )}
-  {/* ============ FIN BOUTON MICROPHONE ============ */}
-  
-  <div
-    style={{
-      padding: 8,
-      background: '#7A1ECB',
-      borderRadius: '50%',
-      cursor: message.trim() ? 'pointer' : 'not-allowed',
-      opacity: message.trim() ? 1 : 0.5,
-    }}
-    onClick={message.trim() ? handleSendMessage : undefined}
-  >
-    <SendButtonIcon />
-  </div>
-</div>
+                <div style={{ display: 'flex', gap: 12 }}>
+                  {/* ============ BOUTON MICROPHONE MODIFIÉ ============ */}
+                  {speechSupported ? (
+                    <button
+                      onClick={isRecording ? stopRecording : startRecording}
+                      disabled={isSending}
+                      style={{
+                        padding: '8px',
+                        borderRadius: '50%',
+                        backgroundColor: isRecording ? '#FEE2E2' : '#FAFAFA',
+                        border: 'none',
+                        cursor: isSending ? 'not-allowed' : 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        transition: 'all 0.2s',
+                        animation: isRecording ? 'pulse 1.5s infinite' : 'none',
+                      }}
+                      title={isRecording ? t.speechStopTitle : t.speechStartTitle}
+                      type="button"
+                      onMouseEnter={(e) => {
+                        if (!isRecording && !isSending) {
+                          e.currentTarget.style.backgroundColor = '#F5F5F5';
+                        }
+                      }}
+                      onMouseLeave={(e) => {
+                        if (!isRecording && !isSending) {
+                          e.currentTarget.style.backgroundColor = '#FAFAFA';
+                        }
+                      }}
+                    >
+                      {isRecording ? (
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                          <FaStop style={{ fontSize: '18px', color: '#DC2626' }} />
+                        </div>
+                      ) : (
+                        <AudioIconChat />
+                      )}
+                    </button>
+                  ) : (
+                    <div style={{ padding: 8, borderRadius: 16, cursor: 'not-allowed', opacity: 0.5 }}>
+                      <AudioIconChat />
+                    </div>
+                  )}
+                  {/* ============ FIN BOUTON MICROPHONE ============ */}
+
+                  <div
+                    style={{
+                      padding: 8,
+                      background: '#7A1ECB',
+                      borderRadius: '50%',
+                      cursor: message.trim() ? 'pointer' : 'not-allowed',
+                      opacity: message.trim() ? 1 : 0.5,
+                    }}
+                    onClick={message.trim() ? handleSendMessage : undefined}
+                  >
+                    <SendButtonIcon />
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -2879,7 +3392,7 @@ const cancelSpeechRecording = () => {
                 }}
               >
                 <HistoryIcon isActive={activeTab === "history"} />
-                <span style={{ color: activeTab === "history" ? "#7C3AED" : "#737373", fontWeight: 500 }}>Historique des conversations</span>
+                <span style={{ color: activeTab === "history" ? "#7C3AED" : "#737373", fontWeight: 500 }}>{t.historyTab}</span>
               </div>
               <div
                 onClick={() => setActiveTab("agents")}
@@ -2893,7 +3406,7 @@ const cancelSpeechRecording = () => {
                 }}
               >
                 <AgentsIcon isActive={activeTab === "agents"} />
-                <span style={{ color: activeTab === "agents" ? "#7C3AED" : "#737373", fontWeight: 500 }}>Agents créés</span>
+                <span style={{ color: activeTab === "agents" ? "#7C3AED" : "#737373", fontWeight: 500 }}>{t.agentsTab}</span>
               </div>
               <div
                 onClick={() => setActiveTab("documents")}
@@ -2907,7 +3420,7 @@ const cancelSpeechRecording = () => {
                 }}
               >
                 <DocumentsIcon isActive={activeTab === "documents"} />
-                <span style={{ color: activeTab === "documents" ? "#7C3AED" : "#737373", fontWeight: 500 }}>Documents et médias</span>
+                <span style={{ color: activeTab === "documents" ? "#7C3AED" : "#737373", fontWeight: 500 }}>{t.documentsTab}</span>
               </div>
             </div>
 
@@ -2925,7 +3438,7 @@ const cancelSpeechRecording = () => {
                   </div>
                 ) : conversations.length === 0 ? (
                   <div style={{ padding: 64, background: "#FAFAFA", borderRadius: 16, textAlign: "center" }}>
-                    Vos conversations apparaîtront ici. Lancez vos automatisations ci-dessus pour commencer.
+                    {t.noConversations}
                   </div>
                 ) : (
                   <div className="flex flex-col gap-4">
@@ -2963,55 +3476,55 @@ const cancelSpeechRecording = () => {
                           }}
                         >
                           {/* Avatar */}
-                       <div 
-  className="user-avatar" 
-  style={{ 
-    width: 40, 
-    height: 40, 
-    borderRadius: "50%", 
-    overflow: "hidden", 
-    position: "relative",
-    backgroundColor: "white"  // fond violet par défaut (fallback)
-  }}
->
-  {/* Photo de profil si elle existe */}
-  {userProfile?.profile_image_url && (
-    <img
-      src={userProfile.profile_image_url}
-      alt="Photo de profil"
-      style={{
-        width: "100%",
-        height: "100%",
-        objectFit: "cover",
-        position: "absolute",
-        top: 0,
-        left: 0,
-      }}
-      onError={(e) => {
-        // Si l’image ne charge pas ou lien cassé → on la cache
-        e.currentTarget.style.display = "none";
-      }}
-    />
-  )}
+                          <div
+                            className="user-avatar"
+                            style={{
+                              width: 40,
+                              height: 40,
+                              borderRadius: "50%",
+                              overflow: "hidden",
+                              position: "relative",
+                              backgroundColor: "white"  // fond violet par défaut (fallback)
+                            }}
+                          >
+                            {/* Photo de profil si elle existe */}
+                            {userProfile?.profile_image_url && (
+                              <img
+                                src={userProfile.profile_image_url}
+                                alt="Photo de profil"
+                                style={{
+                                  width: "100%",
+                                  height: "100%",
+                                  objectFit: "cover",
+                                  position: "absolute",
+                                  top: 0,
+                                  left: 0,
+                                }}
+                                onError={(e) => {
+                                  // Si l’image ne charge pas ou lien cassé → on la cache
+                                  e.currentTarget.style.display = "none";
+                                }}
+                              />
+                            )}
 
-  {/* Initiales – toujours présentes, mais masquées si photo valide */}
-  <div
-    style={{
-      position: "absolute",
-      inset: 0,
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "center",
-      color: "white",
-      fontSize: 16,
-      fontWeight: "bold",
-      // Masque les initiales uniquement si une image est présente ET visible
-      visibility: userProfile?.profile_image_url ? "hidden" : "visible",
-    }}
-  >
-    {getInitials()}
-  </div>
-</div>
+                            {/* Initiales – toujours présentes, mais masquées si photo valide */}
+                            <div
+                              style={{
+                                position: "absolute",
+                                inset: 0,
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                color: "white",
+                                fontSize: 16,
+                                fontWeight: "bold",
+                                // Masque les initiales uniquement si une image est présente ET visible
+                                visibility: userProfile?.profile_image_url ? "hidden" : "visible",
+                              }}
+                            >
+                              {getInitials()}
+                            </div>
+                          </div>
 
                           {/* Content */}
                           <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 8 }}>
@@ -3047,7 +3560,7 @@ const cancelSpeechRecording = () => {
                                   blockquote: ({ node, ...props }) => <blockquote style={{ margin: 0, paddingLeft: 8, borderLeft: '2px solid #ddd' }} {...props} />,
                                 }}
                               >
-                                {conv.last || "Aucun message"}
+                                {conv.last || t.noMessage}
                               </ReactMarkdown>
                             </div>
 
@@ -3124,7 +3637,7 @@ const cancelSpeechRecording = () => {
                                   onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
                                 >
                                   <IconTrash size={16} />
-                                  {isDeleting ? "Suppression..." : "Supprimer"}
+                                  {isDeleting ? t.deletingAction : t.deleteAction}
                                 </div>
                               </div>
                             )}
@@ -3170,7 +3683,7 @@ const cancelSpeechRecording = () => {
                   </div>
                 ) : agents.length === 0 ? (
                   <div style={{ padding: 64, background: "#FAFAFA", borderRadius: 16, textAlign: "center" }}>
-                    <p style={{ fontSize: 18, color: "#52525B" }}>Il n'y a pas d'agents à afficher !</p>
+                    <p style={{ fontSize: 18, color: "#52525B" }}>{t.noAgents}</p>
                     <p style={{ color: "#A3A3A3" }}>
                       <button
                         onClick={() => {
@@ -3179,20 +3692,20 @@ const cancelSpeechRecording = () => {
                         }}
                         style={{ color: "#7C3AED", background: "none", border: "none", textDecoration: "underline", cursor: "pointer" }}
                       >
-                        Créez votre premier Agent IA
+                        {t.createFirstAgent}
                       </button>{" "}
-                      et lancez une automatisation
+                      {t.automationSuffix}
                     </p>
                   </div>
                 ) : (
                   <div style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
                     {agents.map((agent) => (
-                    <div
-  key={agent.id}
-  className="w-80 p-3 bg-white rounded-xl outline outline-1 outline-offset-[-1px] outline-zinc-100 flex flex-col gap-2"
-  style={{ cursor: "default" }}  // ← REMPLACE cursor-pointer par default
-  // onClick={() => handleOpenConversation(agent.id)}  ← SUPPRIME cette ligne
->
+                      <div
+                        key={agent.id}
+                        className="w-80 p-3 bg-white rounded-xl outline outline-1 outline-offset-[-1px] outline-zinc-100 flex flex-col gap-2"
+                        style={{ cursor: "default" }}  // ← REMPLACE cursor-pointer par default
+                      // onClick={() => handleOpenConversation(agent.id)}  ← SUPPRIME cette ligne
+                      >
                         <div className="p-2 flex items-start gap-3">
                           {/* Icône Agent (ton SVG avec les deux silhouettes) */}
                           <div className="w-10 h-10 p-2 bg-purple-100 rounded-[20px] flex items-center justify-center flex-shrink-0">
@@ -3219,16 +3732,16 @@ const cancelSpeechRecording = () => {
                               {agent.name}
                             </div>
                             <div className="text-neutral-400 text-sm leading-5 line-clamp-3">
-                              {agent.description || "Aucune description fournie."}
+                              {agent.description || t.noAgentDescription}
                             </div>
                           </div>
 
                           {/* Trois points — version ultra minimaliste sans SVG */}
-                      <AgentMenuPopover
-  agent={agent}
-  onEdit={() => handleEditAgent(agent)}
-  onDelete={() => handleDeleteAgent(agent.id, agent.name)}
-/>
+                          <AgentMenuPopover
+                            agent={agent}
+                            onEdit={() => handleEditAgent(agent)}
+                            onDelete={() => handleDeleteAgent(agent.id, agent.name)}
+                          />
                         </div>
 
                         {/* Bouton Ouvrir la conversation */}
@@ -3242,7 +3755,7 @@ const cancelSpeechRecording = () => {
       Ouvrir la conversation
     </button>*/}
 
-                   
+
                         <div data-agent={agent.id} className="absolute w-0 h-0 pointer-events-none" />
                       </div>
                     ))}
@@ -3275,7 +3788,7 @@ const cancelSpeechRecording = () => {
                     className="hover:bg-neutral-100 transition-colors"
                   >
                     <AddDocumentIcon />
-                    {uploading ? "Téléversement..." : "Ajouter un document"}
+                    {uploading ? t.uploading : t.addDocument}
                   </button>*/}
                 </div>
                 {loadingFiles ? (
@@ -3304,7 +3817,7 @@ const cancelSpeechRecording = () => {
                         marginTop: 24,
                       }}
                     >
-                      Il n'y a pas de documents à afficher !
+                      {t.noDocuments}
                     </p>
                   </div>
 
@@ -3313,9 +3826,9 @@ const cancelSpeechRecording = () => {
                     <table style={{ width: "100%", borderCollapse: "separate", borderSpacing: "0 8px" }}>
                       <thead>
                         <tr>
-                          <th style={{ textAlign: "left", padding: "16px", background: "#FAFAFA" }}>Nom</th>
-                          <th style={{ textAlign: "left", padding: "16px", background: "#FAFAFA" }}>Ajouté le</th>
-                          <th style={{ textAlign: "left", padding: "16px", background: "#FAFAFA" }}>Taille</th>
+                          <th style={{ textAlign: "left", padding: "16px", background: "#FAFAFA" }}>{t.tableName}</th>
+                          <th style={{ textAlign: "left", padding: "16px", background: "#FAFAFA" }}>{t.tableAdded}</th>
+                          <th style={{ textAlign: "left", padding: "16px", background: "#FAFAFA" }}>{t.tableSize}</th>
                           <th style={{ padding: "16px", background: "#FAFAFA" }}></th>
                         </tr>
                       </thead>
@@ -3330,14 +3843,14 @@ const cancelSpeechRecording = () => {
                             <td style={{ padding: "16px", color: "#A3A3A3", background: "#fff" }}>
                               {formatFileSize(file.file_size_bytes || 0)}
                             </td>
-                     <td style={{ padding: "16px", textAlign: "right", background: "#fff", borderRadius: idx === files.length - 1 ? "0 12px 12px 0" : 0 }}>
-  <FileMenuPopover
-    file={file}
-    onDownload={() => handleDownloadFile(file)}
-    onDelete={() => handleDeleteFile(file.id)}
-    isDeleting={deletingFileId === file.id}
-  />
-</td>
+                            <td style={{ padding: "16px", textAlign: "right", background: "#fff", borderRadius: idx === files.length - 1 ? "0 12px 12px 0" : 0 }}>
+                              <FileMenuPopover
+                                file={file}
+                                onDownload={() => handleDownloadFile(file)}
+                                onDelete={() => handleDeleteFile(file.id)}
+                                isDeleting={deletingFileId === file.id}
+                              />
+                            </td>
 
                           </tr>
                         ))}
@@ -3384,8 +3897,8 @@ const cancelSpeechRecording = () => {
 
         <DeleteModal
           isOpen={deleteModalOpen}
-          title={deleteTarget?.type === "workspace" ? "Supprimer l'espace" : "Supprimer l'agent"}
-          message={`Voulez-vous vraiment supprimer "${deleteTarget?.name}" ?`}
+          title={deleteTarget?.type === "workspace" ? t.deleteWorkspaceTitle : t.deleteAgentTitle}
+          message={`${t.deleteMessage} "${deleteTarget?.name}" ?`}
           onClose={() => {
             setDeleteModalOpen(false);
             setDeleteTarget(null);

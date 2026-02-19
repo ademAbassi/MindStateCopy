@@ -5,7 +5,7 @@ from ..agent.llm_client import streaming_llm
 from ..agent.prompts import SYSTEM_PROMPT
 from ..streaming import streaming
 
-from ..tools.charts import show_graph, run_altair_code
+from ..tools.charts import show_graph, run_altair_code, show_graphics
 from ..tools.report import generate_full_report
 from ..tools.scraper import list_altair_examples, get_altair_chart_code, scrape_website
 from ..tools.swot import generate_swot
@@ -26,6 +26,7 @@ def create_insight_agent():
         get_altair_chart_code,
         scrape_website,
         show_graph,
+        show_graphics,
         run_altair_code,
         generate_swot,
         generate_full_report,
