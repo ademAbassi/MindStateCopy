@@ -2473,6 +2473,7 @@ export default function ChatInterface({
                 if (data.enable_workspace_files !== undefined) setEnableWorkspaceFiles(data.enable_workspace_files);
                 if (data.enable_github_mcp !== undefined) setEnableGithubMcp(data.enable_github_mcp);
                 if (data.enable_outlook_mcp !== undefined) setEnableOutlookMcp(data.enable_outlook_mcp);
+                if (data.enable_teams_mcp !== undefined) setEnableTeamsMcp(data.enable_teams_mcp);
                 // Also handle empty strings/nulls for repo URL
                 setGitHubRepoUrl(data.github_repo_url || "");
 

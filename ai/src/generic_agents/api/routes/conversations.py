@@ -68,6 +68,7 @@ def get_conversation_messages(
             "enable_workspace_files": conversation.enable_workspace_files,
             "enable_github_mcp": conversation.enable_github_mcp,
             "enable_outlook_mcp": conversation.enable_outlook_mcp,
+            "enable_teams_mcp": conversation.enable_teams_mcp,
             "github_repo_url": conversation.github_repo_url,
         }
         
