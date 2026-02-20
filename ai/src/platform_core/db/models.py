@@ -50,11 +50,11 @@ class UserModel(Base, TimestampMixin):
 
     # 🔐 ABAC / Usage control
     requests = Column(Integer, nullable=False, default=0)
-    requests_limit = Column(Integer, nullable=True)  # NEW
+    requests_limit = Column(Integer, nullable=False)
 
     # 💰 Cost model (DOUBLE PRECISION)
     costs = Column(Float, nullable=False, default=0.0)
-    costs_limit = Column(Float, nullable=True)       # NEW
+    costs_limit = Column(Float, nullable=False)
 
     # 🔒 FINAL FK RULES
     default_workspace_id = Column(
