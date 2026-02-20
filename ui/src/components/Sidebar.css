@@ -757,3 +757,29 @@ html {
 .sidebar.collapsed .profile-dropdown {
     top: 8px;
 }
+
+/* ================================================
+   TOOLTIPS (collapsed sidebar)
+   ================================================ */
+.sidebar.collapsed .sidebar-link {
+    position: relative;
+}
+
+.sidebar.collapsed .sidebar-link[data-tooltip]:hover::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    left: calc(100% + 12px);
+    top: 50%;
+    transform: translateY(-50%);
+    background: #fff;
+    color: #7A1ECB;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 6px 12px;
+    border-radius: 8px;
+    border: 1px solid #F0F0F0;
+    box-shadow: 0px 4px 12px rgba(0, 0, 0, 0.08);
+    white-space: nowrap;
+    z-index: 1100;
+    pointer-events: none;
+}
