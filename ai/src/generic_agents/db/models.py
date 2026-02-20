@@ -41,6 +41,9 @@ class Conversation(Base, TimestampMixin):
     # Toggle: Enable Teams MCP server (advanced Teams tools)
     enable_teams_mcp = Column(Boolean, default=False)
 
+    # Toggle: Enable SharePoint MCP server (advanced SharePoint tools)
+    enable_sharepoint_mcp = Column(Boolean, default=False)
+
     # Target repository for GitHub actions
     github_repo_url = Column(String, nullable=True)
 

@@ -144,6 +144,7 @@ const chatTranslations = {
         noModelsAvailable: "Aucun modèle disponible",
         githubMCPMenu: "Outils GitHub avancés (MCP)",
         teamsMCPMenu: "Outils Teams avancés (MCP)",
+        sharePointMCPMenu: "Outils SharePoint avancés (MCP)",
         stopRecordingTitle: "Arrêter l'enregistrement",
         startRecordingTitle: "Reconnaissance vocale",
         uploadingLabel: "Téléversement...",
@@ -213,6 +214,7 @@ const chatTranslations = {
         noModelsAvailable: "No models available",
         githubMCPMenu: "Advanced GitHub Tools (MCP)",
         teamsMCPMenu: "Advanced Teams Tools (MCP)",
+        sharePointMCPMenu: "Advanced SharePoint Tools (MCP)",
         stopRecordingTitle: "Stop recording",
         startRecordingTitle: "Speech recognition",
         uploadingLabel: "Uploading...",
@@ -308,6 +310,7 @@ const chatTranslations = {
         sharepointLabel: "SharePoint",
         githubMCPMenu: "Herramientas avanzadas de GitHub (MCP)",
         teamsMCPMenu: "Herramientas avanzadas de Teams (MCP)",
+        sharePointMCPMenu: "Herramientas avanzadas de SharePoint (MCP)",
         outlookMCPMenu: "Herramientas avanzadas de Outlook (MCP)",
     },
     Deutsch: {
@@ -377,6 +380,7 @@ const chatTranslations = {
         sharepointLabel: "SharePoint",
         githubMCPMenu: "Erweiterte GitHub-Tools (MCP)",
         teamsMCPMenu: "Erweiterte Teams-Tools (MCP)",
+        sharePointMCPMenu: "Erweiterte SharePoint-Tools (MCP)",
         outlookMCPMenu: "Erweiterte Outlook-Tools (MCP)",
     },
 };
@@ -921,11 +925,12 @@ interface ChatInterfaceProps {
     hideHeader?: boolean;
     onPromptHandled?: () => void;
     initialWorkspaceFiles?: boolean;
-    onAddAgentClick?: () => void;
     initialGithubMcp?: boolean;
     initialOutlookMcp?: boolean;
     initialTeamsMcp?: boolean;
+    initialSharePointMcp?: boolean;
     initialGithubRepoUrl?: string | null;
+    onAddAgentClick?: () => void;
     onToggleSidebar?: () => void;
 }
 
@@ -1830,6 +1835,7 @@ export default function ChatInterface({
     initialGithubMcp = false,
     initialOutlookMcp = false,
     initialTeamsMcp = false,
+    initialSharePointMcp = false,
     initialGithubRepoUrl = ""
 }: ChatInterfaceProps & { onPromptHandled?: () => void }) {
 
@@ -1967,6 +1973,7 @@ export default function ChatInterface({
     const [isSharePointModalOpen, setIsSharePointModalOpen] = useState(false);
     const [sharePointFolderUrl, setSharePointFolderUrl] = useState("");
     const [isAnalyzingSharePoint, setIsAnalyzingSharePoint] = useState(false);
+    const [sharePointActiveTab, setSharePointActiveTab] = useState<'analyze' | 'mcp'>('analyze');
 
     // Teams message modal state
     const [isTeamsModalOpen, setIsTeamsModalOpen] = useState(false);
@@ -2064,6 +2071,7 @@ export default function ChatInterface({
     const [enableGithubMcp, setEnableGithubMcp] = useState<boolean>(initialGithubMcp);
     const [enableOutlookMcp, setEnableOutlookMcp] = useState<boolean>(initialOutlookMcp);
     const [enableTeamsMcp, setEnableTeamsMcp] = useState<boolean>(initialTeamsMcp);
+    const [enableSharePointMcp, setEnableSharePointMcp] = useState<boolean>(initialSharePointMcp);
     const [gitHubRepoUrl, setGitHubRepoUrl] = useState<string>(initialGithubRepoUrl || "");
 
     // Header dropdown states
@@ -3058,6 +3066,7 @@ export default function ChatInterface({
                 enableGithubMcp,
                 enableOutlookMcp,
                 enableTeamsMcp,
+                enableSharePointMcp,
                 gitHubRepoUrl,
                 null,  // No file info needed
                 true,  // streaming enabled
@@ -4471,6 +4480,7 @@ export default function ChatInterface({
                                 onClick={() => {
                                     setIsSharePointModalOpen(false);
                                     setSharePointFolderUrl("");
+                                    setSharePointActiveTab('analyze');
                                 }}
                                 style={{
                                     background: 'none',
@@ -4486,7 +4496,53 @@ export default function ChatInterface({
                             </button>
                         </div>
 
-                        <div style={{ marginBottom: '20px' }}>
+                        {/* Tabs */}
+                        <div style={{ display: 'flex', borderBottom: '1px solid #F3F4F6', padding: '0 0 16px 0', marginBottom: '20px', gap: '24px' }}>
+                            <button
+                                onClick={() => setSharePointActiveTab('analyze')}
+                                style={{
+                                    padding: '0',
+                                    fontSize: '14px',
+                                    fontWeight: '500',
+                                    color: sharePointActiveTab === 'analyze' ? '#7C3AED' : '#6B7280',
+                                    borderBottom: sharePointActiveTab === 'analyze' ? '2px solid #7C3AED' : '2px solid transparent',
+                                    background: 'none',
+                                    border: 'none',
+                                    cursor: 'pointer',
+                                    transition: 'all 0.2s',
+                                    paddingBottom: '12px',
+                                }}
+                            >
+                                Analyze Folder
+                            </button>
+                            <button
+                                onClick={() => setSharePointActiveTab('mcp')}
+                                style={{
+                                    padding: '0',
+                                    fontSize: '14px',
+                                    fontWeight: '500',
+                                    color: sharePointActiveTab === 'mcp' ? '#7C3AED' : '#6B7280',
+                                    borderBottom: sharePointActiveTab === 'mcp' ? '2px solid #7C3AED' : '2px solid transparent',
+                                    background: 'none',
+                                    border: 'none',
+                                    cursor: 'pointer',
+                                    transition: 'all 0.2s',
+                                    paddingBottom: '12px',
+                                }}
+                            >
+                                {(t as any).sharePointMCPMenu || "Advanced Tools (MCP)"}
+                            </button>
+                        </div>
+
+                        {/* Analyze Tab Content */}
+                        {sharePointActiveTab === 'analyze' && (
+                        <div style={{ marginTop: '20px' }}>
+                            <div style={{
+                                display: 'flex',
+                                flexDirection: 'column',
+                                gap: '16px',
+                            }}>
+                            <div>
                             <label style={{
                                 display: 'block',
                                 marginBottom: '8px',
@@ -4573,6 +4629,93 @@ export default function ChatInterface({
                                 {isAnalyzingSharePoint ? 'Analyzing...' : 'Analyze Folder'}
                             </button>
                         </div>
+                        </div>
+                        </div>
+                        )}
+
+                        {/* MCP Tab Content */}
+                        {sharePointActiveTab === 'mcp' && (
+                        <div style={{ marginTop: '20px' }}>
+                            <div style={{
+                                padding: '16px',
+                                backgroundColor: '#F3EDFF',
+                                borderRadius: '12px',
+                                marginBottom: '24px',
+                                border: '1px solid #E9D5FF',
+                            }}>
+                                <p style={{
+                                    margin: 0,
+                                    fontSize: '13px',
+                                    color: '#7C3AED',
+                                    lineHeight: '1.6',
+                                    fontWeight: '500',
+                                }}>
+                                    {enableSharePointMcp
+                                        ? "Advanced SharePoint tools are currently ENABLED for this conversation."
+                                        : "Enable advanced tools to let the agent directly interact with your SharePoint sites and documents using the Model Context Protocol (MCP)."}
+                                </p>
+                            </div>
+
+                            <div style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '12px',
+                                padding: '16px',
+                                backgroundColor: '#F9FAFB',
+                                borderRadius: '12px',
+                                border: '1px solid #E5E7EB',
+                                marginBottom: '24px',
+                                cursor: 'pointer'
+                            }}
+                                onClick={() => setEnableSharePointMcp(!enableSharePointMcp)}
+                            >
+                                <div style={{
+                                    width: '40px',
+                                    height: '20px',
+                                    backgroundColor: enableSharePointMcp ? '#7C3AED' : '#D1D5DB',
+                                    borderRadius: '20px',
+                                    position: 'relative',
+                                    transition: 'background-color 0.2s',
+                                }}>
+                                    <div style={{
+                                        width: '16px',
+                                        height: '16px',
+                                        backgroundColor: 'white',
+                                        borderRadius: '50%',
+                                        position: 'absolute',
+                                        top: '2px',
+                                        left: enableSharePointMcp ? '22px' : '2px',
+                                        transition: 'left 0.2s',
+                                        boxShadow: '0 1px 2px rgba(0,0,0,0.1)',
+                                    }} />
+                                </div>
+                                <span style={{ fontSize: '14px', fontWeight: '500', color: '#374151' }}>
+                                    Enable SharePoint MCP Server
+                                </span>
+                            </div>
+
+                            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                                <button
+                                    onClick={() => {
+                                        setIsSharePointModalOpen(false);
+                                        setSharePointActiveTab('analyze');
+                                    }}
+                                    style={{
+                                        padding: '10px 20px',
+                                        border: '1px solid #D1D5DB',
+                                        borderRadius: '8px',
+                                        backgroundColor: 'white',
+                                        color: '#374151',
+                                        fontSize: '14px',
+                                        fontWeight: '500',
+                                        cursor: 'pointer',
+                                    }}
+                                >
+                                    Close
+                                </button>
+                            </div>
+                        </div>
+                        )}
                     </div>
                 </div>,
                 document.body
