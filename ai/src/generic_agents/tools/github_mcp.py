@@ -14,6 +14,35 @@ GITHUB_TOKEN = os.getenv("GITHUB_TOKEN")
 # Global storage for MCP sessions to keep them alive
 _mcp_sessions = {}
 
+
+async def _mcp_session_runner(server_params: StdioServerParameters,
+                              session_ready: asyncio.Future,
+                              shutdown_event: asyncio.Event):
+    """Own the MCP stdio + session context within a single task."""
+    try:
+        async with stdio_client(server_params) as (read, write):
+            async with ClientSession(read, write) as session:
+                await session.initialize()
+                if not session_ready.done():
+                    session_ready.set_result(session)
+                await shutdown_event.wait()
+    except Exception as e:
+        if not session_ready.done():
+            session_ready.set_exception(e)
+        # Swallow to avoid "Task exception was never retrieved".
+        return
+
+
+async def _create_mcp_session(server_params: StdioServerParameters):
+    loop = asyncio.get_running_loop()
+    session_ready: asyncio.Future = loop.create_future()
+    shutdown_event = asyncio.Event()
+    manager_task = asyncio.create_task(
+        _mcp_session_runner(server_params, session_ready, shutdown_event)
+    )
+    session = await session_ready
+    return session, shutdown_event, manager_task
+
 async def get_github_mcp_tools_async(conversation_id: str) -> List[Any]:
     """Asynchronous entry point to get GitHub MCP tools."""
     if conversation_id in _mcp_sessions:
@@ -34,26 +63,26 @@ async def get_github_mcp_tools_async(conversation_id: str) -> List[Any]:
 
     try:
         log.info(f"[GITHUB_MCP] Initializing GitHub MCP server for conversation {conversation_id}...")
-        client_context = stdio_client(server_params)
-        read, write = await client_context.__aenter__()
-        
-        session_context = ClientSession(read, write)
-        session = await session_context.__aenter__()
-        await session.initialize()
-
+        session, shutdown_event, manager_task = await _create_mcp_session(server_params)
         tools = await load_mcp_tools(session)
-        
+
         _mcp_sessions[conversation_id] = {
             "tools": tools,
             "session": session,
-            "client_context": client_context,
-            "session_context": session_context
+            "shutdown_event": shutdown_event,
+            "manager_task": manager_task
         }
         
         log.info(f"[GITHUB_MCP] Loaded {len(tools)} tools from GitHub MCP server.")
         return list(tools)
     except Exception as e:
         log.error(f"[GITHUB_MCP] Failed to load GitHub MCP tools: {e}")
+        if "shutdown_event" in locals() and "manager_task" in locals():
+            shutdown_event.set()
+            try:
+                await manager_task
+            except Exception:
+                pass
         return []
 
 def get_github_mcp_tools(conversation_id: str) -> List[Any]:
@@ -83,11 +112,8 @@ async def cleanup_github_mcp_session(conversation_id: str):
     if conversation_id in _mcp_sessions:
         info = _mcp_sessions.pop(conversation_id)
         try:
-            # Safely exit contexts
-            if "session_context" in info:
-                await info["session_context"].__aexit__(None, None, None)
-            if "client_context" in info:
-                await info["client_context"].__aexit__(None, None, None)
+            info["shutdown_event"].set()
+            await info["manager_task"]
             log.info(f"[GITHUB_MCP] Session closed for conversation {conversation_id}")
         except Exception as e:
             log.error(f"[GITHUB_MCP] Error closing GitHub MCP session: {e}")

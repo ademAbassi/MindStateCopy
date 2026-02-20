@@ -153,10 +153,12 @@ async def create_agent_instance(
     conversation = db.get(Conversation, conversation_id)
     enable_github_mcp = conversation.enable_github_mcp if conversation else False
     enable_outlook_mcp = conversation.enable_outlook_mcp if conversation else False
+    enable_teams_mcp = conversation.enable_teams_mcp if conversation else False
+    enable_sharepoint_mcp = conversation.enable_sharepoint_mcp if conversation else False
     github_repo_url = conversation.github_repo_url if conversation else None
     
-    log.info(f"[CHAT_SERVICE] Creating agent with tools - Web:{enable_web_search}, Code:{enable_code_interpreter}, Files:{enable_file_search}, GitHub_MCP:{enable_github_mcp}, Streaming:{streaming}")
-    
+    log.info(f"[CHAT_SERVICE] Creating agent with tools - Web:{enable_web_search}, Code:{enable_code_interpreter}, Files:{enable_file_search}, GitHub_MCP:{enable_github_mcp}, Outlook_MCP:{enable_outlook_mcp}, Teams_MCP:{enable_teams_mcp}, SharePoint_MCP:{enable_sharepoint_mcp}, Streaming:{streaming}")
+
     agent_instance = await create_generic_agent(
         model=model,
         temperature=float(agent.temperature),
@@ -167,6 +169,8 @@ async def create_agent_instance(
         vector_store_id=vector_store_id,
         enable_github_mcp=enable_github_mcp,
         enable_outlook_mcp=enable_outlook_mcp,
+        enable_teams_mcp=enable_teams_mcp,
+        enable_sharepoint_mcp=enable_sharepoint_mcp,
         github_repo_url=github_repo_url,
         conversation_id=conversation_id,
         streaming=streaming,
