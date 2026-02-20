@@ -13,7 +13,7 @@ import toast from "react-hot-toast";
 import { IconX } from "@tabler/icons-react";
 import { FaCheck, FaCopy, FaDownload, FaStop, FaTimes } from "react-icons/fa";
 import { createAgent, getAgentsByUser, sendMessage } from "../../api/agents";
-import { deleteConversation, getConversationMessages } from "../../api/conversations";
+import { deleteConversation, getConversationMessages, updateConversationMcpSettings } from "../../api/conversations";
 import { getLLMs, getUserEffectiveDefault, setDefaultLLM } from "../../api/llms";
 import { getUser } from "../../api/users";
 import { useKeycloakUser } from "../../auth/KeycloakProvider";
@@ -2445,6 +2445,8 @@ export default function ChatInterface({
                 setEnableWorkspaceFiles(initialWorkspaceFiles);
                 setEnableGithubMcp(initialGithubMcp);
                 setEnableOutlookMcp(initialOutlookMcp);
+                setEnableTeamsMcp(initialTeamsMcp);
+                setEnableSharePointMcp(initialSharePointMcp);
                 setGitHubRepoUrl(initialGithubRepoUrl || "");
                 setAgentLocked(false);
                 setSelectedAgent(null);
@@ -2482,6 +2484,7 @@ export default function ChatInterface({
                 if (data.enable_github_mcp !== undefined) setEnableGithubMcp(data.enable_github_mcp);
                 if (data.enable_outlook_mcp !== undefined) setEnableOutlookMcp(data.enable_outlook_mcp);
                 if (data.enable_teams_mcp !== undefined) setEnableTeamsMcp(data.enable_teams_mcp);
+                if (data.enable_sharepoint_mcp !== undefined) setEnableSharePointMcp(data.enable_sharepoint_mcp);
                 // Also handle empty strings/nulls for repo URL
                 setGitHubRepoUrl(data.github_repo_url || "");
 
@@ -2588,6 +2591,38 @@ export default function ChatInterface({
 
         load();
     }, [initialModelId]);
+
+    /* -------------------- Save MCP Settings on Change -------------------- */
+    useEffect(() => {
+        // Only save if we have an active conversation and user ID
+        if (!activeConversationId || !userId) {
+            return;
+        }
+
+        // Debounce the save to avoid too many API calls
+        const saveSettings = async () => {
+            try {
+                await updateConversationMcpSettings(
+                    activeConversationId,
+                    userId,
+                    {
+                        enable_github_mcp: enableGithubMcp,
+                        enable_outlook_mcp: enableOutlookMcp,
+                        enable_teams_mcp: enableTeamsMcp,
+                        enable_sharepoint_mcp: enableSharePointMcp,
+                        github_repo_url: gitHubRepoUrl || null,
+                    }
+                );
+            } catch (err) {
+                console.error('[ChatInterface] Failed to save MCP settings:', err);
+            }
+        };
+
+        // Debounce the save call (wait 500ms after last change)
+        const timer = setTimeout(saveSettings, 500);
+
+        return () => clearTimeout(timer);
+    }, [activeConversationId, userId, enableGithubMcp, enableOutlookMcp, enableTeamsMcp, enableSharePointMcp, gitHubRepoUrl]);
 
     const handleLLMChange = async (newLLM: string) => {
         setSelectedLLM(newLLM);
