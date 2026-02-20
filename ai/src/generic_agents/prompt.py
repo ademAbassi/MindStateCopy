@@ -280,6 +280,19 @@ Your goal is to be maximally helpful, accurate, and concise. Respect the user's 
         )
 
     @staticmethod
+    def tool_sharepoint_mcp() -> str:
+        """Advanced SharePoint MCP tool instructions."""
+        return (
+            "\n\n## Advanced SharePoint Capabilities (SharePoint MCP)\n"
+            "You have advanced access to Microsoft SharePoint via the Model Context Protocol (MCP) server.\n"
+            "- **Sites & Libraries**: List, search, and manage SharePoint sites and document libraries.\n"
+            "- **Documents**: Upload, download, search, and manage documents in SharePoint.\n"
+            "- **Folders**: Create, organize, and manage folder structures.\n"
+            "- **Metadata**: View and manage document metadata and properties.\n\n"
+            "Always explain your actions when using these tools and ask for confirmation for sensitive actions like uploading or deleting documents."
+        )
+
+    @staticmethod
     def tool_github_mcp() -> str:
         """Advanced GitHub MCP tool instructions."""
         return (
@@ -332,6 +345,7 @@ Your goal is to be maximally helpful, accurate, and concise. Respect the user's 
         enable_github_mcp: bool = False,
         enable_outlook_mcp: bool = False,
         enable_teams_mcp: bool = False,
+        enable_sharepoint_mcp: bool = False,
         github_repo_url: Optional[str] = None,
         model_name: Optional[str] = None,
     ) -> str:
@@ -369,6 +383,9 @@ Your goal is to be maximally helpful, accurate, and concise. Respect the user's 
 
         if enable_teams_mcp:
             parts.append(BasePrompts.tool_teams_mcp())
+
+        if enable_sharepoint_mcp:
+            parts.append(BasePrompts.tool_sharepoint_mcp())
 
         # Add repository context if available
         if github_repo_url:

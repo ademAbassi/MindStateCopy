@@ -20,6 +20,35 @@ MICROSOFT_TENANT_ID = os.getenv("MICROSOFT_TENANT_ID")
 # Global storage for MCP sessions to keep them alive
 _teams_mcp_sessions = {}
 
+
+async def _mcp_session_runner(server_params: StdioServerParameters,
+                              session_ready: asyncio.Future,
+                              shutdown_event: asyncio.Event):
+    """Own the MCP stdio + session context within a single task."""
+    try:
+        async with stdio_client(server_params) as (read, write):
+            async with ClientSession(read, write) as session:
+                await session.initialize()
+                if not session_ready.done():
+                    session_ready.set_result(session)
+                await shutdown_event.wait()
+    except Exception as e:
+        if not session_ready.done():
+            session_ready.set_exception(e)
+        # Swallow to avoid "Task exception was never retrieved".
+        return
+
+
+async def _create_mcp_session(server_params: StdioServerParameters):
+    loop = asyncio.get_running_loop()
+    session_ready: asyncio.Future = loop.create_future()
+    shutdown_event = asyncio.Event()
+    manager_task = asyncio.create_task(
+        _mcp_session_runner(server_params, session_ready, shutdown_event)
+    )
+    session = await session_ready
+    return session, shutdown_event, manager_task
+
 async def get_teams_mcp_tools_async(conversation_id: str) -> List[Any]:
     """Asynchronous entry point to get Teams MCP tools via Microsoft Graph."""
     if conversation_id in _teams_mcp_sessions:
@@ -44,52 +73,30 @@ async def get_teams_mcp_tools_async(conversation_id: str) -> List[Any]:
         }
     )
 
-    client_context = None
-    session_context = None
-
     try:
         log.info(f"[TEAMS_MCP] Initializing Teams MCP server for conversation {conversation_id}...")
 
-        # Use context manager properly to avoid task context issues
-        client_context = stdio_client(server_params)
-        read, write = await client_context.__aenter__()
+        session, shutdown_event, manager_task = await _create_mcp_session(server_params)
+        tools = await load_mcp_tools(session)
 
-        try:
-            session_context = ClientSession(read, write)
-            session = await session_context.__aenter__()
+        _teams_mcp_sessions[conversation_id] = {
+            "tools": tools,
+            "session": session,
+            "shutdown_event": shutdown_event,
+            "manager_task": manager_task
+        }
 
-            try:
-                await session.initialize()
-                tools = await load_mcp_tools(session)
-
-                _teams_mcp_sessions[conversation_id] = {
-                    "tools": tools,
-                    "session": session,
-                    "client_context": client_context,
-                    "session_context": session_context
-                }
-
-                log.info(f"[TEAMS_MCP] Loaded {len(tools)} tools from Teams MCP server.")
-                return list(tools)
-            except Exception as e:
-                log.error(f"[TEAMS_MCP] Error initializing session or loading tools: {e}")
-                # Clean up session context on error
-                try:
-                    await session_context.__aexit__(None, None, None)
-                except Exception as cleanup_err:
-                    log.error(f"[TEAMS_MCP] Error cleaning up session context: {cleanup_err}")
-                raise
-        except Exception as e:
-            log.error(f"[TEAMS_MCP] Error creating session: {e}")
-            # Clean up client context on error
-            try:
-                await client_context.__aexit__(None, None, None)
-            except Exception as cleanup_err:
-                log.error(f"[TEAMS_MCP] Error cleaning up client context: {cleanup_err}")
-            raise
+        log.info(f"[TEAMS_MCP] Loaded {len(tools)} tools from Teams MCP server.")
+        return list(tools)
 
     except Exception as e:
         log.error(f"[TEAMS_MCP] Failed to load Teams MCP tools: {e}")
+        if "shutdown_event" in locals() and "manager_task" in locals():
+            shutdown_event.set()
+            try:
+                await manager_task
+            except Exception:
+                pass
         return []
 
 def get_teams_mcp_tools(conversation_id: str) -> List[Any]:
@@ -125,29 +132,10 @@ async def cleanup_teams_mcp_session(conversation_id: str):
 
     info = _teams_mcp_sessions.pop(conversation_id)
 
-    # Clean up in reverse order (LIFO)
-    errors = []
-
-    # Close session first
-    if "session_context" in info:
-        try:
-            await info["session_context"].__aexit__(None, None, None)
-            log.debug(f"[TEAMS_MCP] Session context closed for conversation {conversation_id}")
-        except Exception as e:
-            errors.append(f"Session context error: {e}")
-            log.error(f"[TEAMS_MCP] Error closing session context: {e}")
-
-    # Close client context second
-    if "client_context" in info:
-        try:
-            await info["client_context"].__aexit__(None, None, None)
-            log.debug(f"[TEAMS_MCP] Client context closed for conversation {conversation_id}")
-        except Exception as e:
-            errors.append(f"Client context error: {e}")
-            log.error(f"[TEAMS_MCP] Error closing client context: {e}")
-
-    if not errors:
+    try:
+        info["shutdown_event"].set()
+        await info["manager_task"]
         log.info(f"[TEAMS_MCP] Session cleaned up for conversation {conversation_id}")
-    else:
-        log.warning(f"[TEAMS_MCP] Session cleanup completed with errors for {conversation_id}: {errors}")
+    except Exception as e:
+        log.error(f"[TEAMS_MCP] Error closing Teams MCP session: {e}")
 

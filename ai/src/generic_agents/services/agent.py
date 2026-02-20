@@ -32,6 +32,7 @@ async def create_generic_agent(
     enable_github_mcp: bool = False,
     enable_outlook_mcp: bool = False,
     enable_teams_mcp: bool = False,
+    enable_sharepoint_mcp: bool = False,
     github_repo_url: Optional[str] = None,
     conversation_id: Optional[str] = None,
     streaming: bool = True,
@@ -76,6 +77,15 @@ async def create_generic_agent(
             tools.extend(teams_mcp_tools)
             log.info(f"[AGENT] Added {len(teams_mcp_tools)} Teams MCP tools")
 
+    # Add SharePoint MCP tools if enabled
+    if enable_sharepoint_mcp and conversation_id:
+        from ..tools.sharepoint_mcp import get_sharepoint_mcp_tools_async
+        log.info(f"[AGENT] Loading SharePoint MCP tools for conversation: {conversation_id}")
+        sharepoint_mcp_tools = await get_sharepoint_mcp_tools_async(conversation_id)
+        if sharepoint_mcp_tools:
+            tools.extend(sharepoint_mcp_tools)
+            log.info(f"[AGENT] Added {len(sharepoint_mcp_tools)} SharePoint MCP tools")
+
     # Web search works with all providers
     if enable_web_search:
         tools.append(web_search_tool)
@@ -103,6 +113,7 @@ async def create_generic_agent(
         enable_github_mcp=enable_github_mcp,
         enable_outlook_mcp=enable_outlook_mcp,
         enable_teams_mcp=enable_teams_mcp,
+        enable_sharepoint_mcp=enable_sharepoint_mcp,
         github_repo_url=github_repo_url,
         model_name=model,
     )

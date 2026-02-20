@@ -19,6 +19,8 @@ interface Conversation {
     enable_workspace_files?: boolean;
     enable_github_mcp?: boolean;
     enable_outlook_mcp?: boolean;
+    enable_teams_mcp?: boolean;
+    enable_sharepoint_mcp?: boolean;
     github_repo_url?: string | null;
 }
 
@@ -618,6 +620,7 @@ const ConversationsInterface: React.FC = () => {
                         initialGithubMcp={conversations.find(c => c.id === selectedConversationId)?.enable_github_mcp}
                         initialOutlookMcp={conversations.find(c => c.id === selectedConversationId)?.enable_outlook_mcp}
                         initialTeamsMcp={conversations.find(c => c.id === selectedConversationId)?.enable_teams_mcp}
+                        initialSharePointMcp={conversations.find(c => c.id === selectedConversationId)?.enable_sharepoint_mcp}
                         initialGithubRepoUrl={conversations.find(c => c.id === selectedConversationId)?.github_repo_url}
                         onConversationCreated={newId => {
                             setSelectedConversationId(newId);
