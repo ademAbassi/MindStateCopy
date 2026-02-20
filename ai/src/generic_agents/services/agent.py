@@ -31,6 +31,7 @@ async def create_generic_agent(
     vector_store_id: Optional[str] = None,
     enable_github_mcp: bool = False,
     enable_outlook_mcp: bool = False,
+    enable_teams_mcp: bool = False,
     github_repo_url: Optional[str] = None,
     conversation_id: Optional[str] = None,
     streaming: bool = True,
@@ -65,7 +66,16 @@ async def create_generic_agent(
         if outlook_mcp_tools:
             tools.extend(outlook_mcp_tools)
             log.info(f"[AGENT] Added {len(outlook_mcp_tools)} Outlook MCP tools")
-    
+
+    # Add Teams MCP tools if enabled
+    if enable_teams_mcp and conversation_id:
+        from ..tools.teams_mcp import get_teams_mcp_tools_async
+        log.info(f"[AGENT] Loading Teams MCP tools for conversation: {conversation_id}")
+        teams_mcp_tools = await get_teams_mcp_tools_async(conversation_id)
+        if teams_mcp_tools:
+            tools.extend(teams_mcp_tools)
+            log.info(f"[AGENT] Added {len(teams_mcp_tools)} Teams MCP tools")
+
     # Web search works with all providers
     if enable_web_search:
         tools.append(web_search_tool)
@@ -92,6 +102,7 @@ async def create_generic_agent(
         enable_file_search=enable_file_search and not using_non_openai,
         enable_github_mcp=enable_github_mcp,
         enable_outlook_mcp=enable_outlook_mcp,
+        enable_teams_mcp=enable_teams_mcp,
         github_repo_url=github_repo_url,
         model_name=model,
     )

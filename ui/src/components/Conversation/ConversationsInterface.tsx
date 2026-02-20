@@ -617,6 +617,7 @@ const ConversationsInterface: React.FC = () => {
                         workspaceNameFromParent={defaultWorkspace?.name}
                         initialGithubMcp={conversations.find(c => c.id === selectedConversationId)?.enable_github_mcp}
                         initialOutlookMcp={conversations.find(c => c.id === selectedConversationId)?.enable_outlook_mcp}
+                        initialTeamsMcp={conversations.find(c => c.id === selectedConversationId)?.enable_teams_mcp}
                         initialGithubRepoUrl={conversations.find(c => c.id === selectedConversationId)?.github_repo_url}
                         onConversationCreated={newId => {
                             setSelectedConversationId(newId);

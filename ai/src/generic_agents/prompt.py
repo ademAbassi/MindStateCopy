@@ -267,6 +267,19 @@ Your goal is to be maximally helpful, accurate, and concise. Respect the user's 
         )
 
     @staticmethod
+    def tool_teams_mcp() -> str:
+        """Advanced Teams MCP tool instructions."""
+        return (
+            "\n\n## Advanced Teams Capabilities (Teams MCP)\n"
+            "You have advanced access to Microsoft Teams via the Model Context Protocol (MCP) server.\n"
+            "- **Messages**: Send, read, and search messages in teams and channels.\n"
+            "- **Teams & Channels**: List and manage teams, channels, and their members.\n"
+            "- **Meetings**: Schedule, update, and manage Teams meetings.\n"
+            "- **Files**: Access and share files within Teams channels.\n\n"
+            "Always explain your actions when using these tools and ask for confirmation for sensitive actions like sending messages or scheduling meetings."
+        )
+
+    @staticmethod
     def tool_github_mcp() -> str:
         """Advanced GitHub MCP tool instructions."""
         return (
@@ -318,6 +331,7 @@ Your goal is to be maximally helpful, accurate, and concise. Respect the user's 
         enable_file_search: bool = False,
         enable_github_mcp: bool = False,
         enable_outlook_mcp: bool = False,
+        enable_teams_mcp: bool = False,
         github_repo_url: Optional[str] = None,
         model_name: Optional[str] = None,
     ) -> str:
@@ -352,7 +366,10 @@ Your goal is to be maximally helpful, accurate, and concise. Respect the user's 
 
         if enable_outlook_mcp:
             parts.append(BasePrompts.tool_outlook_mcp())
-        
+
+        if enable_teams_mcp:
+            parts.append(BasePrompts.tool_teams_mcp())
+
         # Add repository context if available
         if github_repo_url:
             parts.append(f"\n\n## Active Context: GitHub Repository\n"

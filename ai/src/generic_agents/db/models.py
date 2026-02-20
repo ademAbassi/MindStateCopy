@@ -38,6 +38,9 @@ class Conversation(Base, TimestampMixin):
     # Toggle: Enable Outlook MCP server (advanced Outlook tools)
     enable_outlook_mcp = Column(Boolean, default=False)
 
+    # Toggle: Enable Teams MCP server (advanced Teams tools)
+    enable_teams_mcp = Column(Boolean, default=False)
+
     # Target repository for GitHub actions
     github_repo_url = Column(String, nullable=True)
 
