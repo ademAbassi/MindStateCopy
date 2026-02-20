@@ -275,3 +275,5 @@ async def continue_chat(
         log.info(f"[CHAT] Failed to continue conversation: {str(e)}")
         db.rollback()
         raise HTTPException(status_code=500, detail=f"Chat failed: {str(e)}")
+
+
