@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import Optional
 from uuid import uuid4
 from pydantic import BaseModel, EmailStr
-from sqlalchemy import JSON, Boolean, Column, DateTime, Float, Integer, String, Text, UniqueConstraint, ForeignKey
+from sqlalchemy import JSON, Boolean, Column, DateTime, Float, Integer, String, Text, UniqueConstraint, ForeignKey, text
 
 from ai.src.data.base import Base
 
@@ -50,11 +50,11 @@ class UserModel(Base, TimestampMixin):
 
     # 🔐 ABAC / Usage control
     requests = Column(Integer, nullable=False, default=0)
-    requests_limit = Column(Integer, nullable=False)
+    requests_limit = Column(Integer, nullable=False, default=1000, server_default=text("1000"))
 
     # 💰 Cost model (DOUBLE PRECISION)
     costs = Column(Float, nullable=False, default=0.0)
-    costs_limit = Column(Float, nullable=False)
+    costs_limit = Column(Float, nullable=False, default=5.0, server_default=text("5.0"))
 
     # 🔒 FINAL FK RULES
     default_workspace_id = Column(
