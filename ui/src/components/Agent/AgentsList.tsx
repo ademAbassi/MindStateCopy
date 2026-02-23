@@ -1,6 +1,6 @@
 import React, { JSX, useEffect, useState } from "react";
 import "../styles.css";
-import { deleteAgent, getAgentsByUser, updateAgent } from "../../api/agents";
+import { deleteAgent, getAgentsByUser, updateAgent, createAgent } from "../../api/agents";
 import type { AgentConfig } from "../../types";
 import { useNavigate } from "react-router-dom";
 import Recruiter from "../Specialized/Recruiter/Recruiter";
@@ -8,6 +8,15 @@ import { FiEdit3, FiTrash2, FiSearch, FiArrowUpRight } from "react-icons/fi";
 import EditAgentModal from "./EditAgentModal";
 import { useKeycloakUser } from "../../auth/KeycloakProvider";
 import { Building2, Rocket } from "lucide-react";
+import toast from "react-hot-toast";
+import { listWorkspaces } from "../../api/workspaces";
+
+export interface Workspace {
+    id: string;
+    name: string;
+    description?: string;
+    user_id: string;
+}
 
 const AgentsList: React.FC = () => {
     const [agents, setAgents] = useState<AgentConfig[]>([]);
@@ -17,15 +26,28 @@ const AgentsList: React.FC = () => {
     const [editingAgent, setEditingAgent] = useState<AgentConfig | null>(null);
     const [selectedCategory, setSelectedCategory] = useState<string>("Tout");
     const [searchQuery, setSearchQuery] = useState<string>("");
+    const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+
+    // États pour le formulaire de création
+    const [agent, setAgent] = useState<AgentConfig>({
+        name: "",
+        description: "",
+        basePrompt: "",
+        temperature: 0.7,
+        clientId: "mindstate",
+        workspaceId: ""
+    });
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
+    const [isLoadingWorkspaces, setIsLoadingWorkspaces] = useState(true);
+
     const navigate = useNavigate();
     const { userId, isAuthenticated } = useKeycloakUser();
 
-    // État pour la langue actuelle - écoute localStorage
     const [currentLanguage, setCurrentLanguage] = useState(() => {
         return localStorage.getItem("selectedLanguage") || "Français";
     });
 
-    // Traductions pour chaque langue
     const translations = {
         'Français': {
             loading: "Chargement...",
@@ -48,8 +70,6 @@ const AgentsList: React.FC = () => {
                 service: "Service",
                 support: "Support"
             },
-
-            // Noms des agents (exactement comme dans la maquette)
             Recruiter: "Recruteur",
             BankChat: "Agent Bancaire",
             InsuranceChat: "Assurance",
@@ -59,8 +79,6 @@ const AgentsList: React.FC = () => {
             LegalAgent: "Agent Légal",
             FinanceBot: "Agent Financier",
             GovFlow: "GovFlow",
-
-            // Descriptions (exactement comme dans la maquette)
             legalDescription: "Analyser instantanément vos contrats, identifier les risques juridiques cachés et obtenir des conseils d'expert.",
             recruiterDescription: "Analyser les CV et les descriptions des offres pour assurer une adéquation précise entre les candidats et les postes.",
             financeDescription: "Analyser vos bilans complexes, suivre vos KPIs stratégiques et automatiser vos rapports d'audit et de risques en un clic.",
@@ -70,8 +88,6 @@ const AgentsList: React.FC = () => {
             bankChatDescription: "Analyser vos flux bancaires et simuler vos emprunts via une assistance intelligente.",
             insuranceChatDescription: "Gérer vos contrats d'assurance, obtenir des devis personnalisés et simuler vos garanties.",
             travelDescription: "Réserver vos transports et trouver les meilleurs logements pour vos clients en quelques clics.",
-
-            // Sous-titres (exactement comme dans la maquette)
             recruiterSubtitle: "Matcher vos opportunités et talents",
             qaTesterSubtitle: "Optimiser votre code et qualité",
             bankChatSubtitle: "Gérer vos flux bancaires",
@@ -80,7 +96,26 @@ const AgentsList: React.FC = () => {
             legalSubtitle: "Valider votre conformité et contrats",
             financeSubtitle: "Maîtriser votre performance financière",
             govFlowSubtitle: "Optimiser votre conformité fiscale",
-            travelSubtitle: "Planifier vos déplacements et logements"
+            travelSubtitle: "Planifier vos déplacements et logements",
+
+            // Traductions pour le formulaire
+            createTitle: "Créer un agent",
+            agentNameLabel: "Nom de l'agent",
+            agentNamePlaceholder: "Entrez le nom de l'agent",
+            descriptionLabel: "Description",
+            descriptionPlaceholder: "Entrez la description de l'agent",
+            rulesLabel: "Règles et rôle de l'agent",
+            rulesPlaceholder: "Décrivez le prompt principal de l'agent",
+            workspaceLabel: "Sélectionner un espace de travail",
+            workspaceLoading: "Chargement des espaces de travail...",
+            workspaceEmpty: "Aucun espace de travail disponible",
+            creativityLabel: "Créativité",
+            cancel: "Annuler",
+            submit: "Créer agent",
+            submitting: "Création...",
+            loadWorkspacesError: "Échec du chargement des espaces de travail",
+            createSuccess: "Agent créé avec succès !",
+            createError: "La création de l'agent a échoué",
         },
         'English': {
             loading: "Loading...",
@@ -103,8 +138,6 @@ const AgentsList: React.FC = () => {
                 service: "Service",
                 support: "Support"
             },
-
-            // Agent names
             Recruiter: "Recruiter",
             BankChat: "Bank Agent",
             InsuranceChat: "Insurance",
@@ -114,8 +147,6 @@ const AgentsList: React.FC = () => {
             LegalAgent: "Legal Agent",
             FinanceBot: "Financial Agent",
             GovFlow: "GovFlow",
-
-            // Descriptions
             legalDescription: "Instantly analyze your contracts, identify hidden legal risks and get expert advice.",
             recruiterDescription: "Analyze CVs and job descriptions to ensure accurate matching between candidates and positions.",
             financeDescription: "Analyze your complex financial statements, track your strategic KPIs and automate your audit and risk reports with one click.",
@@ -125,8 +156,6 @@ const AgentsList: React.FC = () => {
             bankChatDescription: "Analyze your banking flows and simulate your loans with intelligent assistance.",
             insuranceChatDescription: "Manage your insurance contracts, get personalized quotes and simulate your coverage.",
             travelDescription: "Book your transport and find the best accommodation for your clients in a few clicks.",
-
-            // Subtitles
             recruiterSubtitle: "Match opportunities and talents",
             qaTesterSubtitle: "Optimize your code and quality",
             bankChatSubtitle: "Manage your banking flows",
@@ -135,7 +164,26 @@ const AgentsList: React.FC = () => {
             legalSubtitle: "Validate your compliance and contracts",
             financeSubtitle: "Master your financial performance",
             govFlowSubtitle: "Optimize your tax compliance",
-            travelSubtitle: "Plan your travel and accommodation"
+            travelSubtitle: "Plan your travel and accommodation",
+
+            // Traductions pour le formulaire
+            createTitle: "Create an agent",
+            agentNameLabel: "Agent name",
+            agentNamePlaceholder: "Enter the agent name",
+            descriptionLabel: "Description",
+            descriptionPlaceholder: "Enter the agent description",
+            rulesLabel: "Agent rules and role",
+            rulesPlaceholder: "Describe the agent's main prompt",
+            workspaceLabel: "Select a workspace",
+            workspaceLoading: "Loading workspaces...",
+            workspaceEmpty: "No workspace available",
+            creativityLabel: "Creativity",
+            cancel: "Cancel",
+            submit: "Create agent",
+            submitting: "Creating...",
+            loadWorkspacesError: "Failed to load workspaces",
+            createSuccess: "Agent created successfully!",
+            createError: "Agent creation failed",
         },
         'Espagnol': {
             loading: "Cargando...",
@@ -184,7 +232,26 @@ const AgentsList: React.FC = () => {
             legalSubtitle: "Validar su cumplimiento y contratos",
             financeSubtitle: "Dominar su rendimiento financiero",
             govFlowSubtitle: "Optimizar su cumplimiento fiscal",
-            travelSubtitle: "Planificar sus viajes y alojamientos"
+            travelSubtitle: "Planificar sus viajes y alojamientos",
+
+            // Traductions pour le formulaire
+            createTitle: "Crear un agente",
+            agentNameLabel: "Nombre del agente",
+            agentNamePlaceholder: "Ingrese el nombre del agente",
+            descriptionLabel: "Descripción",
+            descriptionPlaceholder: "Ingrese la descripción del agente",
+            rulesLabel: "Reglas y rol del agente",
+            rulesPlaceholder: "Describa el prompt principal del agente",
+            workspaceLabel: "Seleccionar un espacio de trabajo",
+            workspaceLoading: "Cargando espacios de trabajo...",
+            workspaceEmpty: "No hay espacios de trabajo disponibles",
+            creativityLabel: "Creatividad",
+            cancel: "Cancelar",
+            submit: "Crear agente",
+            submitting: "Creando...",
+            loadWorkspacesError: "Error al cargar espacios de trabajo",
+            createSuccess: "¡Agente creado con éxito!",
+            createError: "La creación del agente falló",
         },
         'Deutsch': {
             loading: "Laden...",
@@ -233,24 +300,39 @@ const AgentsList: React.FC = () => {
             legalSubtitle: "Validieren Sie Ihre Compliance und Verträge",
             financeSubtitle: "Meistern Sie Ihre finanzielle Leistung",
             govFlowSubtitle: "Optimieren Sie Ihre Steuerkonformität",
-            travelSubtitle: "Planen Sie Ihre Reisen und Unterkünfte"
+            travelSubtitle: "Planen Sie Ihre Reisen und Unterkünfte",
+
+            // Traductions pour le formulaire
+            createTitle: "Agent erstellen",
+            agentNameLabel: "Agentenname",
+            agentNamePlaceholder: "Agentennamen eingeben",
+            descriptionLabel: "Beschreibung",
+            descriptionPlaceholder: "Agentenbeschreibung eingeben",
+            rulesLabel: "Agentenregeln und Rolle",
+            rulesPlaceholder: "Beschreiben Sie den Hauptprompt des Agenten",
+            workspaceLabel: "Arbeitsbereich auswählen",
+            workspaceLoading: "Arbeitsbereiche werden geladen...",
+            workspaceEmpty: "Keine Arbeitsbereiche verfügbar",
+            creativityLabel: "Kreativität",
+            cancel: "Abbrechen",
+            submit: "Agent erstellen",
+            submitting: "Erstellen...",
+            loadWorkspacesError: "Arbeitsbereiche konnten nicht geladen werden",
+            createSuccess: "Agent erfolgreich erstellt!",
+            createError: "Agent konnte nicht erstellt werden",
         }
     };
 
-    // Fonction pour obtenir les traductions
     const t = translations[currentLanguage as keyof typeof translations] || translations.Français;
 
-    // Écouter les changements de localStorage pour la langue (depuis la sidebar)
     useEffect(() => {
         const handleStorageChange = () => {
             const lang = localStorage.getItem("selectedLanguage") || "Français";
             setCurrentLanguage(lang);
         };
 
-        // Écouter les changements dans localStorage
         window.addEventListener('storage', handleStorageChange);
 
-        // Vérifier périodiquement les changements (au cas où l'événement storage ne se déclenche pas)
         const interval = setInterval(() => {
             const lang = localStorage.getItem("selectedLanguage") || "Français";
             if (lang !== currentLanguage) {
@@ -267,9 +349,32 @@ const AgentsList: React.FC = () => {
     useEffect(() => {
         if (!userId || !isAuthenticated) return;
         fetchAgents();
-    }, [userId, isAuthenticated, currentLanguage]); // Recharger quand la langue change
+    }, [userId, isAuthenticated, currentLanguage]);
 
-    // Catégories pour les agents
+    // Load workspaces for this user when modal opens
+    useEffect(() => {
+        if (!userId || !isCreateModalOpen) return;
+
+        (async () => {
+            try {
+                const data = await listWorkspaces(userId);
+                const wsList = data.workspaces || [];
+                setWorkspaces(wsList);
+
+                if (wsList.length > 0 && !agent.workspaceId) {
+                    setAgent(prev => ({
+                        ...prev,
+                        workspaceId: wsList[0].id,
+                    }));
+                }
+            } catch (error: any) {
+                toast.error(error.message || t.loadWorkspacesError);
+            } finally {
+                setIsLoadingWorkspaces(false);
+            }
+        })();
+    }, [userId, isCreateModalOpen, currentLanguage]);
+
     const agentCategories: Record<string, string[]> = {
         "Tout": [],
         "Banque et Assurances": ["bankChat", "insuranceChat", "finance"],
@@ -343,7 +448,6 @@ const AgentsList: React.FC = () => {
         }
     };
 
-    // Configuration des couleurs pour les icônes avec cercles colorés
     const AGENT_CONFIGS: Record<AgentConfig["agentKey"], {
         icon: JSX.Element;
         iconBgColor: string;
@@ -585,10 +689,9 @@ const AgentsList: React.FC = () => {
         }
     };
 
-    // Configuration pour la carte de création d'agent - avec icône fusée de Lucide
     const CREATE_AGENT_CONFIG = {
-        iconBgColor: "bg-[#822FD2]", // Mauve foncé
-        iconColor: "text-white", // Icône blanche
+        iconBgColor: "bg-[#822FD2]",
+        iconColor: "text-white",
         buttonBg: "bg-purple-50",
         buttonHoverBg: "hover:bg-purple-100",
         icon: <Rocket size={24} className="text-white" />
@@ -679,16 +782,71 @@ const AgentsList: React.FC = () => {
         }
     };
 
+    const handleChange = (
+        e: React.ChangeEvent<
+            HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
+        >
+    ) => {
+        const {name, value} = e.target;
+        setAgent(prev => ({
+            ...prev,
+            [name]: name === "temperature" ? parseFloat(value) : value,
+        }));
+    };
+
+    const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setIsSubmitting(true);
+
+        try {
+            const payload = {...agent, userId};
+            const res = await createAgent(payload);
+            if (res.id) {
+                toast.success(t.createSuccess);
+                fetchAgents();
+                setIsCreateModalOpen(false);
+                // Réinitialiser le formulaire
+                setAgent({
+                    name: "",
+                    description: "",
+                    basePrompt: "",
+                    temperature: 0.7,
+                    clientId: "mindstate",
+                    workspaceId: workspaces.length > 0 ? workspaces[0].id : ""
+                });
+            }
+        } catch (err: any) {
+            toast.error(
+                err?.response?.data?.message ||
+                err?.message ||
+                t.createError
+            );
+        } finally {
+            setIsSubmitting(false);
+        }
+    };
+
+    const handleCloseModal = () => {
+        setIsCreateModalOpen(false);
+        // Réinitialiser le formulaire
+        setAgent({
+            name: "",
+            description: "",
+            basePrompt: "",
+            temperature: 0.7,
+            clientId: "mindstate",
+            workspaceId: workspaces.length > 0 ? workspaces[0].id : ""
+        });
+    };
+
     const getFilteredAgents = () => {
         let filtered = agents;
 
-        // Filtrer par catégorie
         if (selectedCategory !== "Tout") {
             const categoryAgents = agentCategories[selectedCategory] || [];
             filtered = filtered.filter(agent => categoryAgents.includes(agent.agentKey));
         }
 
-        // Filtrer par recherche
         if (searchQuery.trim() !== "") {
             const query = searchQuery.toLowerCase();
             filtered = filtered.filter(agent =>
@@ -740,7 +898,6 @@ const AgentsList: React.FC = () => {
                 />
             )}
 
-            {/* En-tête avec titre et barre de recherche */}
             <div className="w-full flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                 <div className="flex flex-col gap-2">
                     <h1 className="text-3xl font-bold text-gray-900">
@@ -760,7 +917,6 @@ const AgentsList: React.FC = () => {
                     </p>
                 </div>
 
-                {/* Barre de recherche */}
                 <div className="relative min-w-[300px]">
                     <FiSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={20} />
                     <input
@@ -773,10 +929,8 @@ const AgentsList: React.FC = () => {
                 </div>
             </div>
 
-            {/* Catégories - simples mots sans fond */}
             <div className="w-full flex flex-wrap items-center gap-6">
                 {["Tout", "Banque et Assurances", "Gouvernance", "Service", "Support"].map((category) => {
-                    // Traduire le nom de la catégorie
                     let categoryName = category;
                     if (category === "Tout") categoryName = t.categories.tout;
                     else if (category === "Banque et Assurances") categoryName = t.categories.banqueAssurances;
@@ -803,13 +957,11 @@ const AgentsList: React.FC = () => {
             {loading && <p className="text-center">{t.loading}</p>}
             {error && <p className="text-red-500 text-center">Erreur : {error}</p>}
 
-            {/* Grille des agents */}
             <div className="w-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {/* Carte Créer votre propre agent IA - visible seulement sur "Tout" */}
                 {selectedCategory === "Tout" && (
                     <div
                         className="w-full h-56 relative bg-[#F8F0FF] rounded-xl outline outline-2 outline-offset-[-1px] outline-[#E0C0FF] overflow-hidden cursor-pointer shadow-lg hover:shadow-xl transition-all duration-300 flex flex-col"
-                        onClick={() => navigate("/agent")}
+                        onClick={() => setIsCreateModalOpen(true)}
                     >
                         <div className="w-full h-full px-4 py-4 flex flex-col justify-between flex-grow">
                             <div className="flex flex-col gap-2">
@@ -833,7 +985,7 @@ const AgentsList: React.FC = () => {
                                     className={`px-4 py-2 ${CREATE_AGENT_CONFIG.buttonBg} rounded-xl outline outline-1 outline-offset-[-0.5px] outline-zinc-300 inline-flex justify-center items-center gap-2 overflow-hidden ${CREATE_AGENT_CONFIG.buttonHoverBg} transition-colors`}
                                     onClick={(e) => {
                                         e.stopPropagation();
-                                        navigate("/agent");
+                                        setIsCreateModalOpen(true);
                                     }}
                                 >
                                     <span className={`justify-start text-[#822FD2] text-sm font-semibold font-['Inter']`}>
@@ -845,7 +997,6 @@ const AgentsList: React.FC = () => {
                     </div>
                 )}
 
-                {/* Cartes des agents existants - avec cercle et flèche à 60° au hover */}
                 {filteredAgents.map((agent) => {
                     const idString = String(agent.id || "");
                     const isStatic = idString.startsWith("static-");
@@ -858,7 +1009,6 @@ const AgentsList: React.FC = () => {
                             className="w-full h-56 relative bg-white rounded-xl outline outline-1 outline-offset-[-1px] outline-zinc-200 overflow-hidden cursor-pointer hover:shadow-lg transition-all duration-300 flex flex-col group"
                             onClick={() => handleAgentClick(agent)}
                         >
-                            {/* Cercle gris avec flèche à 60° - apparaît au hover */}
                             <div className="absolute top-3 right-3 w-8 h-8 bg-[#F5F5F5] rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
                                 <FiArrowUpRight className="text-[#7A1ECB]" size={18} />
                             </div>
@@ -923,6 +1073,413 @@ const AgentsList: React.FC = () => {
                     );
                 })}
             </div>
+
+            {/* MODAL DE CRÉATION D'AGENT INTÉGRÉ */}
+            {isCreateModalOpen && (
+                <div className="fixed inset-0 z-[9999] flex items-start justify-center bg-black/40 overflow-y-auto pt-10">
+                    <div className="config-form-wrapper">
+                        <div className="config-form-container">
+                            <div className="form-header">
+                                <h2 className="form-title">{t.createTitle}</h2>
+                                <button
+                                    type="button"
+                                    className="close-button"
+                                    onClick={handleCloseModal}
+                                >
+                                    ✕
+                                </button>
+                            </div>
+
+                            <form className="form" onSubmit={handleSubmit}>
+                                <div className="form-field">
+                                    <label className="form-label">{t.agentNameLabel}</label>
+                                    <input
+                                        required
+                                        className="input"
+                                        type="text"
+                                        name="name"
+                                        value={agent.name}
+                                        onChange={handleChange}
+                                        placeholder={t.agentNamePlaceholder}
+                                    />
+                                </div>
+
+                                <div className="form-field">
+                                    <label className="form-label">{t.descriptionLabel}</label>
+                                    <textarea
+                                        className="input textarea"
+                                        name="description"
+                                        value={agent.description}
+                                        onChange={handleChange}
+                                        placeholder={t.descriptionPlaceholder}
+                                        rows={2}
+                                    />
+                                </div>
+
+                                <div className="form-field">
+                                    <label className="form-label">{t.rulesLabel}</label>
+                                    <textarea
+                                        required
+                                        className="input textarea"
+                                        name="basePrompt"
+                                        value={agent.basePrompt}
+                                        onChange={handleChange}
+                                        placeholder={t.rulesPlaceholder}
+                                        rows={2}
+                                    />
+                                </div>
+
+                                <div className="form-field">
+                                    <label className="form-label">{t.workspaceLabel}</label>
+                                    <select
+                                        required
+                                        name="workspaceId"
+                                        className="input select"
+                                        value={agent.workspaceId}
+                                        onChange={handleChange}
+                                        disabled={isLoadingWorkspaces || workspaces.length === 0}
+                                    >
+                                        {isLoadingWorkspaces && (
+                                            <option value="">
+                                                {t.workspaceLoading}
+                                            </option>
+                                        )}
+
+                                        {!isLoadingWorkspaces && workspaces.length === 0 && (
+                                            <option value="">
+                                                {t.workspaceEmpty}
+                                            </option>
+                                        )}
+
+                                        {!isLoadingWorkspaces &&
+                                            workspaces.length > 0 &&
+                                            workspaces.map(ws => (
+                                                <option key={ws.id} value={ws.id}>
+                                                    {ws.name}
+                                                </option>
+                                            ))}
+                                    </select>
+                                </div>
+
+                                <div className="form-field">
+                                    <div className="temperature-header">
+                                        <label className="form-label">{t.creativityLabel}</label>
+                                        <span className="temperature-value">{agent.temperature.toFixed(2)}</span>
+                                    </div>
+                                    <input
+                                        type="range"
+                                        min="0"
+                                        max="1"
+                                        step="0.01"
+                                        name="temperature"
+                                        value={agent.temperature}
+                                        onChange={handleChange}
+                                        className="slider"
+                                    />
+                                </div>
+
+                                <div className="form-actions">
+                                    <button
+                                        className="btn-cancel"
+                                        type="button"
+                                        onClick={handleCloseModal}
+                                    >
+                                        {t.cancel}
+                                    </button>
+                                    <button
+                                        className="btn-submit"
+                                        type="submit"
+                                        disabled={isSubmitting}
+                                        style={{
+                                            backgroundColor: agent.name && agent.basePrompt && agent.workspaceId
+                                                ? '#7A1ECB'  // Primary-violet quand tous les champs sont remplis
+                                                : '#9C49E4'   // Violet plus clair quand il manque des champs
+                                        }}
+                                    >
+                                        {isSubmitting ? t.submitting : t.submit}
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Styles du formulaire intégrés */}
+            <style>{`
+                .config-form-wrapper {
+                    width: 100%;
+                    display: flex;
+                    align-items: flex-start;
+                    justify-content: center;
+                }
+
+                .config-form-container {
+                    width: 100%;
+                    max-width: 440px;
+                    max-height: calc(100vh - 4rem);
+                    background: white;
+                    border-radius: 16px;
+                    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05), 0 10px 15px rgba(0, 0, 0, 0.1);
+                    display: flex;
+                    flex-direction: column;
+                    overflow: hidden;
+                     margin-top: 1rem;
+                }
+
+                .form-header {
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    padding: 1.25rem 1.5rem;
+                    border-bottom: 1px solid #f0f0f0;
+                    flex-shrink: 0;
+                }
+
+                .form-title {
+                    font-size: 1.125rem;
+                    font-weight: 600;
+                    color: #111827;
+                    margin: 0;
+                }
+
+                .close-button {
+                    width: 28px;
+                    height: 28px;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    background: transparent;
+                    border: none;
+                    border-radius: 6px;
+                    color: #6b7280;
+                    font-size: 1.125rem;
+                    cursor: pointer;
+                    transition: all 0.2s ease;
+                }
+
+                .close-button:hover {
+                    background: #f3f4f6;
+                    color: #111827;
+                }
+
+                .form {
+                    padding: 1.5rem;
+                    display: flex;
+                    flex-direction: column;
+                    gap: 1rem;
+                    overflow-y: auto;
+                    flex: 1;
+                }
+
+                .form-field {
+                    display: flex;
+                    flex-direction: column;
+                    gap: 0.375rem;
+                }
+
+                .temperature-header {
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                    margin-bottom: 0.5rem;
+                }
+
+                .form-label {
+                    font-size: 0.8125rem;
+                    font-weight: 500;
+                    color: #374151;
+                }
+
+                .temperature-value {
+                    font-size: 0.75rem;
+                    font-weight: 600;
+                    color: #8b5cf6;
+                    background: #f5f3ff;
+                    padding: 0.2rem 0.5rem;
+                    border-radius: 4px;
+                }
+
+                .input {
+                    width: 100%;
+                    padding: 0.625rem 0.875rem;
+                    border: 1px solid #e5e7eb;
+                    border-radius: 8px;
+                    font-family: inherit;
+                    font-size: 0.8125rem;
+                    color: #111827;
+                    background: white;
+                    transition: all 0.2s ease;
+                    box-sizing: border-box;
+                }
+
+                .input::placeholder {
+                    color: #9ca3af;
+                }
+
+                .input:focus {
+                    outline: none;
+                    border-color: #8b5cf6;
+                    box-shadow: 0 0 0 2px rgba(139, 92, 246, 0.1);
+                }
+
+                .textarea {
+                    resize: vertical;
+                    min-height: 60px;
+                    max-height: 120px;
+                }
+
+                .select {
+                    cursor: pointer;
+                    appearance: none;
+                    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%236b7280'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
+                    background-repeat: no-repeat;
+                    background-position: right 0.75rem center;
+                    background-size: 1rem;
+                    padding-right: 2.25rem;
+                }
+
+                .slider {
+                    width: 100%;
+                    height: 6px;
+                    border-radius: 6px;
+                    background: #8b5cf6;
+                    outline: none;
+                    appearance: none;
+                    cursor: pointer;
+                    position: relative;
+                }
+
+                .slider::before {
+                    content: '';
+                    position: absolute;
+                    top: 0;
+                    left: 0;
+                    width: 100%;
+                    height: 100%;
+                    background: #8b5cf6;
+                    border-radius: 6px;
+                }
+
+                .slider::-webkit-slider-thumb {
+                    appearance: none;
+                    width: 18px;
+                    height: 18px;
+                    border-radius: 50%;
+                    background: white;
+                    border: 2px solid #8b5cf6;
+                    cursor: pointer;
+                    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+                    transition: all 0.2s ease;
+                    position: relative;
+                    z-index: 2;
+                }
+
+                .slider::-webkit-slider-thumb:hover {
+                    transform: scale(1.1);
+                    box-shadow: 0 2px 4px rgba(139, 92, 246, 0.3);
+                }
+
+                .slider::-moz-range-thumb {
+                    width: 18px;
+                    height: 18px;
+                    border-radius: 50%;
+                    background: white;
+                    border: 2px solid #8b5cf6;
+                    cursor: pointer;
+                    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+                    transition: all 0.2s ease;
+                    position: relative;
+                    z-index: 2;
+                }
+
+                .slider::-moz-range-track {
+                    background: #8b5cf6;
+                    border-radius: 6px;
+                    height: 6px;
+                    border: none;
+                }
+
+                .form-actions {
+                    display: flex;
+                    gap: 0.75rem;
+                    margin-top: 0.5rem;
+                }
+
+                .btn-cancel,
+                .btn-submit {
+                    flex: 1;
+                    padding: 0.75rem 1.25rem;
+                    border-radius: 9999px;  
+                    font-family: inherit;
+                    font-size: 0.8125rem;
+                    font-weight: 600;
+                    cursor: pointer;
+                    transition: all 0.2s ease;
+                    border: none;
+                }
+
+                .btn-cancel {
+                    background: white;
+                    color: #6b7280;
+                    border: 1px solid #e5e7eb;
+                }
+
+                .btn-cancel:hover {
+                    background: #f9fafb;
+                    color: #111827;
+                }
+
+                .btn-submit {
+                    background: #8b5cf6;
+                    color: white;
+                }
+
+                .btn-submit:hover:not(:disabled) {
+                    background: #7c3aed;
+                    box-shadow: 0 2px 4px rgba(139, 92, 246, 0.3);
+                }
+
+                .btn-submit:disabled {
+                    opacity: 0.6;
+                    cursor: not-allowed;
+                }
+
+                @media (max-width: 640px) {
+                    .config-form-container {
+                        margin-top: 1rem;
+                    }
+                    
+                    .form-header {
+                        padding: 1rem 1.25rem;
+                    }
+
+                    .form {
+                        padding: 1.25rem;
+                        gap: 1rem;
+                    }
+
+                    .form-actions {
+                        flex-direction: column;
+                    }
+                }
+
+                @media (max-width: 480px) {
+                    .config-form-container {
+                        max-width: 100%;
+                        margin-top: 0.5rem;
+                    }
+
+                    .form-header {
+                        padding: 0.875rem 1rem;
+                    }
+
+                    .form {
+                        padding: 1rem;
+                        gap: 0.875rem;
+                    }
+                }
+            `}</style>
         </div>
     );
 };
