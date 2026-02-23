@@ -617,10 +617,10 @@ const ConversationsInterface: React.FC = () => {
                         workspaceId={defaultWorkspace?.id}
                         onToggleSidebar={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
                         workspaceNameFromParent={defaultWorkspace?.name}
-                        initialGithubMcp={conversations.find(c => c.id === selectedConversationId)?.enable_github_mcp}
-                        initialOutlookMcp={conversations.find(c => c.id === selectedConversationId)?.enable_outlook_mcp}
-                        initialTeamsMcp={conversations.find(c => c.id === selectedConversationId)?.enable_teams_mcp}
-                        initialSharePointMcp={conversations.find(c => c.id === selectedConversationId)?.enable_sharepoint_mcp}
+                        initialGithubMcp={conversations.find(c => c.id === selectedConversationId)?.enable_github_mcp ?? false}
+                        initialOutlookMcp={conversations.find(c => c.id === selectedConversationId)?.enable_outlook_mcp ?? false}
+                        initialTeamsMcp={conversations.find(c => c.id === selectedConversationId)?.enable_teams_mcp ?? false}
+                        initialSharePointMcp={conversations.find(c => c.id === selectedConversationId)?.enable_sharepoint_mcp ?? false}
                         initialGithubRepoUrl={conversations.find(c => c.id === selectedConversationId)?.github_repo_url}
                         onConversationCreated={newId => {
                             setSelectedConversationId(newId);

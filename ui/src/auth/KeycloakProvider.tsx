@@ -27,30 +27,27 @@ export const KeycloakProvider: React.FC<{ children: React.ReactNode }> = ({child
     const [isAuthenticated, setAuthenticated] = useState(false);
    
     useEffect(() => {
-  if (!keycloak.authenticated) return;
+        if (!keycloak.authenticated) return;
 
-  setAuthenticated(true);
-  setToken(keycloak.token || null);
+        // Perform onboarding first, then update state so other components
+        // (like RequireDefaultWorkspace) wait for user creation in DB.
+        apiClient.post("/users/onboard")
+            .then(() => {
+                console.log("User onboarded successfully");
+            })
+            .catch((err) => {
+                console.error("onboard error:", err?.response?.data ?? err);
+            })
+            .finally(() => {
+                setAuthenticated(true);
+                setToken(keycloak.token || null);
 
-  const parsed: any = keycloak.tokenParsed || {};
-  setUserId(parsed.user_id || null);
-  setEmail(parsed.email || null);
-  setRoles(parsed.realm_access?.roles || []);
-
-  // ---- NEW: call onboarding for super_admin ----
-//   const roles = parsed.realm_access?.roles || [];
-//   if (roles.includes("super_admin")) {
-//     // fire-and-forget; the apiClient will attach KC token thanks to interceptor
-//     apiClient.post("/users/onboard").catch((err) => {
-//       // optional: log but don't block UI
-//       console.error("onboard error:", err?.response?.data ?? err);
-//     });
-//   }
-apiClient.post("/users/onboard").catch((err) => {
-      // don't block UI; log for debugging
-      console.error("onboard error:", err?.response?.data ?? err);
-    });
-}, []);
+                const parsed: any = keycloak.tokenParsed || {};
+                setUserId(parsed.user_id || parsed.sub || null);
+                setEmail(parsed.email || null);
+                setRoles(parsed.realm_access?.roles || []);
+            });
+    }, []);
 
     return (
         <KeycloakContext.Provider value={{

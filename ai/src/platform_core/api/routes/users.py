@@ -5,6 +5,7 @@ import requests
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
 from typing import Optional
 from uuid import uuid4
 from ai.src.data.db import get_db
@@ -505,14 +506,18 @@ def onboard_current_user(request: Request, db: Session = Depends(get_db)):
     # 1) ensure Mindstate client exists (name = "Mindstate")
     client = db.query(Client).filter(Client.name == "Mindstate").first()
     if not client:
-        # ensure prompt is hex - adjust if your validator expects another format
-        client = Client(
-            name="Mindstate",
-            prompt="#7A1ECB"
-        )
-        db.add(client)
-        db.commit()
-        db.refresh(client)
+        try:
+            # ensure prompt is hex - adjust if your validator expects another format
+            client = Client(
+                name="Mindstate",
+                prompt="#7A1ECB"
+            )
+            db.add(client)
+            db.commit()
+            db.refresh(client)
+        except IntegrityError:
+            db.rollback()
+            client = db.query(Client).filter(Client.name == "Mindstate").first()
 
     # 2) create or update local user with client_id set
     user = db.query(UserModel).filter(UserModel.id == kc_user_id).first()
@@ -527,10 +532,20 @@ def onboard_current_user(request: Request, db: Session = Depends(get_db)):
             client_id=client.id,
             role=assigned_role,
         )
-        db.add(user)
-        db.commit()
-        db.refresh(user)
-        return {"message": "created", "user_id": user.id, "client_id": client.id, "role": user.role}
+        try:
+            db.add(user)
+            db.commit()
+            db.refresh(user)
+            return {"message": "created", "user_id": user.id, "client_id": client.id, "role": user.role}
+        except IntegrityError:
+            db.rollback()
+            # Race condition: user was created by another request in the meantime
+            user = db.query(UserModel).filter(UserModel.id == kc_user_id).first()
+            if not user:
+                # Should not happen if integrity error was due to user existing,
+                # but good to be safe.
+                log.error(f"User {kc_user_id} creation failed with IntegrityError but user not found.")
+                raise HTTPException(status_code=500, detail="Failed to create or retrieve user.")
 
     # user exists -> update fields if changed (name, client, role, last_connection)
     updated = False
