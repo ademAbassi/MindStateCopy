@@ -174,21 +174,46 @@ const langKey = (raw: string | null) => {
 
 const InsightAvatar = ({ large = false }: { large?: boolean }) => (
     <div className={`insight-avatar ${large ? "large" : ""}`}>
-        <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width={large ? 32 : 24}
-            height={large ? 32 : 24}
-            viewBox="0 0 24 24"
-            fill="none"
-        >
-            <circle cx="11" cy="11" r="8" stroke="white" strokeWidth="2" />
-            <path
-                d="M21 21L16.65 16.65M11 8V14M8 11H14"
-                stroke="white"
-                strokeWidth="2"
-                strokeLinecap="round"
-            />
-        </svg>
+        const InsightAvatar = ({large = false}: {large ?: boolean}) => (
+        <div className={`insight-avatar ${large ? "large" : ""}`}>
+            <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width={large ? 32 : 24}
+                height={large ? 32 : 24}
+                viewBox="0 0 24 24"
+                fill="none"
+                aria-hidden="true"
+            >
+                <path
+                    d="M4 6h3M4 12h3M4 18h3"
+                    stroke="white"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                />
+                <path
+                    d="M7 6h10l-2 2m2-2-2-2"
+                    stroke="white"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                />
+                <path
+                    d="M7 12h10l-2 2m2-2-2-2"
+                    stroke="white"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                />
+                <path
+                    d="M7 18h10l-2 2m2-2-2-2"
+                    stroke="white"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                />
+            </svg>
+        </div>
+        );
     </div>
 );
 
@@ -753,7 +778,103 @@ const InsightAgentInterface: React.FC = () => {
                     <History size={24} color="#595959" />
                 </button>
 
-                {showHistorySidebar && <div className="history-overlay" onClick={() => setShowHistorySidebar(false)} />}
+                {showHistorySidebar && (
+                    <>
+                        <div className="history-overlay" onClick={() => setShowHistorySidebar(false)} />
+
+                        <aside className="history-drawer" role="dialog" aria-modal="true">
+                            <div className="history-drawer-header">
+                                <h2 className="history-drawer-title">{t.history}</h2>
+
+                                <button
+                                    type="button"
+                                    className="history-drawer-close"
+                                    onClick={() => setShowHistorySidebar(false)}
+                                    aria-label="Close"
+                                >
+                                    <X size={18} />
+                                </button>
+                            </div>
+
+                            <div className="history-drawer-body">
+                                <div className="history-search">
+                                    <Search size={16} className="history-search-icon" />
+                                    <input
+                                        type="text"
+                                        placeholder={t.search}
+                                        value={searchQuery}
+                                        onChange={(e) => setSearchQuery(e.target.value)}
+                                        className="history-search-input"
+                                    />
+                                </div>
+
+                                <button type="button" className="history-new-btn" onClick={() => loadSession("new")}>
+                                    <Plus size={18} />
+                                    <span>{t.newAnalysis}</span>
+                                </button>
+
+                                <div className="history-list">
+                                    {sessions.length === 0 ? (
+                                        <div className="history-empty">
+                                            <div className="history-empty-title">{t.noItems}</div>
+                                            <div className="history-empty-sub" dangerouslySetInnerHTML={{ __html: t.noItemsSub }} />
+                                        </div>
+                                    ) : (
+                                        grouped.map(([groupName, groupSessions]) => {
+                                            const isExpanded = expandedGroups.has(groupName);
+
+                                            return (
+                                                <div key={groupName} className="history-group">
+                                                    <button
+                                                        type="button"
+                                                        className="history-group-header"
+                                                        onClick={() =>
+                                                            setExpandedGroups((prev) => {
+                                                                const n = new Set(prev);
+                                                                n.has(groupName) ? n.delete(groupName) : n.add(groupName);
+                                                                return n;
+                                                            })
+                                                        }
+                                                    >
+                                                        <span className="history-group-title">{groupName}</span>
+                                                        {isExpanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+                                                    </button>
+
+                                                    {isExpanded && (
+                                                        <div className="history-items">
+                                                            {groupSessions.map((s) => (
+                                                                <div
+                                                                    key={s.id}
+                                                                    className={`history-item ${conversationId === s.id ? "active" : ""}`}
+                                                                    onClick={() => loadSession(s.id)}
+                                                                    role="button"
+                                                                    tabIndex={0}
+                                                                >
+                                                                    <span className="history-item-title">{s.title || t.noTitle}</span>
+
+                                                                    {/* ✅ corbeille visible au hover */}
+                                                                    <button
+                                                                        type="button"
+                                                                        className="history-item-trash"
+                                                                        onClick={(e) => deleteSession(s.id, e)}
+                                                                        aria-label="Delete"
+                                                                        title="Supprimer"
+                                                                    >
+                                                                        <Trash2 size={16} />
+                                                                    </button>
+                                                                </div>
+                                                            ))}
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            );
+                                        })
+                                    )}
+                                </div>
+                            </div>
+                        </aside>
+                    </>
+                )}
 
                 <div className={`conversations-sidebar-new ${showHistorySidebar ? "open" : ""}`}>
                     <div className="sidebar-header">
