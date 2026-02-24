@@ -9,9 +9,9 @@ dependencies:
   - name: preprod-ui
     version: 1.0.0
     repository: file://./preprod-ui
-  - name: preprod-keycloak
+  - name: preprod-Keycloack
     version: 1.0.0
-    repository: file://./preprod-keycloak
+    repository: file://./preprod-Keycloack
   - name: preprod-postgres
     version: 1.0.0
     repository: file://./preprod-postgres
@@ -21,12 +21,12 @@ dependencies:
   - name: preprod-MiniO
     version: 1.0.0
     repository: file://./preprod-MiniO
-  - name: preprod-Cert-manager
+  - name: preprod-Cert-Manager
     version: 1.0.0
     repository: file://./preprod-Cert-Manager
-  - name: preprod-monitoring
+  - name: preprod-api
     version: 1.0.0
-    repository: file://./preprod-Monitoring
-  - name: preprod-sonarqube
+    repository: file://./preprod-api
+  - name: preprod-nexus
     version: 1.0.0
-    repository: file://./preprod-Sonarqube
+    repository: file://./preprod-nexus

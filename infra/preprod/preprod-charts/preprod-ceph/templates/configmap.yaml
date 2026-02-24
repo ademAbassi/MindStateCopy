@@ -1,0 +1,40 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ceph-init-script
+  namespace: {{ .Values.namespace }}
+data:
+  init-ceph.sh: |
+    #!/bin/bash
+    set -e
+    
+    echo "Waiting for Ceph cluster to be ready..."
+    for i in $(seq 1 90); do
+      ceph -s >/dev/null 2>&1 && break || true
+      sleep 2
+    done
+    
+    echo "Configuring pool sizes for single OSD..."
+    ceph config set mon mon_allow_pool_size_one true || true
+    ceph config set global osd_pool_default_size 1 || true
+    ceph config set global osd_pool_default_min_size 1 || true
+    
+    echo "Waiting for pools to be created..."
+    sleep 15
+    
+    echo "Setting all existing pools size to 1..."
+    for p in $(ceph osd pool ls); do
+      if [ -n "$p" ]; then
+        ceph osd pool set "$p" size 1 --yes-i-really-mean-it || true
+        ceph osd pool set "$p" min_size 1 || true
+      fi
+    done
+    
+    echo "Configuring RGW for path-style S3 access..."
+    sed -i 's/rgw dns name = .*/rgw dns name =/g' /etc/ceph/ceph.conf || true
+    
+    echo "Signaling RGW to reload config..."
+    pkill -HUP radosgw || true
+    sleep 5
+    
+    echo "Ceph initialization complete!"
