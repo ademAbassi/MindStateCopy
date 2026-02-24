@@ -2002,6 +2002,8 @@ export default function ChatInterface({
     const [activeConversationId, setActiveConversationId] = useState<string | null>(
         conversationId || null
     );
+    // Skip reload after first message creates a new conversation
+    const skipNextLoadRef = useRef(false);
     // Nom d’espace affiché : priorité au nom réel passé par le parent
     const displayedWorkspaceName = workspaceNameFromParent || workspaceName || t.workspaceFallback;
 
@@ -2456,6 +2458,12 @@ export default function ChatInterface({
 
             if (isSending) return; // Don't interrupt optimistic updates
 
+            // Skip reload right after first send created the conversation
+            if (skipNextLoadRef.current) {
+                skipNextLoadRef.current = false;
+                return;
+            }
+
             setIsLoadingMessages(true);
             try {
                 const data = await getConversationMessages(targetId, userId);
@@ -2507,7 +2515,7 @@ export default function ChatInterface({
         };
 
         load();
-    }, [conversationId, userId, activeConversationId, isSending]);
+    }, [conversationId, userId, activeConversationId]);
 
     useEffect(() => {
         if (!selectedAgent && !activeConversationId) {
@@ -3177,6 +3185,7 @@ export default function ChatInterface({
             }
 
             if (!activeConversationId && res.conversation_id) {
+                skipNextLoadRef.current = true;
                 setActiveConversationId(res.conversation_id);
                 onConversationCreated?.(res.conversation_id);
             }
