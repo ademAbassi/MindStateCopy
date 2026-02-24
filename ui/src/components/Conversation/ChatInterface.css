@@ -851,13 +851,15 @@
 .active-tool-chip {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    padding: 4px 10px 4px 8px;
+    gap: 8px;
+    padding: 0 14px;
+    height: 40px;
     background: #F5EDFF;
     border-radius: 16px;
     cursor: pointer;
     transition: background 0.15s ease;
     white-space: nowrap;
+    flex-shrink: 0;
 }
 
 .active-tool-chip:hover {
@@ -865,7 +867,7 @@
 }
 
 .active-tool-chip span {
-    font-size: 13px;
+    font-size: 14px;
     font-family: 'Inter', sans-serif;
     font-weight: 500;
     color: #7A1ECB;
@@ -873,8 +875,8 @@
 }
 
 .active-tool-chip svg {
-    width: 16px;
-    height: 16px;
+    width: 20px;
+    height: 20px;
     flex-shrink: 0;
 }
 
@@ -1957,6 +1959,13 @@
 
 .model-provider-icon img {
     display: block;
+}
+
+/* Right controls: mic + send */
+.input-right-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
 }
 
 /* Ajuster l'espacement */

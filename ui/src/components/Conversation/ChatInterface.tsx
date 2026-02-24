@@ -3914,22 +3914,6 @@ export default function ChatInterface({
                                     )}
                                 </div>
 
-                                {/* Microphone Button */}
-                                {speechSupported && (
-                                    <div className="chat-button-group">
-                                        <button
-                                            className={`microphone-btn-new ${isRecording ? 'recording' : ''}`}
-                                            onClick={isRecording ? stopRecording : startRecording}
-                                            disabled={isSending}
-                                            type="button"
-                                            title={isRecording ? t.stopRecordingTitle : t.startRecordingTitle}
-                                        >
-                                            {isRecording ? <FaStop /> : <MicrophoneIcon />}
-                                        </button>
-                                        {/*<span className="chat-button-label">{t.voiceButtonLabel}</span>*/}
-                                    </div>
-                                )}
-
                                 {/* Active Tool Chips */}
                                 {webSearchEnabled && (
                                     <div className="active-tool-chip" onClick={() => setWebSearchEnabled(false)}>
@@ -3958,8 +3942,19 @@ export default function ChatInterface({
                                 )}
                             </div>
 
-                            {/* Send Button */}
-                            <div className="chat-button-group">
+                            {/* Right Controls: Microphone + Send */}
+                            <div className="input-right-controls">
+                                {speechSupported && (
+                                    <button
+                                        className={`microphone-btn-new ${isRecording ? 'recording' : ''}`}
+                                        onClick={isRecording ? stopRecording : startRecording}
+                                        disabled={isSending}
+                                        type="button"
+                                        title={isRecording ? t.stopRecordingTitle : t.startRecordingTitle}
+                                    >
+                                        {isRecording ? <FaStop /> : <MicrophoneIcon />}
+                                    </button>
+                                )}
                                 <button
                                     type="button"
                                     onClick={() => handleSend()}
@@ -3968,7 +3963,6 @@ export default function ChatInterface({
                                 >
                                     {isSending ? <div className="spinner-new"></div> : <SendIcon />}
                                 </button>
-                                <span className="chat-button-label">{t.sendButtonLabel}</span>
                             </div>
                         </div>
 
