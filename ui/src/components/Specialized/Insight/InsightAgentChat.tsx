@@ -915,7 +915,7 @@ const InsightAgentInterface: React.FC = () => {
                                     </div>
 
                                     <h2 className="ixchat-welcome-headline">
-                                        Bienvenue dans Agent Market — Votre Expert en Analyse Stratégique !
+                                        Bienvenue dans Market Agent — Votre Expert en Analyse Stratégique !
                                     </h2>
                                     <p className="ixchat-welcome-subline">Comment puis-je vous aider aujourd'hui ?</p>
 
