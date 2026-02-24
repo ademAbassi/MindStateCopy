@@ -1,0 +1,27 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: grafana-ingress
+  namespace: monitoring
+  annotations:
+    cert-manager.io/cluster-issuer: preprodmindstate-letsencrypt-preprod
+    nginx.ingress.kubernetes.io/backend-protocol: "HTTP"
+    nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
+    
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - monitoring.preprodmindstate.cloud
+      secretName: mindstate-monitoring-tls
+  rules:
+    - host: monitoring.preprodmindstate.cloud
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: prometheus-grafana
+                port:
+                  number: 80

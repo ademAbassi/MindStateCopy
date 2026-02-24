@@ -1,0 +1,6 @@
+apiVersion: v2
+name: preprod-ceph
+version: 1.0.0
+description: Ceph RGW S3-compatible Object Storage for Preprod
+type: application
+appVersion: "v19"
