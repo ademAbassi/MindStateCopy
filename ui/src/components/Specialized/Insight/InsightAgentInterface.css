@@ -3,6 +3,13 @@ body {
   font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
 }
 
+html, body, #root {
+  height: 100%;
+  margin: 0;
+  overflow: hidden; 
+}
+
+
 :root {
   --insight-primary: #00844A;
   --insight-primary-dark: #006c3d;
@@ -13,9 +20,9 @@ body {
 }
 
 .ixchat-root-frame {
-  overflow: hidden;
-  max-width: 100%;
+  width: 100%;
   height: 100vh;
+  overflow: hidden; /* ✅ pas de scroll ici non plus */
 }
 
 .ixchat-dialog-orbit {
@@ -27,6 +34,7 @@ body {
   padding-top: 24px;
   overflow: hidden;
   position: relative;
+  
 }
 
 .ixchat-shell-hub {
