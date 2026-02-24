@@ -44,22 +44,7 @@ const RequireDefaultWorkspace: React.FC<{ children: React.ReactNode }> = ({ chil
 
   // ⛔ Block all other routes until check is done
   if (!isAuthenticated || loading) {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50">
-  <div className="relative w-24 h-24 mb-8">
-    <div className="absolute inset-0 rounded-full bg-gradient-to-r from-sky-400 via-blue-500 to-purple-600 animate-spin shadow-xl shadow-sky-200/50 blur-sm opacity-80"></div>
-    <div className="absolute inset-0 w-20 h-20 mx-auto my-auto bg-white rounded-full shadow-2xl border-4 border-white/50"></div>
-  </div>
-  <div className="flex items-center space-x-3">
-    <div className="w-3 h-3 bg-gradient-to-r from-gray-400 to-gray-600 rounded-full shadow-md animate-bounce [animation-delay:-0.16s]"></div>
-    <div className="w-3 h-3 bg-gradient-to-r from-gray-400 to-gray-600 rounded-full shadow-md animate-bounce [animation-delay:-0.08s]"></div>
-    <div className="w-3 h-3 bg-gradient-to-r from-gray-400 to-gray-600 rounded-full shadow-md animate-bounce"></div>
-  </div>
-  <p className="mt-6 text-2xl font-bold bg-gradient-to-r from-gray-800 via-gray-700 to-slate-800 bg-clip-text text-transparent drop-shadow-lg">
-    Loading...
-  </p>
-</div>
-    );
+    return null;
   }
 
   return <>{children}</>;
