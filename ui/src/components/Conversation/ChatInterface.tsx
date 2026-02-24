@@ -4070,7 +4070,6 @@ export default function ChatInterface({
                             accept=".txt,.pdf,.doc,.docx,.jpg,.jpeg,.png,.csv"
                         />
                     </div>
-                    <div className="input-hint-new" style={{ textAlign: 'center', maxWidth: 800, margin: '4px auto 0' }}>{t.inputHint}</div>
                     </div>
 
                 </div>
