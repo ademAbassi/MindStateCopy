@@ -173,47 +173,43 @@ const langKey = (raw: string | null) => {
 };
 
 const InsightAvatar = ({ large = false }: { large?: boolean }) => (
-    <div className={`insight-avatar ${large ? "large" : ""}`}>
-        const InsightAvatar = ({large = false}: {large ?: boolean}) => (
-        <div className={`insight-avatar ${large ? "large" : ""}`}>
-            <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width={large ? 32 : 24}
-                height={large ? 32 : 24}
-                viewBox="0 0 24 24"
-                fill="none"
-                aria-hidden="true"
-            >
-                <path
-                    d="M4 6h3M4 12h3M4 18h3"
-                    stroke="white"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                />
-                <path
-                    d="M7 6h10l-2 2m2-2-2-2"
-                    stroke="white"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                />
-                <path
-                    d="M7 12h10l-2 2m2-2-2-2"
-                    stroke="white"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                />
-                <path
-                    d="M7 18h10l-2 2m2-2-2-2"
-                    stroke="white"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                />
-            </svg>
-        </div>
-        );
+    <div className={`ixchat-agent-avatar ${large ? "ixchat-avatar-large" : ""}`}>
+        <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width={large ? 32 : 24}
+            height={large ? 32 : 24}
+            viewBox="0 0 24 24"
+            fill="none"
+            aria-hidden="true"
+        >
+            <path
+                d="M4 6h3M4 12h3M4 18h3"
+                stroke="white"
+                strokeWidth="2"
+                strokeLinecap="round"
+            />
+            <path
+                d="M7 6h10l-2 2m2-2-2-2"
+                stroke="white"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+            />
+            <path
+                d="M7 12h10l-2 2m2-2-2-2"
+                stroke="white"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+            />
+            <path
+                d="M7 18h10l-2 2m2-2-2-2"
+                stroke="white"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+            />
+        </svg>
     </div>
 );
 
@@ -277,9 +273,9 @@ const ReportFileCard: React.FC<{
     onDownload: () => void;
 }> = ({ filename, href, onView, onDownload }) => {
     return (
-        <div className="report-file-row">
-            <div className="report-file-card">
-                <div className="report-file-icon">
+        <div className="ixchat-report-row">
+            <div className="ixchat-report-card">
+                <div className="ixchat-report-icon">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                         <path
                             d="M14 2H7a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-6Z"
@@ -290,16 +286,16 @@ const ReportFileCard: React.FC<{
                     </svg>
                 </div>
 
-                <div className="report-file-meta">
-                    <div className="report-file-name" title={filename}>{filename}</div>
+                <div className="ixchat-report-meta">
+                    <div className="ixchat-report-name" title={filename}>{filename}</div>
                 </div>
             </div>
 
-            <div className="report-file-actions">
-                <button type="button" className="report-icon-btn" onClick={onView} title="Voir">
+            <div className="ixchat-report-actions">
+                <button type="button" className="ixchat-report-actionbtn" onClick={onView} title="Voir">
                     <ExternalLink size={16} />
                 </button>
-                <button type="button" className="report-icon-btn" onClick={onDownload} title="Télécharger">
+                <button type="button" className="ixchat-report-actionbtn" onClick={onDownload} title="Télécharger">
                     <Download size={16} />
                 </button>
             </div>
@@ -746,186 +742,80 @@ const InsightAgentInterface: React.FC = () => {
     }, [userId]);
 
     return (
-        <div className="main-container">
+        <div className="ixchat-root-frame">
             {notification && (
-                <div className={`notification ${notification.type}`}>
+                <div className={`ixchat-toast ${notification.type === "success" ? "ixchat-toast-success" : "ixchat-toast-error"}`}>
                     {notification.type === "success" ? (
-                        <CheckCircle className="notification-icon" />
+                        <CheckCircle className="ixchat-toast-icon" />
                     ) : (
-                        <AlertCircle className="notification-icon" />
+                        <AlertCircle className="ixchat-toast-icon" />
                     )}
-                    <span className="notification-message">{notification.message}</span>
-                    <button onClick={() => setNotification(null)} className="notification-close">
-                        <X className="close-icon" />
+                    <span className="ixchat-toast-text">{notification.message}</span>
+                    <button onClick={() => setNotification(null)} className="ixchat-toast-close">
+                        <X className="ixchat-toast-closeglyph" />
                     </button>
                 </div>
             )}
 
-            <div className="conversations-container">
-                <button
-                    className="floating-new-conversation-button"
-                    onClick={createNewSession}
-                    title={t.newAnalysis}
-                >
-                    <Plus size={24} color="#595959" />
-                </button>
+            <div className="ixchat-dialog-orbit">
+                <>
+                    <div
+                        className={`ixchat-drawer-dim ${showHistorySidebar ? "ixchat-state-open" : ""}`}
+                        onClick={() => setShowHistorySidebar(false)}
+                        aria-hidden={!showHistorySidebar}
+                    />
 
-                <button
-                    className="floating-history-button"
-                    onClick={() => setShowHistorySidebar((v) => !v)}
-                    title={t.history}
-                >
-                    <History size={24} color="#595959" />
-                </button>
+                    <aside
+                        className={`ixchat-drawer-panel ${showHistorySidebar ? "ixchat-state-open" : ""}`}
+                        role="dialog"
+                        aria-modal="true"
+                        aria-hidden={!showHistorySidebar}
+                    >
+                        <div className="ixchat-drawer-panel-header">
+                            <h2 className="ixchat-drawer-panel-title">{t.history}</h2>
 
-                {showHistorySidebar && (
-                    <>
-                        <div className="history-overlay" onClick={() => setShowHistorySidebar(false)} />
-
-                        <aside className="history-drawer" role="dialog" aria-modal="true">
-                            <div className="history-drawer-header">
-                                <h2 className="history-drawer-title">{t.history}</h2>
-
-                                <button
-                                    type="button"
-                                    className="history-drawer-close"
-                                    onClick={() => setShowHistorySidebar(false)}
-                                    aria-label="Close"
-                                >
-                                    <X size={18} />
-                                </button>
-                            </div>
-
-                            <div className="history-drawer-body">
-                                <div className="history-search">
-                                    <Search size={16} className="history-search-icon" />
-                                    <input
-                                        type="text"
-                                        placeholder={t.search}
-                                        value={searchQuery}
-                                        onChange={(e) => setSearchQuery(e.target.value)}
-                                        className="history-search-input"
-                                    />
-                                </div>
-
-                                <button type="button" className="history-new-btn" onClick={() => loadSession("new")}>
-                                    <Plus size={18} />
-                                    <span>{t.newAnalysis}</span>
-                                </button>
-
-                                <div className="history-list">
-                                    {sessions.length === 0 ? (
-                                        <div className="history-empty">
-                                            <div className="history-empty-title">{t.noItems}</div>
-                                            <div className="history-empty-sub" dangerouslySetInnerHTML={{ __html: t.noItemsSub }} />
-                                        </div>
-                                    ) : (
-                                        grouped.map(([groupName, groupSessions]) => {
-                                            const isExpanded = expandedGroups.has(groupName);
-
-                                            return (
-                                                <div key={groupName} className="history-group">
-                                                    <button
-                                                        type="button"
-                                                        className="history-group-header"
-                                                        onClick={() =>
-                                                            setExpandedGroups((prev) => {
-                                                                const n = new Set(prev);
-                                                                n.has(groupName) ? n.delete(groupName) : n.add(groupName);
-                                                                return n;
-                                                            })
-                                                        }
-                                                    >
-                                                        <span className="history-group-title">{groupName}</span>
-                                                        {isExpanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
-                                                    </button>
-
-                                                    {isExpanded && (
-                                                        <div className="history-items">
-                                                            {groupSessions.map((s) => (
-                                                                <div
-                                                                    key={s.id}
-                                                                    className={`history-item ${conversationId === s.id ? "active" : ""}`}
-                                                                    onClick={() => loadSession(s.id)}
-                                                                    role="button"
-                                                                    tabIndex={0}
-                                                                >
-                                                                    <span className="history-item-title">{s.title || t.noTitle}</span>
-
-                                                                    {/* ✅ corbeille visible au hover */}
-                                                                    <button
-                                                                        type="button"
-                                                                        className="history-item-trash"
-                                                                        onClick={(e) => deleteSession(s.id, e)}
-                                                                        aria-label="Delete"
-                                                                        title="Supprimer"
-                                                                    >
-                                                                        <Trash2 size={16} />
-                                                                    </button>
-                                                                </div>
-                                                            ))}
-                                                        </div>
-                                                    )}
-                                                </div>
-                                            );
-                                        })
-                                    )}
-                                </div>
-                            </div>
-                        </aside>
-                    </>
-                )}
-
-                <div className={`conversations-sidebar-new ${showHistorySidebar ? "open" : ""}`}>
-                    <div className="sidebar-header">
-                        <h2 className="sidebar-title">{t.history}</h2>
-                        <div className="relative">
-                            <button className="history-menu-toggle" onClick={() => setShowHistoryMenu((v) => !v)}>
-                                <Dots />
+                            <button
+                                type="button"
+                                className="ixchat-drawer-panel-close"
+                                onClick={() => setShowHistorySidebar(false)}
+                                aria-label="Close"
+                            >
+                                <X size={18} />
                             </button>
-                            {showHistoryMenu && (
-                                <div className="history-menu">
-                                    <button onClick={deleteAll} className="menu-delete-btn">
-                                        <Trash2 size={16} color="#D02B23" />
-                                        <span className="delete-text">{t.deleteAll}</span>
-                                    </button>
-                                </div>
-                            )}
-                        </div>
-                    </div>
-
-                    <div className="sidebar-content">
-                        <div className="search-box">
-                            <Search className="search-icon2" size={20} color="#595959" />
-                            <input
-                                type="text"
-                                placeholder={t.search}
-                                value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
-                                className="search-input2"
-                            />
                         </div>
 
-                        <button type="button" className="new-conversation-button" onClick={() => loadSession("new")}>
-                            <Plus size={20} strokeWidth={2.5} />
-                            <span>{t.newAnalysis}</span>
-                        </button>
+                        <div className="ixchat-drawer-panel-body">
+                            <div className="ixchat-history-searchbar">
+                                <Search size={16} className="ixchat-history-searchbar-icon" />
+                                <input
+                                    type="text"
+                                    placeholder={t.search}
+                                    value={searchQuery}
+                                    onChange={(e) => setSearchQuery(e.target.value)}
+                                    className="ixchat-history-searchbar-input"
+                                />
+                            </div>
 
-                        <div className="conversations-scroll">
-                            {sessions.length === 0 ? (
-                                <div className="empty-conversations">
-                                    <div className="empty-title">{t.noItems}</div>
-                                    <div className="empty-subtitle" dangerouslySetInnerHTML={{ __html: t.noItemsSub }} />
-                                </div>
-                            ) : (
-                                <div className="grouped-conversations">
-                                    {grouped.map(([groupName, groupSessions]) => {
+                            <button type="button" className="ixchat-history-createbtn" onClick={() => loadSession("new")}>
+                                <Plus size={18} />
+                                <span>{t.newAnalysis}</span>
+                            </button>
+
+                            <div className="ixchat-history-list">
+                                {sessions.length === 0 ? (
+                                    <div className="ixchat-history-empty">
+                                        <div className="ixchat-history-emptytitle">{t.noItems}</div>
+                                        <div className="ixchat-history-emptysub" dangerouslySetInnerHTML={{ __html: t.noItemsSub }} />
+                                    </div>
+                                ) : (
+                                    grouped.map(([groupName, groupSessions]) => {
                                         const isExpanded = expandedGroups.has(groupName);
 
                                         return (
-                                            <div key={groupName} className="conversation-group">
-                                                <div
-                                                    className="group-header"
+                                            <div key={groupName} className="ixchat-history-cluster">
+                                                <button
+                                                    type="button"
+                                                    className="ixchat-history-clusterhead"
                                                     onClick={() =>
                                                         setExpandedGroups((prev) => {
                                                             const n = new Set(prev);
@@ -934,33 +824,30 @@ const InsightAgentInterface: React.FC = () => {
                                                         })
                                                     }
                                                 >
-                                                    <span className="group-title">{groupName}</span>
-                                                    <button type="button" className="group-toggle-btn">
-                                                        {isExpanded ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
-                                                    </button>
-                                                </div>
+                                                    <span className="ixchat-history-clustertitle">{groupName}</span>
+                                                    {isExpanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+                                                </button>
 
                                                 {isExpanded && (
-                                                    <div className="group-items">
+                                                    <div className="ixchat-history-itemstack">
                                                         {groupSessions.map((s) => (
                                                             <div
                                                                 key={s.id}
-                                                                className={`conversation-item-new ${conversationId === s.id ? "active" : ""}`}
+                                                                className={`ixchat-history-entry ${conversationId === s.id ? "ixchat-state-active" : ""}`}
                                                                 onClick={() => loadSession(s.id)}
+                                                                role="button"
+                                                                tabIndex={0}
                                                             >
-                                                                <div className="conversation-item-content">
-                                                                    {conversationId === s.id && <div className="conversation-indicator" />}
-                                                                    <div className="conversation-title-text">{s.title || t.noTitle}</div>
-                                                                </div>
+                                                                <span className="ixchat-history-entry-title">{s.title || t.noTitle}</span>
 
                                                                 <button
                                                                     type="button"
-                                                                    className="conversation-menu-button"
+                                                                    className="ixchat-history-entry-trash"
                                                                     onClick={(e) => deleteSession(s.id, e)}
+                                                                    aria-label="Delete"
+                                                                    title="Supprimer"
                                                                 >
-                                                                    <div className="menu-dot" />
-                                                                    <div className="menu-dot" />
-                                                                    <div className="menu-dot" />
+                                                                    <Trash2 size={16} />
                                                                 </button>
                                                             </div>
                                                         ))}
@@ -968,68 +855,89 @@ const InsightAgentInterface: React.FC = () => {
                                                 )}
                                             </div>
                                         );
-                                    })}
-                                </div>
-                            )}
+                                    })
+                                )}
+                            </div>
                         </div>
-                    </div>
-                </div>
+                    </aside>
+                </>
 
-                <div className="insight-chat-shell">
-                    <div className="chat-area">
-                        <div className="chat-header">
-                            <div className="header-content">
-                                <div className="header-left">
-                                    <div className="chat-title">{t.title}</div>
-                                    <div className="status-indicator">
-                                        <div className="status-dot" />
-                                        <div className="status-text">{t.status}</div>
-                                    </div>
+
+
+
+                <div className="ixchat-shell-hub">
+                    <div className="ixchat-main-pane">
+                        <div className="ixchat-topbar">
+                            <div className="ixchat-topbar-grid">
+                                <div className="ixchat-topbar-left">
+                                    <div className="ixchat-brand-title">Market Agent</div>
                                 </div>
 
+                                <div className="ixchat-session-title">
+                                    {sessions.find((s) => s.id === conversationId)?.title || t.noTitle}
+                                </div>
 
+                                <div className="ixchat-topbar-actions">
+                                    <button
+                                        className="ixchat-topbar-iconbtn"
+                                        onClick={createNewSession}
+                                        title={t.newAnalysis}
+                                        type="button"
+                                    >
+                                        <Plus size={22} color="#595959" />
+                                    </button>
+
+                                    <button
+                                        className="ixchat-topbar-iconbtn"
+                                        onClick={() => setShowHistorySidebar((v) => !v)}
+                                        title={t.history}
+                                        type="button"
+                                    >
+                                        <History size={22} color="#595959" />
+                                    </button>
+                                </div>
                             </div>
                         </div>
 
-                        <div className="messages-container">
+                        <div className="ixchat-scroll-region">
                             {loadingHistory ? (
-                                <div className="loading-container">
-                                    <div className="loading-spinner">
-                                        <Loader2 className="spinner-icon" />
-                                        <span className="loading-text">{t.loading}</span>
+                                <div className="ixchat-loading-stage">
+                                    <div className="ixchat-loading-inline">
+                                        <Loader2 className="ixchat-spinner-glyph" />
+                                        <span className="ixchat-loading-caption">{t.loading}</span>
                                     </div>
                                 </div>
                             ) : showWelcome ? (
-                                <div className="welcome-screen-2">
-                                    <div className="welcome-glow-2" />
-                                    <div className="welcome-icon-2">
+                                <div className="ixchat-welcome-canvas">
+                                    <div className="ixchat-welcome-aura" />
+                                    <div className="ixchat-welcome-emblem">
                                         <InsightAvatar />
                                     </div>
 
-                                    <h2 className="welcome-title-2">
+                                    <h2 className="ixchat-welcome-headline">
                                         Bienvenue dans Agent Market — Votre Expert en Analyse Stratégique !
                                     </h2>
-                                    <p className="welcome-subtitle-2">Comment puis-je vous aider aujourd'hui ?</p>
+                                    <p className="ixchat-welcome-subline">Comment puis-je vous aider aujourd'hui ?</p>
 
-                                    <div className="welcome-chips">
+                                    <div className="ixchat-welcome-chiprow">
                                         {quickActions.map((a) => {
                                             const Icon = a.icon;
                                             return (
                                                 <button
                                                     key={a.label}
-                                                    className="welcome-chip"
+                                                    className="ixchat-welcome-chip"
                                                     onClick={() => quick(a.prompt)}
                                                     type="button"
                                                 >
-                                                    <Icon className="welcome-chip-icon" size={16} />
-                                                    <span className="welcome-chip-text">{a.label}</span>
+                                                    <Icon className="ixchat-welcome-chipicon" size={16} />
+                                                    <span className="ixchat-welcome-chiptext">{a.label}</span>
                                                 </button>
                                             );
                                         })}
                                     </div>
                                 </div>
                             ) : (
-                                <div className="messages-list">
+                                <div className="ixchat-thread-stack">
                                     {messages.map((m, i) => {
                                         const last = i === messages.length - 1;
                                         const showTyping = thinking && last && m.role === "assistant" && m.content.trim() === "";
@@ -1037,37 +945,37 @@ const InsightAgentInterface: React.FC = () => {
                                         return (
                                             <div
                                                 key={`${m.role}-${i}`}
-                                                className={`message-wrapper ${m.role === "user" ? "user-message-wrapper" : "assistant-message-wrapper"}`}
+                                                className={`ixchat-message-lane ${m.role === "user" ? "ixchat-message-lane-user" : "ixchat-message-lane-agent"}`}
                                             >
-                                                <div className={`message-content ${m.role === "user" ? "user-message" : "assistant-message"}`}>
-                                                    <div className={`message-avatar ${m.role === "user" ? "user-message-avatar" : ""}`}>
+                                                <div className={`ixchat-message-payload ${m.role === "user" ? "ixchat-message-user" : "ixchat-message-agent"}`}>
+                                                    <div className={`ixchat-avatar-shell ${m.role === "user" ? "ixchat-avatar-shell-user" : ""}`}>
                                                         {m.role === "user" ? (
                                                             profileImage ? (
-                                                                <img src={profileImage} alt="Profile" className="avatar-image-in-message" />
+                                                                <img src={profileImage} alt="Profile" className="ixchat-avatar-image" />
                                                             ) : (
-                                                                <div className="avatar-initials-in-message user-avatar-initials">{initials()}</div>
+                                                                <div className="ixchat-avatar-initials ixchat-avatar-initials-user">{initials()}</div>
                                                             )
                                                         ) : (
                                                             <InsightAvatar />
                                                         )}
                                                     </div>
 
-                                                    <div className="message-bubble-container">
+                                                    <div className="ixchat-bubble-wrap">
                                                         {m.role === "user" ? (
-                                                            <div className="user-message-bubble">
-                                                                <div className="user-message-content">
-                                                                    <p className="user-text">{m.content}</p>
+                                                            <div className="ixchat-bubble-user-wrap">
+                                                                <div className="ixchat-bubble-user">
+                                                                    <p className="ixchat-bubble-usertext">{m.content}</p>
                                                                 </div>
                                                             </div>
                                                         ) : (
-                                                            <div className="assistant-message-bubble">
-                                                                <div className="assistant-content markdown-content">
+                                                            <div className="ixchat-bubble-agent-wrap">
+                                                                <div className="ixchat-markdown-core ixchat-markdown-surface">
                                                                     {showTyping ? (
-                                                                        <div className="typing-loader">
-                                                                            <div className="typing-dots">
-                                                                                <div className="typing-dot" />
-                                                                                <div className="typing-dot" />
-                                                                                <div className="typing-dot" />
+                                                                        <div className="ixchat-typing-shell">
+                                                                            <div className="ixchat-typing-dotrow">
+                                                                                <div className="ixchat-typing-dot" />
+                                                                                <div className="ixchat-typing-dot" />
+                                                                                <div className="ixchat-typing-dot" />
                                                                             </div>
                                                                             <span>{t.thinking}</span>
                                                                         </div>
@@ -1113,7 +1021,7 @@ const InsightAgentInterface: React.FC = () => {
                                                                                         },
 
                                                                                         // ✅ IMPORTANT: avoid <p> affecting the layout if it contains a ReportFileCard
-                                                                                        p: ({ children }) => <div className="md-paragraph">{children}</div>,
+                                                                                        p: ({ children }) => <div className="ixchat-md-paragraph">{children}</div>,
                                                                                     }}
                                                                                 >
                                                                                     {formatAssistantMarkdown(m.content)}
@@ -1139,9 +1047,9 @@ const InsightAgentInterface: React.FC = () => {
                             {(loadingHistory || showWelcome) && <div ref={messagesEndRef} />}
                         </div>
 
-                        <div className="message-input-container">
-                            <div className="input-content">
-                                <div className="input-left-section">
+                        <div className="ixchat-input-shell">
+                            <div className="ixchat-input-row">
+                                <div className="ixchat-input-fieldwrap">
                                     <textarea
                                         ref={textareaRef}
                                         value={input}
@@ -1159,14 +1067,14 @@ const InsightAgentInterface: React.FC = () => {
                                             }
                                         }}
                                         placeholder={t.placeholder}
-                                        className="message-textarea"
+                                        className="ixchat-input-textarea"
                                         rows={1}
                                     />
                                 </div>
 
-                                <button onClick={sendMessage} disabled={thinking || !input.trim()} className="send-button" title="Envoyer">
-                                    {thinking ? <Loader2 className="send-icon loading" /> : (
-                                        <svg className="send-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true">
+                                <button onClick={sendMessage} disabled={thinking || !input.trim()} className="ixchat-send-orb" title="Envoyer">
+                                    {thinking ? <Loader2 className="ixchat-send-glyph ixchat-state-loading" /> : (
+                                        <svg className="ixchat-send-glyph" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true">
                                             <path
                                                 d="M58.5 8.7 7.7 30.8c-2 .9-1.9 3.8.1 4.6l13.3 5.4c.7.3 1.5.2 2.1-.3L46 22.7c.8-.6 1.8.4 1.2 1.2L29.4 46.8c-.5.6-.6 1.4-.3 2.1l5.4 13.3c.8 2 3.7 2.1 4.6.1L61.3 11.5c.7-1.7-.9-3.4-2.8-2.8Z"
                                                 fill="none"
