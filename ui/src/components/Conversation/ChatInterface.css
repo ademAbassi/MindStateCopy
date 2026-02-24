@@ -281,12 +281,12 @@
 }
 
 .messages-container-modern::-webkit-scrollbar-thumb {
-    background: linear-gradient(180deg, #E73C7E, #A855F7);
+    background: #C4C4C4;
     border-radius: 10px;
 }
 
 .messages-container-modern::-webkit-scrollbar-thumb:hover {
-    background: var(--gradient-pink-purple-hover);
+    background: #A0A0A0;
 }
 
 /* ========== Empty State - New Design ========== */
@@ -326,7 +326,7 @@
 
 /* ========== Message Rows ========== */
 .message-row-modern {
-    /* display: flex; */
+    display: flex;
     margin-bottom: 1.5rem;
     animation: messageSlideIn 0.4s cubic-bezier(0.4, 0, 0.2, 1);
 }
@@ -349,6 +349,11 @@
 
 .message-row-assistant-modern {
     justify-content: flex-start;
+    width: 100%;
+}
+
+.message-row-assistant-modern .message-bubble-modern {
+    width: 100%;
 }
 
 /* ========== Message Bubbles ========== */
