@@ -3439,9 +3439,6 @@ export default function ChatInterface({
                     {/* Messages Area */}
                     <div className="messages-wrapper-modern">
                         <div className="messages-container-modern chat-pdf-target">
-                            {messages.length === 0 && (
-                                <div className="gradient-background-blur-new"></div>
-                            )}
                             {isLoadingMessages ? (
                                 <div className="loading-messages-container">
                                     <div className="loading-spinner-modern"></div>
@@ -3450,6 +3447,7 @@ export default function ChatInterface({
                             ) : messages.length === 0 ? (
                                 <div className="empty-state-modern">
                                     <div className="empty-icon-new">
+                                        <div className="gradient-background-blur-new"></div>
                                         <svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
                                             <g filter="url(#filter0_i_995_15198)">
                                                 <rect width="64" height="64" rx="32" fill="url(#paint0_linear_995_15198)"/>

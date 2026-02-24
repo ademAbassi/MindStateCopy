@@ -305,7 +305,7 @@
 .empty-icon-new {
     width: 64px;
     height: 64px;
-    margin-bottom: 24px;
+    margin-bottom: 50px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -2086,20 +2086,20 @@
 }
 
 
-/* New gradient background for empty state */
+/* New gradient background for empty state — centered on icon */
 .gradient-background-blur-new {
     position: absolute;
-    width: min(250px, 50vw);
-    height: min(250px, 50vw);
+    width: 220px;
+    height: 210px;
     left: 50%;
-    top: 45%;
+    top: 50%;
     transform: translate(-50%, -50%);
     background: linear-gradient(179.25deg, #F68B46 4.43%, #EE5A87 49.14%, #C24F9D 99.55%);
-    filter: blur(100px);
+    filter: blur(60px);
     border-radius: 50%;
     pointer-events: none;
-    z-index: 0;
-    opacity: 0.6;
+    z-index: -1;
+    opacity: 0.55;
 }
 
 
