@@ -1,16 +1,6 @@
 name: Build & Deploy to Preprod
 
 on:
-  # Auto-trigger on push to develop
-  push:
-    branches:
-      - develop
-    paths:
-      - 'ai/**'
-      - 'ui/**'
-      - '.github/workflows/deploy-preprod.yml'
-
-  # Manual trigger
   workflow_dispatch:
     inputs:
       deploy:
@@ -28,8 +18,8 @@ permissions:
 
 env:
   REGISTRY: ghcr.io
-  AI_IMAGE: ghcr.io/mindstateai/ai
-  UI_IMAGE: ghcr.io/mindstateai/ui
+  AI_IMAGE: ghcr.io/mindstateai/ai-preprod
+  UI_IMAGE: ghcr.io/mindstateai/ui-preprod
 
 jobs:
   # ──────────────────────────────────────────────
@@ -37,7 +27,7 @@ jobs:
   # ──────────────────────────────────────────────
   build-and-push:
     runs-on: ubuntu-latest
-    if: github.actor == 'haouas6'
+    if: github.actor == 'Aziz-bencheikh'
 
     permissions:
       contents: read
@@ -118,7 +108,7 @@ jobs:
     if: |
       always() &&
       needs.build-and-push.result == 'success' &&
-      (github.event_name == 'push' || github.event.inputs.deploy == 'true')
+      github.event.inputs.deploy == 'true'
 
     permissions:
       contents: read
@@ -140,11 +130,11 @@ jobs:
         run: |
           echo "🔄 Updating AI deployment to tag: ${TAG}"
           kubectl -n ${NAMESPACE} set image deployment/ai-preprod \
-            ai-preprod=ghcr.io/mindstateai/ai:${TAG}
+            ai-preprod=ghcr.io/mindstateai/ai-preprod:${TAG}
 
           echo "🔄 Updating UI deployment to tag: ${TAG}"
           kubectl -n ${NAMESPACE} set image deployment/ui-preprod \
-            ui-preprod=ghcr.io/mindstateai/ui:${TAG}
+            ui-preprod=ghcr.io/mindstateai/ui-preprod:${TAG}
 
           echo "⏳ Waiting for AI rollout..."
           kubectl -n ${NAMESPACE} rollout status deployment/ai-preprod --timeout=300s
