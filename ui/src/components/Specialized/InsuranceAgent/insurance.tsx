@@ -28,12 +28,12 @@ import { ComarOCR } from "./ComarOCR";
 
 // ============= TYPES POUR CARTE GRISE =============
 interface CarteGriseData {
-    "Nom et Prénom": string;
-    "Adresse": string;
-    "CIN": string;
-    "DPMC": string;
-    "Immatriculation": string;
-    "Marque": string;
+  "Nom et Prénom": string;
+  Adresse: string;
+  CIN: string;
+  DPMC: string;
+  Immatriculation: string;
+  Marque: string;
 }
 
 interface PermisData {
@@ -1258,31 +1258,33 @@ const Insurance: React.FC = () => {
     }
   };
 
-    const handleRemoveFile = (step: "cinFront" | "cinBack" | "carteGrise" | "permis") => {
-        if (step === "cinFront") {
-            if (cinFrontPreview) URL.revokeObjectURL(cinFrontPreview);
-            setCinFrontFile(null);
-            setCinFrontPreview(null);
-            setCinFrontData(null);
-        } else if (step === "cinBack") {
-            if (cinBackPreview) URL.revokeObjectURL(cinBackPreview);
-            setCinBackFile(null);
-            setCinBackPreview(null);
-            setCinBackData(null);
-        } else if (step === "carteGrise") {
-            if (carteGrisePreview) URL.revokeObjectURL(carteGrisePreview);
-            setCarteGriseFile(null);
-            setCarteGrisePreview(null);
-            setCarteGriseRawData(null);
-            setCarteGriseData(null);
-        } else if (step === "permis") {
-            if (permisPreview) URL.revokeObjectURL(permisPreview);
-            setPermisFile(null);
-            setPermisPreview(null);
-            setPermisRawData(null);
-            setPermisData(null);
-        }
-    };
+  const handleRemoveFile = (
+    step: "cinFront" | "cinBack" | "carteGrise" | "permis",
+  ) => {
+    if (step === "cinFront") {
+      if (cinFrontPreview) URL.revokeObjectURL(cinFrontPreview);
+      setCinFrontFile(null);
+      setCinFrontPreview(null);
+      setCinFrontData(null);
+    } else if (step === "cinBack") {
+      if (cinBackPreview) URL.revokeObjectURL(cinBackPreview);
+      setCinBackFile(null);
+      setCinBackPreview(null);
+      setCinBackData(null);
+    } else if (step === "carteGrise") {
+      if (carteGrisePreview) URL.revokeObjectURL(carteGrisePreview);
+      setCarteGriseFile(null);
+      setCarteGrisePreview(null);
+      setCarteGriseRawData(null);
+      setCarteGriseData(null);
+    } else if (step === "permis") {
+      if (permisPreview) URL.revokeObjectURL(permisPreview);
+      setPermisFile(null);
+      setPermisPreview(null);
+      setPermisRawData(null);
+      setPermisData(null);
+    }
+  };
 
   const handleFormSubmit = (formData: CarteGriseData | PermisData) => {
     navigate(-1);
@@ -1342,34 +1344,36 @@ const Insurance: React.FC = () => {
     setUploadProgress(0);
   };
 
-    const ApiStatusIndicator = () => {
-        return (
-            <div
-                className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-sm ${apiStatus === "connected"
-                    ? "bg-green-100 text-green-700"
-                    : apiStatus === "error"
-                        ? "bg-yellow-100 text-yellow-700"
-                        : "bg-blue-100 text-blue-700"
-                }`}
-            >
-                <div
-                    className={`w-2 h-2 rounded-full ${apiStatus === "connected"
-                        ? "bg-green-500"
-                        : apiStatus === "error"
-                            ? "bg-yellow-500"
-                            : "bg-blue-500 animate-pulse"
-                    }`}
-                ></div>
-                <span className="font-medium">
-                    {apiStatus === "connected"
-                        ? t.apiConnected
-                        : apiStatus === "error"
-                            ? t.apiLocalCors
-                            : t.apiConnecting}
-                </span>
-            </div>
-        );
-    };
+  const ApiStatusIndicator = () => {
+    return (
+      <div
+        className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-sm ${
+          apiStatus === "connected"
+            ? "bg-green-100 text-green-700"
+            : apiStatus === "error"
+              ? "bg-yellow-100 text-yellow-700"
+              : "bg-blue-100 text-blue-700"
+        }`}
+      >
+        <div
+          className={`w-2 h-2 rounded-full ${
+            apiStatus === "connected"
+              ? "bg-green-500"
+              : apiStatus === "error"
+                ? "bg-yellow-500"
+                : "bg-blue-500 animate-pulse"
+          }`}
+        ></div>
+        <span className="font-medium">
+          {apiStatus === "connected"
+            ? t.apiConnected
+            : apiStatus === "error"
+              ? t.apiLocalCors
+              : t.apiConnecting}
+        </span>
+      </div>
+    );
+  };
 
   const getCurrentStep = () => {
     if (currentUploadStep === "cinFront") return 1;
@@ -1578,48 +1582,20 @@ const Insurance: React.FC = () => {
                 </div>
               </div>
 
-                            {/* Indicateur de progression */}
-                            <div className="mb-8">
-                                <div className="flex items-center justify-between mb-4">
-                                    <div className="flex items-center gap-4">
-                                        <div className={`flex items-center gap-2 ${cinFrontData ? 'text-green-600' : 'text-gray-400'}`}>
-                                            <div className={`w-6 h-6 rounded-full flex items-center justify-center ${cinFrontData ? 'bg-green-100' : 'bg-gray-100'}`}>
-                                                {cinFrontData ? <Check className="w-4 h-4" /> : <span className="text-xs">1</span>}
-                                            </div>
-                                            <span className="text-sm">{t.cinFrontTitle}</span>
-                                        </div>
-                                        <div className={`flex items-center gap-2 ${cinBackData ? 'text-green-600' : 'text-gray-400'}`}>
-                                            <div className={`w-6 h-6 rounded-full flex items-center justify-center ${cinBackData ? 'bg-green-100' : 'bg-gray-100'}`}>
-                                                {cinBackData ? <Check className="w-4 h-4" /> : <span className="text-xs">2</span>}
-                                            </div>
-                                            <span className="text-sm">{t.cinBackTitle}</span>
-                                        </div>
-                                        <div className={`flex items-center gap-2 ${carteGriseData ? 'text-green-600' : 'text-gray-400'}`}>
-                                            <div className={`w-6 h-6 rounded-full flex items-center justify-center ${carteGriseData ? 'bg-green-100' : 'bg-gray-100'}`}>
-                                                {carteGriseData ? <Check className="w-4 h-4" /> : <span className="text-xs">3</span>}
-                                            </div>
-                                            <span className="text-sm">{t.carteGriseTitle}</span>
-                                        </div>
-                                        <div className={`flex items-center gap-2 ${permisData ? 'text-green-600' : 'text-gray-400'}`}>
-                                            <div className={`w-6 h-6 rounded-full flex items-center justify-center ${permisData ? 'bg-green-100' : 'bg-gray-100'}`}>
-                                                {permisData ? <Check className="w-4 h-4" /> : <span className="text-xs">4</span>}
-                                            </div>
-                                            <span className="text-sm">{t.permisTitle}</span>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div className="w-full bg-gray-200 rounded-full h-2.5">
-                                    <div
-                                        className="bg-blue-600 h-2.5 rounded-full transition-all duration-300"
-                                        style={{
-                                            width: `${(cinFrontData ? 25 : 0) +
-                                            (cinBackData ? 25 : 0) +
-                                            (carteGriseData ? 25 : 0) +
-                                            (permisData ? 25 : 0)}%`
-                                        }}
-                                    ></div>
-                                </div>
-                            </div>
+              {/* Zone d'upload */}
+              <div className="bg-gradient-to-br from-white to-blue-50 rounded-2xl p-4 sm:p-8">
+                <div className="flex flex-col items-center justify-center gap-6">
+                  <div className="w-20 h-20 rounded-full bg-blue-50 flex items-center justify-center">
+                    {isUploading ? (
+                      <Loader2 className="w-12 h-12 text-blue-600 animate-spin" />
+                    ) : currentUploadStep === "carteGrise" ? (
+                      <Car className="w-12 h-12 text-blue-600" />
+                    ) : currentUploadStep === "permis" ? (
+                      <div className="w-12 h-12 text-blue-600">🚗</div>
+                    ) : (
+                      <Camera className="w-12 h-12 text-blue-600" />
+                    )}
+                  </div>
 
                   <div className="text-center">
                     <h4 className="font-semibold text-xl text-gray-800 mb-2">
@@ -1682,47 +1658,7 @@ const Insurance: React.FC = () => {
                         <X className="w-5 h-5 text-gray-500" />
                       </button>
                     </div>
-                ) : (
-                    <div className="animate-fadeIn">
-                        <div className="bg-white rounded-2xl shadow-xl border border-gray-200 p-4 sm:p-8">
-                            <div className="flex items-center justify-between mb-8">
-                                <div>
-                                    <h2 className="text-xl sm:text-2xl font-bold text-gray-900">
-                                        {t.verifyInfoTitle}
-                                    </h2>
-                                    <p className="text-sm sm:text-base text-gray-600">{t.step2Subtitle}</p>
-                                </div>
-                                <div className="flex flex-col sm:flex-row items-end sm:items-center gap-3 sm:gap-4">
-                                    {/* Language Toggle - Switch français/arabe */}
-                                    {combinedCinData && combinedCinData.arabicData && combinedCinData.frenchData && (
-                                        <div className="flex items-center gap-2 bg-white rounded-lg p-1 shadow-sm border border-gray-200">
-                                            <button
-                                                type="button"
-                                                onClick={() => setDataLanguage("french")}
-                                                className={`px-4 py-2 rounded-md text-sm font-medium transition-all ${dataLanguage === "french"
-                                                    ? "bg-blue-600 text-white shadow-sm"
-                                                    : "text-gray-600 hover:bg-gray-100"
-                                                }`}
-                                            >
-                                                {t.showInFrench}
-                                            </button>
-                                            <button
-                                                type="button"
-                                                onClick={() => setDataLanguage("arabic")}
-                                                className={`px-4 py-2 rounded-md text-sm font-medium transition-all ${dataLanguage === "arabic"
-                                                    ? "bg-blue-600 text-white shadow-sm"
-                                                    : "text-gray-600 hover:bg-gray-100"
-                                                }`}
-                                            >
-                                                {t.showInArabic}
-                                            </button>
-                                        </div>
-                                    )}
-                                    <div className="px-4 py-2 bg-gradient-to-r from-green-100 to-emerald-100 text-green-800 rounded-full text-sm font-medium">
-                                        {t.step3Badge}
-                                    </div>
-                                </div>
-                            </div>
+                  )}
 
                   {!isUploading && !currentFile && (
                     <button
@@ -2004,166 +1940,195 @@ const Insurance: React.FC = () => {
                 </div>
               )}
 
-                            {/* Données carte grise avec la langue sélectionnée */}
-                            {carteGriseData && (
-                                <div className="bg-gradient-to-r from-green-50 to-emerald-50 border border-green-200 rounded-xl p-6 mb-6">
-                                    <div className="flex items-center gap-3 mb-4">
-                                        <Car className="w-6 h-6 text-green-600" />
-                                        <div>
-                                            <h4 className="font-semibold text-green-800">{t.ocrDataTitle}</h4>
-                                            <p className="text-sm text-green-700">{t.ocrDataSubtitle} ({dataLanguage === "french" ? "Français" : "العربية"})</p>
-                                        </div>
-                                    </div>
-                                    <div className="grid grid-cols-1 gap-3 text-sm">
-                                        {carteGriseData["Nom et Prénom"] && (
-                                            <div className="bg-white/70 p-2 rounded">
-                                                <span className="text-gray-600 font-medium">{t.nomPrenomLabel}:</span>{" "}
-                                                {carteGriseData["Nom et Prénom"]}
-                                            </div>
-                                        )}
-                                        {carteGriseData["Adresse"] && (
-                                            <div className="bg-white/70 p-2 rounded">
-                                                <span className="text-gray-600 font-medium">{t.adresseLabel}:</span>{" "}
-                                                {carteGriseData["Adresse"]}
-                                            </div>
-                                        )}
-                                        {carteGriseData["CIN"] && (
-                                            <div className="bg-white/70 p-2 rounded">
-                                                <span className="text-gray-600 font-medium">{t.cinLabel}:</span>{" "}
-                                                {carteGriseData["CIN"]}
-                                            </div>
-                                        )}
-                                        {carteGriseData["DPMC"] && (
-                                            <div className="bg-white/70 p-2 rounded">
-                                                <span className="text-gray-600 font-medium">{t.dpmcLabel}:</span>{" "}
-                                                {carteGriseData["DPMC"]}
-                                            </div>
-                                        )}
-                                        {carteGriseData["Immatriculation"] && (
-                                            <div className="bg-white/70 p-2 rounded">
-                                                <span className="text-gray-600 font-medium">{t.immatriculationLabel}:</span>{" "}
-                                                {carteGriseData["Immatriculation"]}
-                                            </div>
-                                        )}
-                                        {carteGriseData["Marque"] && (
-                                            <div className="bg-white/70 p-2 rounded">
-                                                <span className="text-gray-600 font-medium">{t.marqueLabel}:</span>{" "}
-                                                {carteGriseData["Marque"]}
-                                            </div>
-                                        )}
-                                    </div>
-                                </div>
-                            )}
-
-                            {/* Données permis avec la langue sélectionnée */}
-                            {permisData && (
-                                <div className="bg-gradient-to-r from-purple-50 to-pink-50 border border-purple-200 rounded-xl p-6 mb-6">
-                                    <div className="flex items-center gap-3 mb-4">
-                                        <div className="w-6 h-6 text-purple-600">🚗</div>
-                                        <div>
-                                            <h4 className="font-semibold text-purple-800">{t.permisTitle}</h4>
-                                            <p className="text-sm text-purple-700">{t.ocrDataSubtitle} ({dataLanguage === "french" ? "Français" : "العربية"})</p>
-                                        </div>
-                                    </div>
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
-                                        {permisData["Numéro Permis"] && (
-                                            <div className="bg-white/70 p-2 rounded">
-                                                <span className="text-gray-600 font-medium">{t.permisNumberLabel}:</span>{" "}
-                                                {permisData["Numéro Permis"]}
-                                            </div>
-                                        )}
-                                        {permisData["Nom"] && (
-                                            <div className="bg-white/70 p-2 rounded">
-                                                <span className="text-gray-600 font-medium">{t.permisLastNameLabel}:</span>{" "}
-                                                {permisData["Nom"]}
-                                            </div>
-                                        )}
-                                        {permisData["Prénom"] && (
-                                            <div className="bg-white/70 p-2 rounded">
-                                                <span className="text-gray-600 font-medium">{t.permisFirstNameLabel}:</span>{" "}
-                                                {permisData["Prénom"]}
-                                            </div>
-                                        )}
-                                        {permisData["Date Naissance"] && (
-                                            <div className="bg-white/70 p-2 rounded">
-                                                <span className="text-gray-600 font-medium">{t.birthDateLabel}:</span>{" "}
-                                                {permisData["Date Naissance"]}
-                                            </div>
-                                        )}
-                                        {permisData["Lieu Naissance"] && (
-                                            <div className="bg-white/70 p-2 rounded">
-                                                <span className="text-gray-600 font-medium">{t.birthPlaceLabel}:</span>{" "}
-                                                {permisData["Lieu Naissance"]}
-                                            </div>
-                                        )}
-                                        {permisData["Catégories"] && (
-                                            <div className="bg-white/70 p-2 rounded">
-                                                <span className="text-gray-600 font-medium">{t.permisCategoriesLabel}:</span>{" "}
-                                                {permisData["Catégories"]}
-                                            </div>
-                                        )}
-                                        {permisData["Date Délivrance"] && (
-                                            <div className="bg-white/70 p-2 rounded">
-                                                <span className="text-gray-600 font-medium">{t.permisDateDelivranceLabel}:</span>{" "}
-                                                {permisData["Date Délivrance"]}
-                                            </div>
-                                        )}
-                                        {permisData["Date Expiration"] && (
-                                            <div className="bg-white/70 p-2 rounded">
-                                                <span className="text-gray-600 font-medium">{t.permisDateExpirationLabel}:</span>{" "}
-                                                {permisData["Date Expiration"]}
-                                            </div>
-                                        )}
-                                        {permisData["Adresse"] && (
-                                            <div className="bg-white/70 p-2 rounded">
-                                                <span className="text-gray-600 font-medium">{t.adresseLabel}:</span>{" "}
-                                                {permisData["Adresse"]}
-                                            </div>
-                                        )}
-                                    </div>
-                                </div>
-                            )}
-
-                            {/* Afficher le formulaire approprié */}
-                            {permisData && (
-                                <PermisForm
-                                    initialData={permisData || undefined}
-                                    onSubmit={handleFormSubmit}
-                                    onBack={resetScan}
-                                />
-                            )}
-                            {!permisData && carteGriseData && (
-                                <CarteGriseForm
-                                    initialData={carteGriseData || undefined}
-                                    onSubmit={handleFormSubmit}
-                                    onBack={resetScan}
-                                />
-                            )}
-
-                            <div className="mt-4 flex justify-end">
-                                <button
-                                    onClick={() => carteGriseData && handleContinueToComar(carteGriseData as CarteGriseData)}
-                                    className="px-6 py-3 bg-purple-600 text-white rounded-lg hover:bg-purple-700 shadow-md hover:shadow-lg transition-all font-medium flex items-center gap-2"
-                                    disabled={!carteGriseData}
-                                >
-                                    <Car className="w-5 h-5" />
-                                    <span>{t.continueToComar}</span>
-                                </button>
-                            </div>
-                        </div>
+              {/* Données carte grise avec la langue sélectionnée */}
+              {carteGriseData && (
+                <div className="bg-gradient-to-r from-green-50 to-emerald-50 border border-green-200 rounded-xl p-6 mb-6">
+                  <div className="flex items-center gap-3 mb-4">
+                    <Car className="w-6 h-6 text-green-600" />
+                    <div>
+                      <h4 className="font-semibold text-green-800">
+                        {t.ocrDataTitle}
+                      </h4>
+                      <p className="text-sm text-green-700">
+                        {t.ocrDataSubtitle} (
+                        {dataLanguage === "french" ? "Français" : "العربية"})
+                      </p>
                     </div>
-                    <button
-                      onClick={() =>
-                        handleContinueToComar(carteGriseData as CarteGriseData)
-                      }
-                      className="px-8 py-3 bg-gradient-to-r from-purple-600 to-purple-700 text-white rounded-lg hover:from-purple-700 hover:to-purple-800 shadow-md hover:shadow-lg transition-all font-bold flex items-center justify-center gap-2"
-                    >
-                      <Car className="w-5 h-5" />
-                      <span>{t.continueToComar}</span>
-                    </button>
+                  </div>
+                  <div className="grid grid-cols-1 gap-3 text-sm">
+                    {carteGriseData["Nom et Prénom"] && (
+                      <div className="bg-white/70 p-2 rounded">
+                        <span className="text-gray-600 font-medium">
+                          {t.nomPrenomLabel}:
+                        </span>{" "}
+                        {carteGriseData["Nom et Prénom"]}
+                      </div>
+                    )}
+                    {carteGriseData["Adresse"] && (
+                      <div className="bg-white/70 p-2 rounded">
+                        <span className="text-gray-600 font-medium">
+                          {t.adresseLabel}:
+                        </span>{" "}
+                        {carteGriseData["Adresse"]}
+                      </div>
+                    )}
+                    {carteGriseData["CIN"] && (
+                      <div className="bg-white/70 p-2 rounded">
+                        <span className="text-gray-600 font-medium">
+                          {t.cinLabel}:
+                        </span>{" "}
+                        {carteGriseData["CIN"]}
+                      </div>
+                    )}
+                    {carteGriseData["DPMC"] && (
+                      <div className="bg-white/70 p-2 rounded">
+                        <span className="text-gray-600 font-medium">
+                          {t.dpmcLabel}:
+                        </span>{" "}
+                        {carteGriseData["DPMC"]}
+                      </div>
+                    )}
+                    {carteGriseData["Immatriculation"] && (
+                      <div className="bg-white/70 p-2 rounded">
+                        <span className="text-gray-600 font-medium">
+                          {t.immatriculationLabel}:
+                        </span>{" "}
+                        {carteGriseData["Immatriculation"]}
+                      </div>
+                    )}
+                    {carteGriseData["Marque"] && (
+                      <div className="bg-white/70 p-2 rounded">
+                        <span className="text-gray-600 font-medium">
+                          {t.marqueLabel}:
+                        </span>{" "}
+                        {carteGriseData["Marque"]}
+                      </div>
+                    )}
                   </div>
                 </div>
               )}
+
+              {/* Données permis avec la langue sélectionnée */}
+              {permisData && (
+                <div className="bg-gradient-to-r from-purple-50 to-pink-50 border border-purple-200 rounded-xl p-6 mb-6">
+                  <div className="flex items-center gap-3 mb-4">
+                    <div className="w-6 h-6 text-purple-600">🚗</div>
+                    <div>
+                      <h4 className="font-semibold text-purple-800">
+                        {t.permisTitle}
+                      </h4>
+                      <p className="text-sm text-purple-700">
+                        {t.ocrDataSubtitle} (
+                        {dataLanguage === "french" ? "Français" : "العربية"})
+                      </p>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+                    {permisData["Numéro Permis"] && (
+                      <div className="bg-white/70 p-2 rounded">
+                        <span className="text-gray-600 font-medium">
+                          {t.permisNumberLabel}:
+                        </span>{" "}
+                        {permisData["Numéro Permis"]}
+                      </div>
+                    )}
+                    {permisData["Nom"] && (
+                      <div className="bg-white/70 p-2 rounded">
+                        <span className="text-gray-600 font-medium">
+                          {t.permisLastNameLabel}:
+                        </span>{" "}
+                        {permisData["Nom"]}
+                      </div>
+                    )}
+                    {permisData["Prénom"] && (
+                      <div className="bg-white/70 p-2 rounded">
+                        <span className="text-gray-600 font-medium">
+                          {t.permisFirstNameLabel}:
+                        </span>{" "}
+                        {permisData["Prénom"]}
+                      </div>
+                    )}
+                    {permisData["Date Naissance"] && (
+                      <div className="bg-white/70 p-2 rounded">
+                        <span className="text-gray-600 font-medium">
+                          {t.birthDateLabel}:
+                        </span>{" "}
+                        {permisData["Date Naissance"]}
+                      </div>
+                    )}
+                    {permisData["Lieu Naissance"] && (
+                      <div className="bg-white/70 p-2 rounded">
+                        <span className="text-gray-600 font-medium">
+                          {t.birthPlaceLabel}:
+                        </span>{" "}
+                        {permisData["Lieu Naissance"]}
+                      </div>
+                    )}
+                    {permisData["Catégories"] && (
+                      <div className="bg-white/70 p-2 rounded">
+                        <span className="text-gray-600 font-medium">
+                          {t.permisCategoriesLabel}:
+                        </span>{" "}
+                        {permisData["Catégories"]}
+                      </div>
+                    )}
+                    {permisData["Date Délivrance"] && (
+                      <div className="bg-white/70 p-2 rounded">
+                        <span className="text-gray-600 font-medium">
+                          {t.permisDateDelivranceLabel}:
+                        </span>{" "}
+                        {permisData["Date Délivrance"]}
+                      </div>
+                    )}
+                    {permisData["Date Expiration"] && (
+                      <div className="bg-white/70 p-2 rounded">
+                        <span className="text-gray-600 font-medium">
+                          {t.permisDateExpirationLabel}:
+                        </span>{" "}
+                        {permisData["Date Expiration"]}
+                      </div>
+                    )}
+                    {permisData["Adresse"] && (
+                      <div className="bg-white/70 p-2 rounded">
+                        <span className="text-gray-600 font-medium">
+                          {t.adresseLabel}:
+                        </span>{" "}
+                        {permisData["Adresse"]}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Afficher le formulaire approprié */}
+              {permisData && (
+                <PermisForm
+                  initialData={permisData || undefined}
+                  onSubmit={handleFormSubmit}
+                  onBack={resetScan}
+                />
+              )}
+              {!permisData && carteGriseData && (
+                <CarteGriseForm
+                  initialData={carteGriseData || undefined}
+                  onSubmit={handleFormSubmit}
+                  onBack={resetScan}
+                />
+              )}
+
+              <div className="mt-4 flex justify-end">
+                <button
+                  onClick={() =>
+                    carteGriseData &&
+                    handleContinueToComar(carteGriseData as CarteGriseData)
+                  }
+                  className="px-6 py-3 bg-purple-600 text-white rounded-lg hover:bg-purple-700 shadow-md hover:shadow-lg transition-all font-medium flex items-center gap-2"
+                  disabled={!carteGriseData}
+                >
+                  <Car className="w-5 h-5" />
+                  <span>{t.continueToComar}</span>
+                </button>
+              </div>
             </div>
           </div>
         )}
