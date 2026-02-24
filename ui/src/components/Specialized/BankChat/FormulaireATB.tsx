@@ -151,8 +151,14 @@ type FormState = {
     };
 
     signatureLieu: string;
-    signatureDate: string; // ISO yyyy-mm-dd (input type="date")
+    signatureDate: string;
 
+    signatures: {
+        client1: string;
+        client2: string;
+        chargeClientele: string;
+        directeurAgence: string;
+    };
 
 };
 
@@ -303,6 +309,15 @@ const initialState: FormState = {
     signatureLieu: "",
     signatureDate: "",
 
+    signatures: {
+        client1: "",
+        client2: "",
+        chargeClientele: "",
+        directeurAgence: "",
+    },
+
+
+
 
 };
 
@@ -327,6 +342,84 @@ function FieldLabel({
         </span>
     );
 }
+
+function SignaturePad({
+    value,
+    onChange,
+}: {
+    value: string;
+    onChange: (dataUrl: string) => void;
+}) {
+    const canvasRef = useRef<HTMLCanvasElement | null>(null);
+    const drawing = useRef(false);
+
+    const getPos = (e: React.PointerEvent) => {
+        const canvas = canvasRef.current!;
+        const r = canvas.getBoundingClientRect();
+        return { x: e.clientX - r.left, y: e.clientY - r.top };
+    };
+
+    const start = (e: React.PointerEvent) => {
+        drawing.current = true;
+        const canvas = canvasRef.current!;
+        const ctx = canvas.getContext("2d")!;
+        ctx.lineWidth = 2;
+        ctx.lineCap = "round";
+        const p = getPos(e);
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+    };
+
+    const move = (e: React.PointerEvent) => {
+        if (!drawing.current) return;
+        const canvas = canvasRef.current!;
+        const ctx = canvas.getContext("2d")!;
+        const p = getPos(e);
+        ctx.lineTo(p.x, p.y);
+        ctx.stroke();
+    };
+
+    const end = () => {
+        drawing.current = false;
+        const canvas = canvasRef.current!;
+        onChange(canvas.toDataURL("image/png"));
+    };
+
+    const clear = () => {
+        const canvas = canvasRef.current!;
+        const ctx = canvas.getContext("2d")!;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        onChange("");
+    };
+
+    useEffect(() => {
+        // si tu veux recharger une signature existante dans le canvas
+        if (!value) return;
+        const canvas = canvasRef.current;
+        if (!canvas) return;
+        const ctx = canvas.getContext("2d")!;
+        const img = new Image();
+        img.onload = () => ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        img.src = value;
+    }, []);
+
+    return (
+        <div className="atb-signPad">
+            <canvas
+                ref={canvasRef}
+                width={320}
+                height={90}
+                onPointerDown={start}
+                onPointerMove={move}
+                onPointerUp={end}
+                onPointerLeave={end}
+                className="atb-signCanvas"
+            />
+            <button type="button" className="atb-btn" onClick={clear}>Effacer</button>
+        </div>
+    );
+}
+
 
 function Cell({ children, className }: { children: React.ReactNode; className?: string }) {
     return <div className={cx("atb-cell", className)}>{children}</div>;
@@ -686,6 +779,11 @@ export default function FormulaireATB({ scannedData }: FormulaireATBProps) {
 
         // ✅ à ajuster si tu me donnes la vraie coord année
         signatureAnnee: { page: 2, x: 144, y: 560, width: 44, height: 14 },
+        signature_client_1: { page: 1, x: 128, y: 105, width: 152, height: 31 },
+        signature_client_2: { page: 2, x: 287, y: 544, width: 124, height: 33 },
+        signature_charge: { page: 2, x: 391, y: 445, width: 112, height: 19 },
+        signature_directeur: { page: 2, x: 377, y: 421, width: 120, height: 20 },
+
 
 
     } satisfies Record<string, Coord>;
@@ -815,6 +913,30 @@ export default function FormulaireATB({ scannedData }: FormulaireATBProps) {
                 : coord.y + paddingY;
 
         page.drawText(clean, { x, y, size, font, color: rgb(0, 0, 0) });
+    };
+
+    const drawSignatureImage = async (
+        pdfDoc: PDFDocument,
+        page: any,
+        dataUrl: string,
+        coord: Coord
+    ) => {
+        if (!dataUrl) return;
+
+        // dataUrl: "data:image/png;base64,...."
+        const base64 = dataUrl.split(",")[1];
+        if (!base64) return;
+
+        const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+        const png = await pdfDoc.embedPng(bytes);
+
+        // Option simple: on "stretch" à la box
+        page.drawImage(png, {
+            x: coord.x,
+            y: coord.y,
+            width: coord.width,
+            height: coord.height,
+        });
     };
 
 
@@ -1096,6 +1218,13 @@ export default function FormulaireATB({ scannedData }: FormulaireATBProps) {
             // ===== PAGE 2 : Contrôlé et approuvé par =====
             drawTextBox(page2, font, form.bankApproval.chargeClientele, COORDS.chargeClientele, 8, { valign: "middle" });
             drawTextBox(page2, font, form.bankApproval.directeurAgence, COORDS.directeurAgence, 8, { valign: "middle" });
+
+            // ===== SIGNATURES (images) =====
+            await drawSignatureImage(pdfDoc, page1, form.signatures.client1, COORDS.signature_client_1);
+            await drawSignatureImage(pdfDoc, page2, form.signatures.client2, COORDS.signature_client_2);
+            await drawSignatureImage(pdfDoc, page2, form.signatures.chargeClientele, COORDS.signature_charge);
+            await drawSignatureImage(pdfDoc, page2, form.signatures.directeurAgence, COORDS.signature_directeur);
+
 
             // ✅ Save + download
             const pdfBytes = await pdfDoc.save();
@@ -2581,6 +2710,10 @@ export default function FormulaireATB({ scannedData }: FormulaireATBProps) {
                         </div>
 
                         <div className="atb-bold">Signature du client</div>
+                        <SignaturePad
+                            value={form.signatures.client1}
+                            onChange={(png) => set("signatures", { ...form.signatures, client1: png })}
+                        />
                     </div>
                 </div>
             </div>
@@ -2670,22 +2803,52 @@ export default function FormulaireATB({ scannedData }: FormulaireATBProps) {
                     <div className="atb-bankApprovalTitle">Contrôlé et approuvé par</div>
 
                     <div className="atb-bankSignatures">
-                        <div className="atb-bankSignRow">
+                        {/* Chargé clientèle */}
+                        <div className="atb-bankSignRow atb-bankSignRowWithSig">
                             <div className="atb-bankSignLabel">Nom du Chargé Clientèle :</div>
+
                             <div className="atb-bankSignInput">
                                 <Input
                                     value={form.bankApproval.chargeClientele}
-                                    onChange={(v) => set("bankApproval", { ...form.bankApproval, chargeClientele: v })}
+                                    onChange={(v) =>
+                                        set("bankApproval", { ...form.bankApproval, chargeClientele: v })
+                                    }
+                                />
+                            </div>
+
+                            {/* ✅ signature collée à côté */}
+                            <div className="atb-bankSignSigInline">
+                                <span className="atb-bankSignSigText">Signature :</span>
+                                <SignaturePad
+                                    value={form.signatures.chargeClientele}
+                                    onChange={(png) =>
+                                        set("signatures", { ...form.signatures, chargeClientele: png })
+                                    }
                                 />
                             </div>
                         </div>
 
-                        <div className="atb-bankSignRow">
+                        {/* Directeur agence */}
+                        <div className="atb-bankSignRow atb-bankSignRowWithSig">
                             <div className="atb-bankSignLabel">Nom du Directeur d’Agence :</div>
+
                             <div className="atb-bankSignInput">
                                 <Input
                                     value={form.bankApproval.directeurAgence}
-                                    onChange={(v) => set("bankApproval", { ...form.bankApproval, directeurAgence: v })}
+                                    onChange={(v) =>
+                                        set("bankApproval", { ...form.bankApproval, directeurAgence: v })
+                                    }
+                                />
+                            </div>
+
+                            {/* ✅ signature collée à côté */}
+                            <div className="atb-bankSignSigInline">
+                                <span className="atb-bankSignSigText">Signature :</span>
+                                <SignaturePad
+                                    value={form.signatures.directeurAgence}
+                                    onChange={(png) =>
+                                        set("signatures", { ...form.signatures, directeurAgence: png })
+                                    }
                                 />
                             </div>
                         </div>
@@ -2725,18 +2888,18 @@ export default function FormulaireATB({ scannedData }: FormulaireATBProps) {
 
             {/* Actions */}
             <div className={cx("atb-actions", isExporting && "atb-hidden")}>
-                
 
-                
+
+
 
                 <button type="button" className="atb-btn atb-btnPrimary" onClick={() => void downloadATBTemplatePDF()}>
-                    Télécharger Template rempli
+                    Télécharger le formulaire
                 </button>
 
-                
+
             </div>
 
-        
+
         </div>
     );
 }

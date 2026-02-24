@@ -14,6 +14,9 @@ const RequireDefaultWorkspace: React.FC<{ children: React.ReactNode }> = ({ chil
   const isWorkspaceDefaultPage = location.pathname === "/workspacesDefault";
 
   useEffect(() => {
+    // If we're already on the default workspace page, we don't need to check anything.
+    if (isWorkspaceDefaultPage) return;
+
     if (!isAuthenticated || !userId || checkedRef.current) return;
 
     checkedRef.current = true;
@@ -23,7 +26,7 @@ const RequireDefaultWorkspace: React.FC<{ children: React.ReactNode }> = ({ chil
       .then((res) => {
         const hasDefaultWorkspace = !!res.data?.default_workspace_id;
 
-        if (!hasDefaultWorkspace && !isWorkspaceDefaultPage) {
+        if (!hasDefaultWorkspace) {
           navigate("/workspacesDefault", { replace: true });
         }
       })
@@ -34,13 +37,14 @@ const RequireDefaultWorkspace: React.FC<{ children: React.ReactNode }> = ({ chil
   }, [isAuthenticated, userId, isWorkspaceDefaultPage, navigate]);
 
   // ✅ ALLOW the default workspace page to render ALWAYS
+  // We can skip loading state here because this page is static/form and doesn't depend on the check.
   if (isWorkspaceDefaultPage) {
     return <>{children}</>;
   }
 
   // ⛔ Block all other routes until check is done
   if (!isAuthenticated || loading) {
-    return null; // or loader
+    return null;
   }
 
   return <>{children}</>;

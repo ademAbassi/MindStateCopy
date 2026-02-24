@@ -1,4 +1,5 @@
 # ai/src/generic_agents/prompt.py
+from typing import Optional
 """
 Cache-Friendly Prompt Structure for Generic Agents.
 
@@ -22,7 +23,7 @@ class BasePrompts:
     # ========================================================================
     
     @staticmethod
-    def static_core(model_name: str = None) -> str:
+    def static_core(model_name: Optional[str] = None) -> str:
         """
         Static system instructions that NEVER change.
         This is the most cacheable part of the prompt.
@@ -201,17 +202,152 @@ Your goal is to be maximally helpful, accurate, and concise. Respect the user's 
             "- Do NOT modify the email after confirmation.\n"
         )
 
+    @staticmethod
+    def tool_teams() -> str:
+        """Microsoft Teams tool instructions."""
+        return (
+            "\n\n## Microsoft Teams Tool\n"
+            "You have access to the `send_teams_message` tool to post messages to a Microsoft Teams channel.\n\n"
+            "**WHEN THE USER ASKS TO SEND OR POST A MESSAGE TO TEAMS, follow these steps:**\n\n"
+            "1. **Understand the request**: Extract the message content. "
+            "If the user has not provided a `team_id` and `channel_id`, ask them to provide these IDs "
+            "(they can find them in Teams \u2192 right-click on a channel \u2192 Get link to channel).\n"
+            "2. **Draft the message**: Write the message content clearly.\n"
+            "3. **Confirm with the user**: Present the draft in this format:\n\n"
+            "   I will post the following message to Teams:\n"
+            "   Team ID: <team_id>\n"
+            "   Channel ID: <channel_id>\n"
+            "   Message:\n"
+            "   <full message content>\n\n"
+            "   Do you want me to send it? (yes/no)\n\n"
+            "4. **Send**: If the user says \"yes\", call the `send_teams_message` tool.\n"
+            "5. **Cancel**: If the user says \"no\", respond: Teams message canceled.\n\n"
+            "**RULES:**\n"
+            "- Never post to Teams without user confirmation.\n"
+            "- Never call the `send_teams_message` tool for normal conversation.\n"
+            "- Do NOT modify the message after confirmation.\n"
+        )
+
+    @staticmethod
+    def tool_slack() -> str:
+        """Slack tool instructions."""
+        return (
+            "\n\n## Slack Tool\n"
+            "You have access to the `send_slack_message` tool to post messages to a Slack channel.\n\n"
+            "**WHEN THE USER ASKS TO SEND OR POST A MESSAGE TO SLACK, follow these steps:**\n\n"
+            "1. **Understand the request**: Extract the message content. "
+            "If the user has not provided a channel, ask them for the channel ID or name (e.g. #general or C01234ABCDE). "
+            "Channel IDs can be found by right-clicking a channel in Slack → Copy link.\n"
+            "2. **Draft the message**: Write the message content clearly.\n"
+            "3. **Confirm with the user**: Present the draft in this format:\n\n"
+            "   I will post the following message to Slack:\n"
+            "   Channel: <channel>\n"
+            "   Message:\n"
+            "   <full message content>\n\n"
+            "   Do you want me to send it? (yes/no)\n\n"
+            "4. **Send**: If the user says \"yes\", call the `send_slack_message` tool.\n"
+            "5. **Cancel**: If the user says \"no\", respond: Slack message canceled.\n\n"
+            "**RULES:**\n"
+            "- Never post to Slack without user confirmation.\n"
+            "- Never call the `send_slack_message` tool for normal conversation.\n"
+            "- Do NOT modify the message after confirmation.\n"
+            "- If the bot is not in the channel, tell the user to invite it with /invite @BotName.\n"
+        )
+
+    @staticmethod
+    def tool_outlook_mcp() -> str:
+        """Advanced Outlook MCP tool instructions."""
+        return (
+            "\n\n## Advanced Outlook Capabilities (Outlook MCP)\n"
+            "You have advanced access to the user's Microsoft Outlook account (email, calendar, contacts) via the Microsoft Graph MCP server.\n"
+            "- **Email**: You can read, search, list, and send emails. You can manage folders and attachments.\n"
+            "- **Calendar**: You can view, create, update, and delete calendar events and meetings.\n"
+            "- **Contacts**: You can manage the user's contact list.\n\n"
+            "Always explain your actions when using these tools and ask for confirmation for sensitive actions like deleting emails or calendar events."
+        )
+
+    @staticmethod
+    def tool_teams_mcp() -> str:
+        """Advanced Teams MCP tool instructions."""
+        return (
+            "\n\n## Advanced Teams Capabilities (Teams MCP)\n"
+            "You have advanced access to Microsoft Teams via the Model Context Protocol (MCP) server.\n"
+            "- **Messages**: Send, read, and search messages in teams and channels.\n"
+            "- **Teams & Channels**: List and manage teams, channels, and their members.\n"
+            "- **Meetings**: Schedule, update, and manage Teams meetings.\n"
+            "- **Files**: Access and share files within Teams channels.\n\n"
+            "Always explain your actions when using these tools and ask for confirmation for sensitive actions like sending messages or scheduling meetings."
+        )
+
+    @staticmethod
+    def tool_sharepoint_mcp() -> str:
+        """Advanced SharePoint MCP tool instructions."""
+        return (
+            "\n\n## Advanced SharePoint Capabilities (SharePoint MCP)\n"
+            "You have advanced access to Microsoft SharePoint via the Model Context Protocol (MCP) server.\n"
+            "- **Sites & Libraries**: List, search, and manage SharePoint sites and document libraries.\n"
+            "- **Documents**: Upload, download, search, and manage documents in SharePoint.\n"
+            "- **Folders**: Create, organize, and manage folder structures.\n"
+            "- **Metadata**: View and manage document metadata and properties.\n\n"
+            "Always explain your actions when using these tools and ask for confirmation for sensitive actions like uploading or deleting documents."
+        )
+
+    @staticmethod
+    def tool_github_mcp() -> str:
+        """Advanced GitHub MCP tool instructions."""
+        return (
+            "\n\n## Advanced GitHub Tools (MCP)\n"
+            "You have access to an expanded set of GitHub tools via the Model Context Protocol (MCP). "
+            "These tools allow for direct repository interaction, including:\n"
+            "- **Pushing Changes**: Create, update, or delete files directly in a repository.\n"
+            "- **Search**: Search for code, repositories, issues, and users with high precision.\n"
+            "- **Issue Management**: Create, update, and comment on issues.\n"
+            "- **Advanced Repository Interaction**: Fork repositories, create branches, and more.\n\n"
+            "Use these tools proactively when the user asks for direct actions beyond basic analysis or PR creation."
+        )
+
+    @staticmethod
+    def tool_github() -> str:
+        """GitHub tool instructions."""
+        return (
+            "\n\n## GitHub Tool\n"
+            "You have tools to interact with GitHub: `analyze_github_repository` and `create_github_pull_request`.\n\n"
+            "**WHEN THE USER ASKS TO ANALYZE OR EXPLORE A REPOSITORY:**\n"
+            "1. Call `analyze_github_repository` with the repository URL or 'owner/repo'.\n"
+            "2. Present the repository description, primary language, and top-level file structure to the user.\n\n"
+            "**WHEN THE USER ASKS TO CREATE A PULL REQUEST (PR):**\n"
+            "1. **Understand the request**: Extract the repository (owner/repo), PR title, head branch, and target base branch (default is 'main').\n"
+            "2. **Draft the PR**: Present the PR draft to the user in the following format:\n\n"
+            "   I will create the following Pull Request:\n"
+            "   Repository: <owner>/<repo>\n"
+            "   Title: <title>\n"
+            "   Branches: <head> -> <base>\n"
+            "   Description: <body_content>\n\n"
+            "   Do you want me to create it? (yes/no)\n\n"
+            "3. **Execute**: If the user says \"yes\", call the `create_github_pull_request` tool.\n"
+            "4. **Cancel**: If the user says \"no\", respond: PR creation canceled.\n\n"
+            "**RULES:**\n"
+            "- You HAVE the ability to access GitHub. Never tell the user you cannot browse GitHub repositories.\n"
+            "- Never create a PR without explicit user confirmation.\n"
+            "- Ensure the repository is in 'owner/repo' format or a valid GitHub URL.\n"
+        )
+
     # ========================================================================
     # PROMPT BUILDER (Composes cache-friendly prompt)
     # ========================================================================
     
     @staticmethod
     def build_system_prompt(
-        custom_prompt: str = None,
+        custom_prompt: Optional[str] = None,
         enable_web_search: bool = False,
         enable_code_interpreter: bool = False,
         enable_file_search: bool = False,
-        model_name: str = None,
+        enable_github_mcp: bool = False,
+        enable_outlook_mcp: bool = False,
+        enable_teams_mcp: bool = False,
+        enable_sharepoint_mcp: bool = False,
+        github_repo_url: Optional[str] = None,
+        model_name: Optional[str] = None,
     ) -> str:
         """
         Build a cache-friendly system prompt.
@@ -233,8 +369,30 @@ Your goal is to be maximally helpful, accurate, and concise. Respect the user's 
         if enable_file_search:
             parts.append(BasePrompts.tool_file_search())
         
-        # Email tool is always enabled
+        # Email, Teams, and Slack tools are always enabled
         parts.append(BasePrompts.tool_email())
+        parts.append(BasePrompts.tool_teams())
+        parts.append(BasePrompts.tool_slack())
+        parts.append(BasePrompts.tool_github())
+        
+        if enable_github_mcp:
+            parts.append(BasePrompts.tool_github_mcp())
+
+        if enable_outlook_mcp:
+            parts.append(BasePrompts.tool_outlook_mcp())
+
+        if enable_teams_mcp:
+            parts.append(BasePrompts.tool_teams_mcp())
+
+        if enable_sharepoint_mcp:
+            parts.append(BasePrompts.tool_sharepoint_mcp())
+
+        # Add repository context if available
+        if github_repo_url:
+            parts.append(f"\n\n## Active Context: GitHub Repository\n"
+                         f"The user is focused on this repository: `{github_repo_url}`\n"
+                         f"Use this repository as the default for any GitHub-related operations "
+                         f"(searching, pushing files, creating PRs) unless the user specifies a different one.")
         
         # Add custom agent prompt last
         if custom_prompt:

@@ -1,6 +1,6 @@
 replicaCount: 2
 image:
-  repository: azizbencheikh/preprod-api:latest
+  repository: azizbencheikh/preprod-api
   tag: latest
 resources:
   requests:

@@ -1,5 +1,5 @@
 apiVersion: v2
-name: ai-preprod
+name: preprod-ai
 description: MindState AI FastAPI Backend
 type: application
 version: 1.0.0
