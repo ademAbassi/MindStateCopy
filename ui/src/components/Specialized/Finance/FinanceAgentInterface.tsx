@@ -201,6 +201,7 @@ interface Message {
     pdfUrl?: string;
     timestamp?: Date;
     charts?: ChartData[];
+    sources?: { filename: string }[];
     downloadUrl?: string;
     filename?: string;
     id?: number;
@@ -1382,6 +1383,27 @@ export default function FinanceAgentInterface() {
                 } else {
                     // Marker is being received, hide it from the text view
                     displayedContent = textPart.trim();
+                }
+            }
+
+            // Detect RAG sources marker: [FINANCE_SOURCES: [{"filename":"..."}]]
+            if (displayedContent.includes("[FINANCE_SOURCES:")) {
+                const srcParts = displayedContent.split("[FINANCE_SOURCES:");
+                const srcTextPart = srcParts[0];
+                const srcMarkerPart = srcParts[1];
+
+                if (srcMarkerPart && srcMarkerPart.includes("]")) {
+                    const srcJsonStr = srcMarkerPart.substring(0, srcMarkerPart.lastIndexOf("]")).trim();
+                    try {
+                        const sources = JSON.parse(srcJsonStr);
+                        msg.sources = sources;
+                        displayedContent = srcTextPart.trim();
+                    } catch (e) {
+                        console.error("Sources parse error:", e);
+                        displayedContent = srcTextPart.trim();
+                    }
+                } else {
+                    displayedContent = srcTextPart.trim();
                 }
             }
 
@@ -2768,6 +2790,57 @@ export default function FinanceAgentInterface() {
             width: 100%;
             max-width: 600px;
         }
+
+        /* RAG Sources */
+        .rag-sources-container {
+            margin-top: 16px;
+            padding-top: 12px;
+            border-top: 1px solid #E5E7EB;
+        }
+
+        .rag-sources-label {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #6B7280;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .rag-sources-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .rag-source-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            background: #F0FDF4;
+            border: 1px solid #BBF7D0;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 500;
+            color: #166534;
+            font-family: 'Inter', sans-serif;
+            transition: all 0.2s ease;
+            cursor: default;
+        }
+
+        .rag-source-chip:hover {
+            background: #DCFCE7;
+            border-color: #86EFAC;
+        }
+
+        .rag-source-chip svg {
+            flex-shrink: 0;
+            color: #059669;
+        }
     `;
 
     return (
@@ -3213,6 +3286,26 @@ export default function FinanceAgentInterface() {
                                                                                         className="!bg-white/95"
                                                                                     />
                                                                                 ))}
+                                                                            </div>
+                                                                        )}
+
+                                                                        {msg.sources && msg.sources.length > 0 && (
+                                                                            <div className="rag-sources-container">
+                                                                                <div className="rag-sources-label">
+                                                                                    <FileText size={14} />
+                                                                                    <span>Sources</span>
+                                                                                </div>
+                                                                                <div className="rag-sources-chips">
+                                                                                    {msg.sources.map((src, idx) => (
+                                                                                        <div key={idx} className="rag-source-chip">
+                                                                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                                                                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                                                                                                <polyline points="14 2 14 8 20 8"></polyline>
+                                                                                            </svg>
+                                                                                            <span>{src.filename}</span>
+                                                                                        </div>
+                                                                                    ))}
+                                                                                </div>
                                                                             </div>
                                                                         )}
 

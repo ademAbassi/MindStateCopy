@@ -370,6 +370,14 @@ async def stream_agent_response(
             
             # Clear flash storage
             clear_charts(conversation_id)
+
+        # Check for RAG sources and yield them
+        from ..tools.rag_tool import get_rag_sources
+        rag_sources = get_rag_sources(conversation_id)
+        if rag_sources:
+            import json
+            log.info(f"[SERVICE] Sending {len(rag_sources)} RAG sources at end of stream")
+            yield f"\n\n[FINANCE_SOURCES: {json.dumps(rag_sources)}]"
             
     finally:
         # Clear context when stream ends or fails
