@@ -97,7 +97,7 @@ def get_data_overview() -> str:
     
     df = get_dataframe(conversation_id)
     if df is None:
-        return "No data file has been uploaded yet. Please upload a CSV or Excel file first."
+        return "I don't have a CSV or Excel file to analyze. However, if you've uploaded a PDF to the Knowledge Base, you can ask me questions about it, and I'll use the 'search_finance_docs' tool to find the answer!"
     
     log.info(f"[FINANCE_TOOL] Getting data overview for conversation: {conversation_id}")
     

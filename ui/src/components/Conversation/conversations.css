@@ -947,3 +947,78 @@
     align-items: center;
     justify-content: center;
 }
+
+/* Sidebar Tabs */
+.sidebar-tabs {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 16px;
+    border-bottom: 1px solid #F0F0F0;
+    gap: 8px;
+}
+
+.sidebar-tab-group {
+    display: flex;
+    gap: 4px;
+    flex: 1;
+}
+
+.sidebar-tab-btn {
+    padding: 6px 12px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #8C8C8C;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    border-radius: 8px;
+    transition: all 0.2s;
+}
+
+.sidebar-tab-btn:hover {
+    background: #F5F5F5;
+    color: #595959;
+}
+
+.sidebar-tab-btn.active {
+    background: #F0F7F4;
+    color: #059669; /* Emerald/Green color */
+}
+
+.history-menu {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    background: white;
+    border: 1px solid #F0F0F0;
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    z-index: 50;
+    min-width: 180px;
+    padding: 4px;
+}
+
+.menu-delete-btn {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    background: transparent;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    color: #262626;
+    font-size: 14px;
+    transition: background 0.2s;
+}
+
+.menu-delete-btn:hover {
+    background: #FFF1F0;
+}
+
+.delete-text {
+    flex: 1;
+    text-align: left;
+}

@@ -4,8 +4,20 @@ from typing import List, Optional, Dict, Any
 from datetime import datetime
 
 
+class DocInfo(BaseModel):
+    """Information about a stored PDF document."""
+    filename: str
+    size_kb: float
+
+
+class DeleteResponse(BaseModel):
+    """Response after deleting a document."""
+    status: str
+    deleted_vectors: int
+
+
 class IngestResponse(BaseModel):
-    """Response from document ingestion"""
+    """Response from document ingestion."""
     success: bool
     document_id: str
     filename: str
@@ -13,7 +25,7 @@ class IngestResponse(BaseModel):
 
 
 class DocumentInfo(BaseModel):
-    """Information about a single document"""
+    """Detailed information about a single document."""
     id: str
     filename: str
     file_type: str
@@ -23,7 +35,7 @@ class DocumentInfo(BaseModel):
 
 
 class DocumentListResponse(BaseModel):
-    """Paginated list of documents"""
+    """Paginated list of documents."""
     documents: List[DocumentInfo]
     total: int
     limit: int
@@ -31,7 +43,7 @@ class DocumentListResponse(BaseModel):
 
 
 class SearchResult(BaseModel):
-    """Single search result"""
+    """Single search result."""
     document_id: str
     chunk_id: str
     content: str
@@ -40,14 +52,14 @@ class SearchResult(BaseModel):
 
 
 class SearchRequest(BaseModel):
-    """Search request parameters"""
+    """Search request parameters."""
     query: str
     top_k: int = 5
     filter_metadata: Optional[Dict[str, Any]] = None
 
 
 class SearchResponse(BaseModel):
-    """Search results response"""
+    """Search results response."""
     query: str
     results: List[SearchResult]
     total: int
