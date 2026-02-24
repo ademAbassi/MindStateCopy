@@ -1,5 +1,5 @@
 apiVersion: v2
-name: qdrant
+name: preprod-qdrant
 description: Qdrant vector database for mindstate-ai
 type: application
 version: 1.0.0

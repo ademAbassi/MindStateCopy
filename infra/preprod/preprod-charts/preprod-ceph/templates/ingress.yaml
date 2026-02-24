@@ -1,0 +1,45 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ceph-ingress
+  namespace: {{ .Values.namespace }}
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/backend-protocol: "HTTP"
+    nginx.ingress.kubernetes.io/proxy-body-size: "2048m"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "300"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "300"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - s3ceph.preprodmindstate.cloud
+        {{- if .Values.dashboard.enabled }}
+        - {{ .Values.dashboard.host }}
+        {{- end }}
+      secretName: ceph-tls-secret
+  rules:
+    # S3 API
+    - host: s3ceph.preprodmindstate.cloud
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: ceph-rgw
+                port:
+                  number: {{ .Values.service.s3Port }}
+    {{- if .Values.dashboard.enabled }}
+    # Ceph Dashboard
+    - host: {{ .Values.dashboard.host }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: ceph-rgw
+                port:
+                  number: {{ .Values.service.dashboardPort }}
+    {{- end }}

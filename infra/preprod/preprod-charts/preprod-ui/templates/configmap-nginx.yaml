@@ -10,151 +10,48 @@ data:
 
       root /usr/share/nginx/html;
       include /etc/nginx/mime.types;
+      
 
-      # =========================
       # SPA fallback
-      # =========================
       location / {
         try_files $uri $uri/ /index.html;
       }
 
-      # =========================
-      # FIX mixed content inline
-      # =========================
+      # === FIX MIXED CONTENT INLINE (exécuté immédiatement, zéro round-trip) ===
       sub_filter_once on;
       sub_filter_types text/html;
-      sub_filter '</head>' '<script>(function(){ "use strict"; const INSECURE="http://ai.preprodmindstate.cloud"; const SECURE="https://ai.preprodmindstate.cloud"; const {fetch:oFetch}=window; window.fetch=async(...a)=>{let[r,o]=a; const u=r instanceof Request?r.url:String(r); if(u.startsWith(INSECURE)){ const newUrl=SECURE+u.slice(INSECURE.length); r=new Request(newUrl,{method:r.method||"GET",headers:r.headers,body:r.body,mode:r.mode||"cors",credentials:r.credentials,cache:r.cache,redirect:r.redirect,referrer:r.referrer,integrity:r.integrity}); } return oFetch(r,o); }; const OriginalXHR=window.XMLHttpRequest; window.XMLHttpRequest=class extends OriginalXHR{open(t,e,...n){if(typeof e==="string"&&e.startsWith(INSECURE))e=SECURE+e.slice(INSECURE.length);return super.open(t,e,...n)};}; })();</script></head>';
+      sub_filter '</head>' '<script>(function(){ "use strict"; const INSECURE="http://ai.preprodmindstate.cloud"; const SECURE="https://ai.preprodmindstate.cloud"; const {fetch:oFetch}=window; window.fetch=async(...a)=>{let[r,o]=a; const u=r instanceof Request?r.url:String(r); if(u.startsWith(INSECURE)){ const newUrl=SECURE+u.slice(INSECURE.length); r=new Request(newUrl,{method:r.method||"GET",headers:r.headers,body:r.body,mode:r.mode|| "cors",credentials:r.credentials,cache:r.cache,redirect:r.redirect,referrer:r.referrer,integrity:r.integrity}); } return oFetch(r,o); }; const OriginalXHR=window.XMLHttpRequest; window.XMLHttpRequest=class extends OriginalXHR{open(t,e,...n){if(typeof e==="string"&&e.startsWith(INSECURE))e=SECURE+e.slice(INSECURE.length);return super.open(t,e,...n)};}; })();</script></head>';
 
-      # ============================================================
-      # PUBLIC MINIO ACCESS (browser-safe, rewritten URLs only)
-      # ============================================================
-      location /s3/ {
-        proxy_pass http://minio.mindstate-preprod.svc.cluster.local:9000/;
-
-        proxy_set_header Host minio.mindstate-preprod.svc.cluster.local:9000;
-        proxy_set_header X-Forwarded-Proto https;
-        proxy_set_header X-Forwarded-Port 443;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-
-        proxy_buffering off;
-        proxy_request_buffering off;
-
-        proxy_redirect off;
-        proxy_hide_header Location;
-        add_header Location $upstream_http_location always;
-
-        sub_filter_once off;
-        sub_filter_types *;
-        sub_filter 'http://minio.mindstate-preprod.svc.cluster.local:9000/' 'https://ai.preprodmindstate.cloud/s3/';
-        sub_filter 'http://minio:9000/' 'https://ai.preprodmindstate.cloud/s3/';
-      }
-
-      # ============================================================
-      # GOVFLOW DOWNLOADS (BUFFERING ON + NO GZIP → sub_filter works)
-      # ============================================================
-      location ^~ /ai/govflow/download/ {
-        client_max_body_size 200m;
-        client_body_buffer_size 16m;
-
-        proxy_pass http://ai-preprod.mindstate-preprod.svc.cluster.local:8000;
-
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto https;
-        proxy_set_header X-Forwarded-Port 443;
-        proxy_set_header Authorization $http_authorization;
-
-        # CRITICAL: disable compression so sub_filter can rewrite URLs
-        proxy_set_header Accept-Encoding "";
-
-        proxy_buffering on;
-        proxy_request_buffering on;
-
-        proxy_read_timeout 3600;
-        proxy_send_timeout 3600;
-
-        proxy_redirect http:// https://;
-
-        sub_filter_once off;
-        sub_filter_types *;
-        sub_filter 'http://minio.mindstate-preprod.svc.cluster.local:9000/' 'https://ai.preprodmindstate.cloud/s3/';
-        sub_filter 'https://minio.mindstate-preprod.svc.cluster.local:9000/' 'https://ai.preprodmindstate.cloud/s3/';
-        sub_filter 'http://minio:9000/' 'https://ai.preprodmindstate.cloud/s3/';
-        sub_filter 'https://minio:9000/' 'https://ai.preprodmindstate.cloud/s3/';
-      }
-
-      # ============================================================
-      # GOVFLOW TASK SSE (NO BUFFERING)
-      # ============================================================
-      location ^~ /ai/govflow/task/ {
-        proxy_pass http://ai-preprod.mindstate-preprod.svc.cluster.local:8000;
-
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto https;
-        proxy_set_header X-Forwarded-Port 443;
-        proxy_set_header Authorization $http_authorization;
-
-        proxy_buffering off;
-        proxy_request_buffering off;
-
-        proxy_read_timeout 3600;
-        proxy_send_timeout 3600;
-
-        proxy_redirect http:// https://;
-      }
-
-      # ============================================================
-      # DEFAULT BACKEND PROXY (/ai/)
-      # ============================================================
+      # === PROXY VERS BACKEND ===
       location /ai/ {
-
-        # ---- CORS ----
-        add_header 'Access-Control-Allow-Origin' "$http_origin" always;
-        add_header 'Access-Control-Allow-Credentials' 'true' always;
-        add_header 'Access-Control-Allow-Methods' 'GET, POST, PUT, PATCH, DELETE, OPTIONS' always;
-        add_header 'Access-Control-Allow-Headers' 'Authorization, Content-Type, Accept' always;
-
-        if ($request_method = OPTIONS) {
-          add_header 'Access-Control-Allow-Origin' "$http_origin" always;
-          add_header 'Access-Control-Allow-Methods' 'GET, POST, PUT, PATCH, DELETE, OPTIONS' always;
-          add_header 'Access-Control-Allow-Headers' 'Authorization, Content-Type, Accept' always;
-          add_header 'Access-Control-Allow-Credentials' 'true' always;
-          add_header 'Access-Control-Max-Age' 86400 always;
-          return 204;
-        }
-
         client_max_body_size 200m;
         client_body_buffer_size 16m;
-
         proxy_pass http://ai-preprod.mindstate-preprod.svc.cluster.local:8000;
 
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header X-Forwarded-Proto https;   # forcé
         proxy_set_header X-Forwarded-Port 443;
         proxy_set_header Authorization $http_authorization;
-
-        # Disable gzip so sub_filter can work
-        proxy_set_header Accept-Encoding "";
-
-        proxy_buffering off;
         proxy_request_buffering off;
-
+        proxy_buffering off;
+        
         proxy_read_timeout 3600;
         proxy_send_timeout 3600;
 
+        # === FIX LES REDIRECTS 307/301 QUI VIENDRAIENT EN HTTP ===
         proxy_redirect http:// https://;
 
+        # Si tu veux être ultra précis (seulement ton domaine) :
+        # proxy_redirect http://ai.preprodmindstate.cloud/ https://ai.preprodmindstate.cloud/;
+
+
+        # === LES 3 LIGNES MAGIQUES (c'est tout !) ===
         sub_filter_once off;
-        sub_filter_types *;
-        sub_filter 'http://minio.mindstate-preprod.svc.cluster.local:9000/' 'https://ai.preprodmindstate.cloud/s3/';
-        sub_filter 'https://minio.mindstate-preprod.svc.cluster.local:9000/' 'https://ai.preprodmindstate.cloud/s3/';
-        sub_filter 'http://minio:9000/' 'https://ai.preprodmindstate.cloud/s3/';
-        sub_filter 'https://minio:9000/' 'https://ai.preprodmindstate.cloud/s3/';
+        sub_filter_types *;   # réécrit dans JSON, HTML, texte, tout
+        sub_filter 'http://minio.mindstate-preprod.svc.cluster.local:9000/mindstate/' 'https://s3.preprodmindstate.cloud/mindstate/';
+        sub_filter 'http://minio.mindstate-preprod.svc.cluster.local:9000'            'https://s3.preprodmindstate.cloud';
+        sub_filter 'http://minio:9000'                                           'https://s3.preprodmindstate.cloud';
       }
     }
