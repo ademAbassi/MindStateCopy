@@ -471,6 +471,7 @@ const Sidebar: React.FC = () => {
                         <Link
                             to="/home"
                             className={`sidebar-link ${isActive("/home") ? "active" : ""}`}
+                            data-tooltip={isCollapsed ? translatedText.dashboard : undefined}
                             style={
                                 !isCollapsed
                                     ? {
@@ -512,7 +513,7 @@ const Sidebar: React.FC = () => {
                         </Link>
 
                         {/* Les autres liens restent inchangés */}
-                        <Link to="/convers" className={`sidebar-link ${isActive("/convers") ? "active" : ""}`}>
+                        <Link to="/convers" className={`sidebar-link ${isActive("/convers") ? "active" : ""}`} data-tooltip={isCollapsed ? translatedText.conversations : undefined}>
                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
                                  fill="none">
                                 <g clipPath="url(#clip0_766_1110)">
@@ -536,7 +537,7 @@ const Sidebar: React.FC = () => {
 
                         {/* CHANGÉ : Market Analysis au lieu de Insight Agent */}
                         <Link to="/market-analysis"
-                              className={`sidebar-link ${isActive("/market-analysis") ? "active" : ""}`}>
+                              className={`sidebar-link ${isActive("/market-analysis") ? "active" : ""}`} data-tooltip={isCollapsed ? translatedText.marketAnalysis : undefined}>
                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
                                  fill="none" className="nav-icon">
                                 <path
@@ -557,7 +558,7 @@ const Sidebar: React.FC = () => {
                             <span>{translatedText.marketAnalysis}</span>
                         </Link>
 
-                        <Link to="/workspaces" className={`sidebar-link ${isActive("/workspaces") ? "active" : ""}`}>
+                        <Link to="/workspaces" className={`sidebar-link ${isActive("/workspaces") ? "active" : ""}`} data-tooltip={isCollapsed ? translatedText.workspaces : undefined}>
                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
                                  fill="none" className="nav-icon">
                                 <g clipPath="url(#clip0_82_1737)">
@@ -575,7 +576,7 @@ const Sidebar: React.FC = () => {
                             <span>{translatedText.workspaces}</span>
                         </Link>
 
-                        <Link to="/agents" className={`sidebar-link ${isActive("/agents") ? "active" : ""}`}>
+                        <Link to="/agents" className={`sidebar-link ${isActive("/agents") ? "active" : ""}`} data-tooltip={isCollapsed ? translatedText.agents : undefined}>
                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
                                  fill="none" className="nav-icon">
                                 <g clipPath="url(#clip0_82_1747)">
@@ -613,7 +614,7 @@ const Sidebar: React.FC = () => {
                             <span>{translatedText.agents}</span>
                         </Link>
 
-                        <Link to="/translate" className={`sidebar-link ${isActive("/translate") ? "active" : ""}`}>
+                        <Link to="/translate" className={`sidebar-link ${isActive("/translate") ? "active" : ""}`} data-tooltip={isCollapsed ? translatedText.translator : undefined}>
                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
                                  fill="none" className="nav-icon">
                                 <g clipPath="url(#clip0_82_1757)">
@@ -644,7 +645,7 @@ const Sidebar: React.FC = () => {
                         </Link>
 
                         {canSeeAdmin && (
-                            <Link to="/admin" className={`sidebar-link ${isActive("/admin") ? "active" : ""}`}>
+                            <Link to="/admin" className={`sidebar-link ${isActive("/admin") ? "active" : ""}`} data-tooltip={isCollapsed ? translatedText.admin : undefined}>
                                 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
                                      fill="none" className="nav-icon">
                                     <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"
@@ -657,7 +658,7 @@ const Sidebar: React.FC = () => {
 
                         {isSuperAdmin && (
                             <Link to="/superadmin"
-                                  className={`sidebar-link ${isActive("/superadmin") ? "active" : ""}`}>
+                                  className={`sidebar-link ${isActive("/superadmin") ? "active" : ""}`}  data-tooltip={isCollapsed ? translatedText.superAdmin : undefined}>
                                 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
                                      fill="none" className="nav-icon">
                                     <path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5z" stroke="currentColor"

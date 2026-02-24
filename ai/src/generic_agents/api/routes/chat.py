@@ -32,6 +32,8 @@ async def start_chat(
     enable_github_mcp: Optional[bool] = Form(False),
     github_repo_url: Optional[str] = Form(None),
     enable_outlook_mcp: Optional[bool] = Form(False),
+    enable_teams_mcp: Optional[bool] = Form(False),
+    enable_sharepoint_mcp: Optional[bool] = Form(False),
     streaming: Optional[bool] = Form(True),
     background_tasks: BackgroundTasks = None,
     db: Session = Depends(get_db),
@@ -68,6 +70,8 @@ async def start_chat(
             enable_workspace_files=enable_workspace_files,
             enable_github_mcp=enable_github_mcp,
             enable_outlook_mcp=enable_outlook_mcp,
+            enable_teams_mcp=enable_teams_mcp,
+            enable_sharepoint_mcp=enable_sharepoint_mcp,
             github_repo_url=github_repo_url,
         )
         db.add(conversation)
@@ -159,6 +163,8 @@ async def continue_chat(
     enable_github_mcp: Optional[bool] = Form(False),
     github_repo_url: Optional[str] = Form(None),
     enable_outlook_mcp: Optional[bool] = Form(False),
+    enable_teams_mcp: Optional[bool] = Form(False),
+    enable_sharepoint_mcp: Optional[bool] = Form(False),
     streaming: Optional[bool] = Form(True),
     background_tasks: BackgroundTasks = None,
     db: Session = Depends(get_db),
@@ -189,6 +195,8 @@ async def continue_chat(
         if github_repo_url is not None:
             conversation.github_repo_url = github_repo_url
         conversation.enable_outlook_mcp = enable_outlook_mcp
+        conversation.enable_teams_mcp = enable_teams_mcp
+        conversation.enable_sharepoint_mcp = enable_sharepoint_mcp
         db.commit()
         db.refresh(conversation)
         
@@ -267,3 +275,5 @@ async def continue_chat(
         log.info(f"[CHAT] Failed to continue conversation: {str(e)}")
         db.rollback()
         raise HTTPException(status_code=500, detail=f"Chat failed: {str(e)}")
+
+

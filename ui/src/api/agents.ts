@@ -47,6 +47,8 @@ export async function sendMessage(
     enableWorkspaceFiles?: boolean,
     enableGithubMcp?: boolean,
     enableOutlookMcp?: boolean,
+    enableTeamsMcp?: boolean,
+    enableSharePointMcp?: boolean,
     githubRepoUrl?: string | null,
     fileInfo?: { id: string; filename: string; content_type: string } | null,
     streaming?: boolean,
@@ -63,6 +65,8 @@ export async function sendMessage(
     form.append("enable_workspace_files", String(enableWorkspaceFiles ?? false));
     form.append("enable_github_mcp", String(enableGithubMcp ?? false));
     form.append("enable_outlook_mcp", String(enableOutlookMcp ?? false));
+    form.append("enable_teams_mcp", String(enableTeamsMcp ?? false));
+    form.append("enable_sharepoint_mcp", String(enableSharePointMcp ?? false));
     if (githubRepoUrl) {
         form.append("github_repo_url", githubRepoUrl);
     }

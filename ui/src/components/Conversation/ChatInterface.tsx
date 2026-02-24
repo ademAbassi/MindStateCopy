@@ -13,7 +13,7 @@ import toast from "react-hot-toast";
 import { IconX } from "@tabler/icons-react";
 import { FaCheck, FaCopy, FaDownload, FaStop, FaTimes } from "react-icons/fa";
 import { createAgent, getAgentsByUser, sendMessage } from "../../api/agents";
-import { deleteConversation, getConversationMessages } from "../../api/conversations";
+import { deleteConversation, getConversationMessages, updateConversationMcpSettings } from "../../api/conversations";
 import { getLLMs, getUserEffectiveDefault, setDefaultLLM } from "../../api/llms";
 import { getUser } from "../../api/users";
 import { useKeycloakUser } from "../../auth/KeycloakProvider";
@@ -143,6 +143,8 @@ const chatTranslations = {
         modelButtonLabel: "Modèles",
         noModelsAvailable: "Aucun modèle disponible",
         githubMCPMenu: "Outils GitHub avancés (MCP)",
+        teamsMCPMenu: "Outils Teams avancés (MCP)",
+        sharePointMCPMenu: "Outils SharePoint avancés (MCP)",
         stopRecordingTitle: "Arrêter l'enregistrement",
         startRecordingTitle: "Reconnaissance vocale",
         uploadingLabel: "Téléversement...",
@@ -211,6 +213,8 @@ const chatTranslations = {
         modelButtonLabel: "Models",
         noModelsAvailable: "No models available",
         githubMCPMenu: "Advanced GitHub Tools (MCP)",
+        teamsMCPMenu: "Advanced Teams Tools (MCP)",
+        sharePointMCPMenu: "Advanced SharePoint Tools (MCP)",
         stopRecordingTitle: "Stop recording",
         startRecordingTitle: "Speech recognition",
         uploadingLabel: "Uploading...",
@@ -305,6 +309,8 @@ const chatTranslations = {
         outlookLabel: "Outlook",
         sharepointLabel: "SharePoint",
         githubMCPMenu: "Herramientas avanzadas de GitHub (MCP)",
+        teamsMCPMenu: "Herramientas avanzadas de Teams (MCP)",
+        sharePointMCPMenu: "Herramientas avanzadas de SharePoint (MCP)",
         outlookMCPMenu: "Herramientas avanzadas de Outlook (MCP)",
     },
     Deutsch: {
@@ -373,6 +379,8 @@ const chatTranslations = {
         outlookLabel: "Outlook",
         sharepointLabel: "SharePoint",
         githubMCPMenu: "Erweiterte GitHub-Tools (MCP)",
+        teamsMCPMenu: "Erweiterte Teams-Tools (MCP)",
+        sharePointMCPMenu: "Erweiterte SharePoint-Tools (MCP)",
         outlookMCPMenu: "Erweiterte Outlook-Tools (MCP)",
     },
 };
@@ -917,10 +925,12 @@ interface ChatInterfaceProps {
     hideHeader?: boolean;
     onPromptHandled?: () => void;
     initialWorkspaceFiles?: boolean;
-    onAddAgentClick?: () => void;
     initialGithubMcp?: boolean;
     initialOutlookMcp?: boolean;
+    initialTeamsMcp?: boolean;
+    initialSharePointMcp?: boolean;
     initialGithubRepoUrl?: string | null;
+    onAddAgentClick?: () => void;
     onToggleSidebar?: () => void;
 }
 
@@ -1824,6 +1834,8 @@ export default function ChatInterface({
     initialWorkspaceFiles = false,
     initialGithubMcp = false,
     initialOutlookMcp = false,
+    initialTeamsMcp = false,
+    initialSharePointMcp = false,
     initialGithubRepoUrl = ""
 }: ChatInterfaceProps & { onPromptHandled?: () => void }) {
 
@@ -1961,6 +1973,7 @@ export default function ChatInterface({
     const [isSharePointModalOpen, setIsSharePointModalOpen] = useState(false);
     const [sharePointFolderUrl, setSharePointFolderUrl] = useState("");
     const [isAnalyzingSharePoint, setIsAnalyzingSharePoint] = useState(false);
+    const [sharePointActiveTab, setSharePointActiveTab] = useState<'analyze' | 'mcp'>('analyze');
 
     // Teams message modal state
     const [isTeamsModalOpen, setIsTeamsModalOpen] = useState(false);
@@ -1968,6 +1981,7 @@ export default function ChatInterface({
     const [teamsChannelId, setTeamsChannelId] = useState("");
     const [teamsMessage, setTeamsMessage] = useState("");
     const [teamsSubject, setTeamsSubject] = useState("");
+    const [teamsActiveTab, setTeamsActiveTab] = useState<'message' | 'mcp'>('message');
     const [isSendingToTeams, setIsSendingToTeams] = useState(false);
 
     // Outlook email compose modal state
@@ -2056,6 +2070,8 @@ export default function ChatInterface({
     const [enableWorkspaceFiles, setEnableWorkspaceFiles] = useState<boolean>(initialWorkspaceFiles);
     const [enableGithubMcp, setEnableGithubMcp] = useState<boolean>(initialGithubMcp);
     const [enableOutlookMcp, setEnableOutlookMcp] = useState<boolean>(initialOutlookMcp);
+    const [enableTeamsMcp, setEnableTeamsMcp] = useState<boolean>(initialTeamsMcp);
+    const [enableSharePointMcp, setEnableSharePointMcp] = useState<boolean>(initialSharePointMcp);
     const [gitHubRepoUrl, setGitHubRepoUrl] = useState<string>(initialGithubRepoUrl || "");
 
     // Header dropdown states
@@ -2429,6 +2445,8 @@ export default function ChatInterface({
                 setEnableWorkspaceFiles(initialWorkspaceFiles);
                 setEnableGithubMcp(initialGithubMcp);
                 setEnableOutlookMcp(initialOutlookMcp);
+                setEnableTeamsMcp(initialTeamsMcp);
+                setEnableSharePointMcp(initialSharePointMcp);
                 setGitHubRepoUrl(initialGithubRepoUrl || "");
                 setAgentLocked(false);
                 setSelectedAgent(null);
@@ -2465,6 +2483,8 @@ export default function ChatInterface({
                 if (data.enable_workspace_files !== undefined) setEnableWorkspaceFiles(data.enable_workspace_files);
                 if (data.enable_github_mcp !== undefined) setEnableGithubMcp(data.enable_github_mcp);
                 if (data.enable_outlook_mcp !== undefined) setEnableOutlookMcp(data.enable_outlook_mcp);
+                if (data.enable_teams_mcp !== undefined) setEnableTeamsMcp(data.enable_teams_mcp);
+                if (data.enable_sharepoint_mcp !== undefined) setEnableSharePointMcp(data.enable_sharepoint_mcp);
                 // Also handle empty strings/nulls for repo URL
                 setGitHubRepoUrl(data.github_repo_url || "");
 
@@ -2571,6 +2591,38 @@ export default function ChatInterface({
 
         load();
     }, [initialModelId]);
+
+    /* -------------------- Save MCP Settings on Change -------------------- */
+    useEffect(() => {
+        // Only save if we have an active conversation and user ID
+        if (!activeConversationId || !userId) {
+            return;
+        }
+
+        // Debounce the save to avoid too many API calls
+        const saveSettings = async () => {
+            try {
+                await updateConversationMcpSettings(
+                    activeConversationId,
+                    userId,
+                    {
+                        enable_github_mcp: enableGithubMcp,
+                        enable_outlook_mcp: enableOutlookMcp,
+                        enable_teams_mcp: enableTeamsMcp,
+                        enable_sharepoint_mcp: enableSharePointMcp,
+                        github_repo_url: gitHubRepoUrl || null,
+                    }
+                );
+            } catch (err) {
+                console.error('[ChatInterface] Failed to save MCP settings:', err);
+            }
+        };
+
+        // Debounce the save call (wait 500ms after last change)
+        const timer = setTimeout(saveSettings, 500);
+
+        return () => clearTimeout(timer);
+    }, [activeConversationId, userId, enableGithubMcp, enableOutlookMcp, enableTeamsMcp, enableSharePointMcp, gitHubRepoUrl]);
 
     const handleLLMChange = async (newLLM: string) => {
         setSelectedLLM(newLLM);
@@ -3048,6 +3100,8 @@ export default function ChatInterface({
                 enableWorkspaceFiles,
                 enableGithubMcp,
                 enableOutlookMcp,
+                enableTeamsMcp,
+                enableSharePointMcp,
                 gitHubRepoUrl,
                 null,  // No file info needed
                 true,  // streaming enabled
@@ -3281,7 +3335,60 @@ export default function ChatInterface({
                     ) : !hideHeader ? (
                         <div className="chat-header-new">
                             <div className="header-left">
-                                <span className="header-workspace-name">{displayedWorkspaceName} :</span>
+                                {/* LLM Selector moved to header */}
+                                <div className="header-llm-selector" ref={llmDropdownRef}>
+                                    <button
+                                        className={`llm-selector-btn ${showLLMDropdown ? 'active' : ''}`}
+                                        onClick={() => setShowLLMDropdown(!showLLMDropdown)}
+                                        type="button"
+                                    >
+                                        {selectedLLM && (() => {
+                                            const llm = llms.find(l => l.id === selectedLLM);
+                                            if (llm) {
+                                                const icon = getModelIcon(llm);
+                                                return <span className="llm-selector-icon" style={{ color: icon.color }}>{icon.node}</span>;
+                                            }
+                                            return null;
+                                        })()}
+                                        <span className="llm-selected-name">{getSelectedLLMName() || t.modelButtonLabel}</span>
+                                        <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M3 4.5L6 7.5L9 4.5" stroke="#595959" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                                    </button>
+                                    {showLLMDropdown && (
+                                        <div className="llm-dropdown">
+                                            {llms.length > 0 ? (
+                                                llms.map((llm) => {
+                                                    const icon = getModelIcon(llm);
+                                                    return (
+                                                        <div
+                                                            key={llm.id}
+                                                            className={`llm-dropdown-item ${llm.id === selectedLLM ? 'selected' : ''}`}
+                                                            onClick={() => handleLLMChange(llm.id)}
+                                                        >
+                                                            <span className="model-provider-icon" style={{ color: icon.color }}>{icon.node}</span>
+                                                            <span style={{ flex: 1 }}>{llm.name || llm.id}</span>
+                                                            {llm.id === selectedLLM && (
+                                                                <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                                                    <g clipPath="url(#clip0_995_15312)">
+                                                                        <path d="M4.16602 10.0007L8.33268 14.1673L16.666 5.83398" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                                                                    </g>
+                                                                    <defs>
+                                                                        <clipPath id="clip0_995_15312">
+                                                                            <rect width="20" height="20" fill="white"/>
+                                                                        </clipPath>
+                                                                    </defs>
+                                                                </svg>
+                                                            )}
+                                                        </div>
+                                                    );
+                                                })
+                                            ) : (
+                                                <div className="llm-dropdown-item disabled">{t.noModelsAvailable}</div>
+                                            )}
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                            <div className="header-center">
                                 <span className="header-conversation-subject">{conversationTitle}</span>
                             </div>
                             <div className="header-right">
@@ -3333,10 +3440,7 @@ export default function ChatInterface({
                     <div className="messages-wrapper-modern">
                         <div className="messages-container-modern chat-pdf-target">
                             {messages.length === 0 && (
-                                <div className="gradient-background-blur">
-                                    <div className="blur-circle-pink"></div>
-                                    <div className="blur-circle-blue"></div>
-                                </div>
+                                <div className="gradient-background-blur-new"></div>
                             )}
                             {isLoadingMessages ? (
                                 <div className="loading-messages-container">
@@ -3345,11 +3449,31 @@ export default function ChatInterface({
                                 </div>
                             ) : messages.length === 0 ? (
                                 <div className="empty-state-modern">
-                                    <img
-                                        src={NoMessages}
-                                        alt={t.emptyStateAlt}
-                                        className="empty-image-modern"
-                                    />
+                                    <div className="empty-icon-new">
+                                        <svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                            <g filter="url(#filter0_i_995_15198)">
+                                                <rect width="64" height="64" rx="32" fill="url(#paint0_linear_995_15198)"/>
+                                                <path d="M47.4664 27.3796C47.003 25.6139 46.2225 23.9951 45.0761 22.5408C42.4572 19.0181 38.9144 16.9057 34.4845 16.2036C32.7924 15.9333 31.082 15.9421 29.3685 16.1712C26.0453 16.6149 23.219 17.9957 20.8165 20.2198C18.1854 22.6524 16.5695 25.608 16.1152 29.0836C15.9018 30.7113 15.8622 32.3888 17.1091 33.7668C18.0787 35.2122 19.5818 35.7117 21.2373 35.7499C24.0544 35.8145 26.8746 35.7734 29.6948 35.7734C30.8137 35.7734 31.7893 35.4091 32.6796 34.7422C33.6247 34.0341 34.2253 33.0411 35.0546 32.239C35.8016 31.5163 36.5272 30.8728 37.6309 30.6319C39.7468 30.1677 41.5913 30.6496 43.2194 31.9393C44.3017 32.7972 44.6341 34.04 44.1615 35.1711C43.756 36.1494 43.0426 36.8986 42.1035 37.4333C40.9175 38.1091 39.5913 38.206 38.262 38.2119C34.3808 38.2266 30.4996 38.2178 26.6185 38.2207C25.7038 38.2207 25.1215 38.632 24.9904 39.4223C24.8745 40.1098 24.9965 40.7621 25.5727 41.2556C26.152 41.7492 26.7465 42.2281 27.338 42.7099C29.3045 44.3023 31.2679 45.8976 33.2436 47.4812C33.4753 47.6663 33.7467 47.8279 34.0271 47.9307C34.6705 48.1687 35.3503 47.7662 35.5607 47.1433C35.8199 46.3736 35.5363 45.8124 34.9723 45.313C33.5515 44.0585 32.1277 42.8069 30.71 41.5494C30.6033 41.4554 30.399 41.4114 30.457 41.1704C30.7801 41.1704 31.1033 41.1704 31.4295 41.1704C34.1247 41.1704 36.8229 41.1734 39.5181 41.1763C43.2743 41.1763 46.1646 38.87 47.2713 35.6706C48.2134 32.9471 48.2012 30.1677 47.4695 27.3884L47.4664 27.3796ZM42.9297 25.0557C42.884 25.038 42.8261 25.0263 42.7651 25.0204C42.8261 25.0263 42.881 25.038 42.9297 25.0557ZM44.3353 28.7957C43.1096 28.164 41.8566 27.647 40.4541 27.5911C37.7711 27.1269 35.3595 27.6235 33.3229 29.4509C32.5515 30.0414 31.9966 30.8288 31.3228 31.5075C30.6033 32.2331 29.7679 32.5857 28.7191 32.5739C26.7404 32.5504 24.7648 32.5592 22.7861 32.5739C22.1092 32.5798 21.4507 32.4887 20.7982 32.3301C20.7464 32.3242 20.6976 32.3213 20.6458 32.3154C20.6031 32.2155 20.533 32.145 20.4141 32.1391L20.2068 32.0187C20.1549 32.051 20.1122 32.0657 20.0818 32.0686C20.1153 32.0657 20.1549 32.051 20.2068 32.0187C20.1549 31.9158 20.0726 31.8659 19.9568 31.8571C19.9171 31.8071 19.8775 31.7572 19.8409 31.7072C19.1061 30.6613 19.2281 29.5508 19.5696 28.4226C21.036 23.6102 24.3501 20.6399 29.3929 19.5205C33.1704 18.6832 36.5577 19.688 39.6126 21.8827C40.7468 22.6994 41.7133 23.6778 42.5547 24.7707L42.6493 24.8911C42.6858 24.9352 42.7224 24.9763 42.759 25.0145C42.8017 25.1967 42.884 25.3495 43.0852 25.4112L43.07 25.4347C43.4602 26.3278 43.9938 27.1651 44.259 28.1112C44.317 28.3139 44.4237 28.5078 44.3322 28.7898L44.3353 28.7957Z" fill="white"/>
+                                            </g>
+                                            <defs>
+                                                <filter id="filter0_i_995_15198" x="0" y="0" width="72" height="64" filterUnits="userSpaceOnUse" colorInterpolationFilters="sRGB">
+                                                    <feFlood floodOpacity="0" result="BackgroundImageFix"/>
+                                                    <feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+                                                    <feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+                                                    <feOffset dx="8"/>
+                                                    <feGaussianBlur stdDeviation="4"/>
+                                                    <feComposite in2="hardAlpha" operator="arithmetic" k2="-1" k3="1"/>
+                                                    <feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.25 0"/>
+                                                    <feBlend mode="normal" in2="shape" result="effect1_innerShadow_995_15198"/>
+                                                </filter>
+                                                <linearGradient id="paint0_linear_995_15198" x1="31.6091" y1="2.45782" x2="32.4131" y2="64.1208" gradientUnits="userSpaceOnUse">
+                                                    <stop stopColor="#F68B46"/>
+                                                    <stop offset="0.47" stopColor="#EE5A87"/>
+                                                    <stop offset="1" stopColor="#C24F9D"/>
+                                                </linearGradient>
+                                            </defs>
+                                        </svg>
+                                    </div>
                                     <h3 className="empty-title-modern">{t.emptyStateTitle}</h3>
                                     <p className="empty-subtitle-modern">{t.emptyStateSubtitle}</p>
                                 </div>
@@ -3429,7 +3553,6 @@ export default function ChatInterface({
                                                     ) : (
                                                         <div style={{
                                                             alignSelf: 'stretch',
-                                                            height: 65,
                                                             flexDirection: 'column',
                                                             justifyContent: 'flex-start',
                                                             alignItems: 'flex-end',
@@ -3533,6 +3656,7 @@ export default function ChatInterface({
                     </div>
 
                     {/* New Input Box — refactored (Option B) */}
+                    <div className="input-section-wrapper">
                     <div className="input-box-new">
                         {error && (
                             <div className="error-banner-modern">
@@ -3790,78 +3914,6 @@ export default function ChatInterface({
                                     )}
                                 </div>
 
-                                {/* Model display */}
-                                <div className="chat-button-group">
-                                    <div className="model-display-area" ref={llmDropdownRef}>
-                                        <div
-                                            className={`model-text-display ${showLLMDropdown ? 'active' : ''}`}
-                                            onClick={() => setShowLLMDropdown(!showLLMDropdown)}
-                                        >
-                                            <svg
-                                                xmlns="http://www.w3.org/2000/svg"
-                                                width="20"
-                                                height="20"
-                                                viewBox="0 0 20 20"
-                                                fill="none"
-                                                className={`model-star-icon ${showLLMDropdown ? 'active' : ''}`}
-                                            >
-                                                <g clipPath="url(#clip0_1387_6776)">
-                                                    <path
-                                                        d="M10.832 5.83333C11.2655 5.7185 11.6882 5.56626 12.0954 5.37833C12.8545 5.01333 13.3404 4.5325 13.7095 3.76833C13.882 3.41167 14.0279 2.995 14.1654 2.5C14.3029 2.99583 14.4487 3.4125 14.6212 3.7675C14.9904 4.5325 15.4762 5.01333 16.2354 5.37833C16.5904 5.54917 17.0062 5.695 17.4987 5.83333C17.0652 5.94843 16.6425 6.10095 16.2354 6.28917C15.4762 6.65417 14.9904 7.135 14.6212 7.89917C14.4315 8.30714 14.279 8.73135 14.1654 9.16667C14.0279 8.67167 13.882 8.25417 13.7095 7.89917C13.3404 7.13417 12.8545 6.65417 12.0954 6.28917C11.6887 6.09975 11.2659 5.94719 10.832 5.83333Z"
-                                                        stroke={showLLMDropdown ? "#7C3AED" : "#595959"}
-                                                        strokeWidth="1.5"
-                                                        strokeLinecap="round"
-                                                        strokeLinejoin="round"
-                                                    />
-                                                    <path
-                                                        d="M2.5 11.6668C2.9648 11.5381 3.42408 11.3902 3.87667 11.2235C5.995 10.4293 7.0875 9.3585 7.89 7.2185C8.05786 6.7635 8.20578 6.30139 8.33333 5.8335C8.46089 6.30139 8.60881 6.7635 8.77667 7.2185C9.57917 9.35766 10.6725 10.4293 12.79 11.2235C13.2067 11.3791 13.6656 11.5268 14.1667 11.6668C13.7019 11.7956 13.2426 11.9435 12.79 12.1102C10.6717 12.9043 9.57833 13.9752 8.77667 16.1152C8.60881 16.5702 8.46089 17.0323 8.33333 17.5002C8.20578 17.0323 8.05786 16.5702 7.89 16.1152C7.0875 13.9752 5.99417 12.9043 3.87667 12.1102C3.42408 11.9435 2.9648 11.7956 2.5 11.6668Z"
-                                                        stroke={showLLMDropdown ? "#7C3AED" : "#595959"}
-                                                        strokeWidth="1.5"
-                                                        strokeLinecap="round"
-                                                        strokeLinejoin="round"
-                                                    />
-                                                </g>
-                                                <defs>
-                                                    <clipPath id="clip0_1387_6776">
-                                                        <rect width="20" height="20" fill="white" />
-                                                    </clipPath>
-                                                </defs>
-                                            </svg>
-
-                                            {(selectedLLM && (hasUserSelectedLLM || initialModelId)) && (
-                                                <span className={`model-name-plain ${showLLMDropdown ? 'active' : ''}`}>
-                                                    {getSelectedLLMName()}
-                                                </span>
-                                            )}
-                                        </div>
-
-                                        {showLLMDropdown && (
-                                            <div className="model-dropdown-list">
-                                                {llms.length > 0 ? (
-                                                    llms.map((llm) => {
-                                                        const icon = getModelIcon(llm);
-                                                        return (
-                                                            <div
-                                                                key={llm.id}
-                                                                className={`model-dropdown-item ${llm.id === selectedLLM ? 'selected' : ''}`}
-                                                                onClick={() => handleLLMChange(llm.id)}
-                                                            >
-                                                                <span className="model-provider-icon" style={{ color: icon.color }}>
-                                                                    {icon.node}
-                                                                </span>
-                                                                <span className="model-provider-name">{llm.name || llm.id}</span>
-                                                            </div>
-                                                        );
-                                                    })
-                                                ) : (
-                                                    <div className="model-dropdown-item disabled">{t.noModelsAvailable}</div>
-                                                )}
-                                            </div>
-                                        )}
-                                    </div>
-                                    {/*<span className="chat-button-label">{t.modelButtonLabel}</span>*/}
-                                </div>
-
                                 {/* Microphone Button */}
                                 {speechSupported && (
                                     <div className="chat-button-group">
@@ -3875,6 +3927,33 @@ export default function ChatInterface({
                                             {isRecording ? <FaStop /> : <MicrophoneIcon />}
                                         </button>
                                         {/*<span className="chat-button-label">{t.voiceButtonLabel}</span>*/}
+                                    </div>
+                                )}
+
+                                {/* Active Tool Chips */}
+                                {webSearchEnabled && (
+                                    <div className="active-tool-chip" onClick={() => setWebSearchEnabled(false)}>
+                                        <WebSearchIcon active />
+                                        <span>{t.webSearchMenu}</span>
+                                        <button type="button" className="active-tool-remove"><FaTimes size={10} /></button>
+                                    </div>
+                                )}
+                                {codeIntegratorEnabled && (
+                                    <div className="active-tool-chip" onClick={() => setCodeIntegratorEnabled(false)}>
+                                        <CodeIntegratorIcon active />
+                                        <span>{t.codeInterpreterMenu}</span>
+                                        <button type="button" className="active-tool-remove"><FaTimes size={10} /></button>
+                                    </div>
+                                )}
+                                {enableWorkspaceFiles && (
+                                    <div className="active-tool-chip" onClick={() => setEnableWorkspaceFiles(false)}>
+                                        <svg width="16" height="16" viewBox="0 0 20 20" fill="none">
+                                            <path d="M2.5 5.83301V14.1663C2.5 14.6087 2.67559 15.0329 2.98816 15.3455C3.30072 15.6581 3.72464 15.8337 4.16667 15.8337H15.8333C16.2754 15.8337 16.6993 15.6581 17.0118 15.3455C17.3244 15.0329 17.5 14.6087 17.5 14.1663V5.83301C17.5 5.39098 17.3244 4.96706 17.0118 4.65449C16.6993 4.34193 16.2754 4.16634 15.8333 4.16634H4.16667C3.72464 4.16634 3.30072 4.34193 2.98816 4.65449C2.67559 4.96706 2.5 5.39098 2.5 5.83301Z" stroke="#7A1ECB" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                                            <path d="M13.3337 8.33301H6.66699" stroke="#7A1ECB" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                                            <path d="M13.3337 11.667H6.66699" stroke="#7A1ECB" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                                        </svg>
+                                        <span>{t.workspaceFilesMenu}</span>
+                                        <button type="button" className="active-tool-remove"><FaTimes size={10} /></button>
                                     </div>
                                 )}
                             </div>
@@ -3983,9 +4062,6 @@ export default function ChatInterface({
                             </div>
                         )}
 
-                        {/* Hint Text */}
-                        <div className="input-hint-new">{t.inputHint}</div>
-
                         <input
                             type="file"
                             ref={fileInputRef}
@@ -3993,6 +4069,8 @@ export default function ChatInterface({
                             style={{ display: "none" }}
                             accept=".txt,.pdf,.doc,.docx,.jpg,.jpeg,.png,.csv"
                         />
+                    </div>
+                    <div className="input-hint-new" style={{ textAlign: 'center', maxWidth: 800, margin: '4px auto 0' }}>{t.inputHint}</div>
                     </div>
 
                 </div>
@@ -4461,6 +4539,7 @@ export default function ChatInterface({
                                 onClick={() => {
                                     setIsSharePointModalOpen(false);
                                     setSharePointFolderUrl("");
+                                    setSharePointActiveTab('analyze');
                                 }}
                                 style={{
                                     background: 'none',
@@ -4476,7 +4555,53 @@ export default function ChatInterface({
                             </button>
                         </div>
 
-                        <div style={{ marginBottom: '20px' }}>
+                        {/* Tabs */}
+                        <div style={{ display: 'flex', borderBottom: '1px solid #F3F4F6', padding: '0 0 16px 0', marginBottom: '20px', gap: '24px' }}>
+                            <button
+                                onClick={() => setSharePointActiveTab('analyze')}
+                                style={{
+                                    padding: '0',
+                                    fontSize: '14px',
+                                    fontWeight: '500',
+                                    color: sharePointActiveTab === 'analyze' ? '#7C3AED' : '#6B7280',
+                                    borderBottom: sharePointActiveTab === 'analyze' ? '2px solid #7C3AED' : '2px solid transparent',
+                                    background: 'none',
+                                    border: 'none',
+                                    cursor: 'pointer',
+                                    transition: 'all 0.2s',
+                                    paddingBottom: '12px',
+                                }}
+                            >
+                                Analyze Folder
+                            </button>
+                            <button
+                                onClick={() => setSharePointActiveTab('mcp')}
+                                style={{
+                                    padding: '0',
+                                    fontSize: '14px',
+                                    fontWeight: '500',
+                                    color: sharePointActiveTab === 'mcp' ? '#7C3AED' : '#6B7280',
+                                    borderBottom: sharePointActiveTab === 'mcp' ? '2px solid #7C3AED' : '2px solid transparent',
+                                    background: 'none',
+                                    border: 'none',
+                                    cursor: 'pointer',
+                                    transition: 'all 0.2s',
+                                    paddingBottom: '12px',
+                                }}
+                            >
+                                {(t as any).sharePointMCPMenu || "Advanced Tools (MCP)"}
+                            </button>
+                        </div>
+
+                        {/* Analyze Tab Content */}
+                        {sharePointActiveTab === 'analyze' && (
+                        <div style={{ marginTop: '20px' }}>
+                            <div style={{
+                                display: 'flex',
+                                flexDirection: 'column',
+                                gap: '16px',
+                            }}>
+                            <div>
                             <label style={{
                                 display: 'block',
                                 marginBottom: '8px',
@@ -4563,6 +4688,93 @@ export default function ChatInterface({
                                 {isAnalyzingSharePoint ? 'Analyzing...' : 'Analyze Folder'}
                             </button>
                         </div>
+                        </div>
+                        </div>
+                        )}
+
+                        {/* MCP Tab Content */}
+                        {sharePointActiveTab === 'mcp' && (
+                        <div style={{ marginTop: '20px' }}>
+                            <div style={{
+                                padding: '16px',
+                                backgroundColor: '#F3EDFF',
+                                borderRadius: '12px',
+                                marginBottom: '24px',
+                                border: '1px solid #E9D5FF',
+                            }}>
+                                <p style={{
+                                    margin: 0,
+                                    fontSize: '13px',
+                                    color: '#7C3AED',
+                                    lineHeight: '1.6',
+                                    fontWeight: '500',
+                                }}>
+                                    {enableSharePointMcp
+                                        ? "Advanced SharePoint tools are currently ENABLED for this conversation."
+                                        : "Enable advanced tools to let the agent directly interact with your SharePoint sites and documents using the Model Context Protocol (MCP)."}
+                                </p>
+                            </div>
+
+                            <div style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '12px',
+                                padding: '16px',
+                                backgroundColor: '#F9FAFB',
+                                borderRadius: '12px',
+                                border: '1px solid #E5E7EB',
+                                marginBottom: '24px',
+                                cursor: 'pointer'
+                            }}
+                                onClick={() => setEnableSharePointMcp(!enableSharePointMcp)}
+                            >
+                                <div style={{
+                                    width: '40px',
+                                    height: '20px',
+                                    backgroundColor: enableSharePointMcp ? '#7C3AED' : '#D1D5DB',
+                                    borderRadius: '20px',
+                                    position: 'relative',
+                                    transition: 'background-color 0.2s',
+                                }}>
+                                    <div style={{
+                                        width: '16px',
+                                        height: '16px',
+                                        backgroundColor: 'white',
+                                        borderRadius: '50%',
+                                        position: 'absolute',
+                                        top: '2px',
+                                        left: enableSharePointMcp ? '22px' : '2px',
+                                        transition: 'left 0.2s',
+                                        boxShadow: '0 1px 2px rgba(0,0,0,0.1)',
+                                    }} />
+                                </div>
+                                <span style={{ fontSize: '14px', fontWeight: '500', color: '#374151' }}>
+                                    Enable SharePoint MCP Server
+                                </span>
+                            </div>
+
+                            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                                <button
+                                    onClick={() => {
+                                        setIsSharePointModalOpen(false);
+                                        setSharePointActiveTab('analyze');
+                                    }}
+                                    style={{
+                                        padding: '10px 20px',
+                                        border: '1px solid #D1D5DB',
+                                        borderRadius: '8px',
+                                        backgroundColor: 'white',
+                                        color: '#374151',
+                                        fontSize: '14px',
+                                        fontWeight: '500',
+                                        cursor: 'pointer',
+                                    }}
+                                >
+                                    Close
+                                </button>
+                            </div>
+                        </div>
+                        )}
                     </div>
                 </div>,
                 document.body
@@ -4867,6 +5079,7 @@ export default function ChatInterface({
                                                 setTeamsChannelId('');
                                                 setTeamsMessage('');
                                                 setTeamsSubject('');
+                                                setTeamsActiveTab('message');
                                             }}
                                             style={{ background: 'none', border: 'none', fontSize: '24px', cursor: 'pointer', color: '#6B7280', padding: '0', lineHeight: '1' }}
                                         >
@@ -4874,6 +5087,47 @@ export default function ChatInterface({
                                         </button>
                                     </div>
 
+                                    {/* Tabs */}
+                                    <div style={{ display: 'flex', borderBottom: '1px solid #F3F4F6', padding: '0 0 16px 0', marginBottom: '20px', gap: '24px' }}>
+                                        <button
+                                            onClick={() => setTeamsActiveTab('message')}
+                                            style={{
+                                                padding: '0',
+                                                fontSize: '14px',
+                                                fontWeight: '500',
+                                                color: teamsActiveTab === 'message' ? '#0078D4' : '#6B7280',
+                                                borderBottom: teamsActiveTab === 'message' ? '2px solid #0078D4' : '2px solid transparent',
+                                                background: 'none',
+                                                border: 'none',
+                                                cursor: 'pointer',
+                                                transition: 'all 0.2s',
+                                                paddingBottom: '12px',
+                                            }}
+                                        >
+                                            Send Message
+                                        </button>
+                                        <button
+                                            onClick={() => setTeamsActiveTab('mcp')}
+                                            style={{
+                                                padding: '0',
+                                                fontSize: '14px',
+                                                fontWeight: '500',
+                                                color: teamsActiveTab === 'mcp' ? '#0078D4' : '#6B7280',
+                                                borderBottom: teamsActiveTab === 'mcp' ? '2px solid #0078D4' : '2px solid transparent',
+                                                background: 'none',
+                                                border: 'none',
+                                                cursor: 'pointer',
+                                                transition: 'all 0.2s',
+                                                paddingBottom: '12px',
+                                            }}
+                                        >
+                                            {(t as any).teamsMCPMenu || "Advanced Tools (MCP)"}
+                                        </button>
+                                    </div>
+
+                                    {/* Message Tab Content */}
+                                    {teamsActiveTab === 'message' && (
+                                    <div style={{ marginTop: '20px' }}>
                                     {/* Team ID */}
                                     <div style={{ marginBottom: '14px' }}>
                                         <label style={{ display: 'block', marginBottom: '6px', fontSize: '13px', fontWeight: '500', color: '#374151' }}>
@@ -4946,6 +5200,7 @@ export default function ChatInterface({
                                                 setTeamsChannelId('');
                                                 setTeamsMessage('');
                                                 setTeamsSubject('');
+                                                setTeamsActiveTab('message');
                                             }}
                                             disabled={isSendingToTeams}
                                             style={{ padding: '10px 20px', border: '1px solid #D1D5DB', borderRadius: '8px', backgroundColor: '#F9FAFB', color: '#374151', fontSize: '14px', fontWeight: '500', cursor: isSendingToTeams ? 'not-allowed' : 'pointer', opacity: isSendingToTeams ? 0.5 : 1 }}
@@ -4973,6 +5228,92 @@ export default function ChatInterface({
                                             {isSendingToTeams ? 'Sending...' : '📨 Post to Teams'}
                                         </button>
                                     </div>
+                                    </div>
+                                    )}
+
+                                    {/* MCP Tab Content */}
+                                    {(teamsActiveTab as any) === 'mcp' && (
+                                    <div style={{ marginTop: '20px' }}>
+                                        <div style={{
+                                            padding: '16px',
+                                            backgroundColor: '#E7F3FF',
+                                            borderRadius: '12px',
+                                            marginBottom: '24px',
+                                            border: '1px solid #B3E0FF',
+                                        }}>
+                                            <p style={{
+                                                margin: 0,
+                                                fontSize: '13px',
+                                                color: '#0078D4',
+                                                lineHeight: '1.6',
+                                                fontWeight: '500',
+                                            }}>
+                                                {enableTeamsMcp
+                                                    ? "Advanced Teams tools are currently ENABLED for this conversation."
+                                                    : "Enable advanced tools to let the agent directly interact with your Microsoft Teams account using the Model Context Protocol (MCP)."}
+                                            </p>
+                                        </div>
+
+                                        <div style={{
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            gap: '12px',
+                                            padding: '16px',
+                                            backgroundColor: '#F9FAFB',
+                                            borderRadius: '12px',
+                                            border: '1px solid #E5E7EB',
+                                            marginBottom: '24px',
+                                            cursor: 'pointer'
+                                        }}
+                                            onClick={() => setEnableTeamsMcp(!enableTeamsMcp)}
+                                        >
+                                            <div style={{
+                                                width: '40px',
+                                                height: '20px',
+                                                backgroundColor: enableTeamsMcp ? '#0078D4' : '#D1D5DB',
+                                                borderRadius: '20px',
+                                                position: 'relative',
+                                                transition: 'background-color 0.2s',
+                                            }}>
+                                                <div style={{
+                                                    width: '16px',
+                                                    height: '16px',
+                                                    backgroundColor: 'white',
+                                                    borderRadius: '50%',
+                                                    position: 'absolute',
+                                                    top: '2px',
+                                                    left: enableTeamsMcp ? '22px' : '2px',
+                                                    transition: 'left 0.2s',
+                                                    boxShadow: '0 1px 2px rgba(0,0,0,0.1)',
+                                                }} />
+                                            </div>
+                                            <span style={{ fontSize: '14px', fontWeight: '500', color: '#374151' }}>
+                                                Enable Teams MCP Server
+                                            </span>
+                                        </div>
+
+                                        <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                                            <button
+                                                onClick={() => {
+                                                    setIsTeamsModalOpen(false);
+                                                    setTeamsActiveTab('message');
+                                                }}
+                                                style={{
+                                                    padding: '10px 20px',
+                                                    border: '1px solid #D1D5DB',
+                                                    borderRadius: '8px',
+                                                    backgroundColor: 'white',
+                                                    color: '#374151',
+                                                    fontSize: '14px',
+                                                    fontWeight: '500',
+                                                    cursor: 'pointer',
+                                                }}
+                                            >
+                                                Close
+                                            </button>
+                                        </div>
+                                    </div>
+                                    )}
                                 </div>
                             </div>,
                             document.body

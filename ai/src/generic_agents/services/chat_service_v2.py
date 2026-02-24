@@ -1,4 +1,6 @@
 # ai/src/generic_agents/services/chat_service_v2.py
+import base64
+import os
 from typing import List, Optional
 from fastapi import UploadFile
 from sqlalchemy.orm import Session
@@ -12,6 +14,14 @@ from ..services.summarizer import LIVE_BUFFER_SIZE
 from ..utils.logger import log
 
 from ai.src.platform_core.db.models import Agent
+
+IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".gif"}
+
+
+def is_image_file(filename: str) -> bool:
+    """Check if a file is an image based on its extension."""
+    ext = os.path.splitext(filename)[1].lower()
+    return ext in IMAGE_EXTENSIONS
 
 
 def build_agent_context(
@@ -75,6 +85,20 @@ async def handle_file_upload_to_conversation(
     # Read file content
     await file.seek(0)
     file_content = await file.read()
+    
+    # ── Image → base64 for vision (skip vector store) ──────────────
+    if is_image_file(file.filename):
+        ext = os.path.splitext(file.filename)[1].lower()
+        mime = f"image/{ext.lstrip('.')}"
+        log.info(f"[CHAT_SERVICE] Image detected ({file.filename}), encoding as base64 for vision")
+        b64 = base64.b64encode(file_content).decode("utf-8")
+        return {
+            "filename": file.filename,
+            "size": len(file_content),
+            "content_type": mime,
+            "is_image": True,
+            "image_base64": b64,
+        }
     
     # Upload to OpenAI
     openai_file_id = file_service.upload_file_bytes_to_openai(
@@ -153,10 +177,12 @@ async def create_agent_instance(
     conversation = db.get(Conversation, conversation_id)
     enable_github_mcp = conversation.enable_github_mcp if conversation else False
     enable_outlook_mcp = conversation.enable_outlook_mcp if conversation else False
+    enable_teams_mcp = conversation.enable_teams_mcp if conversation else False
+    enable_sharepoint_mcp = conversation.enable_sharepoint_mcp if conversation else False
     github_repo_url = conversation.github_repo_url if conversation else None
     
-    log.info(f"[CHAT_SERVICE] Creating agent with tools - Web:{enable_web_search}, Code:{enable_code_interpreter}, Files:{enable_file_search}, GitHub_MCP:{enable_github_mcp}, Streaming:{streaming}")
-    
+    log.info(f"[CHAT_SERVICE] Creating agent with tools - Web:{enable_web_search}, Code:{enable_code_interpreter}, Files:{enable_file_search}, GitHub_MCP:{enable_github_mcp}, Outlook_MCP:{enable_outlook_mcp}, Teams_MCP:{enable_teams_mcp}, SharePoint_MCP:{enable_sharepoint_mcp}, Streaming:{streaming}")
+
     agent_instance = await create_generic_agent(
         model=model,
         temperature=float(agent.temperature),
@@ -167,6 +193,8 @@ async def create_agent_instance(
         vector_store_id=vector_store_id,
         enable_github_mcp=enable_github_mcp,
         enable_outlook_mcp=enable_outlook_mcp,
+        enable_teams_mcp=enable_teams_mcp,
+        enable_sharepoint_mcp=enable_sharepoint_mcp,
         github_repo_url=github_repo_url,
         conversation_id=conversation_id,
         streaming=streaming,
@@ -191,8 +219,19 @@ def run_agent_with_history(
     # Get chat history
     chat_history = get_chat_history(conversation_id)
     
-    # Add user message with file metadata if present
-    if file_metadata:
+    # Add user message to DB history
+    if file_metadata and file_metadata.get("is_image"):
+        # Save text-only placeholder (no base64 in DB!)
+        placeholder = f'{message}'
+        chat_history.add_message(HumanMessage(
+            content=placeholder,
+            additional_kwargs={"file": {
+                "filename": file_metadata["filename"],
+                "content_type": file_metadata["content_type"],
+                "is_image": True,
+            }}
+        ))
+    elif file_metadata:
         human_msg = HumanMessage(
             content=message,
             additional_kwargs={"file": file_metadata}
@@ -203,6 +242,20 @@ def run_agent_with_history(
     
     # Build sliding window context: [Summary] + [Last N Messages]
     context = build_agent_context(conversation_id, db)
+    
+    # Inject multimodal image into live context (replaces text placeholder)
+    if file_metadata and file_metadata.get("is_image"):
+        mime = file_metadata["content_type"]
+        b64 = file_metadata["image_base64"]
+        context[-1] = HumanMessage(
+            content=[
+                {"type": "text", "text": message},
+                {
+                    "type": "image_url",
+                    "image_url": {"url": f"data:{mime};base64,{b64}"},
+                },
+            ]
+        )
     
     # Run agent with windowed context (not full history)
     log.info(f"[CHAT_SERVICE] Running agent with message: {message[:50]}...")
@@ -232,8 +285,19 @@ async def stream_agent_response(
     # Get chat history
     chat_history = get_chat_history(conversation_id)
     
-    # Add user message BEFORE streaming with file metadata if present
-    if file_metadata:
+    # Add user message to DB history BEFORE streaming
+    if file_metadata and file_metadata.get("is_image"):
+        # Save text-only placeholder (no base64 in DB!)
+        placeholder = f'{message}'
+        chat_history.add_message(HumanMessage(
+            content=placeholder,
+            additional_kwargs={"file": {
+                "filename": file_metadata["filename"],
+                "content_type": file_metadata["content_type"],
+                "is_image": True,
+            }}
+        ))
+    elif file_metadata:
         human_msg = HumanMessage(
             content=message,
             additional_kwargs={"file": file_metadata}
@@ -244,6 +308,20 @@ async def stream_agent_response(
     
     # Build sliding window context: [Summary] + [Last N Messages]
     context = build_agent_context(conversation_id, db)
+    
+    # Inject multimodal image into live context (replaces text placeholder)
+    if file_metadata and file_metadata.get("is_image"):
+        mime = file_metadata["content_type"]
+        b64 = file_metadata["image_base64"]
+        context[-1] = HumanMessage(
+            content=[
+                {"type": "text", "text": message},
+                {
+                    "type": "image_url",
+                    "image_url": {"url": f"data:{mime};base64,{b64}"},
+                },
+            ]
+        )
     
     log.info(f"[CHAT_SERVICE] Streaming agent response for message: {message[:50]}...")
 
