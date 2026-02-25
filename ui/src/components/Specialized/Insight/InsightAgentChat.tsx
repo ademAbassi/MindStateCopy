@@ -550,9 +550,17 @@ const InsightAgentInterface: React.FC = () => {
             );
             setConversationId(id);
 
-            try {
-                setReportAvailable((await insightAgentService.checkReportAvailable(id)) ? id : null);
-            } catch {
+            // Only check for report if conversation history mentions one
+            const hasReportMention = history?.some(
+                (m: any) => m.role === "assistant" && insightAgentService.detectReportInResponse(m.content)
+            );
+            if (hasReportMention) {
+                try {
+                    setReportAvailable((await insightAgentService.checkReportAvailable(id)) ? id : null);
+                } catch {
+                    setReportAvailable(null);
+                }
+            } else {
                 setReportAvailable(null);
             }
         } catch {
