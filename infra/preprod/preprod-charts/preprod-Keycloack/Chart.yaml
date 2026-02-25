@@ -1,5 +1,5 @@
 apiVersion: v2
-name: keycloak
+name: preprod-Keycloack
 description: Helm chart for keycloak
 type: application
 version: 1.0.0

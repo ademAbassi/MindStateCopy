@@ -1,5 +1,5 @@
 apiVersion: v2
-name: MiniO
+name: preprod-MiniO
 version: 1.0.0
 description: MinIO Object Storage - Local Dev
 type: application

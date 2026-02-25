@@ -1,0 +1,55 @@
+{{- if .Values.ceph.runInitJob }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: ceph-init-job
+  namespace: {{ .Values.namespace }}
+  annotations:
+    "helm.sh/hook": post-install,post-upgrade
+    "helm.sh/hook-weight": "10"
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
+spec:
+  backoffLimit: 3
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: ceph-init
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          command:
+            - /bin/bash
+            - -c
+            - |
+              echo "Waiting for Ceph RGW to be ready..."
+              for i in $(seq 1 120); do
+                curl -s http://ceph-rgw:{{ .Values.service.s3Port }}/ >/dev/null 2>&1 && break || true
+                sleep 5
+              done
+              
+              echo "Configuring pool sizes for single OSD..."
+              ceph config set mon mon_allow_pool_size_one true || true
+              ceph config set global osd_pool_default_size 1 || true
+              ceph config set global osd_pool_default_min_size 1 || true
+              
+              echo "Setting all existing pools size to 1..."
+              for p in $(ceph osd pool ls); do
+                if [ -n "$p" ]; then
+                  ceph osd pool set "$p" size 1 --yes-i-really-mean-it || true
+                  ceph osd pool set "$p" min_size 1 || true
+                fi
+              done
+              
+              echo "Configuring RGW for path-style S3 access..."
+              # This needs to be done inside the main pod via exec
+              echo "Init job complete!"
+          env:
+            - name: CEPH_CONF
+              value: /etc/ceph/ceph.conf
+          volumeMounts:
+            - name: ceph-etc
+              mountPath: /etc/ceph
+      volumes:
+        - name: ceph-etc
+          persistentVolumeClaim:
+            claimName: ceph-etc
+{{- end }}

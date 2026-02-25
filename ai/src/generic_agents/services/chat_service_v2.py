@@ -8,12 +8,12 @@ from langchain_core.messages import SystemMessage, BaseMessage, HumanMessage
 
 
 from ..db.models import Conversation
+from ..prompt import BasePrompts
 from ..services import file_service
 from ..services.agent import create_generic_agent, get_chat_history
 from ..services.summarizer import LIVE_BUFFER_SIZE
 from ..utils.logger import log
 
-from ai.src.platform_core.db.models import Agent
 
 IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".gif"}
 
@@ -219,10 +219,13 @@ def run_agent_with_history(
     # Get chat history
     chat_history = get_chat_history(conversation_id)
     
+    # Default prompt for image-only uploads
+    image_prompt = message if message.strip() else BasePrompts.only_img_input()
+    
     # Add user message to DB history
     if file_metadata and file_metadata.get("is_image"):
         # Save text-only placeholder (no base64 in DB!)
-        placeholder = f'{message}'
+        placeholder = f'{message}' if message.strip() else f'[Attached image: {file_metadata["filename"]}]'
         chat_history.add_message(HumanMessage(
             content=placeholder,
             additional_kwargs={"file": {
@@ -249,7 +252,7 @@ def run_agent_with_history(
         b64 = file_metadata["image_base64"]
         context[-1] = HumanMessage(
             content=[
-                {"type": "text", "text": message},
+                {"type": "text", "text": image_prompt},
                 {
                     "type": "image_url",
                     "image_url": {"url": f"data:{mime};base64,{b64}"},
@@ -258,7 +261,7 @@ def run_agent_with_history(
         )
     
     # Run agent with windowed context (not full history)
-    log.info(f"[CHAT_SERVICE] Running agent with message: {message[:50]}...")
+    log.info(f"[CHAT_SERVICE] Running agent with message: {(message or '[image-only]')[:50]}...")
     result = agent_instance.invoke({"messages": context})
     
     # Extract AI response
@@ -285,10 +288,13 @@ async def stream_agent_response(
     # Get chat history
     chat_history = get_chat_history(conversation_id)
     
+    # Default prompt for image-only uploads
+    image_prompt = message if message.strip() else "Analyze this image."
+    
     # Add user message to DB history BEFORE streaming
     if file_metadata and file_metadata.get("is_image"):
         # Save text-only placeholder (no base64 in DB!)
-        placeholder = f'{message}'
+        placeholder = f'{message}' if message.strip() else f'[Attached image: {file_metadata["filename"]}]'
         chat_history.add_message(HumanMessage(
             content=placeholder,
             additional_kwargs={"file": {
@@ -315,7 +321,7 @@ async def stream_agent_response(
         b64 = file_metadata["image_base64"]
         context[-1] = HumanMessage(
             content=[
-                {"type": "text", "text": message},
+                {"type": "text", "text": image_prompt},
                 {
                     "type": "image_url",
                     "image_url": {"url": f"data:{mime};base64,{b64}"},
@@ -323,7 +329,7 @@ async def stream_agent_response(
             ]
         )
     
-    log.info(f"[CHAT_SERVICE] Streaming agent response for message: {message[:50]}...")
+    log.info(f"[CHAT_SERVICE] Streaming agent response for message: {(message or '[image-only]')[:50]}...")
 
     # Accumulate full response for DB save
     full_response = ""

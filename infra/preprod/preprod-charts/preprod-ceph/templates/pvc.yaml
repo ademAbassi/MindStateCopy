@@ -1,0 +1,32 @@
+{{- if .Values.persistence.enabled }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: ceph-etc
+  namespace: {{ .Values.namespace }}
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: {{ .Values.persistence.etc.size }}
+  {{- if .Values.persistence.etc.storageClass }}
+  storageClassName: {{ .Values.persistence.etc.storageClass }}
+  {{- end }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: ceph-var
+  namespace: {{ .Values.namespace }}
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: {{ .Values.persistence.var.size }}
+  {{- if .Values.persistence.var.storageClass }}
+  storageClassName: {{ .Values.persistence.var.storageClass }}
+  {{- end }}
+{{- end }}
