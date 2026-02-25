@@ -138,6 +138,19 @@ If the query implies analysis, comparison, trend, evolution, or performance:
 
 Your goal is to be maximally helpful, accurate, and concise. Respect the user's time."""
 
+    @staticmethod
+    def only_img_input() -> str:
+        return f"""
+        Analyze the provided image and describe it clearly and objectively.
+        Include:
+        - Main subjects
+        - Actions happening
+        - Environment / setting
+        - Visible text
+        - Notable details
+        Avoid speculation unless clearly supported by the image.
+        """
+
     # ========================================================================
     # TOOL INSTRUCTIONS (SEMI-CACHED - Only changes when tools change)
     # ========================================================================
