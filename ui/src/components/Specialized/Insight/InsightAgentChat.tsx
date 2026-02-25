@@ -630,7 +630,7 @@ const InsightAgentInterface: React.FC = () => {
             if (!conversationId && res.conversation_id) setConversationId(res.conversation_id);
 
             const cid = res.conversation_id || conversationId;
-            if (cid) {
+            if (cid && insightAgentService.detectReportInResponse(streamed)) {
                 try {
                     setReportAvailable((await insightAgentService.checkReportAvailable(cid)) ? cid : null);
                 } catch {
