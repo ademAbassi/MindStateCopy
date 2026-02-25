@@ -262,6 +262,7 @@ export const BHFormOcr: React.FC<BHFormOcrProps> = ({
   // Keep latest props in refs so the effect only re-runs when dataLanguage changes
   const translationsRef = useRef(translations);
   const initialDataRef = useRef(initialData);
+  const previousScannedDataRef = useRef<OCRResponseData | undefined>(scannedData);
   const ocrInputRef = useRef<HTMLInputElement | null>(null);
   translationsRef.current = translations;
   initialDataRef.current = initialData;
@@ -311,6 +312,16 @@ export const BHFormOcr: React.FC<BHFormOcrProps> = ({
     applyOCRData(scannedData);
     setOcrMessage({ text: "Donnees OCR integrees depuis le scan", type: "success" });
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scannedData]);
+
+  useEffect(() => {
+    if (!scannedData && previousScannedDataRef.current) {
+      setCustomerType("natural");
+      setFormData(getInitialFormData());
+      setErrors({});
+      setOcrMessage(null);
+    }
+    previousScannedDataRef.current = scannedData;
   }, [scannedData]);
 
   /**
