@@ -611,11 +611,11 @@
 }
 
 .typing-indicator-modern span {
-    width: 10px;
-    height: 10px;
+    width: 8px;
+    height: 8px;
     border-radius: 50%;
-    background: linear-gradient(135deg, #E73C7E, #A855F7);
-    animation: typingBounce 1.4s infinite ease-in-out;
+    background-color: #DAB6FC; /* Lightest */
+    animation: typingColorWave 1.4s infinite ease-in-out both; 
 }
 
 .typing-indicator-modern span:nth-child(1) {
@@ -626,18 +626,14 @@
     animation-delay: -0.16s;
 }
 
-@keyframes typingBounce {
-
-    0%,
-    80%,
-    100% {
-        transform: scale(0.8) translateY(0);
-        opacity: 0.6;
+@keyframes typingColorWave {
+    0%, 80%, 100% {
+        background-color: #DAB6FC; 
+        transform: scale(0.8);
     }
-
     40% {
-        transform: scale(1.1) translateY(-10px);
-        opacity: 1;
+        background-color: #7A1ECB;
+        transform: scale(1.1);
     }
 }
 
