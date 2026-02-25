@@ -63,6 +63,10 @@ export interface UploadResponse {
   filename?: string;
 }
 
+export interface UploadDocumentOptions {
+  signal?: AbortSignal;
+}
+
 export interface IdentityFormData {
   nom: string;
   prenom: string;
@@ -588,7 +592,16 @@ export const ocrService = {
   async uploadDocument(
     file: File,
     documentType: string = "front_id_card",
+    options?: UploadDocumentOptions,
   ): Promise<UploadResponse> {
+    const cancelledResponse: UploadResponse = {
+      success: false,
+      message: "Traitement OCR annulé",
+    };
+    const isAborted = () => options?.signal?.aborted === true;
+
+    if (isAborted()) return cancelledResponse;
+
     const formData = new FormData();
     formData.append("file", file);
     formData.append("document_type", documentType);
@@ -598,12 +611,24 @@ export const ocrService = {
 
     while (attempts <= maxRetries) {
       try {
+        if (isAborted()) return cancelledResponse;
+
         // Use mock mode if enabled
         if (OCR_MOCK_MODE) {
           console.log("🎭 Mode Mock OCR activé pour:", file.name, "type:", documentType);
 
           // Simulate a small delay to mimic real API call
-          await new Promise(resolve => setTimeout(resolve, 1000));
+          await new Promise<void>((resolve, reject) => {
+            const timer = setTimeout(resolve, 1000);
+            if (!options?.signal) return;
+            const onAbort = () => {
+              clearTimeout(timer);
+              reject(new DOMException("The operation was aborted.", "AbortError"));
+            };
+            options.signal.addEventListener("abort", onAbort, { once: true });
+          });
+
+          if (isAborted()) return cancelledResponse;
 
           const raw = generateMockOCRResponse(file.name, documentType);
           console.log("📥 Réponse OCR mock générée:", raw);
@@ -651,6 +676,7 @@ export const ocrService = {
         const response = await axios.post<NewOCRResponse>(OCR_API_URL, formData, {
           headers: { "Content-Type": "multipart/form-data" },
           timeout: 0, // Unlimited timeout
+          signal: options?.signal,
         });
 
         const raw = response.data;
@@ -695,6 +721,16 @@ export const ocrService = {
           filename: raw.filename,
         };
       } catch (error: any) {
+        if (
+          isAborted() ||
+          error?.name === "AbortError" ||
+          error?.code === "ERR_CANCELED" ||
+          error?.name === "CanceledError" ||
+          axios.isCancel?.(error)
+        ) {
+          return cancelledResponse;
+        }
+
         attempts++;
         console.error(`❌ Erreur OCR (tentative ${attempts}/${maxRetries}):`, error);
         if (attempts > maxRetries) {
@@ -711,6 +747,7 @@ export const ocrService = {
           };
         }
         // Exponential backoff
+        if (isAborted()) return cancelledResponse;
         await new Promise(resolve => setTimeout(resolve, 2000 * attempts));
       }
     }
