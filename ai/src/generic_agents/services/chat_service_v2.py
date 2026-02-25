@@ -8,6 +8,7 @@ from langchain_core.messages import SystemMessage, BaseMessage, HumanMessage
 
 
 from ..db.models import Conversation
+from ..prompt import BasePrompts
 from ..services import file_service
 from ..services.agent import create_generic_agent, get_chat_history
 from ..services.summarizer import LIVE_BUFFER_SIZE
@@ -219,7 +220,7 @@ def run_agent_with_history(
     chat_history = get_chat_history(conversation_id)
     
     # Default prompt for image-only uploads
-    image_prompt = message if message.strip() else "Analyze this image."
+    image_prompt = message if message.strip() else BasePrompts.only_img_input()
     
     # Add user message to DB history
     if file_metadata and file_metadata.get("is_image"):
