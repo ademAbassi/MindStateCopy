@@ -1748,7 +1748,7 @@ const BankAgentChat: React.FC = () => {
             font-weight: 400;
         }
 
-      .send-button {
+    .sendbutton {
     width: 48px;
     height: 48px;
     background: #0053E0;
@@ -3090,7 +3090,7 @@ const BankAgentChat: React.FC = () => {
                                 <button
                                     onClick={sendMessage}
                                     disabled={uploading || streaming || (!input.trim() && !file)}
-                                    className="send-button"
+                                    className="sendbutton"
                                     title={t.sendMessage}
                                 >
                                     {uploading || streaming ? (
