@@ -624,10 +624,12 @@ const getOCRTranslations = (language: string) => {
 // ─── OCRScanner Component ───────────────────────────────────────────────────
 const OCRScanner: React.FC<{
   onUploadComplete: (response: UploadResponse) => void;
+  onFileRemove: () => void;
   apiStatus: "checking" | "connected" | "error";
   side: "recto" | "verso";
+  scanCompleted: boolean;
   t: OCRTranslations;
-}> = ({ onUploadComplete, apiStatus, side, t }) => {
+}> = ({ onUploadComplete, onFileRemove, apiStatus, side, scanCompleted, t }) => {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState(false);
@@ -640,8 +642,32 @@ const OCRScanner: React.FC<{
   }>({});
   const [progress, setProgress] = useState(0);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
+  const activeUploadControllerRef = React.useRef<AbortController | null>(null);
+
+  const abortActiveUpload = () => {
+    if (activeUploadControllerRef.current) {
+      activeUploadControllerRef.current.abort();
+      activeUploadControllerRef.current = null;
+    }
+  };
+
+  const cancelActiveUpload = () => {
+    abortActiveUpload();
+    setUploading(false);
+    setProgress(0);
+  };
+
+  useEffect(() => {
+    return () => {
+      abortActiveUpload();
+    };
+  }, []);
 
   const processFileUpload = async (file: File) => {
+    cancelActiveUpload();
+    const controller = new AbortController();
+    activeUploadControllerRef.current = controller;
+
     setUploading(true);
     setError(null);
     setProgress(0);
@@ -652,7 +678,14 @@ const OCRScanner: React.FC<{
 
     try {
       const docType = side === "recto" ? "front_id_card" : "back_id_card";
-      const result: UploadResponse = await ocrService.uploadDocument(file, docType);
+      const result: UploadResponse = await ocrService.uploadDocument(file, docType, {
+        signal: controller.signal,
+      });
+
+      if (controller.signal.aborted || result.message === "Traitement OCR annulé") {
+        return;
+      }
+
       setProgress(100);
 
       if (!result.success || !result.data) {
@@ -664,10 +697,18 @@ const OCRScanner: React.FC<{
       setError(err.message || t.unexpectedError);
     } finally {
       clearInterval(progressInterval);
-      setTimeout(() => {
+      if (activeUploadControllerRef.current === controller) {
+        activeUploadControllerRef.current = null;
+      }
+      if (controller.signal.aborted) {
         setUploading(false);
         setProgress(0);
-      }, 400);
+      } else {
+        setTimeout(() => {
+          setUploading(false);
+          setProgress(0);
+        }, 400);
+      }
     }
   };
 
@@ -709,6 +750,7 @@ const OCRScanner: React.FC<{
   };
 
   const handleRetry = () => {
+    cancelActiveUpload();
     setSideFiles((prev) => {
       const copy = { ...prev };
       delete copy[side];
@@ -771,6 +813,7 @@ const OCRScanner: React.FC<{
             </div>
             <button
               onClick={() => {
+                cancelActiveUpload();
                 setSideFiles((prev) => {
                   const c = { ...prev };
                   delete c.recto;
@@ -786,6 +829,7 @@ const OCRScanner: React.FC<{
                   delete c.recto;
                   return c;
                 });
+                onFileRemove();
               }}
               className="p-2 hover:bg-gray-100 rounded-lg transition"
             >
@@ -818,6 +862,7 @@ const OCRScanner: React.FC<{
             </div>
             <button
               onClick={() => {
+                cancelActiveUpload();
                 setSideFiles((prev) => {
                   const c = { ...prev };
                   delete c.verso;
@@ -833,6 +878,7 @@ const OCRScanner: React.FC<{
                   delete c.verso;
                   return c;
                 });
+                onFileRemove();
               }}
               className="p-2 hover:bg-gray-100 rounded-lg transition"
             >
@@ -842,88 +888,96 @@ const OCRScanner: React.FC<{
         )}
       </div>
 
-      {/* Upload area */}
-      <div
-        className={`relative p-8 bg-gradient-to-br from-white to-blue-50 border-2 border-dashed rounded-2xl transition-all duration-300 ${dragOver
-          ? "border-blue-500 bg-blue-50 scale-[1.02] shadow-lg"
-          : "border-gray-300 hover:border-blue-400 hover:shadow-md"
-          } ${isDisabled ? "opacity-75 cursor-not-allowed" : "cursor-pointer"}`}
-        onClick={() => !isDisabled && fileInputRef.current?.click()}
-        onDragOver={!isDisabled ? handleDragOver : undefined}
-        onDragLeave={!isDisabled ? handleDragLeave : undefined}
-        onDrop={!isDisabled ? handleDrop : undefined}
-      >
-        <div className="flex flex-col items-center justify-center gap-6">
-          <div
-            className={`w-20 h-20 rounded-full flex items-center justify-center transition-all duration-300 ${dragOver ? "bg-blue-100 scale-110" : "bg-blue-50"}`}
-          >
-            {uploading ? (
-              <Loader2 className="w-12 h-12 text-blue-600 animate-spin" />
-            ) : apiStatus === "checking" ? (
-              <Server className="w-12 h-12 text-blue-600" />
-            ) : (
-              <Camera className="w-12 h-12 text-blue-600" />
-            )}
-          </div>
-
-          <div className="text-center">
-            <h4 className="font-semibold text-xl text-gray-800 mb-2">
-              {(sideFiles.recto || sideFiles.verso) &&
-                !(sideFiles.recto && sideFiles.verso)
-                ? t.addOtherSide
-                : t.clickOrDrop}
-            </h4>
-            <p className="text-gray-600 mb-3">
-              {apiStatus === "connected" ? t.dragDropBrowse : t.waitingApi}
-            </p>
-            <div className="flex flex-wrap justify-center gap-2 text-sm text-gray-500">
-              <span className="px-2 py-1 bg-gray-100 rounded-full">
-                {t.maxSize}
-              </span>
-              <span className="px-2 py-1 bg-gray-100 rounded-full">
-                {t.supportedFormats}
-              </span>
-            </div>
-          </div>
-
-          <button
-            className={`px-6 py-3 rounded-lg font-medium transition-all flex items-center gap-2 ${isDisabled
-              ? "bg-gray-200 text-gray-500 cursor-not-allowed"
-              : "bg-gradient-to-r from-blue-600 to-blue-600 text-white hover:shadow-md"
-              }`}
-            disabled={isDisabled}
-          >
-            {uploading ? (
-              <>
-                <Loader2 className="w-5 h-5 animate-spin" />
-                {t.processing}
-              </>
-            ) : (
-              <>
-                <Upload className="w-5 h-5" />
-                {t.browseFiles}
-              </>
-            )}
-          </button>
+      {scanCompleted && (
+        <div className="p-4 rounded-xl bg-green-50 border border-green-200 text-green-700 text-center">
+          <span className="font-medium">Données scannées et importées</span>
         </div>
+      )}
 
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept=".jpg,.jpeg,.png,.pdf,.heic"
-          className="hidden"
-          onChange={handleFileInput}
-          disabled={isDisabled}
-        />
-
-        {dragOver && (
-          <div className="absolute inset-0 bg-blue-500/5 rounded-2xl flex items-center justify-center">
-            <div className="bg-white/90 backdrop-blur-sm p-4 rounded-lg shadow-lg animate-pulse">
-              <p className="text-blue-600 font-medium">{t.dropHere}</p>
+      {/* Upload area */}
+      {!scanCompleted && (
+        <div
+          className={`relative p-8 bg-gradient-to-br from-white to-blue-50 border-2 border-dashed rounded-2xl transition-all duration-300 ${dragOver
+            ? "border-blue-500 bg-blue-50 scale-[1.02] shadow-lg"
+            : "border-gray-300 hover:border-blue-400 hover:shadow-md"
+            } ${isDisabled ? "opacity-75 cursor-not-allowed" : "cursor-pointer"}`}
+          onClick={() => !isDisabled && fileInputRef.current?.click()}
+          onDragOver={!isDisabled ? handleDragOver : undefined}
+          onDragLeave={!isDisabled ? handleDragLeave : undefined}
+          onDrop={!isDisabled ? handleDrop : undefined}
+        >
+          <div className="flex flex-col items-center justify-center gap-6">
+            <div
+              className={`w-20 h-20 rounded-full flex items-center justify-center transition-all duration-300 ${dragOver ? "bg-blue-100 scale-110" : "bg-blue-50"}`}
+            >
+              {uploading ? (
+                <Loader2 className="w-12 h-12 text-blue-600 animate-spin" />
+              ) : apiStatus === "checking" ? (
+                <Server className="w-12 h-12 text-blue-600" />
+              ) : (
+                <Camera className="w-12 h-12 text-blue-600" />
+              )}
             </div>
+
+            <div className="text-center">
+              <h4 className="font-semibold text-xl text-gray-800 mb-2">
+                {(sideFiles.recto || sideFiles.verso) &&
+                  !(sideFiles.recto && sideFiles.verso)
+                  ? t.addOtherSide
+                  : t.clickOrDrop}
+              </h4>
+              <p className="text-gray-600 mb-3">
+                {apiStatus === "connected" ? t.dragDropBrowse : t.waitingApi}
+              </p>
+              <div className="flex flex-wrap justify-center gap-2 text-sm text-gray-500">
+                <span className="px-2 py-1 bg-gray-100 rounded-full">
+                  {t.maxSize}
+                </span>
+                <span className="px-2 py-1 bg-gray-100 rounded-full">
+                  {t.supportedFormats}
+                </span>
+              </div>
+            </div>
+
+            <button
+              className={`px-6 py-3 rounded-lg font-medium transition-all flex items-center gap-2 ${isDisabled
+                ? "bg-gray-200 text-gray-500 cursor-not-allowed"
+                : "bg-gradient-to-r from-blue-600 to-blue-600 text-white hover:shadow-md"
+                }`}
+              disabled={isDisabled}
+            >
+              {uploading ? (
+                <>
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                  {t.processing}
+                </>
+              ) : (
+                <>
+                  <Upload className="w-5 h-5" />
+                  {t.browseFiles}
+                </>
+              )}
+            </button>
           </div>
-        )}
-      </div>
+
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".jpg,.jpeg,.png,.pdf,.heic"
+            className="hidden"
+            onChange={handleFileInput}
+            disabled={isDisabled}
+          />
+
+          {dragOver && (
+            <div className="absolute inset-0 bg-blue-500/5 rounded-2xl flex items-center justify-center">
+              <div className="bg-white/90 backdrop-blur-sm p-4 rounded-lg shadow-lg animate-pulse">
+                <p className="text-blue-600 font-medium">{t.dropHere}</p>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       {error && (
         <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-center animate-fadeIn">
@@ -1400,6 +1454,7 @@ const OCRScannerPage: React.FC = () => {
     "front" | "back" | null
   >(null);
   const [selectedBank, setSelectedBank] = useState<string | null>(null);
+  const [scannerResetKey, setScannerResetKey] = useState(0);
 
   const resetScan = () => {
     setFrontData(null);
@@ -1408,7 +1463,9 @@ const OCRScannerPage: React.FC = () => {
     setBackDetectedSide(null);
     setScannedData(null);
     setShowForm(false);
+    setUploadMessage(null);
     setCurrentSide("front");
+    setScannerResetKey((prev) => prev + 1);
   };
 
   // Restore selected bank from localStorage on mount
@@ -1465,12 +1522,16 @@ const OCRScannerPage: React.FC = () => {
     if (!response.success || !response.data) return;
 
     const data = response.data;
+    const isBhFlow = selectedBank === "bh";
     setUploadMessage(response.message || null);
 
     // First upload
     if (!frontData && !backData) {
       setFrontData(data);
       setFrontDetectedSide((data.side as "front" | "back") ?? null);
+      if (isBhFlow) {
+        setScannedData(data);
+      }
       setCurrentSide("back");
       return;
     }
@@ -1493,7 +1554,9 @@ const OCRScannerPage: React.FC = () => {
       const combined = combineFrontAndBackData(actualFront, actualBack);
       setScannedData(combined);
       console.log("Données combinées:", combined);
-      setShowForm(true);
+      if (!isBhFlow) {
+        setShowForm(true);
+      }
 
       const bank = localStorage.getItem("selectedBank");
       if (bank) {
@@ -1556,6 +1619,8 @@ const OCRScannerPage: React.FC = () => {
     );
   };
 
+  const scanCompleted = Boolean(frontData && backData);
+
   return (
     <div className="min-h-screen ">
       {/* Header */}
@@ -1567,17 +1632,21 @@ const OCRScannerPage: React.FC = () => {
                 resetScan();
                 return;
               }
+              if (scanCompleted) {
+                resetScan();
+                return;
+              }
               if (currentSide === "front") {
                 navigate(-1);
               } else {
-                setCurrentSide("front");
+                resetScan();
               }
             }}
             className="group flex items-center gap-3 px-4 py-2 rounded-lg hover:bg-gray-100 transition-colors"
           >
             <ArrowLeft className="w-5 h-5 text-gray-600 group-hover:text-gray-900" />
             <span className="font-medium text-gray-700 group-hover:text-gray-900">
-              {showForm
+              {showForm || scanCompleted
                 ? t.backToScannerNav
                 : currentSide === "front"
                   ? t.backToChatNav
@@ -1652,7 +1721,7 @@ const OCRScannerPage: React.FC = () => {
                         onClick={() => {
                           localStorage.setItem("selectedBank", "bh");
                           setSelectedBank("bh");
-                          if (showForm) setShowForm(true);
+                          setShowForm(false);
                         }}
                         className={`group transition-all hover:scale-105 focus:outline-none ${selectedBank === "bh"
                           ? "ring-2 ring-green-500 ring-offset-2"
@@ -1773,11 +1842,32 @@ const OCRScannerPage: React.FC = () => {
               )}
 
               <OCRScanner
+                key={scannerResetKey}
                 onUploadComplete={handleUploadComplete}
+                onFileRemove={resetScan}
                 apiStatus={apiStatus}
                 side={currentSide === "front" ? "recto" : "verso"}
+                scanCompleted={scanCompleted}
                 t={t}
               />
+
+              {selectedBank === "bh" && (
+                <div className="mt-8 border-t border-gray-200 pt-8">
+                  <BHFormOcr
+                    scannedData={scannedData || undefined}
+                    initialData={scannedData ? mapIdentityToBankForm(getDataInLanguage(scannedData, "french")) : undefined}
+                    translations={
+                      scannedData
+                        ? {
+                          french: mapIdentityToBankForm(getDataInLanguage(scannedData, "french")),
+                          arabic: mapIdentityToBankForm(getDataInLanguage(scannedData, "arabic")),
+                        }
+                        : undefined
+                    }
+                    autoFilledFields={scannedData ? getAutoFilledFields(scannedData) : []}
+                  />
+                </div>
+              )}
             </div>
           </div>
         ) : (
@@ -2044,6 +2134,7 @@ const OCRScannerPage: React.FC = () => {
                 />
               ) : selectedBank === 'bh' ? (
                 <BHFormOcr
+                  scannedData={scannedData || undefined}
                   initialData={scannedData ? mapIdentityToBankForm(getDataInLanguage(scannedData, 'french')) : undefined}
                   translations={
                     scannedData

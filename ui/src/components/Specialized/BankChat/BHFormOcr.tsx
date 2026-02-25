@@ -4,6 +4,8 @@ import toast from "react-hot-toast";
 import bhBankLogo from "../../../assets/BH-Bank.png";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
+import { ocrService, type OCRResponseData } from "../../../api/ocrService";
+
 
 const validateForm = (data: BankBhFormData, customerType: CustomerType) => {
   const newErrors: Partial<Record<keyof BankBhFormData, string>> = {};
@@ -29,7 +31,11 @@ const validateForm = (data: BankBhFormData, customerType: CustomerType) => {
     newErrors.idNumber = "Le numéro CIN doit contenir exactement 8 chiffres";
   }
 
-  if (data.idIssueDate instanceof Date && data.idIssueDate > new Date()) {
+  if (
+    data.idIssueDate instanceof Date &&
+    !Number.isNaN(data.idIssueDate.getTime()) &&
+    data.idIssueDate > new Date()
+  ) {
     newErrors.idIssueDate =
       "La date de délivrance ne peut pas être dans le futur";
   }
@@ -84,11 +90,11 @@ const getInitialFormData = (): BankBhFormData => ({
   firstName: "",
   gender: undefined,
   nationality: "",
-  dateOfBirth: new Date(),
+  dateOfBirth: new Date(""),
   placeOfBirth: "",
   idType: "CIN",
   idNumber: "",
-  idIssueDate: new Date(),
+  idIssueDate: new Date(""),
   rne: undefined,
   taxId: "",
   customsCode: undefined,
@@ -115,15 +121,112 @@ const getInitialFormData = (): BankBhFormData => ({
   signatureSpecimen: undefined,
   dataUsageConsent: false,
   jurisdictionLocation: "",
-  agreementDate: new Date(),
+  agreementDate: new Date(""),
   readAndApproved: false,
   finalSignature: undefined,
   bctAuthorization: "",
   footerDate: "",
 });
 
+const OCR_MONTHS: Record<string, string> = {
+  janvier: "01",
+  fevrier: "02",
+  mars: "03",
+  avril: "04",
+  mai: "05",
+  juin: "06",
+  juillet: "07",
+  aout: "08",
+  septembre: "09",
+  octobre: "10",
+  novembre: "11",
+  decembre: "12",
+  "جانفي": "01",
+  "يناير": "01",
+  "فيفري": "02",
+  "فبراير": "02",
+  "مارس": "03",
+  "افريل": "04",
+  "أفريل": "04",
+  "ابريل": "04",
+  "أبريل": "04",
+  "ماي": "05",
+  "مايو": "05",
+  "جوان": "06",
+  "يونيو": "06",
+  "جويلية": "07",
+  "يوليو": "07",
+  "أوت": "08",
+  "اوت": "08",
+  "أغسطس": "08",
+  "اغسطس": "08",
+  "سبتمبر": "09",
+  "أكتوبر": "10",
+  "اكتوبر": "10",
+  "نوفمبر": "11",
+  "ديسمبر": "12",
+  "Ø£ÙƒØªÙˆØ¨Ø±": "10",
+};
+
+const normalizeMonthToken = (value: string): string =>
+  value
+    .toLowerCase()
+    .trim()
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[إأآٱ]/g, "ا")
+    .replace(/[^\p{L}]/gu, "");
+
+const toISODate = (value: string): string => {
+  if (!value) return "";
+  const clean = value.replace(/\s+/g, " ").trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(clean)) return clean;
+
+  const slash = clean.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (slash) {
+    return `${slash[3]}-${slash[2].padStart(2, "0")}-${slash[1].padStart(2, "0")}`;
+  }
+
+  const dashOrDot = clean.match(/^(\d{1,2})[.-](\d{1,2})[.-](\d{4})$/);
+  if (dashOrDot) {
+    return `${dashOrDot[3]}-${dashOrDot[2].padStart(2, "0")}-${dashOrDot[1].padStart(2, "0")}`;
+  }
+
+  const monthWord = clean.match(/^(\d{1,2})\s+([^\s\d]+)\s+(\d{4})/u);
+  if (monthWord) {
+    const month = OCR_MONTHS[normalizeMonthToken(monthWord[2])];
+    if (month) return `${monthWord[3]}-${month}-${monthWord[1].padStart(2, "0")}`;
+  }
+
+  return "";
+};
+
+const toDateOrUndefined = (isoDate: string): Date | undefined => {
+  if (!isoDate) return undefined;
+  const parsed = new Date(`${isoDate}T00:00:00`);
+  return Number.isNaN(parsed.getTime()) ? undefined : parsed;
+};
+
+const isValidDate = (value: unknown): value is Date =>
+  value instanceof Date && !Number.isNaN(value.getTime());
+
+const formatDateForInput = (value: Date): string => {
+  const year = value.getFullYear();
+  const month = String(value.getMonth() + 1).padStart(2, "0");
+  const day = String(value.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+};
+
+const parseInputDate = (value: string): Date => {
+  if (!value) return new Date("");
+  const parts = value.split("-").map(Number);
+  if (parts.length !== 3 || parts.some((v) => Number.isNaN(v))) return new Date("");
+  return new Date(parts[0], parts[1] - 1, parts[2]);
+};
+
 interface BHFormOcrProps {
   initialData?: Partial<BankBhFormData>; // Data from OCR scan (optional)
+  scannedData?: OCRResponseData;
   translations?: {
     french?: Partial<BankBhFormData>;
     arabic?: Partial<BankBhFormData>;
@@ -133,6 +236,7 @@ interface BHFormOcrProps {
 
 export const BHFormOcr: React.FC<BHFormOcrProps> = ({
   initialData,
+  scannedData,
   translations,
   autoFilledFields = [],
 }) => {
@@ -149,12 +253,41 @@ export const BHFormOcr: React.FC<BHFormOcrProps> = ({
         ? "arabic"
         : "french",
   );
+  const [isOcrLoading, setIsOcrLoading] = useState(false);
+  const [ocrMessage, setOcrMessage] = useState<{
+    text: string;
+    type: "success" | "error";
+  } | null>(null);
 
   // Keep latest props in refs so the effect only re-runs when dataLanguage changes
   const translationsRef = useRef(translations);
   const initialDataRef = useRef(initialData);
+  const ocrInputRef = useRef<HTMLInputElement | null>(null);
   translationsRef.current = translations;
   initialDataRef.current = initialData;
+
+  const applyOCRData = (data: OCRResponseData) => {
+    const birthDate = toDateOrUndefined(toISODate(data.dateNaissance || ""));
+    const issueDate = toDateOrUndefined(
+      toISODate((data.dateDelivrance || data.dateEtablissement || "").trim()),
+    );
+
+    setCustomerType("natural");
+    setFormData((prev) => ({
+      ...prev,
+      customerType: "natural",
+      nameOrCompanyName: data.nom || prev.nameOrCompanyName,
+      firstName: data.prenom || prev.firstName,
+      dateOfBirth: birthDate || prev.dateOfBirth,
+      placeOfBirth: data.lieuNaissance || prev.placeOfBirth,
+      nationality: data.nationalite || prev.nationality,
+      idNumber: data.numeroCarte || prev.idNumber,
+      idIssueDate: issueDate || prev.idIssueDate,
+      idType: data.numeroCarte ? "CIN" : prev.idType,
+      profession: data.profession || prev.profession,
+      address: data.adresse || prev.address,
+    }));
+  };
 
   useEffect(() => {
     const t = translationsRef.current;
@@ -172,6 +305,13 @@ export const BHFormOcr: React.FC<BHFormOcrProps> = ({
     // Only re-merge when the user toggles language
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dataLanguage]);
+
+  useEffect(() => {
+    if (!scannedData) return;
+    applyOCRData(scannedData);
+    setOcrMessage({ text: "Donnees OCR integrees depuis le scan", type: "success" });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scannedData]);
 
   /**
    * Helper function to check if a field was auto-filled by OCR
@@ -600,6 +740,38 @@ export const BHFormOcr: React.FC<BHFormOcrProps> = ({
     }
   };
 
+  const handleOCRUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const validation = ocrService.validateFile(file);
+    if (!validation.isValid) {
+      setOcrMessage({ text: validation.error || "Fichier OCR invalide", type: "error" });
+      return;
+    }
+
+    setIsOcrLoading(true);
+    setOcrMessage(null);
+
+    try {
+      const result = await ocrService.uploadDocument(file);
+      if (result.success && result.data) {
+        applyOCRData(result.data);
+        setOcrMessage({ text: "Donnees extraites avec succes", type: "success" });
+      } else {
+        setOcrMessage({
+          text: result.message || "Echec de l'extraction OCR",
+          type: "error",
+        });
+      }
+    } catch {
+      setOcrMessage({ text: "Erreur lors du traitement OCR", type: "error" });
+    } finally {
+      setIsOcrLoading(false);
+      if (ocrInputRef.current) ocrInputRef.current.value = "";
+    }
+  };
+
   /* ── Shared styles ── */
   const inp = (f?: keyof BankBhFormData) =>
     `w-full bg-transparent border-b border-dotted border-gray-400 px-1 py-1 text-sm focus:outline-none focus:border-[#003B7E] transition ${
@@ -630,6 +802,34 @@ export const BHFormOcr: React.FC<BHFormOcrProps> = ({
         data-pdf-root="true"
         className="max-w-[820px] mx-auto bg-white shadow-md border border-gray-300 print:shadow-none print:border-0"
       >
+        <div
+          className="flex items-center justify-start gap-2 px-4 pt-3"
+          data-pdf-hide="true"
+        >
+          <input
+            ref={ocrInputRef}
+            type="file"
+            className="hidden"
+            accept=".jpg,.jpeg,.png,.bmp,.tiff,.heic,.pdf,image/*"
+            onChange={handleOCRUpload}
+          />
+          <button
+            type="button"
+            onClick={() => ocrInputRef.current?.click()}
+            disabled={isOcrLoading}
+            className="inline-flex w-fit items-center rounded border border-[#003B7E] px-3 py-1 text-xs font-medium text-[#003B7E] transition hover:bg-[#003B7E] hover:text-white disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {isOcrLoading ? "Extraction OCR..." : "Importer depuis OCR"}
+          </button>
+          {ocrMessage ? (
+            <span
+              className={`text-xs ${ocrMessage.type === "success" ? "text-green-700" : "text-red-600"}`}
+            >
+              {ocrMessage.text}
+            </span>
+          ) : null}
+        </div>
+
         {/* Language toggle (not printed) */}
         <div
           className="flex items-center justify-end gap-2 px-4 pt-3"
@@ -793,12 +993,15 @@ export const BHFormOcr: React.FC<BHFormOcrProps> = ({
                 <input
                   type="date"
                   value={
-                    formData.idIssueDate instanceof Date
-                      ? formData.idIssueDate.toISOString().split("T")[0]
+                    isValidDate(formData.idIssueDate)
+                      ? formatDateForInput(formData.idIssueDate)
                       : ""
                   }
                   onChange={(e) =>
-                    handleInputChange("idIssueDate", new Date(e.target.value))
+                    handleInputChange(
+                      "idIssueDate",
+                      parseInputDate(e.target.value),
+                    )
                   }
                   className={inp("idIssueDate")}
                 />
@@ -970,12 +1173,15 @@ export const BHFormOcr: React.FC<BHFormOcrProps> = ({
                 <input
                   type="date"
                   value={
-                    formData.dateOfBirth instanceof Date
-                      ? formData.dateOfBirth.toISOString().split("T")[0]
+                    isValidDate(formData.dateOfBirth)
+                      ? formatDateForInput(formData.dateOfBirth)
                       : ""
                   }
                   onChange={(e) =>
-                    handleInputChange("dateOfBirth", new Date(e.target.value))
+                    handleInputChange(
+                      "dateOfBirth",
+                      parseInputDate(e.target.value),
+                    )
                   }
                   className={inp()}
                 />
