@@ -1878,6 +1878,7 @@ const OCRScannerPage: React.FC = () => {
                         : undefined
                     }
                     autoFilledFields={scannedData ? getAutoFilledFields(scannedData) : []}
+                    formResetToken={scannerResetKey}
                   />
                 </div>
               )}
@@ -2158,6 +2159,7 @@ const OCRScannerPage: React.FC = () => {
                       : undefined
                   }
                   autoFilledFields={scannedData ? getAutoFilledFields(scannedData) : []}
+                  formResetToken={scannerResetKey}
                 />
               ) : selectedBank === 'atb' ? (
                 <FormulaireATB

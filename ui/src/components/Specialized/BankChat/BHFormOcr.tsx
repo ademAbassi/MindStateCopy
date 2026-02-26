@@ -232,6 +232,7 @@ interface BHFormOcrProps {
     arabic?: Partial<BankBhFormData>;
   };
   autoFilledFields?: string[]; // List of fields that were auto-filled
+  formResetToken?: number;
 }
 
 export const BHFormOcr: React.FC<BHFormOcrProps> = ({
@@ -239,6 +240,7 @@ export const BHFormOcr: React.FC<BHFormOcrProps> = ({
   scannedData,
   translations,
   autoFilledFields = [],
+  formResetToken,
 }) => {
   const [customerType, setCustomerType] = useState<CustomerType>("natural");
   const [formData, setFormData] =
@@ -323,6 +325,15 @@ export const BHFormOcr: React.FC<BHFormOcrProps> = ({
     }
     previousScannedDataRef.current = scannedData;
   }, [scannedData]);
+
+  useEffect(() => {
+    if (formResetToken === undefined) return;
+    setCustomerType("natural");
+    setFormData(getInitialFormData());
+    setErrors({});
+    setOcrMessage(null);
+    setDataLanguage("french");
+  }, [formResetToken]);
 
   /**
    * Helper function to check if a field was auto-filled by OCR
@@ -2443,8 +2454,7 @@ function SignaturePad({
 
   useEffect(() => {
     initCanvas();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [initCanvas]);
 
   const getPos = (
     e: React.MouseEvent | React.TouchEvent,
