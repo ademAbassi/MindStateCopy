@@ -628,8 +628,17 @@ const OCRScanner: React.FC<{
   apiStatus: "checking" | "connected" | "error";
   side: "recto" | "verso";
   scanCompleted: boolean;
+  hasImportedData?: boolean;
   t: OCRTranslations;
-}> = ({ onUploadComplete, onFileRemove, apiStatus, side, scanCompleted, t }) => {
+}> = ({
+  onUploadComplete,
+  onFileRemove,
+  apiStatus,
+  side,
+  scanCompleted,
+  hasImportedData = false,
+  t,
+}) => {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState(false);
@@ -772,19 +781,22 @@ const OCRScanner: React.FC<{
   };
 
   const isDisabled = uploading || apiStatus === "checking";
+  const shouldHideScanHeader = scanCompleted || hasImportedData;
 
   return (
     <div className="space-y-6">
-      <div className="text-center mb-8">
-        <div className="inline-flex items-center gap-2 mb-4 px-4 py-2 rounded-full bg-gradient-to-r from-blue-50 to-cyan-50 text-blue-700 border border-blue-200">
-          <Shield className="w-4 h-4" />
-          <span className="text-sm font-medium">{t.secureService}</span>
+      {!shouldHideScanHeader && (
+        <div className="text-center mb-8">
+          <div className="inline-flex items-center gap-2 mb-4 px-4 py-2 rounded-full bg-gradient-to-r from-blue-50 to-cyan-50 text-blue-700 border border-blue-200">
+            <Shield className="w-4 h-4" />
+            <span className="text-sm font-medium">{t.secureService}</span>
+          </div>
+          <h3 className="text-2xl font-semibold text-gray-900 mb-2">
+            {t.scanSideTitle(side === "recto" ? t.rectoShort : t.versoShort)}
+          </h3>
+          <p className="text-gray-600 max-w-md mx-auto">{t.scanIdSubtitle}</p>
         </div>
-        <h3 className="text-2xl font-semibold text-gray-900 mb-2">
-          {t.scanSideTitle(side === "recto" ? t.rectoShort : t.versoShort)}
-        </h3>
-        <p className="text-gray-600 max-w-md mx-auto">{t.scanIdSubtitle}</p>
-      </div>
+      )}
 
       {/* Show existing previews */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1848,6 +1860,7 @@ const OCRScannerPage: React.FC = () => {
                 apiStatus={apiStatus}
                 side={currentSide === "front" ? "recto" : "verso"}
                 scanCompleted={scanCompleted}
+                hasImportedData={Boolean(scannedData)}
                 t={t}
               />
 

@@ -262,6 +262,7 @@ export const BHFormOcr: React.FC<BHFormOcrProps> = ({
   // Keep latest props in refs so the effect only re-runs when dataLanguage changes
   const translationsRef = useRef(translations);
   const initialDataRef = useRef(initialData);
+  const previousScannedDataRef = useRef<OCRResponseData | undefined>(scannedData);
   const ocrInputRef = useRef<HTMLInputElement | null>(null);
   translationsRef.current = translations;
   initialDataRef.current = initialData;
@@ -313,6 +314,16 @@ export const BHFormOcr: React.FC<BHFormOcrProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scannedData]);
 
+  useEffect(() => {
+    if (!scannedData && previousScannedDataRef.current) {
+      setCustomerType("natural");
+      setFormData(getInitialFormData());
+      setErrors({});
+      setOcrMessage(null);
+    }
+    previousScannedDataRef.current = scannedData;
+  }, [scannedData]);
+
   /**
    * Helper function to check if a field was auto-filled by OCR
    */
@@ -328,23 +339,43 @@ export const BHFormOcr: React.FC<BHFormOcrProps> = ({
    */
   const formatDateRaw = (d: Date | string | undefined): string => {
     if (!d) return "";
-    const date = d instanceof Date ? d : new Date(d);
-    if (isNaN(date.getTime())) return "";
-    const dd = String(date.getDate()).padStart(2, "0");
-    const mm = String(date.getMonth() + 1).padStart(2, "0");
-    const yyyy = date.getFullYear();
+    if (d instanceof Date) {
+      if (Number.isNaN(d.getTime())) return "";
+      const dd = String(d.getDate()).padStart(2, "0");
+      const mm = String(d.getMonth() + 1).padStart(2, "0");
+      const yyyy = d.getFullYear();
+      return `${dd}${mm}${yyyy}`;
+    }
+
+    const value = d.trim();
+    if (!value) return "";
+
+    const iso = value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (iso) return `${iso[3]}${iso[2]}${iso[1]}`;
+
+    const fr = value.match(/^(\d{2})[./-](\d{2})[./-](\d{4})$/);
+    if (fr) return `${fr[1]}${fr[2]}${fr[3]}`;
+
+    const digits = value.replace(/\D/g, "");
+    if (digits.length === 8) return digits;
+
+    const parsed = new Date(value);
+    if (Number.isNaN(parsed.getTime())) return "";
+    const dd = String(parsed.getDate()).padStart(2, "0");
+    const mm = String(parsed.getMonth() + 1).padStart(2, "0");
+    const yyyy = parsed.getFullYear();
     return `${dd}${mm}${yyyy}`;
   };
 
   /**
    * Download the filled form as a PDF using pdf-lib
    */
-  const downloadPDF = async () => {
+  const downloadPDFLegacy = async () => {
     try {
       toast.loading("Préparation du PDF...");
 
       // ── Step 1: Load the BH template PDF ──
-      const templateUrl = "/bh.pdf";
+      const templateUrl = "/bh_template.pdf";
       const templateBytes = await fetch(templateUrl).then((res) => {
         if (!res.ok)
           throw new Error(
@@ -615,7 +646,7 @@ export const BHFormOcr: React.FC<BHFormOcrProps> = ({
 
       // --- Right column: Mandatory/Mandataire Info ---
       // Nom et Prénom (right)
-      drawTextField(formData.mandatoryName, 427, 265, 148, 9);
+      drawTextField(formData.mandatoryName, 429, 265, 100, 9);
 
       // Date et lieu de naissance (right)
       drawTextField(formData.mandatoryDatePlaceOfBirth, 449, 239, 148, 9);
@@ -627,7 +658,7 @@ export const BHFormOcr: React.FC<BHFormOcrProps> = ({
       drawTextField(formData.mandatoryIdType, 476, 208, 117, 9);
 
       // Adresse (right)
-      drawTextField(formData.mandatoryAddress, 434, 188, 117, 9);
+      drawTextField(formData.mandatoryAddress, 412, 190, 128, 9);
 
       // Titre du Mandat (right)
       drawTextField(formData.mandateTitle, 437, 170, 117, 9);
@@ -697,6 +728,621 @@ export const BHFormOcr: React.FC<BHFormOcrProps> = ({
       console.error("Error generating PDF:", error);
       toast.dismiss();
       toast.error("Erreur lors de la génération du PDF");
+    }
+  };
+
+  const downloadPDF = async () => {
+    const toastId = toast.loading("Preparation du PDF...");
+    try {
+      const templateBytes = await fetch("/bh_template.pdf").then((res) => {
+        if (!res.ok) {
+          throw new Error(`Impossible de charger le template PDF (${res.status})`);
+        }
+        return res.arrayBuffer();
+      });
+
+      const pdfDoc = await PDFDocument.load(templateBytes);
+      pdfDoc.registerFontkit(fontkit);
+
+      try {
+        const form = pdfDoc.getForm();
+        const fields = form.getFields();
+        fields.forEach((field) => form.removeField(field));
+      } catch {
+        // Template without interactive fields
+      }
+
+      const fontBytes = await fetch("/Rubik-VariableFont_wght.ttf").then((res) =>
+        res.arrayBuffer(),
+      );
+      const textFont = await pdfDoc.embedFont(fontBytes, { subset: true });
+      const boxFont = await pdfDoc.embedFont(StandardFonts.CourierBold);
+      const pages = pdfDoc.getPages();
+
+      type Coord = {
+        page: number;
+        x: number;
+        y: number;
+        width: number;
+        height: number;
+      };
+
+      const c = (
+        x: number,
+        y: number,
+        width: number,
+        height: number,
+        page = 1,
+      ): Coord => ({ page, x, y, width, height });
+
+      const rawCoords = {
+        personLegal: c(573, 836, 23, 14),
+        personNatural: c(573, 813, 25, 11),
+
+        accountNumber: [
+          c(144, 743, 11, 13),
+          c(154, 743, 11, 12),
+          c(165, 744, 11, 9),
+          c(177, 743, 11, 11),
+          c(187, 743, 11, 11),
+          c(199, 743, 10, 10),
+          c(208, 743, 11, 10),
+          c(221, 743, 12, 11),
+          c(232, 743, 11, 11),
+          c(242, 744, 11, 10),
+          c(252, 744, 10, 10),
+          c(262, 743, 12, 10),
+          c(277, 743, 13, 11),
+        ],
+        openingDate: [
+          c(148, 702, 14, 13),
+          c(160, 702, 13, 11),
+          c(171, 701, 11, 12),
+          c(179, 702, 11, 14),
+          c(188, 702, 15, 14),
+          c(200, 702, 11, 17),
+          c(209, 701, 15, 18),
+          c(218, 701, 16, 20),
+        ],
+        taxId: [
+          c(144, 671, 11, 17),
+          c(154, 672, 13, 15),
+          c(164, 671, 13, 16),
+          c(175, 672, 12, 13),
+          c(187, 672, 11, 14),
+          c(195, 671, 13, 14),
+          c(206, 671, 11, 14),
+          c(215, 672, 13, 13),
+          c(227, 672, 12, 12),
+          c(237, 671, 11, 11),
+          c(247, 673, 11, 11),
+        ],
+        currency: [c(150, 648, 11, 10), c(160, 648, 12, 9), c(170, 648, 11, 11)],
+
+        idNumber: [
+          c(466, 755, 11, 14),
+          c(476, 755, 12, 12),
+          c(488, 755, 10, 11),
+          c(495, 754, 14, 15),
+          c(507, 755, 11, 15),
+          c(517, 755, 12, 14),
+          c(527, 755, 11, 14),
+          c(537, 756, 13, 13),
+        ],
+        idType: c(505, 735, 65, 15),
+        idIssueDate: [
+          c(467, 720, 12, 11),
+          c(478, 719, 11, 14),
+          c(497, 717, 13, 13),
+          c(509, 717, 11, 14),
+          c(526, 718, 12, 13),
+          c(536, 717, 12, 15),
+          c(545, 717, 12, 15),
+          c(556, 717, 11, 14),
+        ],
+        rne: [
+          c(460, 669, 11, 12),
+          c(470, 670, 11, 12),
+          c(481, 670, 11, 12),
+          c(491, 669, 11, 12),
+          c(500, 669, 14, 12),
+          c(513, 670, 10, 13),
+          c(520, 668, 15, 16),
+          c(533, 668, 12, 18),
+          c(542, 669, 11, 17),
+          c(551, 669, 13, 17),
+          c(563, 669, 14, 18),
+        ],
+        customsCode: [
+          c(466, 647, 12, 14),
+          c(475, 647, 14, 15),
+          c(487, 646, 14, 16),
+          c(496, 645, 13, 17),
+          c(506, 648, 14, 14),
+          c(518, 646, 11, 17),
+          c(526, 647, 14, 17),
+          c(538, 648, 11, 12),
+        ],
+
+        beneficiaryName: c(250, 578, 209, 17),
+        beneficiaryFirstName: c(178, 550, 245, 15),
+        beneficiaryGender: c(551, 550, 20, 18),
+        beneficiaryNationality: c(143, 520, 123, 14),
+        beneficiaryLegalForm: c(383, 520, 78, 17),
+        beneficiarySector: c(179, 487, 83, 11),
+        beneficiaryBirthDate: [
+          c(484, 484, 13, 12),
+          c(496, 485, 12, 11),
+          c(506, 484, 10, 12),
+          c(513, 483, 14, 14),
+          c(524, 485, 14, 14),
+          c(536, 483, 11, 14),
+          c(545, 484, 11, 14),
+          c(556, 483, 12, 14),
+        ],
+
+        address: c(215, 454, 213, 11),
+        cityDistrict: c(154, 426, 167, 12),
+        postalCode: [
+          c(466, 425, 13, 16),
+          c(476, 425, 12, 18),
+          c(487, 425, 11, 17),
+          c(496, 425, 12, 17),
+          c(507, 425, 11, 16),
+        ],
+        city: c(168, 401, 163, 15),
+        governorate: c(496, 401, 68, 14),
+        sigle: c(223, 380, 243, 8),
+        phone: [
+          c(141, 344, 14, 16),
+          c(154, 343, 11, 16),
+          c(163, 343, 12, 17),
+          c(174, 344, 11, 15),
+          c(184, 343, 13, 14),
+          c(193, 343, 13, 14),
+          c(205, 343, 11, 14),
+          c(214, 343, 12, 14),
+        ],
+        mobile: [
+          c(325, 343, 11, 12),
+          c(334, 343, 13, 11),
+          c(346, 343, 12, 13),
+          c(354, 343, 14, 14),
+          c(365, 343, 12, 13),
+          c(377, 343, 9, 11),
+          c(385, 343, 11, 12),
+          c(395, 343, 14, 12),
+        ],
+        email: c(447, 343, 117, 8),
+
+        sigUnique: c(255, 283, 30, 14),
+        sigSeparated: c(289, 284, 36, 11),
+        sigJoint: c(330, 283, 39, 14),
+        leftName: c(163, 265, 120, 17),
+        leftBirthDatePlace: c(190, 242, 101, 17),
+        leftIdNumber: c(182, 222, 100, 15),
+        leftIdType: c(200, 210, 87, 10),
+        leftAddress: c(149, 189, 113, 15),
+
+        rightName: c(429, 265, 100, 15),
+        rightBirthDatePlace: c(457, 242, 85, 16),
+        rightIdNumber: c(450, 220, 95, 18),
+        rightIdType: c(460, 209, 89, 11),
+        rightAddress: c(412, 190, 128, 11),
+        mandateTitle: c(431, 173, 112, 14),
+
+        signatureHolder: c(91, 105, 164, 38),
+        signatureMandatory: c(425, 104, 133, 40),
+
+        bctAuthorization: [
+          c(153, 87, 13, 11),
+          c(165, 87, 11, 11),
+          c(175, 88, 12, 9),
+          c(185, 87, 12, 11),
+          c(196, 87, 11, 13),
+          c(205, 87, 14, 11),
+          c(215, 85, 15, 14),
+        ],
+        footerDate: [
+          c(469, 86, 12, 11),
+          c(478, 85, 12, 13),
+          c(496, 85, 11, 13),
+          c(505, 85, 13, 12),
+          c(524, 86, 14, 13),
+          c(534, 85, 13, 12),
+          c(545, 86, 13, 14),
+          c(556, 85, 12, 14),
+        ],
+      };
+
+      const isCoord = (value: unknown): value is Coord => {
+        if (!value || typeof value !== "object") return false;
+        const candidate = value as Partial<Coord>;
+        return (
+          typeof candidate.page === "number" &&
+          typeof candidate.x === "number" &&
+          typeof candidate.y === "number" &&
+          typeof candidate.width === "number" &&
+          typeof candidate.height === "number"
+        );
+      };
+
+      const collectCoords = (value: unknown): Coord[] => {
+        if (isCoord(value)) return [value];
+        if (Array.isArray(value)) return value.flatMap((item) => collectCoords(item));
+        if (value && typeof value === "object") {
+          return Object.values(value as Record<string, unknown>).flatMap((item) =>
+            collectCoords(item),
+          );
+        }
+        return [];
+      };
+
+      const transformCoords = <T,>(
+        value: T,
+        mapper: (coord: Coord) => Coord,
+      ): T => {
+        if (isCoord(value)) return mapper(value) as T;
+        if (Array.isArray(value)) {
+          return value.map((item) => transformCoords(item, mapper)) as T;
+        }
+        if (value && typeof value === "object") {
+          const mappedEntries = Object.entries(value as Record<string, unknown>).map(
+            ([key, nested]) => [key, transformCoords(nested, mapper)],
+          );
+          return Object.fromEntries(mappedEntries) as T;
+        }
+        return value;
+      };
+
+      // Auto-center all overlay fields on each page to reduce global drift.
+      const AUTO_CENTER_COORDS = false;
+      const MANUAL_NUDGE_BY_PAGE: Record<number, { x: number; y: number }> = {
+        1: { x: 0, y: 0 },
+      };
+
+      const allCoords = collectCoords(rawCoords);
+      const autoOffsetByPage: Record<number, { x: number; y: number }> = {};
+
+      if (AUTO_CENTER_COORDS) {
+        const pagesWithCoords = Array.from(new Set(allCoords.map((coord) => coord.page)));
+        for (const pageNumber of pagesWithCoords) {
+          const pageCoords = allCoords.filter((coord) => coord.page === pageNumber);
+          if (!pageCoords.length) continue;
+
+          const minX = Math.min(...pageCoords.map((coord) => coord.x));
+          const maxX = Math.max(...pageCoords.map((coord) => coord.x + coord.width));
+          const minY = Math.min(...pageCoords.map((coord) => coord.y));
+          const maxY = Math.max(...pageCoords.map((coord) => coord.y + coord.height));
+
+          const page = pages[pageNumber - 1];
+          if (!page) continue;
+
+          const pageCenterX = page.getWidth() / 2;
+          const pageCenterY = page.getHeight() / 2;
+          const dataCenterX = minX + (maxX - minX) / 2;
+          const dataCenterY = minY + (maxY - minY) / 2;
+
+          autoOffsetByPage[pageNumber] = {
+            x: pageCenterX - dataCenterX,
+            y: pageCenterY - dataCenterY,
+          };
+        }
+      }
+
+      const getPageOffset = (pageNumber: number) => {
+        const autoOffset = autoOffsetByPage[pageNumber] || { x: 0, y: 0 };
+        const manualOffset = MANUAL_NUDGE_BY_PAGE[pageNumber] || { x: 0, y: 0 };
+        return {
+          x: autoOffset.x + manualOffset.x,
+          y: autoOffset.y + manualOffset.y,
+        };
+      };
+
+      const coords = transformCoords(rawCoords, (coord) => {
+        const offset = getPageOffset(coord.page);
+        return {
+          ...coord,
+          x: coord.x + offset.x,
+          y: coord.y + offset.y,
+        };
+      });
+
+      const getPage = (coord: Coord) => {
+        const page = pages[coord.page - 1];
+        if (!page) throw new Error(`Page ${coord.page} introuvable`);
+        return page;
+      };
+
+      const compactForBoxes = (
+        value: string | undefined,
+        mode: "any" | "digits" | "alnum" = "any",
+      ) => {
+        const raw = value || "";
+        if (mode === "digits") return raw.replace(/\D/g, "");
+        if (mode === "alnum") return raw.replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
+        return raw.replace(/\s+/g, "");
+      };
+
+      const PDF_NUDGE = {
+        text: { x: 0, y: -0.5 },
+        boxes: { x: 0, y: -0.3 },
+        marks: { x: 0, y: 0 },
+      };
+      const INK = rgb(0, 0, 0);
+
+      type DrawCenteredTextOptions = {
+        value?: string;
+        coord: Coord;
+        page: import("pdf-lib").PDFPage;
+        font: import("pdf-lib").PDFFont;
+        color?: ReturnType<typeof rgb>;
+        maxFontSize?: number;
+        minFontSize?: number;
+        paddingX?: number;
+        align?: "left" | "center";
+        baselineNudge?: number;
+      };
+
+      const drawCenteredTextInCoord = ({
+        value,
+        coord,
+        page,
+        font,
+        color = INK,
+        maxFontSize = 9,
+        minFontSize = 5,
+        paddingX = 1,
+        align = "left",
+        baselineNudge = 0,
+      }: DrawCenteredTextOptions) => {
+        const text = (value ?? "").trim();
+        if (!text) return;
+
+        const maxWidth = Math.max(0, coord.width - paddingX * 2);
+        let size = maxFontSize;
+        while (size > minFontSize && font.widthOfTextAtSize(text, size) > maxWidth) {
+          size -= 0.5;
+        }
+
+        const textWidth = font.widthOfTextAtSize(text, size);
+        const glyphH = font.heightAtSize(size);
+        const descent = size * 0.18;
+        const y = coord.y + (coord.height - glyphH) / 2 + descent + baselineNudge;
+
+        const x =
+          align === "center"
+            ? coord.x + (coord.width - textWidth) / 2
+            : coord.x + paddingX;
+
+        page.drawText(text, { x, y, size, font, color });
+      };
+
+      type DrawBoxesOptions = {
+        value?: string;
+        boxCoords: Coord[];
+        pages: import("pdf-lib").PDFPage[];
+        boxFont: import("pdf-lib").PDFFont;
+        color?: ReturnType<typeof rgb>;
+        maxFontSize?: number;
+        minFontSize?: number;
+        baselineNudge?: number;
+      };
+
+      const drawCenteredBoxes = ({
+        value,
+        boxCoords,
+        pages,
+        boxFont,
+        color = INK,
+        maxFontSize = 9,
+        minFontSize = 6,
+        baselineNudge = 0,
+      }: DrawBoxesOptions) => {
+        const chars = (value || "").slice(0, boxCoords.length).split("");
+
+        boxCoords.forEach((coord, idx) => {
+          const ch = chars[idx];
+          if (!ch) return;
+          const page = pages[coord.page - 1];
+          if (!page) return;
+
+          let size = maxFontSize;
+          while (
+            size > minFontSize &&
+            boxFont.widthOfTextAtSize(ch, size) > coord.width - 2
+          ) {
+            size -= 0.5;
+          }
+
+          const charWidth = boxFont.widthOfTextAtSize(ch, size);
+          const glyphH = boxFont.heightAtSize(size);
+          const descent = size * 0.157;
+          const x = coord.x + (coord.width - charWidth) / 2;
+          const y = coord.y + (coord.height - glyphH) / 2 + descent + baselineNudge;
+
+          page.drawText(ch, { x, y, size, font: boxFont, color });
+        });
+      };
+
+      const drawTextAt = (
+        value: string | undefined,
+        coord: Coord,
+        sizeBase = 9,
+        centered = false,
+      ) => {
+        const page = getPage(coord);
+        drawCenteredTextInCoord({
+          value,
+          coord: { ...coord, x: coord.x + PDF_NUDGE.text.x },
+          page,
+          font: textFont,
+          color: INK,
+          maxFontSize: sizeBase,
+          minFontSize: 5,
+          align: centered ? "center" : "left",
+          baselineNudge: PDF_NUDGE.text.y,
+        });
+      };
+
+      const drawMark = (coord: Coord) => {
+        const page = getPage(coord);
+        drawCenteredTextInCoord({
+          value: "X",
+          coord: { ...coord, x: coord.x + PDF_NUDGE.marks.x },
+          page,
+          font: textFont,
+          color: INK,
+          maxFontSize: 10,
+          minFontSize: 6,
+          align: "center",
+          baselineNudge: PDF_NUDGE.marks.y,
+        });
+      };
+
+      const drawSelectedOptionCircle = (coord: Coord) => {
+        const page = getPage(coord);
+        const cx = coord.x + coord.width / 2 + PDF_NUDGE.marks.x;
+        const cy = coord.y + coord.height / 2 + PDF_NUDGE.marks.y;
+        const radius = Math.max(4, Math.min(coord.width, coord.height) * 0.45);
+        page.drawCircle({
+          x: cx,
+          y: cy,
+          size: radius,
+          borderColor: INK,
+          borderWidth: 1,
+          color: rgb(1, 1, 1),
+          opacity: 0,
+          borderOpacity: 1,
+        });
+      };
+
+      const drawBoxes = (value: string | undefined, boxCoords: Coord[], sizeBase = 9) => {
+        drawCenteredBoxes({
+          value,
+          boxCoords: boxCoords.map((coord) => ({
+            ...coord,
+            x: coord.x + PDF_NUDGE.boxes.x,
+          })),
+          pages,
+          boxFont,
+          color: INK,
+          maxFontSize: sizeBase,
+          minFontSize: 6,
+          baselineNudge: PDF_NUDGE.boxes.y,
+        });
+      };
+
+      const drawSignature = async (dataUrl: string | undefined, coord: Coord) => {
+        if (!dataUrl) return;
+        const page = getPage(coord);
+        try {
+          const imgBytes = await fetch(dataUrl).then((r) => r.arrayBuffer());
+          let image;
+          try {
+            image = await pdfDoc.embedPng(imgBytes);
+          } catch {
+            image = await pdfDoc.embedJpg(imgBytes);
+          }
+          page.drawImage(image, {
+            x: coord.x,
+            y: coord.y,
+            width: coord.width,
+            height: coord.height,
+          });
+        } catch {
+          // Ignore malformed signature data
+        }
+      };
+
+      const formatDateSlash = (value: Date | string | undefined) => {
+        const raw = formatDateRaw(value);
+        if (raw.length !== 8) return "";
+        return `${raw.slice(0, 2)}/${raw.slice(2, 4)}/${raw.slice(4)}`;
+      };
+
+      const ext = formData as BankBhFormData & {
+        sigle?: string;
+        mandatoryDatePlaceOfBirth?: string;
+        mandatoryIdNumber?: string;
+        mandatoryIdType?: string;
+        mandatoryAddress?: string;
+      };
+
+      const fullName = `${formData.nameOrCompanyName || ""} ${formData.firstName || ""}`.trim();
+      const dateAndPlace = `${formatDateSlash(formData.dateOfBirth)} ${formData.placeOfBirth || ""}`.trim();
+      const phoneDigits = compactForBoxes(formData.mobilePhone, "digits").slice(-8);
+
+      if (customerType === "legal") drawMark(coords.personLegal);
+      if (customerType === "natural") drawMark(coords.personNatural);
+
+      drawBoxes(compactForBoxes(formData.accountNumber, "alnum"), coords.accountNumber);
+      drawBoxes(compactForBoxes(formData.openingDate, "digits"), coords.openingDate);
+      drawBoxes(compactForBoxes(formData.taxId, "alnum"), coords.taxId);
+      drawBoxes(compactForBoxes(formData.currency, "alnum"), coords.currency);
+      drawBoxes(compactForBoxes(formData.idNumber, "alnum"), coords.idNumber);
+      drawTextAt(formData.idType, coords.idType, 9);
+      drawBoxes(formatDateRaw(formData.idIssueDate), coords.idIssueDate);
+      drawBoxes(compactForBoxes(formData.rne, "alnum"), coords.rne);
+      drawBoxes(compactForBoxes(formData.customsCode, "alnum"), coords.customsCode);
+
+      drawTextAt(formData.nameOrCompanyName, coords.beneficiaryName, 10);
+      drawTextAt(formData.firstName, coords.beneficiaryFirstName, 10);
+      drawTextAt(formData.gender, coords.beneficiaryGender, 9, true);
+      drawTextAt(formData.nationality, coords.beneficiaryNationality, 9);
+      drawTextAt(formData.legalForm, coords.beneficiaryLegalForm, 9);
+      drawTextAt(formData.sectorOfActivity, coords.beneficiarySector, 8);
+      drawBoxes(formatDateRaw(formData.dateOfBirth), coords.beneficiaryBirthDate);
+
+      drawTextAt(formData.address, coords.address, 8);
+      drawTextAt(formData.city, coords.cityDistrict, 8);
+      drawBoxes(compactForBoxes(formData.postalCode, "digits"), coords.postalCode);
+      drawTextAt(formData.city, coords.city, 9);
+      drawTextAt(formData.governorate, coords.governorate, 8);
+      drawTextAt(ext.sigle, coords.sigle, 8);
+      drawBoxes(phoneDigits, coords.phone);
+      drawBoxes(phoneDigits, coords.mobile);
+      drawTextAt(formData.email, coords.email, 7);
+
+      if (formData.signatureManagement === 0) drawSelectedOptionCircle(coords.sigUnique);
+      if (formData.signatureManagement === 1) drawSelectedOptionCircle(coords.sigSeparated);
+      if (formData.signatureManagement === 2) drawSelectedOptionCircle(coords.sigJoint);
+
+      drawTextAt(fullName, coords.leftName, 9);
+      drawTextAt(dateAndPlace, coords.leftBirthDatePlace, 8);
+      drawTextAt(formData.idNumber, coords.leftIdNumber, 9);
+      drawTextAt(formData.idType, coords.leftIdType, 8);
+      drawTextAt(formData.address, coords.leftAddress, 8);
+      drawTextAt(formData.mandatoryName, coords.rightName, 9);
+      drawTextAt(ext.mandatoryDatePlaceOfBirth, coords.rightBirthDatePlace, 8);
+      drawTextAt(ext.mandatoryIdNumber, coords.rightIdNumber, 9);
+      drawTextAt(ext.mandatoryIdType, coords.rightIdType, 8);
+      drawTextAt(ext.mandatoryAddress, coords.rightAddress, 8);
+      drawTextAt(formData.mandateTitle, coords.mandateTitle, 8);
+
+      await drawSignature(formData.signatureSpecimen, coords.signatureHolder);
+      await drawSignature(formData.finalSignature, coords.signatureMandatory);
+
+      drawBoxes(compactForBoxes(formData.bctAuthorization, "alnum"), coords.bctAuthorization);
+      drawBoxes(compactForBoxes(formData.footerDate, "digits"), coords.footerDate);
+
+      const pdfBytes = await pdfDoc.save();
+      const blob = new Blob([pdfBytes], { type: "application/pdf" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `BH_Ouverture_Compte_${formData.nameOrCompanyName || "formulaire"}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      toast.dismiss(toastId);
+      toast.success("PDF telecharge avec succes");
+    } catch (error) {
+      console.error("Error generating PDF:", error);
+      toast.dismiss(toastId);
+      toast.error("Erreur lors de la generation du PDF");
     }
   };
 
