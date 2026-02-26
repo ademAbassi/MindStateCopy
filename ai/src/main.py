@@ -4,6 +4,7 @@ from fastapi import FastAPI, APIRouter
 from fastapi.middleware.cors import CORSMiddleware
 
 from .agents.finance_agent_2.api.routes.chat_routes import router as finance_v2_router
+from .agents.finance_agent_2.api.routes.rag_admin_routes import router as finance_rag_router
 from .agents.recruiter.api.routes import health, cvs, job_descriptions, matches
 from .agents.bank_chat.api.routes import rag_admin_routes, chat_routes
 from .agents.legal_agent.api.routes import legal_agent_v2
@@ -109,6 +110,7 @@ log.info("Bank Agent API initialized (v2)")
 
 # finance bot agent v2 (with LLM agent)
 api_router.include_router(finance_v2_router)
+api_router.include_router(finance_rag_router)
 log.info("Finance Agent V2 API initialized")
 
 # gov flow agent
