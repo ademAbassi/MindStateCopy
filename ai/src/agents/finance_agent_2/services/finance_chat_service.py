@@ -347,11 +347,6 @@ async def stream_agent_response(
                     full_response += chunk.content
                     yield chunk.content
         
-        # Save AI response after streaming completes
-        if full_response:
-            chat_history.add_ai_message(full_response)
-            log.info(f"[SERVICE] Stream complete, saved {len(full_response)} chars")
-            
         # Check for generated charts and yield them
         charts = get_charts(conversation_id)
         if charts:
@@ -366,7 +361,9 @@ async def stream_agent_response(
                     "plotly_json": chart["plotly_json"]
                 })
             # Yield special marker for frontend
-            yield f"\n\n[FINANCE_CHARTS: {json.dumps(chart_metadata)}]"
+            marker = f"\n\n[FINANCE_CHARTS: {json.dumps(chart_metadata)}]"
+            full_response += marker
+            yield marker
             
             # Clear flash storage
             clear_charts(conversation_id)
@@ -377,7 +374,15 @@ async def stream_agent_response(
         if rag_sources:
             import json
             log.info(f"[SERVICE] Sending {len(rag_sources)} RAG sources at end of stream")
-            yield f"\n\n[FINANCE_SOURCES: {json.dumps(rag_sources)}]"
+            marker = f"\n\n[FINANCE_SOURCES: {json.dumps(rag_sources)}]"
+            full_response += marker
+            yield marker
+
+        # Save AI response after all markers are accumulated
+        if full_response:
+            chat_history.add_ai_message(full_response)
+            log.info(f"[SERVICE] Stream complete, saved {len(full_response)} chars to history")
+
             
     finally:
         # Clear context when stream ends or fails
