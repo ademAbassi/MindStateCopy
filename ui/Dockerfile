@@ -9,9 +9,9 @@ ARG VITE_KEYCLOAK_URL="http://localhost:8080"
 ARG VITE_KEYCLOAK_REALM="mindstate"
 ARG VITE_KEYCLOAK_CLIENT_ID="mindstate-ui"
 ARG VITE_AI_URL="http://localhost:8000/ai"
-ARG VITE_OCR_API_URL="https://ocrtranslator.preprodmindstate.cloud/ocr-translate"
+ARG VITE_OCR_API_URL="https://ocrayet2.preprodmindstate.cloud/ocr"
 #https://ocrv2.preprodmindstate.cloud/ocr
-ARG VITE_OCR_MOCK_MODE="true"
+ARG VITE_OCR_MOCK_MODE="false"
 
 # Export them as environment variables so Vite can read them
 ENV VITE_KEYCLOAK_URL=${VITE_KEYCLOAK_URL}

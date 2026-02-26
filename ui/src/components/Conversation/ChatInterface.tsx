@@ -3029,7 +3029,7 @@ export default function ChatInterface({
         console.log("🔴 promptOverride:", promptOverride);
         console.log("🔴 input:", input);
         console.log("🔴 textToSend:", textToSend);
-        if (!textToSend.trim()) return;
+        if (!textToSend.trim() && !selectedFile) return;
         if (promptOverride && promptOverride === lastPromptRef.current) {
             console.log("⚪ Ignoring duplicate initialPrompt send:", promptOverride);
             return;
@@ -3360,7 +3360,7 @@ export default function ChatInterface({
                                             return null;
                                         })()}
                                         <span className="llm-selected-name">{getSelectedLLMName() || t.modelButtonLabel}</span>
-                                        <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M3 4.5L6 7.5L9 4.5" stroke="#595959" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                                        <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M3 4.5L6 7.5L9 4.5" stroke="#595959" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
                                     </button>
                                     {showLLMDropdown && (
                                         <div className="llm-dropdown">
@@ -3378,11 +3378,11 @@ export default function ChatInterface({
                                                             {llm.id === selectedLLM && (
                                                                 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
                                                                     <g clipPath="url(#clip0_995_15312)">
-                                                                        <path d="M4.16602 10.0007L8.33268 14.1673L16.666 5.83398" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                                                                        <path d="M4.16602 10.0007L8.33268 14.1673L16.666 5.83398" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                                                                     </g>
                                                                     <defs>
                                                                         <clipPath id="clip0_995_15312">
-                                                                            <rect width="20" height="20" fill="white"/>
+                                                                            <rect width="20" height="20" fill="white" />
                                                                         </clipPath>
                                                                     </defs>
                                                                 </svg>
@@ -3459,24 +3459,24 @@ export default function ChatInterface({
                                         <div className="gradient-background-blur-new"></div>
                                         <svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
                                             <g filter="url(#filter0_i_995_15198)">
-                                                <rect width="64" height="64" rx="32" fill="url(#paint0_linear_995_15198)"/>
-                                                <path d="M47.4664 27.3796C47.003 25.6139 46.2225 23.9951 45.0761 22.5408C42.4572 19.0181 38.9144 16.9057 34.4845 16.2036C32.7924 15.9333 31.082 15.9421 29.3685 16.1712C26.0453 16.6149 23.219 17.9957 20.8165 20.2198C18.1854 22.6524 16.5695 25.608 16.1152 29.0836C15.9018 30.7113 15.8622 32.3888 17.1091 33.7668C18.0787 35.2122 19.5818 35.7117 21.2373 35.7499C24.0544 35.8145 26.8746 35.7734 29.6948 35.7734C30.8137 35.7734 31.7893 35.4091 32.6796 34.7422C33.6247 34.0341 34.2253 33.0411 35.0546 32.239C35.8016 31.5163 36.5272 30.8728 37.6309 30.6319C39.7468 30.1677 41.5913 30.6496 43.2194 31.9393C44.3017 32.7972 44.6341 34.04 44.1615 35.1711C43.756 36.1494 43.0426 36.8986 42.1035 37.4333C40.9175 38.1091 39.5913 38.206 38.262 38.2119C34.3808 38.2266 30.4996 38.2178 26.6185 38.2207C25.7038 38.2207 25.1215 38.632 24.9904 39.4223C24.8745 40.1098 24.9965 40.7621 25.5727 41.2556C26.152 41.7492 26.7465 42.2281 27.338 42.7099C29.3045 44.3023 31.2679 45.8976 33.2436 47.4812C33.4753 47.6663 33.7467 47.8279 34.0271 47.9307C34.6705 48.1687 35.3503 47.7662 35.5607 47.1433C35.8199 46.3736 35.5363 45.8124 34.9723 45.313C33.5515 44.0585 32.1277 42.8069 30.71 41.5494C30.6033 41.4554 30.399 41.4114 30.457 41.1704C30.7801 41.1704 31.1033 41.1704 31.4295 41.1704C34.1247 41.1704 36.8229 41.1734 39.5181 41.1763C43.2743 41.1763 46.1646 38.87 47.2713 35.6706C48.2134 32.9471 48.2012 30.1677 47.4695 27.3884L47.4664 27.3796ZM42.9297 25.0557C42.884 25.038 42.8261 25.0263 42.7651 25.0204C42.8261 25.0263 42.881 25.038 42.9297 25.0557ZM44.3353 28.7957C43.1096 28.164 41.8566 27.647 40.4541 27.5911C37.7711 27.1269 35.3595 27.6235 33.3229 29.4509C32.5515 30.0414 31.9966 30.8288 31.3228 31.5075C30.6033 32.2331 29.7679 32.5857 28.7191 32.5739C26.7404 32.5504 24.7648 32.5592 22.7861 32.5739C22.1092 32.5798 21.4507 32.4887 20.7982 32.3301C20.7464 32.3242 20.6976 32.3213 20.6458 32.3154C20.6031 32.2155 20.533 32.145 20.4141 32.1391L20.2068 32.0187C20.1549 32.051 20.1122 32.0657 20.0818 32.0686C20.1153 32.0657 20.1549 32.051 20.2068 32.0187C20.1549 31.9158 20.0726 31.8659 19.9568 31.8571C19.9171 31.8071 19.8775 31.7572 19.8409 31.7072C19.1061 30.6613 19.2281 29.5508 19.5696 28.4226C21.036 23.6102 24.3501 20.6399 29.3929 19.5205C33.1704 18.6832 36.5577 19.688 39.6126 21.8827C40.7468 22.6994 41.7133 23.6778 42.5547 24.7707L42.6493 24.8911C42.6858 24.9352 42.7224 24.9763 42.759 25.0145C42.8017 25.1967 42.884 25.3495 43.0852 25.4112L43.07 25.4347C43.4602 26.3278 43.9938 27.1651 44.259 28.1112C44.317 28.3139 44.4237 28.5078 44.3322 28.7898L44.3353 28.7957Z" fill="white"/>
+                                                <rect width="64" height="64" rx="32" fill="url(#paint0_linear_995_15198)" />
+                                                <path d="M47.4664 27.3796C47.003 25.6139 46.2225 23.9951 45.0761 22.5408C42.4572 19.0181 38.9144 16.9057 34.4845 16.2036C32.7924 15.9333 31.082 15.9421 29.3685 16.1712C26.0453 16.6149 23.219 17.9957 20.8165 20.2198C18.1854 22.6524 16.5695 25.608 16.1152 29.0836C15.9018 30.7113 15.8622 32.3888 17.1091 33.7668C18.0787 35.2122 19.5818 35.7117 21.2373 35.7499C24.0544 35.8145 26.8746 35.7734 29.6948 35.7734C30.8137 35.7734 31.7893 35.4091 32.6796 34.7422C33.6247 34.0341 34.2253 33.0411 35.0546 32.239C35.8016 31.5163 36.5272 30.8728 37.6309 30.6319C39.7468 30.1677 41.5913 30.6496 43.2194 31.9393C44.3017 32.7972 44.6341 34.04 44.1615 35.1711C43.756 36.1494 43.0426 36.8986 42.1035 37.4333C40.9175 38.1091 39.5913 38.206 38.262 38.2119C34.3808 38.2266 30.4996 38.2178 26.6185 38.2207C25.7038 38.2207 25.1215 38.632 24.9904 39.4223C24.8745 40.1098 24.9965 40.7621 25.5727 41.2556C26.152 41.7492 26.7465 42.2281 27.338 42.7099C29.3045 44.3023 31.2679 45.8976 33.2436 47.4812C33.4753 47.6663 33.7467 47.8279 34.0271 47.9307C34.6705 48.1687 35.3503 47.7662 35.5607 47.1433C35.8199 46.3736 35.5363 45.8124 34.9723 45.313C33.5515 44.0585 32.1277 42.8069 30.71 41.5494C30.6033 41.4554 30.399 41.4114 30.457 41.1704C30.7801 41.1704 31.1033 41.1704 31.4295 41.1704C34.1247 41.1704 36.8229 41.1734 39.5181 41.1763C43.2743 41.1763 46.1646 38.87 47.2713 35.6706C48.2134 32.9471 48.2012 30.1677 47.4695 27.3884L47.4664 27.3796ZM42.9297 25.0557C42.884 25.038 42.8261 25.0263 42.7651 25.0204C42.8261 25.0263 42.881 25.038 42.9297 25.0557ZM44.3353 28.7957C43.1096 28.164 41.8566 27.647 40.4541 27.5911C37.7711 27.1269 35.3595 27.6235 33.3229 29.4509C32.5515 30.0414 31.9966 30.8288 31.3228 31.5075C30.6033 32.2331 29.7679 32.5857 28.7191 32.5739C26.7404 32.5504 24.7648 32.5592 22.7861 32.5739C22.1092 32.5798 21.4507 32.4887 20.7982 32.3301C20.7464 32.3242 20.6976 32.3213 20.6458 32.3154C20.6031 32.2155 20.533 32.145 20.4141 32.1391L20.2068 32.0187C20.1549 32.051 20.1122 32.0657 20.0818 32.0686C20.1153 32.0657 20.1549 32.051 20.2068 32.0187C20.1549 31.9158 20.0726 31.8659 19.9568 31.8571C19.9171 31.8071 19.8775 31.7572 19.8409 31.7072C19.1061 30.6613 19.2281 29.5508 19.5696 28.4226C21.036 23.6102 24.3501 20.6399 29.3929 19.5205C33.1704 18.6832 36.5577 19.688 39.6126 21.8827C40.7468 22.6994 41.7133 23.6778 42.5547 24.7707L42.6493 24.8911C42.6858 24.9352 42.7224 24.9763 42.759 25.0145C42.8017 25.1967 42.884 25.3495 43.0852 25.4112L43.07 25.4347C43.4602 26.3278 43.9938 27.1651 44.259 28.1112C44.317 28.3139 44.4237 28.5078 44.3322 28.7898L44.3353 28.7957Z" fill="white" />
                                             </g>
                                             <defs>
                                                 <filter id="filter0_i_995_15198" x="0" y="0" width="72" height="64" filterUnits="userSpaceOnUse" colorInterpolationFilters="sRGB">
-                                                    <feFlood floodOpacity="0" result="BackgroundImageFix"/>
-                                                    <feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
-                                                    <feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
-                                                    <feOffset dx="8"/>
-                                                    <feGaussianBlur stdDeviation="4"/>
-                                                    <feComposite in2="hardAlpha" operator="arithmetic" k2="-1" k3="1"/>
-                                                    <feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.25 0"/>
-                                                    <feBlend mode="normal" in2="shape" result="effect1_innerShadow_995_15198"/>
+                                                    <feFlood floodOpacity="0" result="BackgroundImageFix" />
+                                                    <feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape" />
+                                                    <feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha" />
+                                                    <feOffset dx="8" />
+                                                    <feGaussianBlur stdDeviation="4" />
+                                                    <feComposite in2="hardAlpha" operator="arithmetic" k2="-1" k3="1" />
+                                                    <feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.25 0" />
+                                                    <feBlend mode="normal" in2="shape" result="effect1_innerShadow_995_15198" />
                                                 </filter>
                                                 <linearGradient id="paint0_linear_995_15198" x1="31.6091" y1="2.45782" x2="32.4131" y2="64.1208" gradientUnits="userSpaceOnUse">
-                                                    <stop stopColor="#F68B46"/>
-                                                    <stop offset="0.47" stopColor="#EE5A87"/>
-                                                    <stop offset="1" stopColor="#C24F9D"/>
+                                                    <stop stopColor="#F68B46" />
+                                                    <stop offset="0.47" stopColor="#EE5A87" />
+                                                    <stop offset="1" stopColor="#C24F9D" />
                                                 </linearGradient>
                                             </defs>
                                         </svg>
@@ -3498,24 +3498,24 @@ export default function ChatInterface({
                                                 <div style={{ marginRight: '12px', flexShrink: 0 }}>
                                                     <svg width="40" height="40" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
                                                         <g filter="url(#filter0_i_995_15198)">
-                                                            <rect width="64" height="64" rx="32" fill="url(#paint0_linear_995_15198)"/>
-                                                            <path d="M47.4664 27.3796C47.003 25.6139 46.2225 23.9951 45.0761 22.5408C42.4572 19.0181 38.9144 16.9057 34.4845 16.2036C32.7924 15.9333 31.082 15.9421 29.3685 16.1712C26.0453 16.6149 23.219 17.9957 20.8165 20.2198C18.1854 22.6524 16.5695 25.608 16.1152 29.0836C15.9018 30.7113 15.8622 32.3888 17.1091 33.7668C18.0787 35.2122 19.5818 35.7117 21.2373 35.7499C24.0544 35.8145 26.8746 35.7734 29.6948 35.7734C30.8137 35.7734 31.7893 35.4091 32.6796 34.7422C33.6247 34.0341 34.2253 33.0411 35.0546 32.239C35.8016 31.5163 36.5272 30.8728 37.6309 30.6319C39.7468 30.1677 41.5913 30.6496 43.2194 31.9393C44.3017 32.7972 44.6341 34.04 44.1615 35.1711C43.756 36.1494 43.0426 36.8986 42.1035 37.4333C40.9175 38.1091 39.5913 38.206 38.262 38.2119C34.3808 38.2266 30.4996 38.2178 26.6185 38.2207C25.7038 38.2207 25.1215 38.632 24.9904 39.4223C24.8745 40.1098 24.9965 40.7621 25.5727 41.2556C26.152 41.7492 26.7465 42.2281 27.338 42.7099C29.3045 44.3023 31.2679 45.8976 33.2436 47.4812C33.4753 47.6663 33.7467 47.8279 34.0271 47.9307C34.6705 48.1687 35.3503 47.7662 35.5607 47.1433C35.8199 46.3736 35.5363 45.8124 34.9723 45.313C33.5515 44.0585 32.1277 42.8069 30.71 41.5494C30.6033 41.4554 30.399 41.4114 30.457 41.1704C30.7801 41.1704 31.1033 41.1704 31.4295 41.1704C34.1247 41.1704 36.8229 41.1734 39.5181 41.1763C43.2743 41.1763 46.1646 38.87 47.2713 35.6706C48.2134 32.9471 48.2012 30.1677 47.4695 27.3884L47.4664 27.3796ZM42.9297 25.0557C42.884 25.038 42.8261 25.0263 42.7651 25.0204C42.8261 25.0263 42.881 25.038 42.9297 25.0557ZM44.3353 28.7957C43.1096 28.164 41.8566 27.647 40.4541 27.5911C37.7711 27.1269 35.3595 27.6235 33.3229 29.4509C32.5515 30.0414 31.9966 30.8288 31.3228 31.5075C30.6033 32.2331 29.7679 32.5857 28.7191 32.5739C26.7404 32.5504 24.7648 32.5592 22.7861 32.5739C22.1092 32.5798 21.4507 32.4887 20.7982 32.3301C20.7464 32.3242 20.6976 32.3213 20.6458 32.3154C20.6031 32.2155 20.533 32.145 20.4141 32.1391L20.2068 32.0187C20.1549 32.051 20.1122 32.0657 20.0818 32.0686C20.1153 32.0657 20.1549 32.051 20.2068 32.0187C20.1549 31.9158 20.0726 31.8659 19.9568 31.8571C19.9171 31.8071 19.8775 31.7572 19.8409 31.7072C19.1061 30.6613 19.2281 29.5508 19.5696 28.4226C21.036 23.6102 24.3501 20.6399 29.3929 19.5205C33.1704 18.6832 36.5577 19.688 39.6126 21.8827C40.7468 22.6994 41.7133 23.6778 42.5547 24.7707L42.6493 24.8911C42.6858 24.9352 42.7224 24.9763 42.759 25.0145C42.8017 25.1967 42.884 25.3495 43.0852 25.4112L43.07 25.4347C43.4602 26.3278 43.9938 27.1651 44.259 28.1112C44.317 28.3139 44.4237 28.5078 44.3322 28.7898L44.3353 28.7957Z" fill="white"/>
+                                                            <rect width="64" height="64" rx="32" fill="url(#paint0_linear_995_15198)" />
+                                                            <path d="M47.4664 27.3796C47.003 25.6139 46.2225 23.9951 45.0761 22.5408C42.4572 19.0181 38.9144 16.9057 34.4845 16.2036C32.7924 15.9333 31.082 15.9421 29.3685 16.1712C26.0453 16.6149 23.219 17.9957 20.8165 20.2198C18.1854 22.6524 16.5695 25.608 16.1152 29.0836C15.9018 30.7113 15.8622 32.3888 17.1091 33.7668C18.0787 35.2122 19.5818 35.7117 21.2373 35.7499C24.0544 35.8145 26.8746 35.7734 29.6948 35.7734C30.8137 35.7734 31.7893 35.4091 32.6796 34.7422C33.6247 34.0341 34.2253 33.0411 35.0546 32.239C35.8016 31.5163 36.5272 30.8728 37.6309 30.6319C39.7468 30.1677 41.5913 30.6496 43.2194 31.9393C44.3017 32.7972 44.6341 34.04 44.1615 35.1711C43.756 36.1494 43.0426 36.8986 42.1035 37.4333C40.9175 38.1091 39.5913 38.206 38.262 38.2119C34.3808 38.2266 30.4996 38.2178 26.6185 38.2207C25.7038 38.2207 25.1215 38.632 24.9904 39.4223C24.8745 40.1098 24.9965 40.7621 25.5727 41.2556C26.152 41.7492 26.7465 42.2281 27.338 42.7099C29.3045 44.3023 31.2679 45.8976 33.2436 47.4812C33.4753 47.6663 33.7467 47.8279 34.0271 47.9307C34.6705 48.1687 35.3503 47.7662 35.5607 47.1433C35.8199 46.3736 35.5363 45.8124 34.9723 45.313C33.5515 44.0585 32.1277 42.8069 30.71 41.5494C30.6033 41.4554 30.399 41.4114 30.457 41.1704C30.7801 41.1704 31.1033 41.1704 31.4295 41.1704C34.1247 41.1704 36.8229 41.1734 39.5181 41.1763C43.2743 41.1763 46.1646 38.87 47.2713 35.6706C48.2134 32.9471 48.2012 30.1677 47.4695 27.3884L47.4664 27.3796ZM42.9297 25.0557C42.884 25.038 42.8261 25.0263 42.7651 25.0204C42.8261 25.0263 42.881 25.038 42.9297 25.0557ZM44.3353 28.7957C43.1096 28.164 41.8566 27.647 40.4541 27.5911C37.7711 27.1269 35.3595 27.6235 33.3229 29.4509C32.5515 30.0414 31.9966 30.8288 31.3228 31.5075C30.6033 32.2331 29.7679 32.5857 28.7191 32.5739C26.7404 32.5504 24.7648 32.5592 22.7861 32.5739C22.1092 32.5798 21.4507 32.4887 20.7982 32.3301C20.7464 32.3242 20.6976 32.3213 20.6458 32.3154C20.6031 32.2155 20.533 32.145 20.4141 32.1391L20.2068 32.0187C20.1549 32.051 20.1122 32.0657 20.0818 32.0686C20.1153 32.0657 20.1549 32.051 20.2068 32.0187C20.1549 31.9158 20.0726 31.8659 19.9568 31.8571C19.9171 31.8071 19.8775 31.7572 19.8409 31.7072C19.1061 30.6613 19.2281 29.5508 19.5696 28.4226C21.036 23.6102 24.3501 20.6399 29.3929 19.5205C33.1704 18.6832 36.5577 19.688 39.6126 21.8827C40.7468 22.6994 41.7133 23.6778 42.5547 24.7707L42.6493 24.8911C42.6858 24.9352 42.7224 24.9763 42.759 25.0145C42.8017 25.1967 42.884 25.3495 43.0852 25.4112L43.07 25.4347C43.4602 26.3278 43.9938 27.1651 44.259 28.1112C44.317 28.3139 44.4237 28.5078 44.3322 28.7898L44.3353 28.7957Z" fill="white" />
                                                         </g>
                                                         <defs>
                                                             <filter id="filter0_i_995_15198" x="0" y="0" width="72" height="64" filterUnits="userSpaceOnUse" colorInterpolationFilters="sRGB">
-                                                                <feFlood floodOpacity="0" result="BackgroundImageFix"/>
-                                                                <feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
-                                                                <feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
-                                                                <feOffset dx="8"/>
-                                                                <feGaussianBlur stdDeviation="4"/>
-                                                                <feComposite in2="hardAlpha" operator="arithmetic" k2="-1" k3="1"/>
-                                                                <feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.25 0"/>
-                                                                <feBlend mode="normal" in2="shape" result="effect1_innerShadow_995_15198"/>
+                                                                <feFlood floodOpacity="0" result="BackgroundImageFix" />
+                                                                <feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape" />
+                                                                <feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha" />
+                                                                <feOffset dx="8" />
+                                                                <feGaussianBlur stdDeviation="4" />
+                                                                <feComposite in2="hardAlpha" operator="arithmetic" k2="-1" k3="1" />
+                                                                <feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.25 0" />
+                                                                <feBlend mode="normal" in2="shape" result="effect1_innerShadow_995_15198" />
                                                             </filter>
                                                             <linearGradient id="paint0_linear_995_15198" x1="31.6091" y1="2.45782" x2="32.4131" y2="64.1208" gradientUnits="userSpaceOnUse">
-                                                                <stop stopColor="#F68B46"/>
-                                                                <stop offset="0.47" stopColor="#EE5A87"/>
-                                                                <stop offset="1" stopColor="#C24F9D"/>
+                                                                <stop stopColor="#F68B46" />
+                                                                <stop offset="0.47" stopColor="#EE5A87" />
+                                                                <stop offset="1" stopColor="#C24F9D" />
                                                             </linearGradient>
                                                         </defs>
                                                     </svg>
@@ -3676,24 +3676,24 @@ export default function ChatInterface({
                                             <div style={{ marginRight: '12px', flexShrink: 0 }}>
                                                 <svg width="40" height="40" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
                                                     <g filter="url(#filter0_i_995_15198)">
-                                                        <rect width="64" height="64" rx="32" fill="url(#paint0_linear_995_15198)"/>
-                                                        <path d="M47.4664 27.3796C47.003 25.6139 46.2225 23.9951 45.0761 22.5408C42.4572 19.0181 38.9144 16.9057 34.4845 16.2036C32.7924 15.9333 31.082 15.9421 29.3685 16.1712C26.0453 16.6149 23.219 17.9957 20.8165 20.2198C18.1854 22.6524 16.5695 25.608 16.1152 29.0836C15.9018 30.7113 15.8622 32.3888 17.1091 33.7668C18.0787 35.2122 19.5818 35.7117 21.2373 35.7499C24.0544 35.8145 26.8746 35.7734 29.6948 35.7734C30.8137 35.7734 31.7893 35.4091 32.6796 34.7422C33.6247 34.0341 34.2253 33.0411 35.0546 32.239C35.8016 31.5163 36.5272 30.8728 37.6309 30.6319C39.7468 30.1677 41.5913 30.6496 43.2194 31.9393C44.3017 32.7972 44.6341 34.04 44.1615 35.1711C43.756 36.1494 43.0426 36.8986 42.1035 37.4333C40.9175 38.1091 39.5913 38.206 38.262 38.2119C34.3808 38.2266 30.4996 38.2178 26.6185 38.2207C25.7038 38.2207 25.1215 38.632 24.9904 39.4223C24.8745 40.1098 24.9965 40.7621 25.5727 41.2556C26.152 41.7492 26.7465 42.2281 27.338 42.7099C29.3045 44.3023 31.2679 45.8976 33.2436 47.4812C33.4753 47.6663 33.7467 47.8279 34.0271 47.9307C34.6705 48.1687 35.3503 47.7662 35.5607 47.1433C35.8199 46.3736 35.5363 45.8124 34.9723 45.313C33.5515 44.0585 32.1277 42.8069 30.71 41.5494C30.6033 41.4554 30.399 41.4114 30.457 41.1704C30.7801 41.1704 31.1033 41.1704 31.4295 41.1704C34.1247 41.1704 36.8229 41.1734 39.5181 41.1763C43.2743 41.1763 46.1646 38.87 47.2713 35.6706C48.2134 32.9471 48.2012 30.1677 47.4695 27.3884L47.4664 27.3796ZM42.9297 25.0557C42.884 25.038 42.8261 25.0263 42.7651 25.0204C42.8261 25.0263 42.881 25.038 42.9297 25.0557ZM44.3353 28.7957C43.1096 28.164 41.8566 27.647 40.4541 27.5911C37.7711 27.1269 35.3595 27.6235 33.3229 29.4509C32.5515 30.0414 31.9966 30.8288 31.3228 31.5075C30.6033 32.2331 29.7679 32.5857 28.7191 32.5739C26.7404 32.5504 24.7648 32.5592 22.7861 32.5739C22.1092 32.5798 21.4507 32.4887 20.7982 32.3301C20.7464 32.3242 20.6976 32.3213 20.6458 32.3154C20.6031 32.2155 20.533 32.145 20.4141 32.1391L20.2068 32.0187C20.1549 32.051 20.1122 32.0657 20.0818 32.0686C20.1153 32.0657 20.1549 32.051 20.2068 32.0187C20.1549 31.9158 20.0726 31.8659 19.9568 31.8571C19.9171 31.8071 19.8775 31.7572 19.8409 31.7072C19.1061 30.6613 19.2281 29.5508 19.5696 28.4226C21.036 23.6102 24.3501 20.6399 29.3929 19.5205C33.1704 18.6832 36.5577 19.688 39.6126 21.8827C40.7468 22.6994 41.7133 23.6778 42.5547 24.7707L42.6493 24.8911C42.6858 24.9352 42.7224 24.9763 42.759 25.0145C42.8017 25.1967 42.884 25.3495 43.0852 25.4112L43.07 25.4347C43.4602 26.3278 43.9938 27.1651 44.259 28.1112C44.317 28.3139 44.4237 28.5078 44.3322 28.7898L44.3353 28.7957Z" fill="white"/>
+                                                        <rect width="64" height="64" rx="32" fill="url(#paint0_linear_995_15198)" />
+                                                        <path d="M47.4664 27.3796C47.003 25.6139 46.2225 23.9951 45.0761 22.5408C42.4572 19.0181 38.9144 16.9057 34.4845 16.2036C32.7924 15.9333 31.082 15.9421 29.3685 16.1712C26.0453 16.6149 23.219 17.9957 20.8165 20.2198C18.1854 22.6524 16.5695 25.608 16.1152 29.0836C15.9018 30.7113 15.8622 32.3888 17.1091 33.7668C18.0787 35.2122 19.5818 35.7117 21.2373 35.7499C24.0544 35.8145 26.8746 35.7734 29.6948 35.7734C30.8137 35.7734 31.7893 35.4091 32.6796 34.7422C33.6247 34.0341 34.2253 33.0411 35.0546 32.239C35.8016 31.5163 36.5272 30.8728 37.6309 30.6319C39.7468 30.1677 41.5913 30.6496 43.2194 31.9393C44.3017 32.7972 44.6341 34.04 44.1615 35.1711C43.756 36.1494 43.0426 36.8986 42.1035 37.4333C40.9175 38.1091 39.5913 38.206 38.262 38.2119C34.3808 38.2266 30.4996 38.2178 26.6185 38.2207C25.7038 38.2207 25.1215 38.632 24.9904 39.4223C24.8745 40.1098 24.9965 40.7621 25.5727 41.2556C26.152 41.7492 26.7465 42.2281 27.338 42.7099C29.3045 44.3023 31.2679 45.8976 33.2436 47.4812C33.4753 47.6663 33.7467 47.8279 34.0271 47.9307C34.6705 48.1687 35.3503 47.7662 35.5607 47.1433C35.8199 46.3736 35.5363 45.8124 34.9723 45.313C33.5515 44.0585 32.1277 42.8069 30.71 41.5494C30.6033 41.4554 30.399 41.4114 30.457 41.1704C30.7801 41.1704 31.1033 41.1704 31.4295 41.1704C34.1247 41.1704 36.8229 41.1734 39.5181 41.1763C43.2743 41.1763 46.1646 38.87 47.2713 35.6706C48.2134 32.9471 48.2012 30.1677 47.4695 27.3884L47.4664 27.3796ZM42.9297 25.0557C42.884 25.038 42.8261 25.0263 42.7651 25.0204C42.8261 25.0263 42.881 25.038 42.9297 25.0557ZM44.3353 28.7957C43.1096 28.164 41.8566 27.647 40.4541 27.5911C37.7711 27.1269 35.3595 27.6235 33.3229 29.4509C32.5515 30.0414 31.9966 30.8288 31.3228 31.5075C30.6033 32.2331 29.7679 32.5857 28.7191 32.5739C26.7404 32.5504 24.7648 32.5592 22.7861 32.5739C22.1092 32.5798 21.4507 32.4887 20.7982 32.3301C20.7464 32.3242 20.6976 32.3213 20.6458 32.3154C20.6031 32.2155 20.533 32.145 20.4141 32.1391L20.2068 32.0187C20.1549 32.051 20.1122 32.0657 20.0818 32.0686C20.1153 32.0657 20.1549 32.051 20.2068 32.0187C20.1549 31.9158 20.0726 31.8659 19.9568 31.8571C19.9171 31.8071 19.8775 31.7572 19.8409 31.7072C19.1061 30.6613 19.2281 29.5508 19.5696 28.4226C21.036 23.6102 24.3501 20.6399 29.3929 19.5205C33.1704 18.6832 36.5577 19.688 39.6126 21.8827C40.7468 22.6994 41.7133 23.6778 42.5547 24.7707L42.6493 24.8911C42.6858 24.9352 42.7224 24.9763 42.759 25.0145C42.8017 25.1967 42.884 25.3495 43.0852 25.4112L43.07 25.4347C43.4602 26.3278 43.9938 27.1651 44.259 28.1112C44.317 28.3139 44.4237 28.5078 44.3322 28.7898L44.3353 28.7957Z" fill="white" />
                                                     </g>
                                                     <defs>
                                                         <filter id="filter0_i_995_15198" x="0" y="0" width="72" height="64" filterUnits="userSpaceOnUse" colorInterpolationFilters="sRGB">
-                                                            <feFlood floodOpacity="0" result="BackgroundImageFix"/>
-                                                            <feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
-                                                            <feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
-                                                            <feOffset dx="8"/>
-                                                            <feGaussianBlur stdDeviation="4"/>
-                                                            <feComposite in2="hardAlpha" operator="arithmetic" k2="-1" k3="1"/>
-                                                            <feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.25 0"/>
-                                                            <feBlend mode="normal" in2="shape" result="effect1_innerShadow_995_15198"/>
+                                                            <feFlood floodOpacity="0" result="BackgroundImageFix" />
+                                                            <feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape" />
+                                                            <feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha" />
+                                                            <feOffset dx="8" />
+                                                            <feGaussianBlur stdDeviation="4" />
+                                                            <feComposite in2="hardAlpha" operator="arithmetic" k2="-1" k3="1" />
+                                                            <feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.25 0" />
+                                                            <feBlend mode="normal" in2="shape" result="effect1_innerShadow_995_15198" />
                                                         </filter>
                                                         <linearGradient id="paint0_linear_995_15198" x1="31.6091" y1="2.45782" x2="32.4131" y2="64.1208" gradientUnits="userSpaceOnUse">
-                                                            <stop stopColor="#F68B46"/>
-                                                            <stop offset="0.47" stopColor="#EE5A87"/>
-                                                            <stop offset="1" stopColor="#C24F9D"/>
+                                                            <stop stopColor="#F68B46" />
+                                                            <stop offset="0.47" stopColor="#EE5A87" />
+                                                            <stop offset="1" stopColor="#C24F9D" />
                                                         </linearGradient>
                                                     </defs>
                                                 </svg>
@@ -3716,413 +3716,413 @@ export default function ChatInterface({
 
                     {/* New Input Box — refactored (Option B) */}
                     <div className="input-section-wrapper">
-                    <div className="input-box-new">
-                        {error && (
-                            <div className="error-banner-modern">
-                                <span className="error-icon-modern">⚠️</span>
-                                <span className="error-text-modern">{error}</span>
-                            </div>
-                        )}
+                        <div className="input-box-new">
+                            {error && (
+                                <div className="error-banner-modern">
+                                    <span className="error-icon-modern">⚠️</span>
+                                    <span className="error-text-modern">{error}</span>
+                                </div>
+                            )}
 
-                        {/* Speech Recording Overlay */}
-                        {isRecording && (
-                            <div className="speech-recording-overlay">
-                                <div className="speech-recording-container">
-                                    {/* Header */}
-                                    <div className="speech-recording-header">
-                                        <div className="speech-recording-indicator">
-                                            <span className="recording-dot"></span>
-                                            <span className="recording-text">Enregistrement en cours...</span>
+                            {/* Speech Recording Overlay */}
+                            {isRecording && (
+                                <div className="speech-recording-overlay">
+                                    <div className="speech-recording-container">
+                                        {/* Header */}
+                                        <div className="speech-recording-header">
+                                            <div className="speech-recording-indicator">
+                                                <span className="recording-dot"></span>
+                                                <span className="recording-text">Enregistrement en cours...</span>
+                                            </div>
+                                        </div>
+
+                                        {/* Visualizer */}
+                                        <VoiceVisualizer isRecording={isRecording} audioLevel={audioLevel} />
+
+                                        {/* Text Preview */}
+                                        <div className="speech-text-preview">
+                                            {speechText || interimText ? (
+                                                <>
+                                                    <span className="speech-final-text">{speechText}</span>
+                                                    <span className="speech-interim-text">{interimText}</span>
+                                                </>
+                                            ) : (
+                                                <span className="speech-placeholder">{t.speechPlaceholder}</span>
+                                            )}
+                                        </div>
+
+                                        {/* Action Buttons */}
+                                        <div className="speech-actions">
+                                            <button
+                                                className="speech-cancel-btn"
+                                                onClick={cancelSpeechRecording}
+                                                type="button"
+                                            >
+                                                <FaTimes />
+                                                <span>Annuler</span>
+                                            </button>
+                                            <button
+                                                className="speech-confirm-btn"
+                                                onClick={confirmSpeechText}
+                                                type="button"
+                                                disabled={!speechText && !interimText}
+                                            >
+                                                <FaCheck />
+                                                <span>Confirmer</span>
+                                            </button>
                                         </div>
                                     </div>
+                                </div>
+                            )}
 
-                                    {/* Visualizer */}
-                                    <VoiceVisualizer isRecording={isRecording} audioLevel={audioLevel} />
+                            {/* Textarea / Input area */}
+                            <div className="input-textarea-wrapper">
+                                {/* @Mention Dropdown */}
+                                {showAgentDropdown && filteredAgents.length > 0 && (
+                                    <div className="agent-dropdown-modern">
+                                        {filteredAgents.map((agent) => (
+                                            <div
+                                                key={String(agent.id)}
+                                                className="agent-dropdown-item-modern"
+                                                onClick={() => selectAgent(agent)}
+                                            >
+                                                <span className="agent-avatar-modern">
+                                                    {(agent.name || `Agent ${agent.id}`)[0].toUpperCase()}
+                                                </span>
+                                                <span className="agent-name-modern">
+                                                    {agent.name || `Agent ${agent.id}`}
+                                                </span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
 
-                                    {/* Text Preview */}
-                                    <div className="speech-text-preview">
-                                        {speechText || interimText ? (
-                                            <>
-                                                <span className="speech-final-text">{speechText}</span>
-                                                <span className="speech-interim-text">{interimText}</span>
-                                            </>
-                                        ) : (
-                                            <span className="speech-placeholder">{t.speechPlaceholder}</span>
+                                {selectedAgent && (
+                                    <div className="selected-agent-chip">
+                                        <span className="agent-avatar-chip">
+                                            {(getAgentNameById(selectedAgent) || 'A')[0].toUpperCase()}
+                                        </span>
+
+                                        <span className="agent-name-chip">
+                                            {getAgentNameById(selectedAgent)}
+                                        </span>
+
+                                        {!agentLocked && (
+                                            <button
+                                                type="button"
+                                                className="agent-remove-btn"
+                                                onClick={removeSelectedAgent}
+                                                aria-label={t.removeAgentAria}
+                                            >
+                                                <FaTimes />
+                                            </button>
+                                        )}
+                                    </div>
+                                )}
+
+                                <textarea
+                                    ref={inputRef}
+                                    placeholder={
+                                        selectedAgent
+                                            ? t.inputPlaceholderWithAgent
+                                            : t.inputPlaceholderNoAgent
+                                    }
+                                    value={input}
+                                    onChange={handleInputChange}
+                                    onKeyDown={handleInputKeyDown}
+                                    onInput={handleTextareaInput}
+                                    className="message-input-new"
+                                    disabled={isSending || isRecording}
+                                    rows={1}
+                                />
+                            </div>
+
+                            {/* Bottom Controls */}
+                            <div className="input-bottom-controls">
+                                <div className="input-left-controls">
+                                    {/* Plus Button with Menu */}
+                                    <div className="plus-menu-wrapper" ref={plusMenuRef}>
+                                        <div className="chat-button-group">
+                                            <button
+                                                className={`plus-btn ${showPlusMenu ? 'active' : ''}`}
+                                                onClick={() => {
+                                                    setShowPlusMenu(!showPlusMenu);
+                                                    setShowIntegrationsMenu(false);
+                                                }}
+                                                type="button"
+                                            >
+                                                <PlusIcon />
+                                            </button>
+                                            {/*<span className="chat-button-label">{t.addButtonLabel}</span>*/}
+                                        </div>
+
+                                        {showPlusMenu && (
+                                            <div className="plus-menu-dropdown">
+                                                <div
+                                                    className="plus-menu-item"
+                                                    onClick={() => {
+                                                        setIsAgentModalOpen(true);
+                                                        setShowPlusMenu(false);
+                                                    }}
+                                                >
+                                                    <CreateAgentIcon />
+                                                    <span>{t.addAgentMenu}</span>
+                                                </div>
+                                                <div className="plus-menu-item" onClick={handleFileUploadClick}>
+                                                    <AddFilesIcon />
+                                                    <span>{t.addFilesMenu}</span>
+                                                </div>
+                                                <div
+                                                    className={`plus-menu-item ${webSearchEnabled ? 'active' : ''}`}
+                                                    onClick={() => {
+                                                        setWebSearchEnabled(!webSearchEnabled);
+                                                    }}
+                                                >
+                                                    <WebSearchIcon active={webSearchEnabled} />
+                                                    <span>{t.webSearchMenu}</span>
+                                                </div>
+                                                <div
+                                                    className={`plus-menu-item ${codeIntegratorEnabled ? 'active' : ''}`}
+                                                    onClick={() => setCodeIntegratorEnabled(!codeIntegratorEnabled)}
+                                                >
+                                                    <CodeIntegratorIcon active={codeIntegratorEnabled} />
+                                                    <span>{t.codeInterpreterMenu}</span>
+                                                </div>
+                                                <div
+                                                    className={`plus-menu-item ${enableWorkspaceFiles ? 'active' : ''}`}
+                                                    onClick={() => setEnableWorkspaceFiles(!enableWorkspaceFiles)}
+                                                >
+                                                    <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                                                        <path
+                                                            d="M2.5 5.83301V14.1663C2.5 14.6087 2.67559 15.0329 2.98816 15.3455C3.30072 15.6581 3.72464 15.8337 4.16667 15.8337H15.8333C16.2754 15.8337 16.6993 15.6581 17.0118 15.3455C17.3244 15.0329 17.5 14.6087 17.5 14.1663V5.83301C17.5 5.39098 17.3244 4.96706 17.0118 4.65449C16.6993 4.34193 16.2754 4.16634 15.8333 4.16634H4.16667C3.72464 4.16634 3.30072 4.34193 2.98816 4.65449C2.67559 4.96706 2.5 5.39098 2.5 5.83301Z"
+                                                            stroke={enableWorkspaceFiles ? "#7C3AED" : "#595959"}
+                                                            strokeWidth="1.5"
+                                                            strokeLinecap="round"
+                                                            strokeLinejoin="round"
+                                                        />
+                                                        <path
+                                                            d="M13.3337 8.33301H6.66699"
+                                                            stroke={enableWorkspaceFiles ? "#7C3AED" : "#595959"}
+                                                            strokeWidth="1.5"
+                                                            strokeLinecap="round"
+                                                            strokeLinejoin="round"
+                                                        />
+                                                        <path
+                                                            d="M13.3337 11.667H6.66699"
+                                                            stroke={enableWorkspaceFiles ? "#7C3AED" : "#595959"}
+                                                            strokeWidth="1.5"
+                                                            strokeLinecap="round"
+                                                            strokeLinejoin="round"
+                                                        />
+                                                    </svg>
+                                                    <span>{t.workspaceFilesMenu}</span>
+                                                </div>
+                                            </div>
                                         )}
                                     </div>
 
-                                    {/* Action Buttons */}
-                                    <div className="speech-actions">
-                                        <button
-                                            className="speech-cancel-btn"
-                                            onClick={cancelSpeechRecording}
-                                            type="button"
-                                        >
-                                            <FaTimes />
-                                            <span>Annuler</span>
-                                        </button>
-                                        <button
-                                            className="speech-confirm-btn"
-                                            onClick={confirmSpeechText}
-                                            type="button"
-                                            disabled={!speechText && !interimText}
-                                        >
-                                            <FaCheck />
-                                            <span>Confirmer</span>
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-                        )}
-
-                        {/* Textarea / Input area */}
-                        <div className="input-textarea-wrapper">
-                            {/* @Mention Dropdown */}
-                            {showAgentDropdown && filteredAgents.length > 0 && (
-                                <div className="agent-dropdown-modern">
-                                    {filteredAgents.map((agent) => (
-                                        <div
-                                            key={String(agent.id)}
-                                            className="agent-dropdown-item-modern"
-                                            onClick={() => selectAgent(agent)}
-                                        >
-                                            <span className="agent-avatar-modern">
-                                                {(agent.name || `Agent ${agent.id}`)[0].toUpperCase()}
-                                            </span>
-                                            <span className="agent-name-modern">
-                                                {agent.name || `Agent ${agent.id}`}
-                                            </span>
-                                        </div>
-                                    ))}
-                                </div>
-                            )}
-
-                            {selectedAgent && (
-                                <div className="selected-agent-chip">
-                                    <span className="agent-avatar-chip">
-                                        {(getAgentNameById(selectedAgent) || 'A')[0].toUpperCase()}
-                                    </span>
-
-                                    <span className="agent-name-chip">
-                                        {getAgentNameById(selectedAgent)}
-                                    </span>
-
-                                    {!agentLocked && (
-                                        <button
-                                            type="button"
-                                            className="agent-remove-btn"
-                                            onClick={removeSelectedAgent}
-                                            aria-label={t.removeAgentAria}
-                                        >
-                                            <FaTimes />
-                                        </button>
-                                    )}
-                                </div>
-                            )}
-
-                            <textarea
-                                ref={inputRef}
-                                placeholder={
-                                    selectedAgent
-                                        ? t.inputPlaceholderWithAgent
-                                        : t.inputPlaceholderNoAgent
-                                }
-                                value={input}
-                                onChange={handleInputChange}
-                                onKeyDown={handleInputKeyDown}
-                                onInput={handleTextareaInput}
-                                className="message-input-new"
-                                disabled={isSending || isRecording}
-                                rows={1}
-                            />
-                        </div>
-
-                        {/* Bottom Controls */}
-                        <div className="input-bottom-controls">
-                            <div className="input-left-controls">
-                                {/* Plus Button with Menu */}
-                                <div className="plus-menu-wrapper" ref={plusMenuRef}>
-                                    <div className="chat-button-group">
-                                        <button
-                                            className={`plus-btn ${showPlusMenu ? 'active' : ''}`}
-                                            onClick={() => {
-                                                setShowPlusMenu(!showPlusMenu);
-                                                setShowIntegrationsMenu(false);
-                                            }}
-                                            type="button"
-                                        >
-                                            <PlusIcon />
-                                        </button>
-                                        {/*<span className="chat-button-label">{t.addButtonLabel}</span>*/}
-                                    </div>
-
-                                    {showPlusMenu && (
-                                        <div className="plus-menu-dropdown">
-                                            <div
-                                                className="plus-menu-item"
+                                    {/* App Integrations Button */}
+                                    <div className="integrations-menu-wrapper" ref={integrationsMenuRef}>
+                                        <div className="chat-button-group">
+                                            <button
+                                                className={`integrations-btn ${showIntegrationsMenu ? 'active' : ''}`}
                                                 onClick={() => {
-                                                    setIsAgentModalOpen(true);
+                                                    setShowIntegrationsMenu(!showIntegrationsMenu);
                                                     setShowPlusMenu(false);
                                                 }}
+                                                type="button"
                                             >
-                                                <CreateAgentIcon />
-                                                <span>{t.addAgentMenu}</span>
+                                                <IntegrationsGridIcon />
+                                            </button>
+                                            {/*<span className="chat-button-label">{t.integrationsButtonLabel}</span>*/}
+                                        </div>
+
+                                        {showIntegrationsMenu && (
+                                            <div className="integrations-menu-dropdown">
+                                                {(Object.keys(INTEGRATION_CONFIG) as Integration[]).map((key) => {
+                                                    const conf = INTEGRATION_CONFIG[key];
+                                                    return (
+                                                        <div
+                                                            key={key}
+                                                            className="plus-menu-item"
+                                                            onClick={() => {
+                                                                if (key === 'github') {
+                                                                    setIsGitHubModalOpen(true);
+                                                                } else if (key === 'sharepoint') {
+                                                                    setIsSharePointModalOpen(true);
+                                                                } else if (key === 'teams') {
+                                                                    setIsTeamsModalOpen(true);
+                                                                } else if (key === 'outlook') {
+                                                                    setIsOutlookModalOpen(true);
+                                                                } else if (key === 'slack') {
+                                                                    setIsSlackModalOpen(true);
+                                                                } else {
+                                                                    window.open(conf.url, "_blank", "noopener,noreferrer");
+                                                                }
+                                                                setShowIntegrationsMenu(false);
+                                                            }}
+                                                        >
+                                                            <div style={{ width: 20, height: 20, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                                                {React.cloneElement(conf.content as React.ReactElement<any>, { width: 20, height: 20 })}
+                                                            </div>
+                                                            <span>{conf.label}</span>
+                                                        </div>
+                                                    );
+                                                })}
                                             </div>
-                                            <div className="plus-menu-item" onClick={handleFileUploadClick}>
-                                                <AddFilesIcon />
-                                                <span>{t.addFilesMenu}</span>
-                                            </div>
+                                        )}
+                                    </div>
+
+                                    {/* Active Tool Chips */}
+                                    {webSearchEnabled && (
+                                        <div className="active-tool-chip" onClick={() => setWebSearchEnabled(false)}>
+                                            <WebSearchIcon active />
+                                            <span>{t.webSearchMenu}</span>
+                                            <button type="button" className="active-tool-remove"><FaTimes size={10} /></button>
+                                        </div>
+                                    )}
+                                    {codeIntegratorEnabled && (
+                                        <div className="active-tool-chip" onClick={() => setCodeIntegratorEnabled(false)}>
+                                            <CodeIntegratorIcon active />
+                                            <span>{t.codeInterpreterMenu}</span>
+                                            <button type="button" className="active-tool-remove"><FaTimes size={10} /></button>
+                                        </div>
+                                    )}
+                                    {enableWorkspaceFiles && (
+                                        <div className="active-tool-chip" onClick={() => setEnableWorkspaceFiles(false)}>
+                                            <svg width="16" height="16" viewBox="0 0 20 20" fill="none">
+                                                <path d="M2.5 5.83301V14.1663C2.5 14.6087 2.67559 15.0329 2.98816 15.3455C3.30072 15.6581 3.72464 15.8337 4.16667 15.8337H15.8333C16.2754 15.8337 16.6993 15.6581 17.0118 15.3455C17.3244 15.0329 17.5 14.6087 17.5 14.1663V5.83301C17.5 5.39098 17.3244 4.96706 17.0118 4.65449C16.6993 4.34193 16.2754 4.16634 15.8333 4.16634H4.16667C3.72464 4.16634 3.30072 4.34193 2.98816 4.65449C2.67559 4.96706 2.5 5.39098 2.5 5.83301Z" stroke="#7A1ECB" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                                                <path d="M13.3337 8.33301H6.66699" stroke="#7A1ECB" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                                                <path d="M13.3337 11.667H6.66699" stroke="#7A1ECB" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                                            </svg>
+                                            <span>{t.workspaceFilesMenu}</span>
+                                            <button type="button" className="active-tool-remove"><FaTimes size={10} /></button>
+                                        </div>
+                                    )}
+                                </div>
+
+                                {/* Right Controls: Microphone + Send */}
+                                <div className="input-right-controls">
+                                    {speechSupported && (
+                                        <button
+                                            className={`microphone-btn-new ${isRecording ? 'recording' : ''}`}
+                                            onClick={isRecording ? stopRecording : startRecording}
+                                            disabled={isSending}
+                                            type="button"
+                                            title={isRecording ? t.stopRecordingTitle : t.startRecordingTitle}
+                                        >
+                                            {isRecording ? <FaStop /> : <MicrophoneIcon />}
+                                        </button>
+                                    )}
+                                    <button
+                                        type="button"
+                                        onClick={() => handleSend()}
+                                        disabled={(!input.trim() && !selectedFile) || isSending}
+                                        className="send-btn-new"
+                                    >
+                                        {isSending ? <div className="spinner-new"></div> : <SendIcon />}
+                                    </button>
+                                </div>
+                            </div>
+
+                            {/* File preview displayed under the input controls */}
+                            {(selectedFile || isUploading) && (
+                                <div
+                                    style={{
+                                        paddingLeft: 12,
+                                        paddingRight: 12,
+                                        paddingTop: 8,
+                                        paddingBottom: 8,
+                                        background: "white",
+                                        borderRadius: 12,
+                                        outline: "1px #F0F0F0 solid",
+                                        outlineOffset: "-1px",
+                                        display: "inline-flex",
+                                        alignItems: "center",
+                                        gap: 12,
+                                        marginTop: 12,
+                                    }}
+                                >
+                                    <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                                        <div
+                                            style={{
+                                                width: 36,
+                                                height: 36,
+                                                display: "flex",
+                                                alignItems: "center",
+                                                justifyContent: "center",
+                                                flexShrink: 0,
+                                            }}
+                                        >
+                                            {renderFileIcon(selectedFile)}
+                                        </div>
+
+                                        <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
                                             <div
-                                                className={`plus-menu-item ${webSearchEnabled ? 'active' : ''}`}
-                                                onClick={() => {
-                                                    setWebSearchEnabled(!webSearchEnabled);
+                                                style={{
+                                                    width: 220,
+                                                    color: "#454545",
+                                                    fontSize: 14,
+                                                    fontFamily:
+                                                        'Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial',
+                                                    fontWeight: 500,
+                                                    wordWrap: "break-word",
                                                 }}
                                             >
-                                                <WebSearchIcon active={webSearchEnabled} />
-                                                <span>{t.webSearchMenu}</span>
+                                                {selectedFile?.name}
                                             </div>
+
                                             <div
-                                                className={`plus-menu-item ${codeIntegratorEnabled ? 'active' : ''}`}
-                                                onClick={() => setCodeIntegratorEnabled(!codeIntegratorEnabled)}
+                                                style={{
+                                                    color: "#8C8C8C",
+                                                    fontSize: 12,
+                                                    fontFamily: "Inter, sans-serif",
+                                                    fontWeight: 500,
+                                                }}
                                             >
-                                                <CodeIntegratorIcon active={codeIntegratorEnabled} />
-                                                <span>{t.codeInterpreterMenu}</span>
-                                            </div>
-                                            <div
-                                                className={`plus-menu-item ${enableWorkspaceFiles ? 'active' : ''}`}
-                                                onClick={() => setEnableWorkspaceFiles(!enableWorkspaceFiles)}
-                                            >
-                                                <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-                                                    <path
-                                                        d="M2.5 5.83301V14.1663C2.5 14.6087 2.67559 15.0329 2.98816 15.3455C3.30072 15.6581 3.72464 15.8337 4.16667 15.8337H15.8333C16.2754 15.8337 16.6993 15.6581 17.0118 15.3455C17.3244 15.0329 17.5 14.6087 17.5 14.1663V5.83301C17.5 5.39098 17.3244 4.96706 17.0118 4.65449C16.6993 4.34193 16.2754 4.16634 15.8333 4.16634H4.16667C3.72464 4.16634 3.30072 4.34193 2.98816 4.65449C2.67559 4.96706 2.5 5.39098 2.5 5.83301Z"
-                                                        stroke={enableWorkspaceFiles ? "#7C3AED" : "#595959"}
-                                                        strokeWidth="1.5"
-                                                        strokeLinecap="round"
-                                                        strokeLinejoin="round"
-                                                    />
-                                                    <path
-                                                        d="M13.3337 8.33301H6.66699"
-                                                        stroke={enableWorkspaceFiles ? "#7C3AED" : "#595959"}
-                                                        strokeWidth="1.5"
-                                                        strokeLinecap="round"
-                                                        strokeLinejoin="round"
-                                                    />
-                                                    <path
-                                                        d="M13.3337 11.667H6.66699"
-                                                        stroke={enableWorkspaceFiles ? "#7C3AED" : "#595959"}
-                                                        strokeWidth="1.5"
-                                                        strokeLinecap="round"
-                                                        strokeLinejoin="round"
-                                                    />
-                                                </svg>
-                                                <span>{t.workspaceFilesMenu}</span>
+                                                {selectedFile
+                                                    ? formatFileSize(selectedFile.size)
+                                                    : isUploading
+                                                        ? t.uploadingLabel
+                                                        : ""}
                                             </div>
                                         </div>
-                                    )}
-                                </div>
+                                    </div>
 
-                                {/* App Integrations Button */}
-                                <div className="integrations-menu-wrapper" ref={integrationsMenuRef}>
-                                    <div className="chat-button-group">
+                                    {selectedFile && !isUploading && (
                                         <button
-                                            className={`integrations-btn ${showIntegrationsMenu ? 'active' : ''}`}
-                                            onClick={() => {
-                                                setShowIntegrationsMenu(!showIntegrationsMenu);
-                                                setShowPlusMenu(false);
-                                            }}
                                             type="button"
+                                            onClick={removeFile}
+                                            style={{
+                                                marginLeft: "auto",
+                                                padding: 4,
+                                                background: "transparent",
+                                                border: "none",
+                                                cursor: "pointer",
+                                                display: "flex",
+                                                alignItems: "center",
+                                                justifyContent: "center",
+                                                color: "#8C8C8C",
+                                                transition: "color 0.2s",
+                                            }}
+                                            onMouseEnter={(e) => (e.currentTarget.style.color = "#454545")}
+                                            onMouseLeave={(e) => (e.currentTarget.style.color = "#8C8C8C")}
+                                            title={t.removeFileTitle}
                                         >
-                                            <IntegrationsGridIcon />
+                                            <FaTimes size={16} />
                                         </button>
-                                        {/*<span className="chat-button-label">{t.integrationsButtonLabel}</span>*/}
-                                    </div>
-
-                                    {showIntegrationsMenu && (
-                                        <div className="integrations-menu-dropdown">
-                                            {(Object.keys(INTEGRATION_CONFIG) as Integration[]).map((key) => {
-                                                const conf = INTEGRATION_CONFIG[key];
-                                                return (
-                                                    <div
-                                                        key={key}
-                                                        className="plus-menu-item"
-                                                        onClick={() => {
-                                                            if (key === 'github') {
-                                                                setIsGitHubModalOpen(true);
-                                                            } else if (key === 'sharepoint') {
-                                                                setIsSharePointModalOpen(true);
-                                                            } else if (key === 'teams') {
-                                                                setIsTeamsModalOpen(true);
-                                                            } else if (key === 'outlook') {
-                                                                setIsOutlookModalOpen(true);
-                                                            } else if (key === 'slack') {
-                                                                setIsSlackModalOpen(true);
-                                                            } else {
-                                                                window.open(conf.url, "_blank", "noopener,noreferrer");
-                                                            }
-                                                            setShowIntegrationsMenu(false);
-                                                        }}
-                                                    >
-                                                        <div style={{ width: 20, height: 20, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                                                            {React.cloneElement(conf.content as React.ReactElement<any>, { width: 20, height: 20 })}
-                                                        </div>
-                                                        <span>{conf.label}</span>
-                                                    </div>
-                                                );
-                                            })}
-                                        </div>
                                     )}
                                 </div>
+                            )}
 
-                                {/* Active Tool Chips */}
-                                {webSearchEnabled && (
-                                    <div className="active-tool-chip" onClick={() => setWebSearchEnabled(false)}>
-                                        <WebSearchIcon active />
-                                        <span>{t.webSearchMenu}</span>
-                                        <button type="button" className="active-tool-remove"><FaTimes size={10} /></button>
-                                    </div>
-                                )}
-                                {codeIntegratorEnabled && (
-                                    <div className="active-tool-chip" onClick={() => setCodeIntegratorEnabled(false)}>
-                                        <CodeIntegratorIcon active />
-                                        <span>{t.codeInterpreterMenu}</span>
-                                        <button type="button" className="active-tool-remove"><FaTimes size={10} /></button>
-                                    </div>
-                                )}
-                                {enableWorkspaceFiles && (
-                                    <div className="active-tool-chip" onClick={() => setEnableWorkspaceFiles(false)}>
-                                        <svg width="16" height="16" viewBox="0 0 20 20" fill="none">
-                                            <path d="M2.5 5.83301V14.1663C2.5 14.6087 2.67559 15.0329 2.98816 15.3455C3.30072 15.6581 3.72464 15.8337 4.16667 15.8337H15.8333C16.2754 15.8337 16.6993 15.6581 17.0118 15.3455C17.3244 15.0329 17.5 14.6087 17.5 14.1663V5.83301C17.5 5.39098 17.3244 4.96706 17.0118 4.65449C16.6993 4.34193 16.2754 4.16634 15.8333 4.16634H4.16667C3.72464 4.16634 3.30072 4.34193 2.98816 4.65449C2.67559 4.96706 2.5 5.39098 2.5 5.83301Z" stroke="#7A1ECB" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                                            <path d="M13.3337 8.33301H6.66699" stroke="#7A1ECB" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                                            <path d="M13.3337 11.667H6.66699" stroke="#7A1ECB" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                                        </svg>
-                                        <span>{t.workspaceFilesMenu}</span>
-                                        <button type="button" className="active-tool-remove"><FaTimes size={10} /></button>
-                                    </div>
-                                )}
-                            </div>
-
-                            {/* Right Controls: Microphone + Send */}
-                            <div className="input-right-controls">
-                                {speechSupported && (
-                                    <button
-                                        className={`microphone-btn-new ${isRecording ? 'recording' : ''}`}
-                                        onClick={isRecording ? stopRecording : startRecording}
-                                        disabled={isSending}
-                                        type="button"
-                                        title={isRecording ? t.stopRecordingTitle : t.startRecordingTitle}
-                                    >
-                                        {isRecording ? <FaStop /> : <MicrophoneIcon />}
-                                    </button>
-                                )}
-                                <button
-                                    type="button"
-                                    onClick={() => handleSend()}
-                                    disabled={!input.trim() || isSending}
-                                    className="send-btn-new"
-                                >
-                                    {isSending ? <div className="spinner-new"></div> : <SendIcon />}
-                                </button>
-                            </div>
+                            <input
+                                type="file"
+                                ref={fileInputRef}
+                                onChange={handleFileChange}
+                                style={{ display: "none" }}
+                                accept=".txt,.pdf,.doc,.docx,.jpg,.jpeg,.png,.csv"
+                            />
                         </div>
-
-                        {/* File preview displayed under the input controls */}
-                        {(selectedFile || isUploading) && (
-                            <div
-                                style={{
-                                    paddingLeft: 12,
-                                    paddingRight: 12,
-                                    paddingTop: 8,
-                                    paddingBottom: 8,
-                                    background: "white",
-                                    borderRadius: 12,
-                                    outline: "1px #F0F0F0 solid",
-                                    outlineOffset: "-1px",
-                                    display: "inline-flex",
-                                    alignItems: "center",
-                                    gap: 12,
-                                    marginTop: 12,
-                                }}
-                            >
-                                <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
-                                    <div
-                                        style={{
-                                            width: 36,
-                                            height: 36,
-                                            display: "flex",
-                                            alignItems: "center",
-                                            justifyContent: "center",
-                                            flexShrink: 0,
-                                        }}
-                                    >
-                                        {renderFileIcon(selectedFile)}
-                                    </div>
-
-                                    <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                                        <div
-                                            style={{
-                                                width: 220,
-                                                color: "#454545",
-                                                fontSize: 14,
-                                                fontFamily:
-                                                    'Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial',
-                                                fontWeight: 500,
-                                                wordWrap: "break-word",
-                                            }}
-                                        >
-                                            {selectedFile?.name}
-                                        </div>
-
-                                        <div
-                                            style={{
-                                                color: "#8C8C8C",
-                                                fontSize: 12,
-                                                fontFamily: "Inter, sans-serif",
-                                                fontWeight: 500,
-                                            }}
-                                        >
-                                            {selectedFile
-                                                ? formatFileSize(selectedFile.size)
-                                                : isUploading
-                                                    ? t.uploadingLabel
-                                                    : ""}
-                                        </div>
-                                    </div>
-                                </div>
-
-                                {selectedFile && !isUploading && (
-                                    <button
-                                        type="button"
-                                        onClick={removeFile}
-                                        style={{
-                                            marginLeft: "auto",
-                                            padding: 4,
-                                            background: "transparent",
-                                            border: "none",
-                                            cursor: "pointer",
-                                            display: "flex",
-                                            alignItems: "center",
-                                            justifyContent: "center",
-                                            color: "#8C8C8C",
-                                            transition: "color 0.2s",
-                                        }}
-                                        onMouseEnter={(e) => (e.currentTarget.style.color = "#454545")}
-                                        onMouseLeave={(e) => (e.currentTarget.style.color = "#8C8C8C")}
-                                        title={t.removeFileTitle}
-                                    >
-                                        <FaTimes size={16} />
-                                    </button>
-                                )}
-                            </div>
-                        )}
-
-                        <input
-                            type="file"
-                            ref={fileInputRef}
-                            onChange={handleFileChange}
-                            style={{ display: "none" }}
-                            accept=".txt,.pdf,.doc,.docx,.jpg,.jpeg,.png,.csv"
-                        />
-                    </div>
                     </div>
 
                 </div>
@@ -4647,185 +4647,185 @@ export default function ChatInterface({
 
                         {/* Analyze Tab Content */}
                         {sharePointActiveTab === 'analyze' && (
-                        <div style={{ marginTop: '20px' }}>
-                            <div style={{
-                                display: 'flex',
-                                flexDirection: 'column',
-                                gap: '16px',
-                            }}>
-                            <div>
-                            <label style={{
-                                display: 'block',
-                                marginBottom: '8px',
-                                fontSize: '14px',
-                                fontWeight: '500',
-                                color: '#374151',
-                            }}>
-                                SharePoint Folder URL
-                            </label>
-                            <input
-                                type="text"
-                                value={sharePointFolderUrl}
-                                onChange={(e) => setSharePointFolderUrl(e.target.value)}
-                                placeholder="https://yourcompany.sharepoint.com/sites/yoursite/Shared Documents/folder"
-                                onKeyDown={(e) => {
-                                    if (e.key === 'Enter' && !isAnalyzingSharePoint) {
-                                        handleAnalyzeSharePoint();
-                                    }
-                                }}
-                                style={{
-                                    width: '100%',
-                                    padding: '10px 12px',
-                                    border: '1px solid #D1D5DB',
-                                    borderRadius: '8px',
-                                    fontSize: '14px',
-                                    outline: 'none',
-                                    boxSizing: 'border-box',
-                                }}
-                            />
-                        </div>
+                            <div style={{ marginTop: '20px' }}>
+                                <div style={{
+                                    display: 'flex',
+                                    flexDirection: 'column',
+                                    gap: '16px',
+                                }}>
+                                    <div>
+                                        <label style={{
+                                            display: 'block',
+                                            marginBottom: '8px',
+                                            fontSize: '14px',
+                                            fontWeight: '500',
+                                            color: '#374151',
+                                        }}>
+                                            SharePoint Folder URL
+                                        </label>
+                                        <input
+                                            type="text"
+                                            value={sharePointFolderUrl}
+                                            onChange={(e) => setSharePointFolderUrl(e.target.value)}
+                                            placeholder="https://yourcompany.sharepoint.com/sites/yoursite/Shared Documents/folder"
+                                            onKeyDown={(e) => {
+                                                if (e.key === 'Enter' && !isAnalyzingSharePoint) {
+                                                    handleAnalyzeSharePoint();
+                                                }
+                                            }}
+                                            style={{
+                                                width: '100%',
+                                                padding: '10px 12px',
+                                                border: '1px solid #D1D5DB',
+                                                borderRadius: '8px',
+                                                fontSize: '14px',
+                                                outline: 'none',
+                                                boxSizing: 'border-box',
+                                            }}
+                                        />
+                                    </div>
 
-                        <div style={{
-                            padding: '12px',
-                            backgroundColor: '#F3F4F6',
-                            borderRadius: '8px',
-                            marginBottom: '20px',
-                        }}>
-                            <p style={{
-                                margin: 0,
-                                fontSize: '13px',
-                                color: '#6B7280',
-                                lineHeight: '1.5',
-                            }}>
-                                Enter a SharePoint folder URL to analyze the public documents, structure, and content within the folder.
-                            </p>
-                        </div>
+                                    <div style={{
+                                        padding: '12px',
+                                        backgroundColor: '#F3F4F6',
+                                        borderRadius: '8px',
+                                        marginBottom: '20px',
+                                    }}>
+                                        <p style={{
+                                            margin: 0,
+                                            fontSize: '13px',
+                                            color: '#6B7280',
+                                            lineHeight: '1.5',
+                                        }}>
+                                            Enter a SharePoint folder URL to analyze the public documents, structure, and content within the folder.
+                                        </p>
+                                    </div>
 
-                        <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
-                            <button
-                                onClick={() => {
-                                    setIsSharePointModalOpen(false);
-                                    setSharePointFolderUrl("");
-                                }}
-                                disabled={isAnalyzingSharePoint}
-                                style={{
-                                    padding: '10px 20px',
-                                    border: '1px solid #D1D5DB',
-                                    borderRadius: '8px',
-                                    backgroundColor: '#F9FAFB',
-                                    color: '#374151',
-                                    fontSize: '14px',
-                                    fontWeight: '500',
-                                    cursor: isAnalyzingSharePoint ? 'not-allowed' : 'pointer',
-                                    opacity: isAnalyzingSharePoint ? 0.5 : 1,
-                                }}
-                            >
-                                Cancel
-                            </button>
-                            <button
-                                onClick={handleAnalyzeSharePoint}
-                                disabled={isAnalyzingSharePoint || !sharePointFolderUrl.trim()}
-                                style={{
-                                    padding: '10px 20px',
-                                    border: 'none',
-                                    borderRadius: '8px',
-                                    backgroundColor: !sharePointFolderUrl.trim() ? '#D1D5DB' : '#7C3AED',
-                                    color: 'white',
-                                    fontSize: '14px',
-                                    fontWeight: '500',
-                                    cursor: !sharePointFolderUrl.trim() || isAnalyzingSharePoint ? 'not-allowed' : 'pointer',
-                                    opacity: isAnalyzingSharePoint ? 0.7 : 1,
-                                }}
-                            >
-                                {isAnalyzingSharePoint ? 'Analyzing...' : 'Analyze Folder'}
-                            </button>
-                        </div>
-                        </div>
-                        </div>
+                                    <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
+                                        <button
+                                            onClick={() => {
+                                                setIsSharePointModalOpen(false);
+                                                setSharePointFolderUrl("");
+                                            }}
+                                            disabled={isAnalyzingSharePoint}
+                                            style={{
+                                                padding: '10px 20px',
+                                                border: '1px solid #D1D5DB',
+                                                borderRadius: '8px',
+                                                backgroundColor: '#F9FAFB',
+                                                color: '#374151',
+                                                fontSize: '14px',
+                                                fontWeight: '500',
+                                                cursor: isAnalyzingSharePoint ? 'not-allowed' : 'pointer',
+                                                opacity: isAnalyzingSharePoint ? 0.5 : 1,
+                                            }}
+                                        >
+                                            Cancel
+                                        </button>
+                                        <button
+                                            onClick={handleAnalyzeSharePoint}
+                                            disabled={isAnalyzingSharePoint || !sharePointFolderUrl.trim()}
+                                            style={{
+                                                padding: '10px 20px',
+                                                border: 'none',
+                                                borderRadius: '8px',
+                                                backgroundColor: !sharePointFolderUrl.trim() ? '#D1D5DB' : '#7C3AED',
+                                                color: 'white',
+                                                fontSize: '14px',
+                                                fontWeight: '500',
+                                                cursor: !sharePointFolderUrl.trim() || isAnalyzingSharePoint ? 'not-allowed' : 'pointer',
+                                                opacity: isAnalyzingSharePoint ? 0.7 : 1,
+                                            }}
+                                        >
+                                            {isAnalyzingSharePoint ? 'Analyzing...' : 'Analyze Folder'}
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
                         )}
 
                         {/* MCP Tab Content */}
                         {sharePointActiveTab === 'mcp' && (
-                        <div style={{ marginTop: '20px' }}>
-                            <div style={{
-                                padding: '16px',
-                                backgroundColor: '#F3EDFF',
-                                borderRadius: '12px',
-                                marginBottom: '24px',
-                                border: '1px solid #E9D5FF',
-                            }}>
-                                <p style={{
-                                    margin: 0,
-                                    fontSize: '13px',
-                                    color: '#7C3AED',
-                                    lineHeight: '1.6',
-                                    fontWeight: '500',
-                                }}>
-                                    {enableSharePointMcp
-                                        ? "Advanced SharePoint tools are currently ENABLED for this conversation."
-                                        : "Enable advanced tools to let the agent directly interact with your SharePoint sites and documents using the Model Context Protocol (MCP)."}
-                                </p>
-                            </div>
-
-                            <div style={{
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: '12px',
-                                padding: '16px',
-                                backgroundColor: '#F9FAFB',
-                                borderRadius: '12px',
-                                border: '1px solid #E5E7EB',
-                                marginBottom: '24px',
-                                cursor: 'pointer'
-                            }}
-                                onClick={() => setEnableSharePointMcp(!enableSharePointMcp)}
-                            >
+                            <div style={{ marginTop: '20px' }}>
                                 <div style={{
-                                    width: '40px',
-                                    height: '20px',
-                                    backgroundColor: enableSharePointMcp ? '#7C3AED' : '#D1D5DB',
-                                    borderRadius: '20px',
-                                    position: 'relative',
-                                    transition: 'background-color 0.2s',
+                                    padding: '16px',
+                                    backgroundColor: '#F3EDFF',
+                                    borderRadius: '12px',
+                                    marginBottom: '24px',
+                                    border: '1px solid #E9D5FF',
                                 }}>
-                                    <div style={{
-                                        width: '16px',
-                                        height: '16px',
-                                        backgroundColor: 'white',
-                                        borderRadius: '50%',
-                                        position: 'absolute',
-                                        top: '2px',
-                                        left: enableSharePointMcp ? '22px' : '2px',
-                                        transition: 'left 0.2s',
-                                        boxShadow: '0 1px 2px rgba(0,0,0,0.1)',
-                                    }} />
-                                </div>
-                                <span style={{ fontSize: '14px', fontWeight: '500', color: '#374151' }}>
-                                    Enable SharePoint MCP Server
-                                </span>
-                            </div>
-
-                            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-                                <button
-                                    onClick={() => {
-                                        setIsSharePointModalOpen(false);
-                                        setSharePointActiveTab('analyze');
-                                    }}
-                                    style={{
-                                        padding: '10px 20px',
-                                        border: '1px solid #D1D5DB',
-                                        borderRadius: '8px',
-                                        backgroundColor: 'white',
-                                        color: '#374151',
-                                        fontSize: '14px',
+                                    <p style={{
+                                        margin: 0,
+                                        fontSize: '13px',
+                                        color: '#7C3AED',
+                                        lineHeight: '1.6',
                                         fontWeight: '500',
-                                        cursor: 'pointer',
-                                    }}
+                                    }}>
+                                        {enableSharePointMcp
+                                            ? "Advanced SharePoint tools are currently ENABLED for this conversation."
+                                            : "Enable advanced tools to let the agent directly interact with your SharePoint sites and documents using the Model Context Protocol (MCP)."}
+                                    </p>
+                                </div>
+
+                                <div style={{
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: '12px',
+                                    padding: '16px',
+                                    backgroundColor: '#F9FAFB',
+                                    borderRadius: '12px',
+                                    border: '1px solid #E5E7EB',
+                                    marginBottom: '24px',
+                                    cursor: 'pointer'
+                                }}
+                                    onClick={() => setEnableSharePointMcp(!enableSharePointMcp)}
                                 >
-                                    Close
-                                </button>
+                                    <div style={{
+                                        width: '40px',
+                                        height: '20px',
+                                        backgroundColor: enableSharePointMcp ? '#7C3AED' : '#D1D5DB',
+                                        borderRadius: '20px',
+                                        position: 'relative',
+                                        transition: 'background-color 0.2s',
+                                    }}>
+                                        <div style={{
+                                            width: '16px',
+                                            height: '16px',
+                                            backgroundColor: 'white',
+                                            borderRadius: '50%',
+                                            position: 'absolute',
+                                            top: '2px',
+                                            left: enableSharePointMcp ? '22px' : '2px',
+                                            transition: 'left 0.2s',
+                                            boxShadow: '0 1px 2px rgba(0,0,0,0.1)',
+                                        }} />
+                                    </div>
+                                    <span style={{ fontSize: '14px', fontWeight: '500', color: '#374151' }}>
+                                        Enable SharePoint MCP Server
+                                    </span>
+                                </div>
+
+                                <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                                    <button
+                                        onClick={() => {
+                                            setIsSharePointModalOpen(false);
+                                            setSharePointActiveTab('analyze');
+                                        }}
+                                        style={{
+                                            padding: '10px 20px',
+                                            border: '1px solid #D1D5DB',
+                                            borderRadius: '8px',
+                                            backgroundColor: 'white',
+                                            color: '#374151',
+                                            fontSize: '14px',
+                                            fontWeight: '500',
+                                            cursor: 'pointer',
+                                        }}
+                                    >
+                                        Close
+                                    </button>
+                                </div>
                             </div>
-                        </div>
                         )}
                     </div>
                 </div>,
@@ -5095,91 +5095,91 @@ export default function ChatInterface({
                 document.body
             )}
 
-                    {/* Teams Message Modal */}
-                    {
-                        isTeamsModalOpen && createPortal(
-                            <div style={{
-                                position: 'fixed',
-                                inset: 0,
-                                backgroundColor: 'rgba(0, 0, 0, 0.5)',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                zIndex: 9999,
-                            }}>
-                                <div style={{
-                                    backgroundColor: 'white',
-                                    borderRadius: '12px',
-                                    padding: '28px',
-                                    width: '100%',
-                                    maxWidth: '520px',
-                                    boxShadow: '0 20px 60px rgba(0,0,0,0.2)',
-                                    margin: '0 16px',
-                                }}>
-                                    {/* Header */}
-                                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px' }}>
-                                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                                            <img src={teamsIcon} alt="Teams" width={28} height={28} />
-                                            <h2 style={{ margin: 0, fontSize: '18px', fontWeight: '600', color: '#111827' }}>
-                                                Post to Microsoft Teams
-                                            </h2>
-                                        </div>
-                                        <button
-                                            onClick={() => {
-                                                setIsTeamsModalOpen(false);
-                                                setTeamsTeamId('');
-                                                setTeamsChannelId('');
-                                                setTeamsMessage('');
-                                                setTeamsSubject('');
-                                                setTeamsActiveTab('message');
-                                            }}
-                                            style={{ background: 'none', border: 'none', fontSize: '24px', cursor: 'pointer', color: '#6B7280', padding: '0', lineHeight: '1' }}
-                                        >
-                                            ×
-                                        </button>
-                                    </div>
+            {/* Teams Message Modal */}
+            {
+                isTeamsModalOpen && createPortal(
+                    <div style={{
+                        position: 'fixed',
+                        inset: 0,
+                        backgroundColor: 'rgba(0, 0, 0, 0.5)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        zIndex: 9999,
+                    }}>
+                        <div style={{
+                            backgroundColor: 'white',
+                            borderRadius: '12px',
+                            padding: '28px',
+                            width: '100%',
+                            maxWidth: '520px',
+                            boxShadow: '0 20px 60px rgba(0,0,0,0.2)',
+                            margin: '0 16px',
+                        }}>
+                            {/* Header */}
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                    <img src={teamsIcon} alt="Teams" width={28} height={28} />
+                                    <h2 style={{ margin: 0, fontSize: '18px', fontWeight: '600', color: '#111827' }}>
+                                        Post to Microsoft Teams
+                                    </h2>
+                                </div>
+                                <button
+                                    onClick={() => {
+                                        setIsTeamsModalOpen(false);
+                                        setTeamsTeamId('');
+                                        setTeamsChannelId('');
+                                        setTeamsMessage('');
+                                        setTeamsSubject('');
+                                        setTeamsActiveTab('message');
+                                    }}
+                                    style={{ background: 'none', border: 'none', fontSize: '24px', cursor: 'pointer', color: '#6B7280', padding: '0', lineHeight: '1' }}
+                                >
+                                    ×
+                                </button>
+                            </div>
 
-                                    {/* Tabs */}
-                                    <div style={{ display: 'flex', borderBottom: '1px solid #F3F4F6', padding: '0 0 16px 0', marginBottom: '20px', gap: '24px' }}>
-                                        <button
-                                            onClick={() => setTeamsActiveTab('message')}
-                                            style={{
-                                                padding: '0',
-                                                fontSize: '14px',
-                                                fontWeight: '500',
-                                                color: teamsActiveTab === 'message' ? '#0078D4' : '#6B7280',
-                                                borderBottom: teamsActiveTab === 'message' ? '2px solid #0078D4' : '2px solid transparent',
-                                                background: 'none',
-                                                border: 'none',
-                                                cursor: 'pointer',
-                                                transition: 'all 0.2s',
-                                                paddingBottom: '12px',
-                                            }}
-                                        >
-                                            Send Message
-                                        </button>
-                                        <button
-                                            onClick={() => setTeamsActiveTab('mcp')}
-                                            style={{
-                                                padding: '0',
-                                                fontSize: '14px',
-                                                fontWeight: '500',
-                                                color: teamsActiveTab === 'mcp' ? '#0078D4' : '#6B7280',
-                                                borderBottom: teamsActiveTab === 'mcp' ? '2px solid #0078D4' : '2px solid transparent',
-                                                background: 'none',
-                                                border: 'none',
-                                                cursor: 'pointer',
-                                                transition: 'all 0.2s',
-                                                paddingBottom: '12px',
-                                            }}
-                                        >
-                                            {(t as any).teamsMCPMenu || "Advanced Tools (MCP)"}
-                                        </button>
-                                    </div>
+                            {/* Tabs */}
+                            <div style={{ display: 'flex', borderBottom: '1px solid #F3F4F6', padding: '0 0 16px 0', marginBottom: '20px', gap: '24px' }}>
+                                <button
+                                    onClick={() => setTeamsActiveTab('message')}
+                                    style={{
+                                        padding: '0',
+                                        fontSize: '14px',
+                                        fontWeight: '500',
+                                        color: teamsActiveTab === 'message' ? '#0078D4' : '#6B7280',
+                                        borderBottom: teamsActiveTab === 'message' ? '2px solid #0078D4' : '2px solid transparent',
+                                        background: 'none',
+                                        border: 'none',
+                                        cursor: 'pointer',
+                                        transition: 'all 0.2s',
+                                        paddingBottom: '12px',
+                                    }}
+                                >
+                                    Send Message
+                                </button>
+                                <button
+                                    onClick={() => setTeamsActiveTab('mcp')}
+                                    style={{
+                                        padding: '0',
+                                        fontSize: '14px',
+                                        fontWeight: '500',
+                                        color: teamsActiveTab === 'mcp' ? '#0078D4' : '#6B7280',
+                                        borderBottom: teamsActiveTab === 'mcp' ? '2px solid #0078D4' : '2px solid transparent',
+                                        background: 'none',
+                                        border: 'none',
+                                        cursor: 'pointer',
+                                        transition: 'all 0.2s',
+                                        paddingBottom: '12px',
+                                    }}
+                                >
+                                    {(t as any).teamsMCPMenu || "Advanced Tools (MCP)"}
+                                </button>
+                            </div>
 
-                                    {/* Message Tab Content */}
-                                    {teamsActiveTab === 'message' && (
-                                    <div style={{ marginTop: '20px' }}>
+                            {/* Message Tab Content */}
+                            {teamsActiveTab === 'message' && (
+                                <div style={{ marginTop: '20px' }}>
                                     {/* Team ID */}
                                     <div style={{ marginBottom: '14px' }}>
                                         <label style={{ display: 'block', marginBottom: '6px', fontSize: '13px', fontWeight: '500', color: '#374151' }}>
@@ -5280,221 +5280,221 @@ export default function ChatInterface({
                                             {isSendingToTeams ? 'Sending...' : '📨 Post to Teams'}
                                         </button>
                                     </div>
-                                    </div>
-                                    )}
-
-                                    {/* MCP Tab Content */}
-                                    {(teamsActiveTab as any) === 'mcp' && (
-                                    <div style={{ marginTop: '20px' }}>
-                                        <div style={{
-                                            padding: '16px',
-                                            backgroundColor: '#E7F3FF',
-                                            borderRadius: '12px',
-                                            marginBottom: '24px',
-                                            border: '1px solid #B3E0FF',
-                                        }}>
-                                            <p style={{
-                                                margin: 0,
-                                                fontSize: '13px',
-                                                color: '#0078D4',
-                                                lineHeight: '1.6',
-                                                fontWeight: '500',
-                                            }}>
-                                                {enableTeamsMcp
-                                                    ? "Advanced Teams tools are currently ENABLED for this conversation."
-                                                    : "Enable advanced tools to let the agent directly interact with your Microsoft Teams account using the Model Context Protocol (MCP)."}
-                                            </p>
-                                        </div>
-
-                                        <div style={{
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            gap: '12px',
-                                            padding: '16px',
-                                            backgroundColor: '#F9FAFB',
-                                            borderRadius: '12px',
-                                            border: '1px solid #E5E7EB',
-                                            marginBottom: '24px',
-                                            cursor: 'pointer'
-                                        }}
-                                            onClick={() => setEnableTeamsMcp(!enableTeamsMcp)}
-                                        >
-                                            <div style={{
-                                                width: '40px',
-                                                height: '20px',
-                                                backgroundColor: enableTeamsMcp ? '#0078D4' : '#D1D5DB',
-                                                borderRadius: '20px',
-                                                position: 'relative',
-                                                transition: 'background-color 0.2s',
-                                            }}>
-                                                <div style={{
-                                                    width: '16px',
-                                                    height: '16px',
-                                                    backgroundColor: 'white',
-                                                    borderRadius: '50%',
-                                                    position: 'absolute',
-                                                    top: '2px',
-                                                    left: enableTeamsMcp ? '22px' : '2px',
-                                                    transition: 'left 0.2s',
-                                                    boxShadow: '0 1px 2px rgba(0,0,0,0.1)',
-                                                }} />
-                                            </div>
-                                            <span style={{ fontSize: '14px', fontWeight: '500', color: '#374151' }}>
-                                                Enable Teams MCP Server
-                                            </span>
-                                        </div>
-
-                                        <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-                                            <button
-                                                onClick={() => {
-                                                    setIsTeamsModalOpen(false);
-                                                    setTeamsActiveTab('message');
-                                                }}
-                                                style={{
-                                                    padding: '10px 20px',
-                                                    border: '1px solid #D1D5DB',
-                                                    borderRadius: '8px',
-                                                    backgroundColor: 'white',
-                                                    color: '#374151',
-                                                    fontSize: '14px',
-                                                    fontWeight: '500',
-                                                    cursor: 'pointer',
-                                                }}
-                                            >
-                                                Close
-                                            </button>
-                                        </div>
-                                    </div>
-                                    )}
                                 </div>
-                            </div>,
-                            document.body
-                        )
-                    }
+                            )}
 
-                    {/* Slack Message Modal */}
-                    {
-                        isSlackModalOpen && createPortal(
-                            <div style={{
-                                position: 'fixed',
-                                inset: 0,
-                                backgroundColor: 'rgba(0, 0, 0, 0.5)',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                zIndex: 9999,
-                            }}>
-                                <div style={{
-                                    backgroundColor: 'white',
-                                    borderRadius: '12px',
-                                    width: '100%',
-                                    maxWidth: '500px',
-                                    padding: '24px',
-                                    boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
-                                }}>
-                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-                                        <h2 style={{
-                                            fontSize: '20px',
-                                            fontWeight: '600',
-                                            color: '#1F2937',
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            gap: '10px'
+                            {/* MCP Tab Content */}
+                            {(teamsActiveTab as any) === 'mcp' && (
+                                <div style={{ marginTop: '20px' }}>
+                                    <div style={{
+                                        padding: '16px',
+                                        backgroundColor: '#E7F3FF',
+                                        borderRadius: '12px',
+                                        marginBottom: '24px',
+                                        border: '1px solid #B3E0FF',
+                                    }}>
+                                        <p style={{
+                                            margin: 0,
+                                            fontSize: '13px',
+                                            color: '#0078D4',
+                                            lineHeight: '1.6',
+                                            fontWeight: '500',
                                         }}>
-                                            <img src={slackIcon} width={24} height={24} alt="Slack" />
-                                            Post to Slack
-                                        </h2>
-                                        <button
-                                            onClick={() => {
-                                                setIsSlackModalOpen(false);
-                                                setSlackChannel("");
-                                                setSlackMessage("");
-                                            }}
-                                            style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#9CA3AF' }}
-                                        >
-                                            <IconX size={24} />
-                                        </button>
-                                    </div>
-
-                                    <div style={{ marginBottom: '16px' }}>
-                                        <label style={{ display: 'block', fontSize: '14px', fontWeight: '500', color: '#374151', marginBottom: '6px' }}>
-                                            Channel ID or Name <span style={{ color: '#EF4444' }}>*</span>
-                                        </label>
-                                        <input
-                                            type="text"
-                                            value={slackChannel}
-                                            onChange={(e) => setSlackChannel(e.target.value)}
-                                            placeholder="#general or C01234ABCDE"
-                                            style={{ width: '100%', padding: '10px 12px', border: '1px solid #D1D5DB', borderRadius: '8px', fontSize: '14px' }}
-                                        />
-                                        <p style={{ fontSize: '12px', color: '#6B7280', marginTop: '4px' }}>
-                                            Tip: Right-click a channel in Slack → Copy link to find the ID.
+                                            {enableTeamsMcp
+                                                ? "Advanced Teams tools are currently ENABLED for this conversation."
+                                                : "Enable advanced tools to let the agent directly interact with your Microsoft Teams account using the Model Context Protocol (MCP)."}
                                         </p>
                                     </div>
 
-                                    <div style={{ marginBottom: '20px' }}>
-                                        <label style={{ display: 'block', fontSize: '14px', fontWeight: '500', color: '#374151', marginBottom: '6px' }}>
-                                            Message <span style={{ color: '#EF4444' }}>*</span>
-                                        </label>
-                                        <textarea
-                                            value={slackMessage}
-                                            onChange={(e) => setSlackMessage(e.target.value)}
-                                            placeholder="What would you like to post?"
-                                            rows={5}
-                                            style={{ width: '100%', padding: '10px 12px', border: '1px solid #D1D5DB', borderRadius: '8px', fontSize: '14px', resize: 'none' }}
-                                        />
-                                    </div>
-
                                     <div style={{
-                                        backgroundColor: '#FEF3C7',
-                                        border: '1px solid #FCD34D',
-                                        borderRadius: '8px',
-                                        padding: '12px',
-                                        marginBottom: '20px',
-                                        fontSize: '13px',
-                                        color: '#92400E'
-                                    }}>
-                                        <strong>Note:</strong> The agent will draft the message and ask for your final confirmation before actually posting it.
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        gap: '12px',
+                                        padding: '16px',
+                                        backgroundColor: '#F9FAFB',
+                                        borderRadius: '12px',
+                                        border: '1px solid #E5E7EB',
+                                        marginBottom: '24px',
+                                        cursor: 'pointer'
+                                    }}
+                                        onClick={() => setEnableTeamsMcp(!enableTeamsMcp)}
+                                    >
+                                        <div style={{
+                                            width: '40px',
+                                            height: '20px',
+                                            backgroundColor: enableTeamsMcp ? '#0078D4' : '#D1D5DB',
+                                            borderRadius: '20px',
+                                            position: 'relative',
+                                            transition: 'background-color 0.2s',
+                                        }}>
+                                            <div style={{
+                                                width: '16px',
+                                                height: '16px',
+                                                backgroundColor: 'white',
+                                                borderRadius: '50%',
+                                                position: 'absolute',
+                                                top: '2px',
+                                                left: enableTeamsMcp ? '22px' : '2px',
+                                                transition: 'left 0.2s',
+                                                boxShadow: '0 1px 2px rgba(0,0,0,0.1)',
+                                            }} />
+                                        </div>
+                                        <span style={{ fontSize: '14px', fontWeight: '500', color: '#374151' }}>
+                                            Enable Teams MCP Server
+                                        </span>
                                     </div>
 
-                                    <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
+                                    <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
                                         <button
                                             onClick={() => {
-                                                setIsSlackModalOpen(false);
-                                                setSlackChannel("");
-                                                setSlackMessage("");
+                                                setIsTeamsModalOpen(false);
+                                                setTeamsActiveTab('message');
                                             }}
-                                            disabled={isSendingToSlack}
-                                            style={{ padding: '10px 20px', border: '1px solid #D1D5DB', borderRadius: '8px', backgroundColor: '#F9FAFB', color: '#374151', fontSize: '14px', fontWeight: '500', cursor: isSendingToSlack ? 'not-allowed' : 'pointer', opacity: isSendingToSlack ? 0.5 : 1 }}
-                                        >
-                                            Cancel
-                                        </button>
-                                        <button
-                                            onClick={handleSendToSlack}
-                                            disabled={isSendingToSlack || !slackChannel.trim() || !slackMessage.trim()}
                                             style={{
                                                 padding: '10px 20px',
-                                                border: 'none',
+                                                border: '1px solid #D1D5DB',
                                                 borderRadius: '8px',
-                                                backgroundColor: (!slackChannel.trim() || !slackMessage.trim()) ? '#D1D5DB' : '#4A154B',
-                                                color: 'white',
+                                                backgroundColor: 'white',
+                                                color: '#374151',
                                                 fontSize: '14px',
                                                 fontWeight: '500',
-                                                cursor: (!slackChannel.trim() || !slackMessage.trim() || isSendingToSlack) ? 'not-allowed' : 'pointer',
-                                                opacity: isSendingToSlack ? 0.7 : 1,
-                                                display: 'flex',
-                                                alignItems: 'center',
-                                                gap: '6px',
+                                                cursor: 'pointer',
                                             }}
                                         >
-                                            {isSendingToSlack ? 'Sending...' : '📨 Post to Slack'}
+                                            Close
                                         </button>
                                     </div>
                                 </div>
-                            </div>,
-                            document.body
-                        )
-                    }
-                </div >
-            );
+                            )}
+                        </div>
+                    </div>,
+                    document.body
+                )
+            }
+
+            {/* Slack Message Modal */}
+            {
+                isSlackModalOpen && createPortal(
+                    <div style={{
+                        position: 'fixed',
+                        inset: 0,
+                        backgroundColor: 'rgba(0, 0, 0, 0.5)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        zIndex: 9999,
+                    }}>
+                        <div style={{
+                            backgroundColor: 'white',
+                            borderRadius: '12px',
+                            width: '100%',
+                            maxWidth: '500px',
+                            padding: '24px',
+                            boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
+                        }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+                                <h2 style={{
+                                    fontSize: '20px',
+                                    fontWeight: '600',
+                                    color: '#1F2937',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: '10px'
+                                }}>
+                                    <img src={slackIcon} width={24} height={24} alt="Slack" />
+                                    Post to Slack
+                                </h2>
+                                <button
+                                    onClick={() => {
+                                        setIsSlackModalOpen(false);
+                                        setSlackChannel("");
+                                        setSlackMessage("");
+                                    }}
+                                    style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#9CA3AF' }}
+                                >
+                                    <IconX size={24} />
+                                </button>
+                            </div>
+
+                            <div style={{ marginBottom: '16px' }}>
+                                <label style={{ display: 'block', fontSize: '14px', fontWeight: '500', color: '#374151', marginBottom: '6px' }}>
+                                    Channel ID or Name <span style={{ color: '#EF4444' }}>*</span>
+                                </label>
+                                <input
+                                    type="text"
+                                    value={slackChannel}
+                                    onChange={(e) => setSlackChannel(e.target.value)}
+                                    placeholder="#general or C01234ABCDE"
+                                    style={{ width: '100%', padding: '10px 12px', border: '1px solid #D1D5DB', borderRadius: '8px', fontSize: '14px' }}
+                                />
+                                <p style={{ fontSize: '12px', color: '#6B7280', marginTop: '4px' }}>
+                                    Tip: Right-click a channel in Slack → Copy link to find the ID.
+                                </p>
+                            </div>
+
+                            <div style={{ marginBottom: '20px' }}>
+                                <label style={{ display: 'block', fontSize: '14px', fontWeight: '500', color: '#374151', marginBottom: '6px' }}>
+                                    Message <span style={{ color: '#EF4444' }}>*</span>
+                                </label>
+                                <textarea
+                                    value={slackMessage}
+                                    onChange={(e) => setSlackMessage(e.target.value)}
+                                    placeholder="What would you like to post?"
+                                    rows={5}
+                                    style={{ width: '100%', padding: '10px 12px', border: '1px solid #D1D5DB', borderRadius: '8px', fontSize: '14px', resize: 'none' }}
+                                />
+                            </div>
+
+                            <div style={{
+                                backgroundColor: '#FEF3C7',
+                                border: '1px solid #FCD34D',
+                                borderRadius: '8px',
+                                padding: '12px',
+                                marginBottom: '20px',
+                                fontSize: '13px',
+                                color: '#92400E'
+                            }}>
+                                <strong>Note:</strong> The agent will draft the message and ask for your final confirmation before actually posting it.
+                            </div>
+
+                            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
+                                <button
+                                    onClick={() => {
+                                        setIsSlackModalOpen(false);
+                                        setSlackChannel("");
+                                        setSlackMessage("");
+                                    }}
+                                    disabled={isSendingToSlack}
+                                    style={{ padding: '10px 20px', border: '1px solid #D1D5DB', borderRadius: '8px', backgroundColor: '#F9FAFB', color: '#374151', fontSize: '14px', fontWeight: '500', cursor: isSendingToSlack ? 'not-allowed' : 'pointer', opacity: isSendingToSlack ? 0.5 : 1 }}
+                                >
+                                    Cancel
+                                </button>
+                                <button
+                                    onClick={handleSendToSlack}
+                                    disabled={isSendingToSlack || !slackChannel.trim() || !slackMessage.trim()}
+                                    style={{
+                                        padding: '10px 20px',
+                                        border: 'none',
+                                        borderRadius: '8px',
+                                        backgroundColor: (!slackChannel.trim() || !slackMessage.trim()) ? '#D1D5DB' : '#4A154B',
+                                        color: 'white',
+                                        fontSize: '14px',
+                                        fontWeight: '500',
+                                        cursor: (!slackChannel.trim() || !slackMessage.trim() || isSendingToSlack) ? 'not-allowed' : 'pointer',
+                                        opacity: isSendingToSlack ? 0.7 : 1,
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        gap: '6px',
+                                    }}
+                                >
+                                    {isSendingToSlack ? 'Sending...' : '📨 Post to Slack'}
+                                </button>
+                            </div>
+                        </div>
+                    </div>,
+                    document.body
+                )
+            }
+        </div >
+    );
 }

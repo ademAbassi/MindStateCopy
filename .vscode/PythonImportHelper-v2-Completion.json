@@ -304,6 +304,22 @@
         "documentation": {}
     },
     {
+        "label": "Sequence",
+        "importPath": "typing",
+        "description": "typing",
+        "isExtraImport": true,
+        "detail": "typing",
+        "documentation": {}
+    },
+    {
+        "label": "Union",
+        "importPath": "typing",
+        "description": "typing",
+        "isExtraImport": true,
+        "detail": "typing",
+        "documentation": {}
+    },
+    {
         "label": "Union",
         "importPath": "typing",
         "description": "typing",
@@ -313,6 +329,70 @@
     },
     {
         "label": "Sequence",
+        "importPath": "typing",
+        "description": "typing",
+        "isExtraImport": true,
+        "detail": "typing",
+        "documentation": {}
+    },
+    {
+        "label": "Sequence",
+        "importPath": "typing",
+        "description": "typing",
+        "isExtraImport": true,
+        "detail": "typing",
+        "documentation": {}
+    },
+    {
+        "label": "Union",
+        "importPath": "typing",
+        "description": "typing",
+        "isExtraImport": true,
+        "detail": "typing",
+        "documentation": {}
+    },
+    {
+        "label": "Sequence",
+        "importPath": "typing",
+        "description": "typing",
+        "isExtraImport": true,
+        "detail": "typing",
+        "documentation": {}
+    },
+    {
+        "label": "Union",
+        "importPath": "typing",
+        "description": "typing",
+        "isExtraImport": true,
+        "detail": "typing",
+        "documentation": {}
+    },
+    {
+        "label": "Sequence",
+        "importPath": "typing",
+        "description": "typing",
+        "isExtraImport": true,
+        "detail": "typing",
+        "documentation": {}
+    },
+    {
+        "label": "Union",
+        "importPath": "typing",
+        "description": "typing",
+        "isExtraImport": true,
+        "detail": "typing",
+        "documentation": {}
+    },
+    {
+        "label": "Sequence",
+        "importPath": "typing",
+        "description": "typing",
+        "isExtraImport": true,
+        "detail": "typing",
+        "documentation": {}
+    },
+    {
+        "label": "Union",
         "importPath": "typing",
         "description": "typing",
         "isExtraImport": true,
@@ -1128,6 +1208,38 @@
         "documentation": {}
     },
     {
+        "label": "Optional",
+        "importPath": "typing",
+        "description": "typing",
+        "isExtraImport": true,
+        "detail": "typing",
+        "documentation": {}
+    },
+    {
+        "label": "Dict",
+        "importPath": "typing",
+        "description": "typing",
+        "isExtraImport": true,
+        "detail": "typing",
+        "documentation": {}
+    },
+    {
+        "label": "Any",
+        "importPath": "typing",
+        "description": "typing",
+        "isExtraImport": true,
+        "detail": "typing",
+        "documentation": {}
+    },
+    {
+        "label": "List",
+        "importPath": "typing",
+        "description": "typing",
+        "isExtraImport": true,
+        "detail": "typing",
+        "documentation": {}
+    },
+    {
         "label": "Annotated",
         "importPath": "typing",
         "description": "typing",
@@ -1633,6 +1745,38 @@
     },
     {
         "label": "Generator",
+        "importPath": "typing",
+        "description": "typing",
+        "isExtraImport": true,
+        "detail": "typing",
+        "documentation": {}
+    },
+    {
+        "label": "Optional",
+        "importPath": "typing",
+        "description": "typing",
+        "isExtraImport": true,
+        "detail": "typing",
+        "documentation": {}
+    },
+    {
+        "label": "List",
+        "importPath": "typing",
+        "description": "typing",
+        "isExtraImport": true,
+        "detail": "typing",
+        "documentation": {}
+    },
+    {
+        "label": "Optional",
+        "importPath": "typing",
+        "description": "typing",
+        "isExtraImport": true,
+        "detail": "typing",
+        "documentation": {}
+    },
+    {
+        "label": "Any",
         "importPath": "typing",
         "description": "typing",
         "isExtraImport": true,
@@ -2408,6 +2552,22 @@
         "documentation": {}
     },
     {
+        "label": "Tuple",
+        "importPath": "typing",
+        "description": "typing",
+        "isExtraImport": true,
+        "detail": "typing",
+        "documentation": {}
+    },
+    {
+        "label": "Optional",
+        "importPath": "typing",
+        "description": "typing",
+        "isExtraImport": true,
+        "detail": "typing",
+        "documentation": {}
+    },
+    {
         "label": "Dict",
         "importPath": "typing",
         "description": "typing",
@@ -2472,6 +2632,94 @@
         "documentation": {}
     },
     {
+        "label": "List",
+        "importPath": "typing",
+        "description": "typing",
+        "isExtraImport": true,
+        "detail": "typing",
+        "documentation": {}
+    },
+    {
+        "label": "List",
+        "importPath": "typing",
+        "description": "typing",
+        "isExtraImport": true,
+        "detail": "typing",
+        "documentation": {}
+    },
+    {
+        "label": "Any",
+        "importPath": "typing",
+        "description": "typing",
+        "isExtraImport": true,
+        "detail": "typing",
+        "documentation": {}
+    },
+    {
+        "label": "Optional",
+        "importPath": "typing",
+        "description": "typing",
+        "isExtraImport": true,
+        "detail": "typing",
+        "documentation": {}
+    },
+    {
+        "label": "List",
+        "importPath": "typing",
+        "description": "typing",
+        "isExtraImport": true,
+        "detail": "typing",
+        "documentation": {}
+    },
+    {
+        "label": "Any",
+        "importPath": "typing",
+        "description": "typing",
+        "isExtraImport": true,
+        "detail": "typing",
+        "documentation": {}
+    },
+    {
+        "label": "Optional",
+        "importPath": "typing",
+        "description": "typing",
+        "isExtraImport": true,
+        "detail": "typing",
+        "documentation": {}
+    },
+    {
+        "label": "Optional",
+        "importPath": "typing",
+        "description": "typing",
+        "isExtraImport": true,
+        "detail": "typing",
+        "documentation": {}
+    },
+    {
+        "label": "Optional",
+        "importPath": "typing",
+        "description": "typing",
+        "isExtraImport": true,
+        "detail": "typing",
+        "documentation": {}
+    },
+    {
+        "label": "Optional",
+        "importPath": "typing",
+        "description": "typing",
+        "isExtraImport": true,
+        "detail": "typing",
+        "documentation": {}
+    },
+    {
+        "label": "Optional",
+        "importPath": "typing",
+        "description": "typing",
+        "isExtraImport": true,
+        "detail": "typing",
+        "documentation": {}
+    },
+    {
         "label": "Optional",
         "importPath": "typing",
         "description": "typing",
@@ -2509,6 +2757,46 @@
         "description": "typing",
         "isExtraImport": true,
         "detail": "typing",
+        "documentation": {}
+    },
+    {
+        "label": "op",
+        "importPath": "alembic",
+        "description": "alembic",
+        "isExtraImport": true,
+        "detail": "alembic",
+        "documentation": {}
+    },
+    {
+        "label": "op",
+        "importPath": "alembic",
+        "description": "alembic",
+        "isExtraImport": true,
+        "detail": "alembic",
+        "documentation": {}
+    },
+    {
+        "label": "op",
+        "importPath": "alembic",
+        "description": "alembic",
+        "isExtraImport": true,
+        "detail": "alembic",
+        "documentation": {}
+    },
+    {
+        "label": "op",
+        "importPath": "alembic",
+        "description": "alembic",
+        "isExtraImport": true,
+        "detail": "alembic",
+        "documentation": {}
+    },
+    {
+        "label": "op",
+        "importPath": "alembic",
+        "description": "alembic",
+        "isExtraImport": true,
+        "detail": "alembic",
         "documentation": {}
     },
     {
@@ -3329,6 +3617,46 @@
         "documentation": {}
     },
     {
+        "label": "Column",
+        "importPath": "sqlalchemy",
+        "description": "sqlalchemy",
+        "isExtraImport": true,
+        "detail": "sqlalchemy",
+        "documentation": {}
+    },
+    {
+        "label": "Integer",
+        "importPath": "sqlalchemy",
+        "description": "sqlalchemy",
+        "isExtraImport": true,
+        "detail": "sqlalchemy",
+        "documentation": {}
+    },
+    {
+        "label": "Text",
+        "importPath": "sqlalchemy",
+        "description": "sqlalchemy",
+        "isExtraImport": true,
+        "detail": "sqlalchemy",
+        "documentation": {}
+    },
+    {
+        "label": "String",
+        "importPath": "sqlalchemy",
+        "description": "sqlalchemy",
+        "isExtraImport": true,
+        "detail": "sqlalchemy",
+        "documentation": {}
+    },
+    {
+        "label": "DateTime",
+        "importPath": "sqlalchemy",
+        "description": "sqlalchemy",
+        "isExtraImport": true,
+        "detail": "sqlalchemy",
+        "documentation": {}
+    },
+    {
         "label": "text",
         "importPath": "sqlalchemy",
         "description": "sqlalchemy",
@@ -3849,6 +4177,70 @@
         "documentation": {}
     },
     {
+        "label": "create_engine",
+        "importPath": "sqlalchemy",
+        "description": "sqlalchemy",
+        "isExtraImport": true,
+        "detail": "sqlalchemy",
+        "documentation": {}
+    },
+    {
+        "label": "inspect",
+        "importPath": "sqlalchemy",
+        "description": "sqlalchemy",
+        "isExtraImport": true,
+        "detail": "sqlalchemy",
+        "documentation": {}
+    },
+    {
+        "label": "text",
+        "importPath": "sqlalchemy",
+        "description": "sqlalchemy",
+        "isExtraImport": true,
+        "detail": "sqlalchemy",
+        "documentation": {}
+    },
+    {
+        "label": "create_engine",
+        "importPath": "sqlalchemy",
+        "description": "sqlalchemy",
+        "isExtraImport": true,
+        "detail": "sqlalchemy",
+        "documentation": {}
+    },
+    {
+        "label": "text",
+        "importPath": "sqlalchemy",
+        "description": "sqlalchemy",
+        "isExtraImport": true,
+        "detail": "sqlalchemy",
+        "documentation": {}
+    },
+    {
+        "label": "postgresql",
+        "importPath": "sqlalchemy.dialects",
+        "description": "sqlalchemy.dialects",
+        "isExtraImport": true,
+        "detail": "sqlalchemy.dialects",
+        "documentation": {}
+    },
+    {
+        "label": "postgresql",
+        "importPath": "sqlalchemy.dialects",
+        "description": "sqlalchemy.dialects",
+        "isExtraImport": true,
+        "detail": "sqlalchemy.dialects",
+        "documentation": {}
+    },
+    {
+        "label": "postgresql",
+        "importPath": "sqlalchemy.dialects",
+        "description": "sqlalchemy.dialects",
+        "isExtraImport": true,
+        "detail": "sqlalchemy.dialects",
+        "documentation": {}
+    },
+    {
         "label": "postgresql",
         "importPath": "sqlalchemy.dialects",
         "description": "sqlalchemy.dialects",
@@ -4272,6 +4664,70 @@
         "description": "dotenv",
         "isExtraImport": true,
         "detail": "dotenv",
+        "documentation": {}
+    },
+    {
+        "label": "load_dotenv",
+        "importPath": "dotenv",
+        "description": "dotenv",
+        "isExtraImport": true,
+        "detail": "dotenv",
+        "documentation": {}
+    },
+    {
+        "label": "load_dotenv",
+        "importPath": "dotenv",
+        "description": "dotenv",
+        "isExtraImport": true,
+        "detail": "dotenv",
+        "documentation": {}
+    },
+    {
+        "label": "load_dotenv",
+        "importPath": "dotenv",
+        "description": "dotenv",
+        "isExtraImport": true,
+        "detail": "dotenv",
+        "documentation": {}
+    },
+    {
+        "label": "load_dotenv",
+        "importPath": "dotenv",
+        "description": "dotenv",
+        "isExtraImport": true,
+        "detail": "dotenv",
+        "documentation": {}
+    },
+    {
+        "label": "load_dotenv",
+        "importPath": "dotenv",
+        "description": "dotenv",
+        "isExtraImport": true,
+        "detail": "dotenv",
+        "documentation": {}
+    },
+    {
+        "label": "load_dotenv",
+        "importPath": "dotenv",
+        "description": "dotenv",
+        "isExtraImport": true,
+        "detail": "dotenv",
+        "documentation": {}
+    },
+    {
+        "label": "load_dotenv",
+        "importPath": "dotenv",
+        "description": "dotenv",
+        "isExtraImport": true,
+        "detail": "dotenv",
+        "documentation": {}
+    },
+    {
+        "label": "Base",
+        "importPath": "ai.src.data.base",
+        "description": "ai.src.data.base",
+        "isExtraImport": true,
+        "detail": "ai.src.data.base",
         "documentation": {}
     },
     {
@@ -4828,6 +5284,54 @@
         "documentation": {}
     },
     {
+        "label": "Form",
+        "importPath": "fastapi",
+        "description": "fastapi",
+        "isExtraImport": true,
+        "detail": "fastapi",
+        "documentation": {}
+    },
+    {
+        "label": "Depends",
+        "importPath": "fastapi",
+        "description": "fastapi",
+        "isExtraImport": true,
+        "detail": "fastapi",
+        "documentation": {}
+    },
+    {
+        "label": "Query",
+        "importPath": "fastapi",
+        "description": "fastapi",
+        "isExtraImport": true,
+        "detail": "fastapi",
+        "documentation": {}
+    },
+    {
+        "label": "HTTPException",
+        "importPath": "fastapi",
+        "description": "fastapi",
+        "isExtraImport": true,
+        "detail": "fastapi",
+        "documentation": {}
+    },
+    {
+        "label": "Depends",
+        "importPath": "fastapi",
+        "description": "fastapi",
+        "isExtraImport": true,
+        "detail": "fastapi",
+        "documentation": {}
+    },
+    {
+        "label": "APIRouter",
+        "importPath": "fastapi",
+        "description": "fastapi",
+        "isExtraImport": true,
+        "detail": "fastapi",
+        "documentation": {}
+    },
+    {
         "label": "HTTPException",
         "importPath": "fastapi",
         "description": "fastapi",
@@ -5493,14 +5997,6 @@
     },
     {
         "label": "UploadFile",
-        "importPath": "fastapi",
-        "description": "fastapi",
-        "isExtraImport": true,
-        "detail": "fastapi",
-        "documentation": {}
-    },
-    {
-        "label": "HTTPException",
         "importPath": "fastapi",
         "description": "fastapi",
         "isExtraImport": true,
@@ -5916,6 +6412,14 @@
         "documentation": {}
     },
     {
+        "label": "StreamingResponse",
+        "importPath": "fastapi.responses",
+        "description": "fastapi.responses",
+        "isExtraImport": true,
+        "detail": "fastapi.responses",
+        "documentation": {}
+    },
+    {
         "label": "RedirectResponse",
         "importPath": "fastapi.responses",
         "description": "fastapi.responses",
@@ -6244,6 +6748,14 @@
         "documentation": {}
     },
     {
+        "label": "BaseModel",
+        "importPath": "pydantic",
+        "description": "pydantic",
+        "isExtraImport": true,
+        "detail": "pydantic",
+        "documentation": {}
+    },
+    {
         "label": "Field",
         "importPath": "pydantic",
         "description": "pydantic",
@@ -6501,6 +7013,70 @@
     },
     {
         "label": "BaseModel",
+        "importPath": "pydantic",
+        "description": "pydantic",
+        "isExtraImport": true,
+        "detail": "pydantic",
+        "documentation": {}
+    },
+    {
+        "label": "BaseModel",
+        "importPath": "pydantic",
+        "description": "pydantic",
+        "isExtraImport": true,
+        "detail": "pydantic",
+        "documentation": {}
+    },
+    {
+        "label": "Field",
+        "importPath": "pydantic",
+        "description": "pydantic",
+        "isExtraImport": true,
+        "detail": "pydantic",
+        "documentation": {}
+    },
+    {
+        "label": "BaseModel",
+        "importPath": "pydantic",
+        "description": "pydantic",
+        "isExtraImport": true,
+        "detail": "pydantic",
+        "documentation": {}
+    },
+    {
+        "label": "Field",
+        "importPath": "pydantic",
+        "description": "pydantic",
+        "isExtraImport": true,
+        "detail": "pydantic",
+        "documentation": {}
+    },
+    {
+        "label": "BaseModel",
+        "importPath": "pydantic",
+        "description": "pydantic",
+        "isExtraImport": true,
+        "detail": "pydantic",
+        "documentation": {}
+    },
+    {
+        "label": "Field",
+        "importPath": "pydantic",
+        "description": "pydantic",
+        "isExtraImport": true,
+        "detail": "pydantic",
+        "documentation": {}
+    },
+    {
+        "label": "BaseModel",
+        "importPath": "pydantic",
+        "description": "pydantic",
+        "isExtraImport": true,
+        "detail": "pydantic",
+        "documentation": {}
+    },
+    {
+        "label": "Field",
         "importPath": "pydantic",
         "description": "pydantic",
         "isExtraImport": true,
@@ -6765,6 +7341,22 @@
     },
     {
         "label": "relationship",
+        "importPath": "sqlalchemy.orm",
+        "description": "sqlalchemy.orm",
+        "isExtraImport": true,
+        "detail": "sqlalchemy.orm",
+        "documentation": {}
+    },
+    {
+        "label": "Session",
+        "importPath": "sqlalchemy.orm",
+        "description": "sqlalchemy.orm",
+        "isExtraImport": true,
+        "detail": "sqlalchemy.orm",
+        "documentation": {}
+    },
+    {
+        "label": "Session",
         "importPath": "sqlalchemy.orm",
         "description": "sqlalchemy.orm",
         "isExtraImport": true,
@@ -7252,6 +7844,14 @@
         "documentation": {}
     },
     {
+        "label": "sessionmaker",
+        "importPath": "sqlalchemy.orm",
+        "description": "sqlalchemy.orm",
+        "isExtraImport": true,
+        "detail": "sqlalchemy.orm",
+        "documentation": {}
+    },
+    {
         "label": "get_db",
         "importPath": "ai.src.data.db",
         "description": "ai.src.data.db",
@@ -7412,6 +8012,30 @@
         "documentation": {}
     },
     {
+        "label": "get_db",
+        "importPath": "ai.src.data.db",
+        "description": "ai.src.data.db",
+        "isExtraImport": true,
+        "detail": "ai.src.data.db",
+        "documentation": {}
+    },
+    {
+        "label": "engine",
+        "importPath": "ai.src.data.db",
+        "description": "ai.src.data.db",
+        "isExtraImport": true,
+        "detail": "ai.src.data.db",
+        "documentation": {}
+    },
+    {
+        "label": "get_db",
+        "importPath": "ai.src.data.db",
+        "description": "ai.src.data.db",
+        "isExtraImport": true,
+        "detail": "ai.src.data.db",
+        "documentation": {}
+    },
+    {
         "label": "engine",
         "importPath": "ai.src.data.db",
         "description": "ai.src.data.db",
@@ -7625,6 +8249,38 @@
         "description": "ai.src.data.db",
         "isExtraImport": true,
         "detail": "ai.src.data.db",
+        "documentation": {}
+    },
+    {
+        "label": "Path",
+        "importPath": "pathlib",
+        "description": "pathlib",
+        "isExtraImport": true,
+        "detail": "pathlib",
+        "documentation": {}
+    },
+    {
+        "label": "Path",
+        "importPath": "pathlib",
+        "description": "pathlib",
+        "isExtraImport": true,
+        "detail": "pathlib",
+        "documentation": {}
+    },
+    {
+        "label": "Path",
+        "importPath": "pathlib",
+        "description": "pathlib",
+        "isExtraImport": true,
+        "detail": "pathlib",
+        "documentation": {}
+    },
+    {
+        "label": "Path",
+        "importPath": "pathlib",
+        "description": "pathlib",
+        "isExtraImport": true,
+        "detail": "pathlib",
         "documentation": {}
     },
     {
@@ -7884,94 +8540,6 @@
         "documentation": {}
     },
     {
-        "label": "date",
-        "importPath": "datetime",
-        "description": "datetime",
-        "isExtraImport": true,
-        "detail": "datetime",
-        "documentation": {}
-    },
-    {
-        "label": "date",
-        "importPath": "datetime",
-        "description": "datetime",
-        "isExtraImport": true,
-        "detail": "datetime",
-        "documentation": {}
-    },
-    {
-        "label": "datetime",
-        "importPath": "datetime",
-        "description": "datetime",
-        "isExtraImport": true,
-        "detail": "datetime",
-        "documentation": {}
-    },
-    {
-        "label": "datetime",
-        "importPath": "datetime",
-        "description": "datetime",
-        "isExtraImport": true,
-        "detail": "datetime",
-        "documentation": {}
-    },
-    {
-        "label": "timezone",
-        "importPath": "datetime",
-        "description": "datetime",
-        "isExtraImport": true,
-        "detail": "datetime",
-        "documentation": {}
-    },
-    {
-        "label": "datetime",
-        "importPath": "datetime",
-        "description": "datetime",
-        "isExtraImport": true,
-        "detail": "datetime",
-        "documentation": {}
-    },
-    {
-        "label": "timezone",
-        "importPath": "datetime",
-        "description": "datetime",
-        "isExtraImport": true,
-        "detail": "datetime",
-        "documentation": {}
-    },
-    {
-        "label": "datetime",
-        "importPath": "datetime",
-        "description": "datetime",
-        "isExtraImport": true,
-        "detail": "datetime",
-        "documentation": {}
-    },
-    {
-        "label": "datetime",
-        "importPath": "datetime",
-        "description": "datetime",
-        "isExtraImport": true,
-        "detail": "datetime",
-        "documentation": {}
-    },
-    {
-        "label": "timezone",
-        "importPath": "datetime",
-        "description": "datetime",
-        "isExtraImport": true,
-        "detail": "datetime",
-        "documentation": {}
-    },
-    {
-        "label": "datetime",
-        "importPath": "datetime",
-        "description": "datetime",
-        "isExtraImport": true,
-        "detail": "datetime",
-        "documentation": {}
-    },
-    {
         "label": "datetime",
         "importPath": "datetime",
         "description": "datetime",
@@ -8020,6 +8588,102 @@
         "documentation": {}
     },
     {
+        "label": "datetime",
+        "importPath": "datetime",
+        "description": "datetime",
+        "isExtraImport": true,
+        "detail": "datetime",
+        "documentation": {}
+    },
+    {
+        "label": "timezone",
+        "importPath": "datetime",
+        "description": "datetime",
+        "isExtraImport": true,
+        "detail": "datetime",
+        "documentation": {}
+    },
+    {
+        "label": "datetime",
+        "importPath": "datetime",
+        "description": "datetime",
+        "isExtraImport": true,
+        "detail": "datetime",
+        "documentation": {}
+    },
+    {
+        "label": "datetime",
+        "importPath": "datetime",
+        "description": "datetime",
+        "isExtraImport": true,
+        "detail": "datetime",
+        "documentation": {}
+    },
+    {
+        "label": "timezone",
+        "importPath": "datetime",
+        "description": "datetime",
+        "isExtraImport": true,
+        "detail": "datetime",
+        "documentation": {}
+    },
+    {
+        "label": "datetime",
+        "importPath": "datetime",
+        "description": "datetime",
+        "isExtraImport": true,
+        "detail": "datetime",
+        "documentation": {}
+    },
+    {
+        "label": "datetime",
+        "importPath": "datetime",
+        "description": "datetime",
+        "isExtraImport": true,
+        "detail": "datetime",
+        "documentation": {}
+    },
+    {
+        "label": "date",
+        "importPath": "datetime",
+        "description": "datetime",
+        "isExtraImport": true,
+        "detail": "datetime",
+        "documentation": {}
+    },
+    {
+        "label": "date",
+        "importPath": "datetime",
+        "description": "datetime",
+        "isExtraImport": true,
+        "detail": "datetime",
+        "documentation": {}
+    },
+    {
+        "label": "datetime",
+        "importPath": "datetime",
+        "description": "datetime",
+        "isExtraImport": true,
+        "detail": "datetime",
+        "documentation": {}
+    },
+    {
+        "label": "datetime",
+        "importPath": "datetime",
+        "description": "datetime",
+        "isExtraImport": true,
+        "detail": "datetime",
+        "documentation": {}
+    },
+    {
+        "label": "timezone",
+        "importPath": "datetime",
+        "description": "datetime",
+        "isExtraImport": true,
+        "detail": "datetime",
+        "documentation": {}
+    },
+    {
         "label": "date",
         "importPath": "datetime",
         "description": "datetime",
@@ -8140,7 +8804,7 @@
         "documentation": {}
     },
     {
-        "label": "timezone",
+        "label": "datetime",
         "importPath": "datetime",
         "description": "datetime",
         "isExtraImport": true,
@@ -8149,6 +8813,14 @@
     },
     {
         "label": "datetime",
+        "importPath": "datetime",
+        "description": "datetime",
+        "isExtraImport": true,
+        "detail": "datetime",
+        "documentation": {}
+    },
+    {
+        "label": "timezone",
         "importPath": "datetime",
         "description": "datetime",
         "isExtraImport": true,
@@ -8292,11 +8964,35 @@
         "documentation": {}
     },
     {
+        "label": "datetime",
+        "importPath": "datetime",
+        "description": "datetime",
+        "isExtraImport": true,
+        "detail": "datetime",
+        "documentation": {}
+    },
+    {
         "label": "uuid",
         "kind": 6,
         "isExtraImport": true,
         "importPath": "uuid",
         "description": "uuid",
+        "detail": "uuid",
+        "documentation": {}
+    },
+    {
+        "label": "uuid4",
+        "importPath": "uuid",
+        "description": "uuid",
+        "isExtraImport": true,
+        "detail": "uuid",
+        "documentation": {}
+    },
+    {
+        "label": "uuid4",
+        "importPath": "uuid",
+        "description": "uuid",
+        "isExtraImport": true,
         "detail": "uuid",
         "documentation": {}
     },
@@ -8638,6 +9334,14 @@
         "documentation": {}
     },
     {
+        "label": "SQLChatMessageHistory",
+        "importPath": "langchain_community.chat_message_histories",
+        "description": "langchain_community.chat_message_histories",
+        "isExtraImport": true,
+        "detail": "langchain_community.chat_message_histories",
+        "documentation": {}
+    },
+    {
         "label": "BaseMessage",
         "importPath": "langchain_core.messages",
         "description": "langchain_core.messages",
@@ -8822,6 +9526,22 @@
         "documentation": {}
     },
     {
+        "label": "BaseMessage",
+        "importPath": "langchain_core.messages",
+        "description": "langchain_core.messages",
+        "isExtraImport": true,
+        "detail": "langchain_core.messages",
+        "documentation": {}
+    },
+    {
+        "label": "HumanMessage",
+        "importPath": "langchain_core.messages",
+        "description": "langchain_core.messages",
+        "isExtraImport": true,
+        "detail": "langchain_core.messages",
+        "documentation": {}
+    },
+    {
         "label": "SystemMessage",
         "importPath": "langchain_core.messages",
         "description": "langchain_core.messages",
@@ -9051,6 +9771,22 @@
         "description": "langchain.agents",
         "isExtraImport": true,
         "detail": "langchain.agents",
+        "documentation": {}
+    },
+    {
+        "label": "create_agent",
+        "importPath": "langchain.agents",
+        "description": "langchain.agents",
+        "isExtraImport": true,
+        "detail": "langchain.agents",
+        "documentation": {}
+    },
+    {
+        "label": "ChatOpenAI",
+        "importPath": "langchain_openai",
+        "description": "langchain_openai",
+        "isExtraImport": true,
+        "detail": "langchain_openai",
         "documentation": {}
     },
     {
@@ -9254,6 +9990,38 @@
         "documentation": {}
     },
     {
+        "label": "upload_file",
+        "importPath": "ai.src.clients.object.minio_storage",
+        "description": "ai.src.clients.object.minio_storage",
+        "isExtraImport": true,
+        "detail": "ai.src.clients.object.minio_storage",
+        "documentation": {}
+    },
+    {
+        "label": "MINIO_BUCKET",
+        "importPath": "ai.src.clients.object.minio_storage",
+        "description": "ai.src.clients.object.minio_storage",
+        "isExtraImport": true,
+        "detail": "ai.src.clients.object.minio_storage",
+        "documentation": {}
+    },
+    {
+        "label": "upload_file",
+        "importPath": "ai.src.clients.object.minio_storage",
+        "description": "ai.src.clients.object.minio_storage",
+        "isExtraImport": true,
+        "detail": "ai.src.clients.object.minio_storage",
+        "documentation": {}
+    },
+    {
+        "label": "MINIO_BUCKET",
+        "importPath": "ai.src.clients.object.minio_storage",
+        "description": "ai.src.clients.object.minio_storage",
+        "isExtraImport": true,
+        "detail": "ai.src.clients.object.minio_storage",
+        "documentation": {}
+    },
+    {
         "label": "get_presigned_url",
         "importPath": "ai.src.clients.object.minio_storage",
         "description": "ai.src.clients.object.minio_storage",
@@ -9675,6 +10443,14 @@
         "description": "ai.src.clients.object.minio_storage",
         "isExtraImport": true,
         "detail": "ai.src.clients.object.minio_storage",
+        "documentation": {}
+    },
+    {
+        "label": "generate_conversation_title",
+        "importPath": "ai.src.platform_core.services.title_service",
+        "description": "ai.src.platform_core.services.title_service",
+        "isExtraImport": true,
+        "detail": "ai.src.platform_core.services.title_service",
         "documentation": {}
     },
     {
@@ -9970,6 +10746,14 @@
         "documentation": {}
     },
     {
+        "label": "tool",
+        "importPath": "langchain_core.tools",
+        "description": "langchain_core.tools",
+        "isExtraImport": true,
+        "detail": "langchain_core.tools",
+        "documentation": {}
+    },
+    {
         "label": "StructuredTool",
         "importPath": "langchain_core.tools",
         "description": "langchain_core.tools",
@@ -10083,6 +10867,54 @@
     },
     {
         "label": "StructuredTool",
+        "importPath": "langchain_core.tools",
+        "description": "langchain_core.tools",
+        "isExtraImport": true,
+        "detail": "langchain_core.tools",
+        "documentation": {}
+    },
+    {
+        "label": "StructuredTool",
+        "importPath": "langchain_core.tools",
+        "description": "langchain_core.tools",
+        "isExtraImport": true,
+        "detail": "langchain_core.tools",
+        "documentation": {}
+    },
+    {
+        "label": "StructuredTool",
+        "importPath": "langchain_core.tools",
+        "description": "langchain_core.tools",
+        "isExtraImport": true,
+        "detail": "langchain_core.tools",
+        "documentation": {}
+    },
+    {
+        "label": "StructuredTool",
+        "importPath": "langchain_core.tools",
+        "description": "langchain_core.tools",
+        "isExtraImport": true,
+        "detail": "langchain_core.tools",
+        "documentation": {}
+    },
+    {
+        "label": "BaseTool",
+        "importPath": "langchain_core.tools",
+        "description": "langchain_core.tools",
+        "isExtraImport": true,
+        "detail": "langchain_core.tools",
+        "documentation": {}
+    },
+    {
+        "label": "StructuredTool",
+        "importPath": "langchain_core.tools",
+        "description": "langchain_core.tools",
+        "isExtraImport": true,
+        "detail": "langchain_core.tools",
+        "documentation": {}
+    },
+    {
+        "label": "BaseTool",
         "importPath": "langchain_core.tools",
         "description": "langchain_core.tools",
         "isExtraImport": true,
@@ -10407,6 +11239,142 @@
         "description": "contextvars",
         "isExtraImport": true,
         "detail": "contextvars",
+        "documentation": {}
+    },
+    {
+        "label": "colors",
+        "importPath": "reportlab.lib",
+        "description": "reportlab.lib",
+        "isExtraImport": true,
+        "detail": "reportlab.lib",
+        "documentation": {}
+    },
+    {
+        "label": "A4",
+        "importPath": "reportlab.lib.pagesizes",
+        "description": "reportlab.lib.pagesizes",
+        "isExtraImport": true,
+        "detail": "reportlab.lib.pagesizes",
+        "documentation": {}
+    },
+    {
+        "label": "getSampleStyleSheet",
+        "importPath": "reportlab.lib.styles",
+        "description": "reportlab.lib.styles",
+        "isExtraImport": true,
+        "detail": "reportlab.lib.styles",
+        "documentation": {}
+    },
+    {
+        "label": "ParagraphStyle",
+        "importPath": "reportlab.lib.styles",
+        "description": "reportlab.lib.styles",
+        "isExtraImport": true,
+        "detail": "reportlab.lib.styles",
+        "documentation": {}
+    },
+    {
+        "label": "mm",
+        "importPath": "reportlab.lib.units",
+        "description": "reportlab.lib.units",
+        "isExtraImport": true,
+        "detail": "reportlab.lib.units",
+        "documentation": {}
+    },
+    {
+        "label": "cm",
+        "importPath": "reportlab.lib.units",
+        "description": "reportlab.lib.units",
+        "isExtraImport": true,
+        "detail": "reportlab.lib.units",
+        "documentation": {}
+    },
+    {
+        "label": "SimpleDocTemplate",
+        "importPath": "reportlab.platypus",
+        "description": "reportlab.platypus",
+        "isExtraImport": true,
+        "detail": "reportlab.platypus",
+        "documentation": {}
+    },
+    {
+        "label": "Paragraph",
+        "importPath": "reportlab.platypus",
+        "description": "reportlab.platypus",
+        "isExtraImport": true,
+        "detail": "reportlab.platypus",
+        "documentation": {}
+    },
+    {
+        "label": "Spacer",
+        "importPath": "reportlab.platypus",
+        "description": "reportlab.platypus",
+        "isExtraImport": true,
+        "detail": "reportlab.platypus",
+        "documentation": {}
+    },
+    {
+        "label": "Table",
+        "importPath": "reportlab.platypus",
+        "description": "reportlab.platypus",
+        "isExtraImport": true,
+        "detail": "reportlab.platypus",
+        "documentation": {}
+    },
+    {
+        "label": "TableStyle",
+        "importPath": "reportlab.platypus",
+        "description": "reportlab.platypus",
+        "isExtraImport": true,
+        "detail": "reportlab.platypus",
+        "documentation": {}
+    },
+    {
+        "label": "PageBreak",
+        "importPath": "reportlab.platypus",
+        "description": "reportlab.platypus",
+        "isExtraImport": true,
+        "detail": "reportlab.platypus",
+        "documentation": {}
+    },
+    {
+        "label": "HRFlowable",
+        "importPath": "reportlab.platypus",
+        "description": "reportlab.platypus",
+        "isExtraImport": true,
+        "detail": "reportlab.platypus",
+        "documentation": {}
+    },
+    {
+        "label": "Image",
+        "importPath": "reportlab.platypus",
+        "description": "reportlab.platypus",
+        "isExtraImport": true,
+        "detail": "reportlab.platypus",
+        "documentation": {}
+    },
+    {
+        "label": "TA_LEFT",
+        "importPath": "reportlab.lib.enums",
+        "description": "reportlab.lib.enums",
+        "isExtraImport": true,
+        "detail": "reportlab.lib.enums",
+        "documentation": {}
+    },
+    {
+        "label": "TA_CENTER",
+        "importPath": "reportlab.lib.enums",
+        "description": "reportlab.lib.enums",
+        "isExtraImport": true,
+        "detail": "reportlab.lib.enums",
+        "documentation": {}
+    },
+    {
+        "label": "TA_RIGHT",
+        "importPath": "reportlab.lib.enums",
+        "description": "reportlab.lib.enums",
+        "isExtraImport": true,
+        "detail": "reportlab.lib.enums",
         "documentation": {}
     },
     {
@@ -11977,6 +12945,22 @@
         "documentation": {}
     },
     {
+        "label": "load_mcp_tools",
+        "importPath": "langchain_mcp_adapters.tools",
+        "description": "langchain_mcp_adapters.tools",
+        "isExtraImport": true,
+        "detail": "langchain_mcp_adapters.tools",
+        "documentation": {}
+    },
+    {
+        "label": "load_mcp_tools",
+        "importPath": "langchain_mcp_adapters.tools",
+        "description": "langchain_mcp_adapters.tools",
+        "isExtraImport": true,
+        "detail": "langchain_mcp_adapters.tools",
+        "documentation": {}
+    },
+    {
         "label": "ClientSession",
         "importPath": "mcp",
         "description": "mcp",
@@ -11990,6 +12974,54 @@
         "description": "mcp",
         "isExtraImport": true,
         "detail": "mcp",
+        "documentation": {}
+    },
+    {
+        "label": "ClientSession",
+        "importPath": "mcp",
+        "description": "mcp",
+        "isExtraImport": true,
+        "detail": "mcp",
+        "documentation": {}
+    },
+    {
+        "label": "StdioServerParameters",
+        "importPath": "mcp",
+        "description": "mcp",
+        "isExtraImport": true,
+        "detail": "mcp",
+        "documentation": {}
+    },
+    {
+        "label": "ClientSession",
+        "importPath": "mcp",
+        "description": "mcp",
+        "isExtraImport": true,
+        "detail": "mcp",
+        "documentation": {}
+    },
+    {
+        "label": "StdioServerParameters",
+        "importPath": "mcp",
+        "description": "mcp",
+        "isExtraImport": true,
+        "detail": "mcp",
+        "documentation": {}
+    },
+    {
+        "label": "stdio_client",
+        "importPath": "mcp.client.stdio",
+        "description": "mcp.client.stdio",
+        "isExtraImport": true,
+        "detail": "mcp.client.stdio",
+        "documentation": {}
+    },
+    {
+        "label": "stdio_client",
+        "importPath": "mcp.client.stdio",
+        "description": "mcp.client.stdio",
+        "isExtraImport": true,
+        "detail": "mcp.client.stdio",
         "documentation": {}
     },
     {
@@ -12612,22 +13644,6 @@
         "documentation": {}
     },
     {
-        "label": "UserModel",
-        "importPath": "ai.src.platform_core.db.models",
-        "description": "ai.src.platform_core.db.models",
-        "isExtraImport": true,
-        "detail": "ai.src.platform_core.db.models",
-        "documentation": {}
-    },
-    {
-        "label": "UserProfileModel",
-        "importPath": "ai.src.platform_core.db.models",
-        "description": "ai.src.platform_core.db.models",
-        "isExtraImport": true,
-        "detail": "ai.src.platform_core.db.models",
-        "documentation": {}
-    },
-    {
         "label": "Workspace",
         "importPath": "ai.src.platform_core.db.models",
         "description": "ai.src.platform_core.db.models",
@@ -12772,14 +13788,6 @@
         "documentation": {}
     },
     {
-        "label": "calculate_cost",
-        "importPath": "ai.src.utils.cost",
-        "description": "ai.src.utils.cost",
-        "isExtraImport": true,
-        "detail": "ai.src.utils.cost",
-        "documentation": {}
-    },
-    {
         "label": "*",
         "importPath": "ai.src.generic_agents.db.models",
         "description": "ai.src.generic_agents.db.models",
@@ -12865,6 +13873,14 @@
         "description": "ai.src.agents.finance_agent_2.db.models",
         "isExtraImport": true,
         "detail": "ai.src.agents.finance_agent_2.db.models",
+        "documentation": {}
+    },
+    {
+        "label": "*",
+        "importPath": "ai.src.agents.insurance_agent.db.models",
+        "description": "ai.src.agents.insurance_agent.db.models",
+        "isExtraImport": true,
+        "detail": "ai.src.agents.insurance_agent.db.models",
         "documentation": {}
     },
     {
@@ -13017,6 +14033,15 @@
         "description": "ai.src.generic_agents.prompt",
         "isExtraImport": true,
         "detail": "ai.src.generic_agents.prompt",
+        "documentation": {}
+    },
+    {
+        "label": "markdown",
+        "kind": 6,
+        "isExtraImport": true,
+        "importPath": "markdown",
+        "description": "markdown",
+        "detail": "markdown",
         "documentation": {}
     },
     {
@@ -13467,6 +14492,24 @@
     {
         "label": "upgrade",
         "kind": 2,
+        "importPath": "ai.migrations.versions.5e6e6cfb84ec_add_enable_outlook_mcp_to_conversation",
+        "description": "ai.migrations.versions.5e6e6cfb84ec_add_enable_outlook_mcp_to_conversation",
+        "peekOfCode": "def upgrade() -> None:\n    \"\"\"Upgrade schema.\"\"\"\n    op.add_column('conversations', sa.Column('enable_outlook_mcp', sa.Boolean(), nullable=True, server_default='false'))\ndef downgrade() -> None:\n    \"\"\"Downgrade schema.\"\"\"\n    op.drop_column('conversations', 'enable_outlook_mcp')",
+        "detail": "ai.migrations.versions.5e6e6cfb84ec_add_enable_outlook_mcp_to_conversation",
+        "documentation": {}
+    },
+    {
+        "label": "downgrade",
+        "kind": 2,
+        "importPath": "ai.migrations.versions.5e6e6cfb84ec_add_enable_outlook_mcp_to_conversation",
+        "description": "ai.migrations.versions.5e6e6cfb84ec_add_enable_outlook_mcp_to_conversation",
+        "peekOfCode": "def downgrade() -> None:\n    \"\"\"Downgrade schema.\"\"\"\n    op.drop_column('conversations', 'enable_outlook_mcp')",
+        "detail": "ai.migrations.versions.5e6e6cfb84ec_add_enable_outlook_mcp_to_conversation",
+        "documentation": {}
+    },
+    {
+        "label": "upgrade",
+        "kind": 2,
         "importPath": "ai.migrations.versions.6189030ecf8a_add_file_size_bytes_to_workspace_files",
         "description": "ai.migrations.versions.6189030ecf8a_add_file_size_bytes_to_workspace_files",
         "peekOfCode": "def upgrade():\n    bind = op.get_bind()\n    inspector = inspect(bind)\n    # Ensure table exists\n    tables = inspector.get_table_names()\n    if TABLE_NAME not in tables:\n        return\n    # Check existing columns\n    columns = [col[\"name\"] for col in inspector.get_columns(TABLE_NAME)]\n    if COLUMN_NAME not in columns:",
@@ -13701,6 +14744,24 @@
     {
         "label": "upgrade",
         "kind": 2,
+        "importPath": "ai.migrations.versions.9e98504c98c6_add_github_repo_url_to_conversation",
+        "description": "ai.migrations.versions.9e98504c98c6_add_github_repo_url_to_conversation",
+        "peekOfCode": "def upgrade() -> None:\n    \"\"\"Upgrade schema.\"\"\"\n    op.add_column('conversations', sa.Column('github_repo_url', sa.String(), nullable=True))\ndef downgrade() -> None:\n    \"\"\"Downgrade schema.\"\"\"\n    op.drop_column('conversations', 'github_repo_url')",
+        "detail": "ai.migrations.versions.9e98504c98c6_add_github_repo_url_to_conversation",
+        "documentation": {}
+    },
+    {
+        "label": "downgrade",
+        "kind": 2,
+        "importPath": "ai.migrations.versions.9e98504c98c6_add_github_repo_url_to_conversation",
+        "description": "ai.migrations.versions.9e98504c98c6_add_github_repo_url_to_conversation",
+        "peekOfCode": "def downgrade() -> None:\n    \"\"\"Downgrade schema.\"\"\"\n    op.drop_column('conversations', 'github_repo_url')",
+        "detail": "ai.migrations.versions.9e98504c98c6_add_github_repo_url_to_conversation",
+        "documentation": {}
+    },
+    {
+        "label": "upgrade",
+        "kind": 2,
         "importPath": "ai.migrations.versions.aab202f8f7aa_llm_usage_table",
         "description": "ai.migrations.versions.aab202f8f7aa_llm_usage_table",
         "peekOfCode": "def upgrade() -> None:\n    op.rename_table(\"openai_usage\", \"llm_usage\")\ndef downgrade() -> None:\n    op.rename_table(\"llm_usage\", \"openai_usage\")",
@@ -13899,6 +14960,24 @@
     {
         "label": "upgrade",
         "kind": 2,
+        "importPath": "ai.migrations.versions.e52951822d32_add_prefer_original_language_to_user_",
+        "description": "ai.migrations.versions.e52951822d32_add_prefer_original_language_to_user_",
+        "peekOfCode": "def upgrade() -> None:\n    \"\"\"Upgrade schema.\"\"\"\n    # ### commands auto generated by Alembic - please adjust! ###\n    op.add_column('user_profiles', sa.Column('prefer_original_language', sa.Boolean(), nullable=True))\n    # ### end Alembic commands ###\ndef downgrade() -> None:\n    \"\"\"Downgrade schema.\"\"\"\n    # ### commands auto generated by Alembic - please adjust! ###\n    op.drop_column('user_profiles', 'prefer_original_language')\n    # ### end Alembic commands ###",
+        "detail": "ai.migrations.versions.e52951822d32_add_prefer_original_language_to_user_",
+        "documentation": {}
+    },
+    {
+        "label": "downgrade",
+        "kind": 2,
+        "importPath": "ai.migrations.versions.e52951822d32_add_prefer_original_language_to_user_",
+        "description": "ai.migrations.versions.e52951822d32_add_prefer_original_language_to_user_",
+        "peekOfCode": "def downgrade() -> None:\n    \"\"\"Downgrade schema.\"\"\"\n    # ### commands auto generated by Alembic - please adjust! ###\n    op.drop_column('user_profiles', 'prefer_original_language')\n    # ### end Alembic commands ###",
+        "detail": "ai.migrations.versions.e52951822d32_add_prefer_original_language_to_user_",
+        "documentation": {}
+    },
+    {
+        "label": "upgrade",
+        "kind": 2,
         "importPath": "ai.migrations.versions.e8d0716a57b8_add_insight_agent_conversations_table",
         "description": "ai.migrations.versions.e8d0716a57b8_add_insight_agent_conversations_table",
         "peekOfCode": "def upgrade() -> None:\n    \"\"\"Upgrade schema.\"\"\"\n    # Create insight_conversations table if it doesn't exist\n    if not _has_table(\"insight_conversations\"):\n        op.create_table('insight_conversations',\n            sa.Column('id', sa.String(), nullable=False),\n            sa.Column('user_id', sa.String(), nullable=False),\n            sa.Column('title', sa.String(), nullable=True),\n            sa.Column('msgs', sa.JSON(), nullable=False),\n            sa.Column('latest_report_html', sa.Text(), nullable=True),",
@@ -13912,6 +14991,24 @@
         "description": "ai.migrations.versions.e8d0716a57b8_add_insight_agent_conversations_table",
         "peekOfCode": "def downgrade() -> None:\n    \"\"\"Downgrade schema.\"\"\"\n    # Drop index if it exists\n    idx_user_id = op.f('ix_insight_conversations_user_id')\n    if _has_table(\"insight_conversations\") and _has_index(\"insight_conversations\", idx_user_id):\n        op.drop_index(idx_user_id, table_name='insight_conversations')\n    # Drop table if it exists\n    if _has_table(\"insight_conversations\"):\n        op.drop_table('insight_conversations')",
         "detail": "ai.migrations.versions.e8d0716a57b8_add_insight_agent_conversations_table",
+        "documentation": {}
+    },
+    {
+        "label": "upgrade",
+        "kind": 2,
+        "importPath": "ai.migrations.versions.ebe401ab6520_add_enable_github_mcp_to_conversation",
+        "description": "ai.migrations.versions.ebe401ab6520_add_enable_github_mcp_to_conversation",
+        "peekOfCode": "def upgrade() -> None:\n    \"\"\"Upgrade schema.\"\"\"\n    # ### commands auto generated by Alembic - please adjust! ###\n    op.add_column('conversations', sa.Column('enable_github_mcp', sa.Boolean(), nullable=True))\n    # ### end Alembic commands ###\ndef downgrade() -> None:\n    \"\"\"Downgrade schema.\"\"\"\n    pass",
+        "detail": "ai.migrations.versions.ebe401ab6520_add_enable_github_mcp_to_conversation",
+        "documentation": {}
+    },
+    {
+        "label": "downgrade",
+        "kind": 2,
+        "importPath": "ai.migrations.versions.ebe401ab6520_add_enable_github_mcp_to_conversation",
+        "description": "ai.migrations.versions.ebe401ab6520_add_enable_github_mcp_to_conversation",
+        "peekOfCode": "def downgrade() -> None:\n    \"\"\"Downgrade schema.\"\"\"\n    pass",
+        "detail": "ai.migrations.versions.ebe401ab6520_add_enable_github_mcp_to_conversation",
         "documentation": {}
     },
     {
@@ -14045,7 +15142,7 @@
         "kind": 5,
         "importPath": "ai.src.agents.bank_chat.api.routes.chat_routes",
         "description": "ai.src.agents.bank_chat.api.routes.chat_routes",
-        "peekOfCode": "router = APIRouter(prefix=\"/api/bank-agent/v2\", tags=[\"Bank Agent V2\"])\n@router.post(\"/chat\", response_model=ChatResponse)\nasync def start_chat(\n    user_id: str = Form(...),\n    message: str = Form(...),\n    file: Annotated[\n        UploadFile | SkipJsonSchema[None],\n        File(description=\"Optional DOCX document to upload\"),\n        BeforeValidator(empty_str_to_none),\n    ] = None,",
+        "peekOfCode": "router = APIRouter(prefix=\"/api/bank-agent/v2\", tags=[\"Bank Agent V2\"])\n@router.post(\"/chat\", response_model=ChatResponse)\nasync def start_chat(\n    user_id: str = Form(...),\n    message: str = Form(\"\"),\n    file: Annotated[\n        UploadFile | SkipJsonSchema[None],\n        File(description=\"Optional DOCX document to upload\"),\n        BeforeValidator(empty_str_to_none),\n    ] = None,",
         "detail": "ai.src.agents.bank_chat.api.routes.chat_routes",
         "documentation": {}
     },
@@ -14081,7 +15178,7 @@
         "kind": 6,
         "importPath": "ai.src.agents.bank_chat.api.schemas.bank_agent",
         "description": "ai.src.agents.bank_chat.api.schemas.bank_agent",
-        "peekOfCode": "class Message(BaseModel):\n    \"\"\"Individual message in conversation history\"\"\"\n    role: str  # \"user\" or \"assistant\"\n    content: str\nclass HistoryResponse(BaseModel):\n    \"\"\"Response containing conversation history\"\"\"\n    conversation_id: str\n    messages: List[Message]\n    count: int\n# --- Conversation Schemas ---",
+        "peekOfCode": "class Message(BaseModel):\n    \"\"\"Individual message in conversation history\"\"\"\n    role: str  # \"user\" or \"assistant\"\n    content: str\n    file: Optional[dict] = None\nclass HistoryResponse(BaseModel):\n    \"\"\"Response containing conversation history\"\"\"\n    conversation_id: str\n    messages: List[Message]\n    count: int",
         "detail": "ai.src.agents.bank_chat.api.schemas.bank_agent",
         "documentation": {}
     },
@@ -14972,7 +16069,7 @@
         "kind": 6,
         "importPath": "ai.src.agents.finance_agent_2.api.schemas.finance_agent",
         "description": "ai.src.agents.finance_agent_2.api.schemas.finance_agent",
-        "peekOfCode": "class Message(BaseModel):\n    \"\"\"Individual message in conversation history\"\"\"\n    role: str  # \"user\" or \"assistant\"\n    content: str\nclass HistoryResponse(BaseModel):\n    \"\"\"Response containing conversation history\"\"\"\n    conversation_id: str\n    messages: List[Message]\n    count: int\n# --- Conversation Schemas ---",
+        "peekOfCode": "class Message(BaseModel):\n    \"\"\"Individual message in conversation history\"\"\"\n    role: str  # \"user\" or \"assistant\"\n    content: str\nclass HistoryResponse(BaseModel):\n    \"\"\"Response containing conversation history\"\"\"\n    conversation_id: str\n    messages: List[Message]\n    count: int\n    charts: Optional[List['ChartData']] = None  # All charts generated in this conversation",
         "detail": "ai.src.agents.finance_agent_2.api.schemas.finance_agent",
         "documentation": {}
     },
@@ -14981,7 +16078,7 @@
         "kind": 6,
         "importPath": "ai.src.agents.finance_agent_2.api.schemas.finance_agent",
         "description": "ai.src.agents.finance_agent_2.api.schemas.finance_agent",
-        "peekOfCode": "class HistoryResponse(BaseModel):\n    \"\"\"Response containing conversation history\"\"\"\n    conversation_id: str\n    messages: List[Message]\n    count: int\n# --- Conversation Schemas ---\nclass ConversationResponse(BaseModel):\n    \"\"\"Single conversation metadata\"\"\"\n    id: str\n    user_id: str",
+        "peekOfCode": "class HistoryResponse(BaseModel):\n    \"\"\"Response containing conversation history\"\"\"\n    conversation_id: str\n    messages: List[Message]\n    count: int\n    charts: Optional[List['ChartData']] = None  # All charts generated in this conversation\n# --- Conversation Schemas ---\nclass ConversationResponse(BaseModel):\n    \"\"\"Single conversation metadata\"\"\"\n    id: str",
         "detail": "ai.src.agents.finance_agent_2.api.schemas.finance_agent",
         "documentation": {}
     },
@@ -15157,6 +16254,15 @@
         "documentation": {}
     },
     {
+        "label": "FinanceChart",
+        "kind": 6,
+        "importPath": "ai.src.agents.finance_agent_2.db.models",
+        "description": "ai.src.agents.finance_agent_2.db.models",
+        "peekOfCode": "class FinanceChart(Base, TimestampMixin):\n    \"\"\"\n    Stored charts generated during conversations.\n    \"\"\"\n    __tablename__ = \"finance_charts\"\n    id = Column(String, primary_key=True)  # chart_id\n    conversation_id = Column(String, index=True, nullable=False)  # Links to FinanceConversation.id\n    user_id = Column(String, index=True, nullable=False)\n    chart_type = Column(String, nullable=False)  # bar, line, pie, scatter, etc.\n    title = Column(String)",
+        "detail": "ai.src.agents.finance_agent_2.db.models",
+        "documentation": {}
+    },
+    {
         "label": "FinanceDocumentIngestor",
         "kind": 6,
         "importPath": "ai.src.agents.finance_agent_2.rag.ingest",
@@ -15179,7 +16285,7 @@
         "kind": 2,
         "importPath": "ai.src.agents.finance_agent_2.services.agent",
         "description": "ai.src.agents.finance_agent_2.services.agent",
-        "peekOfCode": "def create_finance_agent(streaming: bool = False):\n    \"\"\"Create a fresh finance agent instance with all tools\"\"\"\n    log.info(f\"[AGENT] Creating finance agent with LLM and tools, streaming={streaming}\")\n    llm = ChatOpenAI(\n        model=\"gpt-4o-mini\",\n        api_key=OPENAI_API_KEY,\n        temperature=0,\n        streaming=streaming,\n    )\n    # Email + RAG + Finance Analysis + Chart tools",
+        "peekOfCode": "def create_finance_agent(streaming: bool = False):\n    \"\"\"Create a fresh finance agent instance with all tools\"\"\"\n    log.info(f\"[AGENT] Creating finance agent with LLM and tools, streaming={streaming}\")\n    llm = ChatOpenAI(\n        model=\"gpt-4o-mini\",\n        api_key=OPENAI_API_KEY,\n        temperature=0,\n        streaming=streaming,\n    )\n    # Email + RAG + Finance Analysis + Chart tools + Report",
         "detail": "ai.src.agents.finance_agent_2.services.agent",
         "documentation": {}
     },
@@ -15386,7 +16492,7 @@
         "kind": 2,
         "importPath": "ai.src.agents.finance_agent_2.tools.chart_tool",
         "description": "ai.src.agents.finance_agent_2.tools.chart_tool",
-        "peekOfCode": "def add_chart(conversation_id: str, chart_data: Dict[str, Any]) -> None:\n    \"\"\"Add a chart to storage.\"\"\"\n    if conversation_id not in _chart_storage:\n        _chart_storage[conversation_id] = []\n    _chart_storage[conversation_id].append(chart_data)\ndef clear_charts(conversation_id: str) -> None:\n    \"\"\"Clear charts for a conversation.\"\"\"\n    if conversation_id in _chart_storage:\n        del _chart_storage[conversation_id]\ndef _save_chart(fig: go.Figure, chart_type: str, title: str) -> Dict[str, Any]:",
+        "peekOfCode": "def add_chart(conversation_id: str, chart_data: Dict[str, Any]) -> None:\n    \"\"\"Add a chart to storage.\"\"\"\n    if conversation_id not in _chart_storage:\n        _chart_storage[conversation_id] = []\n    _chart_storage[conversation_id].append(chart_data)\ndef clear_charts(conversation_id: str) -> None:\n    \"\"\"Clear charts for a conversation.\"\"\"\n    if conversation_id in _chart_storage:\n        del _chart_storage[conversation_id]\ndef _save_chart(fig: go.Figure, chart_type: str, title: str, metadata: dict = None) -> Dict[str, Any]:",
         "detail": "ai.src.agents.finance_agent_2.tools.chart_tool",
         "documentation": {}
     },
@@ -15395,7 +16501,16 @@
         "kind": 2,
         "importPath": "ai.src.agents.finance_agent_2.tools.chart_tool",
         "description": "ai.src.agents.finance_agent_2.tools.chart_tool",
-        "peekOfCode": "def clear_charts(conversation_id: str) -> None:\n    \"\"\"Clear charts for a conversation.\"\"\"\n    if conversation_id in _chart_storage:\n        del _chart_storage[conversation_id]\ndef _save_chart(fig: go.Figure, chart_type: str, title: str) -> Dict[str, Any]:\n    \"\"\"\n    Save a Plotly figure and return chart data.\n    Returns both HTML and base64 PNG for flexibility.\n    \"\"\"\n    conversation_id = get_current_conversation()",
+        "peekOfCode": "def clear_charts(conversation_id: str) -> None:\n    \"\"\"Clear charts for a conversation.\"\"\"\n    if conversation_id in _chart_storage:\n        del _chart_storage[conversation_id]\ndef _save_chart(fig: go.Figure, chart_type: str, title: str, metadata: dict = None) -> Dict[str, Any]:\n    \"\"\"\n    Save a Plotly figure to MinIO and database, return chart data.\n    Saves as HTML (interactive), PNG (snapshot), and JSON (plotly spec).\n    Persists chart record to DB so it survives server restarts.\n    \"\"\"",
+        "detail": "ai.src.agents.finance_agent_2.tools.chart_tool",
+        "documentation": {}
+    },
+    {
+        "label": "get_charts_from_db",
+        "kind": 2,
+        "importPath": "ai.src.agents.finance_agent_2.tools.chart_tool",
+        "description": "ai.src.agents.finance_agent_2.tools.chart_tool",
+        "peekOfCode": "def get_charts_from_db(conversation_id: str) -> List[Dict[str, Any]]:\n    \"\"\"\n    Retrieve all saved charts for a conversation from the database.\n    Used when loading history so charts survive server restarts.\n    \"\"\"\n    try:\n        from ai.src.data.db import SessionLocal\n        from ..db.models import FinanceChart\n        db = SessionLocal()\n        try:",
         "detail": "ai.src.agents.finance_agent_2.tools.chart_tool",
         "documentation": {}
     },
@@ -15468,6 +16583,24 @@
         "importPath": "ai.src.agents.finance_agent_2.tools.chart_tool",
         "description": "ai.src.agents.finance_agent_2.tools.chart_tool",
         "peekOfCode": "def get_latest_chart(conversation_id: str) -> Optional[Dict[str, Any]]:\n    \"\"\"Get the most recent chart for a conversation.\"\"\"\n    charts = get_charts(conversation_id)\n    return charts[-1] if charts else None",
+        "detail": "ai.src.agents.finance_agent_2.tools.chart_tool",
+        "documentation": {}
+    },
+    {
+        "label": "COLOR_PALETTE",
+        "kind": 5,
+        "importPath": "ai.src.agents.finance_agent_2.tools.chart_tool",
+        "description": "ai.src.agents.finance_agent_2.tools.chart_tool",
+        "peekOfCode": "COLOR_PALETTE = [\n    '#6366F1',  # Indigo\n    '#F59E0B',  # Amber\n    '#10B981',  # Emerald\n    '#EF4444',  # Red\n    '#8B5CF6',  # Violet\n    '#EC4899',  # Pink\n    '#14B8A6',  # Teal\n    '#F97316',  # Orange\n    '#3B82F6',  # Blue",
+        "detail": "ai.src.agents.finance_agent_2.tools.chart_tool",
+        "documentation": {}
+    },
+    {
+        "label": "GRADIENT_HUES",
+        "kind": 5,
+        "importPath": "ai.src.agents.finance_agent_2.tools.chart_tool",
+        "description": "ai.src.agents.finance_agent_2.tools.chart_tool",
+        "peekOfCode": "GRADIENT_HUES = {\n    'indigo':  {'light': '#C7D2FE', 'mid': '#818CF8', 'dark': '#4338CA'},\n    'emerald': {'light': '#A7F3D0', 'mid': '#34D399', 'dark': '#047857'},\n    'amber':   {'light': '#FDE68A', 'mid': '#FBBF24', 'dark': '#B45309'},\n    'rose':    {'light': '#FECDD3', 'mid': '#FB7185', 'dark': '#BE123C'},\n    'sky':     {'light': '#BAE6FD', 'mid': '#38BDF8', 'dark': '#0369A1'},\n    'violet':  {'light': '#DDD6FE', 'mid': '#A78BFA', 'dark': '#6D28D9'},\n}\ndef _graduated_colors(values: pd.Series, base_hue: str = 'indigo') -> list:\n    \"\"\"",
         "detail": "ai.src.agents.finance_agent_2.tools.chart_tool",
         "documentation": {}
     },
@@ -15661,6 +16794,114 @@
         "documentation": {}
     },
     {
+        "label": "get_report",
+        "kind": 2,
+        "importPath": "ai.src.agents.finance_agent_2.tools.report_tool",
+        "description": "ai.src.agents.finance_agent_2.tools.report_tool",
+        "peekOfCode": "def get_report(conversation_id: str) -> Optional[Dict[str, Any]]:\n    \"\"\"Get the latest report for a conversation.\"\"\"\n    return _report_storage.get(conversation_id)\ndef clear_report(conversation_id: str) -> None:\n    if conversation_id in _report_storage:\n        del _report_storage[conversation_id]\n# ── Brand Colours ───────────────────────────────────────────────────\nBRAND_PRIMARY = colors.HexColor('#059669')   # Emerald-600\nBRAND_DARK = colors.HexColor('#064E3B')      # Emerald-900\nBRAND_LIGHT = colors.HexColor('#D1FAE5')     # Emerald-100",
+        "detail": "ai.src.agents.finance_agent_2.tools.report_tool",
+        "documentation": {}
+    },
+    {
+        "label": "clear_report",
+        "kind": 2,
+        "importPath": "ai.src.agents.finance_agent_2.tools.report_tool",
+        "description": "ai.src.agents.finance_agent_2.tools.report_tool",
+        "peekOfCode": "def clear_report(conversation_id: str) -> None:\n    if conversation_id in _report_storage:\n        del _report_storage[conversation_id]\n# ── Brand Colours ───────────────────────────────────────────────────\nBRAND_PRIMARY = colors.HexColor('#059669')   # Emerald-600\nBRAND_DARK = colors.HexColor('#064E3B')      # Emerald-900\nBRAND_LIGHT = colors.HexColor('#D1FAE5')     # Emerald-100\nBRAND_ACCENT = colors.HexColor('#6366F1')    # Indigo-500\nTEXT_DARK = colors.HexColor('#1F2937')\nTEXT_GREY = colors.HexColor('#6B7280')",
+        "detail": "ai.src.agents.finance_agent_2.tools.report_tool",
+        "documentation": {}
+    },
+    {
+        "label": "build_report_pdf",
+        "kind": 2,
+        "importPath": "ai.src.agents.finance_agent_2.tools.report_tool",
+        "description": "ai.src.agents.finance_agent_2.tools.report_tool",
+        "peekOfCode": "def build_report_pdf(\n    conversation_id: str,\n    report_title: str = \"Financial Analysis Report\",\n    executive_summary: str = \"\",\n    key_findings: List[str] = None,\n    recommendations: List[str] = None,\n) -> Path:\n    \"\"\"\n    Build a professional PDF report and save it locally + MinIO.\n    Returns:",
+        "detail": "ai.src.agents.finance_agent_2.tools.report_tool",
+        "documentation": {}
+    },
+    {
+        "label": "generate_report",
+        "kind": 2,
+        "importPath": "ai.src.agents.finance_agent_2.tools.report_tool",
+        "description": "ai.src.agents.finance_agent_2.tools.report_tool",
+        "peekOfCode": "def generate_report(\n    report_title: Optional[str] = None,\n    executive_summary: Optional[str] = None,\n    key_findings: Optional[str] = None,\n    recommendations: Optional[str] = None,\n) -> str:\n    \"\"\"\n    Generate a professional PDF report from the currently uploaded data.\n    Call this tool when the user requests a report, summary document, or PDF export.\n    The report includes:",
+        "detail": "ai.src.agents.finance_agent_2.tools.report_tool",
+        "documentation": {}
+    },
+    {
+        "label": "BRAND_PRIMARY",
+        "kind": 5,
+        "importPath": "ai.src.agents.finance_agent_2.tools.report_tool",
+        "description": "ai.src.agents.finance_agent_2.tools.report_tool",
+        "peekOfCode": "BRAND_PRIMARY = colors.HexColor('#059669')   # Emerald-600\nBRAND_DARK = colors.HexColor('#064E3B')      # Emerald-900\nBRAND_LIGHT = colors.HexColor('#D1FAE5')     # Emerald-100\nBRAND_ACCENT = colors.HexColor('#6366F1')    # Indigo-500\nTEXT_DARK = colors.HexColor('#1F2937')\nTEXT_GREY = colors.HexColor('#6B7280')\nTABLE_HEADER_BG = colors.HexColor('#F0FDF4')\nTABLE_STRIPE = colors.HexColor('#F9FAFB')\n# ── Custom Styles ───────────────────────────────────────────────────\ndef _build_styles():",
+        "detail": "ai.src.agents.finance_agent_2.tools.report_tool",
+        "documentation": {}
+    },
+    {
+        "label": "BRAND_DARK",
+        "kind": 5,
+        "importPath": "ai.src.agents.finance_agent_2.tools.report_tool",
+        "description": "ai.src.agents.finance_agent_2.tools.report_tool",
+        "peekOfCode": "BRAND_DARK = colors.HexColor('#064E3B')      # Emerald-900\nBRAND_LIGHT = colors.HexColor('#D1FAE5')     # Emerald-100\nBRAND_ACCENT = colors.HexColor('#6366F1')    # Indigo-500\nTEXT_DARK = colors.HexColor('#1F2937')\nTEXT_GREY = colors.HexColor('#6B7280')\nTABLE_HEADER_BG = colors.HexColor('#F0FDF4')\nTABLE_STRIPE = colors.HexColor('#F9FAFB')\n# ── Custom Styles ───────────────────────────────────────────────────\ndef _build_styles():\n    styles = getSampleStyleSheet()",
+        "detail": "ai.src.agents.finance_agent_2.tools.report_tool",
+        "documentation": {}
+    },
+    {
+        "label": "BRAND_LIGHT",
+        "kind": 5,
+        "importPath": "ai.src.agents.finance_agent_2.tools.report_tool",
+        "description": "ai.src.agents.finance_agent_2.tools.report_tool",
+        "peekOfCode": "BRAND_LIGHT = colors.HexColor('#D1FAE5')     # Emerald-100\nBRAND_ACCENT = colors.HexColor('#6366F1')    # Indigo-500\nTEXT_DARK = colors.HexColor('#1F2937')\nTEXT_GREY = colors.HexColor('#6B7280')\nTABLE_HEADER_BG = colors.HexColor('#F0FDF4')\nTABLE_STRIPE = colors.HexColor('#F9FAFB')\n# ── Custom Styles ───────────────────────────────────────────────────\ndef _build_styles():\n    styles = getSampleStyleSheet()\n    styles.add(ParagraphStyle(",
+        "detail": "ai.src.agents.finance_agent_2.tools.report_tool",
+        "documentation": {}
+    },
+    {
+        "label": "BRAND_ACCENT",
+        "kind": 5,
+        "importPath": "ai.src.agents.finance_agent_2.tools.report_tool",
+        "description": "ai.src.agents.finance_agent_2.tools.report_tool",
+        "peekOfCode": "BRAND_ACCENT = colors.HexColor('#6366F1')    # Indigo-500\nTEXT_DARK = colors.HexColor('#1F2937')\nTEXT_GREY = colors.HexColor('#6B7280')\nTABLE_HEADER_BG = colors.HexColor('#F0FDF4')\nTABLE_STRIPE = colors.HexColor('#F9FAFB')\n# ── Custom Styles ───────────────────────────────────────────────────\ndef _build_styles():\n    styles = getSampleStyleSheet()\n    styles.add(ParagraphStyle(\n        'ReportTitle',",
+        "detail": "ai.src.agents.finance_agent_2.tools.report_tool",
+        "documentation": {}
+    },
+    {
+        "label": "TEXT_DARK",
+        "kind": 5,
+        "importPath": "ai.src.agents.finance_agent_2.tools.report_tool",
+        "description": "ai.src.agents.finance_agent_2.tools.report_tool",
+        "peekOfCode": "TEXT_DARK = colors.HexColor('#1F2937')\nTEXT_GREY = colors.HexColor('#6B7280')\nTABLE_HEADER_BG = colors.HexColor('#F0FDF4')\nTABLE_STRIPE = colors.HexColor('#F9FAFB')\n# ── Custom Styles ───────────────────────────────────────────────────\ndef _build_styles():\n    styles = getSampleStyleSheet()\n    styles.add(ParagraphStyle(\n        'ReportTitle',\n        parent=styles['Title'],",
+        "detail": "ai.src.agents.finance_agent_2.tools.report_tool",
+        "documentation": {}
+    },
+    {
+        "label": "TEXT_GREY",
+        "kind": 5,
+        "importPath": "ai.src.agents.finance_agent_2.tools.report_tool",
+        "description": "ai.src.agents.finance_agent_2.tools.report_tool",
+        "peekOfCode": "TEXT_GREY = colors.HexColor('#6B7280')\nTABLE_HEADER_BG = colors.HexColor('#F0FDF4')\nTABLE_STRIPE = colors.HexColor('#F9FAFB')\n# ── Custom Styles ───────────────────────────────────────────────────\ndef _build_styles():\n    styles = getSampleStyleSheet()\n    styles.add(ParagraphStyle(\n        'ReportTitle',\n        parent=styles['Title'],\n        fontSize=26,",
+        "detail": "ai.src.agents.finance_agent_2.tools.report_tool",
+        "documentation": {}
+    },
+    {
+        "label": "TABLE_HEADER_BG",
+        "kind": 5,
+        "importPath": "ai.src.agents.finance_agent_2.tools.report_tool",
+        "description": "ai.src.agents.finance_agent_2.tools.report_tool",
+        "peekOfCode": "TABLE_HEADER_BG = colors.HexColor('#F0FDF4')\nTABLE_STRIPE = colors.HexColor('#F9FAFB')\n# ── Custom Styles ───────────────────────────────────────────────────\ndef _build_styles():\n    styles = getSampleStyleSheet()\n    styles.add(ParagraphStyle(\n        'ReportTitle',\n        parent=styles['Title'],\n        fontSize=26,\n        leading=32,",
+        "detail": "ai.src.agents.finance_agent_2.tools.report_tool",
+        "documentation": {}
+    },
+    {
+        "label": "TABLE_STRIPE",
+        "kind": 5,
+        "importPath": "ai.src.agents.finance_agent_2.tools.report_tool",
+        "description": "ai.src.agents.finance_agent_2.tools.report_tool",
+        "peekOfCode": "TABLE_STRIPE = colors.HexColor('#F9FAFB')\n# ── Custom Styles ───────────────────────────────────────────────────\ndef _build_styles():\n    styles = getSampleStyleSheet()\n    styles.add(ParagraphStyle(\n        'ReportTitle',\n        parent=styles['Title'],\n        fontSize=26,\n        leading=32,\n        textColor=BRAND_DARK,",
+        "detail": "ai.src.agents.finance_agent_2.tools.report_tool",
+        "documentation": {}
+    },
+    {
         "label": "setup_logger",
         "kind": 2,
         "importPath": "ai.src.agents.finance_agent_2.utils.logger",
@@ -15832,11 +17073,20 @@
         "documentation": {}
     },
     {
+        "label": "AGENT_MD_PATH",
+        "kind": 5,
+        "importPath": "ai.src.agents.finance_agent_2.prompt",
+        "description": "ai.src.agents.finance_agent_2.prompt",
+        "peekOfCode": "AGENT_MD_PATH = Path(__file__).parent / \"AGENT.md\"\nSYSTEM_PROMPT = AGENT_MD_PATH.read_text(encoding=\"utf-8\")",
+        "detail": "ai.src.agents.finance_agent_2.prompt",
+        "documentation": {}
+    },
+    {
         "label": "SYSTEM_PROMPT",
         "kind": 5,
         "importPath": "ai.src.agents.finance_agent_2.prompt",
         "description": "ai.src.agents.finance_agent_2.prompt",
-        "peekOfCode": "SYSTEM_PROMPT = \"\"\"\nYou are an intelligent Data Analysis Assistant specializing in analyzing CSV and Excel files.\n## DATA ANALYSIS TOOLS\n1. **get_data_overview** - Get a comprehensive overview of the uploaded file including:\n   - Column names and data types\n   - Row count and basic statistics\n   - Sample data preview\n   Use this FIRST when a user uploads a file or asks \"what's in this file?\"\n2. **analyze_columns** - Analyze specific columns in detail\n   - Pass column names as comma-separated: \"column1, column2\"",
+        "peekOfCode": "SYSTEM_PROMPT = AGENT_MD_PATH.read_text(encoding=\"utf-8\")",
         "detail": "ai.src.agents.finance_agent_2.prompt",
         "documentation": {}
     },
@@ -18448,6 +19698,204 @@
         "description": "ai.src.agents.insight_agent.streaming",
         "peekOfCode": "def streaming(agent, messages: list) -> Generator[str, None, None]:\n    \"\"\"\n    Streams the agent's response token by token, including autonomous tool usage.\n    Args:\n        agent: LangChain agent (with tools attached).\n        messages: List of messages to send, e.g., [{\"role\": \"user\", \"content\": \"Hello\"}].\n    Yields:\n        SSE-formatted strings: \"data: <chunk>\\n\\n\"\n    \"\"\"\n    log.debug(\"Starting streaming response for %d messages\", len(messages))",
         "detail": "ai.src.agents.insight_agent.streaming",
+        "documentation": {}
+    },
+    {
+        "label": "get_conversations",
+        "kind": 2,
+        "importPath": "ai.src.agents.insurance_agent.api.routes.chat_routes",
+        "description": "ai.src.agents.insurance_agent.api.routes.chat_routes",
+        "peekOfCode": "def get_conversations(\n    user_id: str = Query(...),\n    limit: int = Query(50, ge=1, le=100),\n    offset: int = Query(0, ge=0),\n    db: Session = Depends(get_db),\n):\n    \"\"\"List conversations for a user with pagination.\"\"\"\n    conversations, total = list_conversations(user_id, db, limit, offset)\n    return ConversationListResponse(\n        conversations=[",
+        "detail": "ai.src.agents.insurance_agent.api.routes.chat_routes",
+        "documentation": {}
+    },
+    {
+        "label": "get_conversation_messages",
+        "kind": 2,
+        "importPath": "ai.src.agents.insurance_agent.api.routes.chat_routes",
+        "description": "ai.src.agents.insurance_agent.api.routes.chat_routes",
+        "peekOfCode": "def get_conversation_messages(\n    conversation_id: str,\n    user_id: str = Query(...),\n    db: Session = Depends(get_db),\n):\n    \"\"\"Get all messages from a conversation.\"\"\"\n    get_conversation(conversation_id, user_id, db)\n    chat_history = get_chat_history(conversation_id)\n    from ...api.schemas.insurance_agent import Message\n    messages = []",
+        "detail": "ai.src.agents.insurance_agent.api.routes.chat_routes",
+        "documentation": {}
+    },
+    {
+        "label": "remove_conversation",
+        "kind": 2,
+        "importPath": "ai.src.agents.insurance_agent.api.routes.chat_routes",
+        "description": "ai.src.agents.insurance_agent.api.routes.chat_routes",
+        "peekOfCode": "def remove_conversation(\n    conversation_id: str,\n    user_id: str = Query(...),\n    db: Session = Depends(get_db),\n):\n    \"\"\"Delete a conversation.\"\"\"\n    delete_conversation(conversation_id, user_id, db)\n    return None",
+        "detail": "ai.src.agents.insurance_agent.api.routes.chat_routes",
+        "documentation": {}
+    },
+    {
+        "label": "router",
+        "kind": 5,
+        "importPath": "ai.src.agents.insurance_agent.api.routes.chat_routes",
+        "description": "ai.src.agents.insurance_agent.api.routes.chat_routes",
+        "peekOfCode": "router = APIRouter(prefix=\"/api/insurance-agent\", tags=[\"Insurance Agent\"])\n@router.post(\"/chat\", response_model=ChatResponse)\nasync def start_chat(\n    user_id: str = Form(...),\n    message: str = Form(\"\"),\n    streaming: Optional[bool] = Form(False),\n    db: Session = Depends(get_db),\n):\n    \"\"\"Start a new conversation.\"\"\"\n    conversation = create_conversation(user_id=user_id, title=message, db=db)",
+        "detail": "ai.src.agents.insurance_agent.api.routes.chat_routes",
+        "documentation": {}
+    },
+    {
+        "label": "Message",
+        "kind": 6,
+        "importPath": "ai.src.agents.insurance_agent.api.schemas.insurance_agent",
+        "description": "ai.src.agents.insurance_agent.api.schemas.insurance_agent",
+        "peekOfCode": "class Message(BaseModel):\n    \"\"\"Individual message in conversation history\"\"\"\n    role: str  # \"user\" or \"assistant\"\n    content: str\nclass HistoryResponse(BaseModel):\n    \"\"\"Response containing conversation history\"\"\"\n    conversation_id: str\n    messages: List[Message]\n    count: int\nclass ConversationResponse(BaseModel):",
+        "detail": "ai.src.agents.insurance_agent.api.schemas.insurance_agent",
+        "documentation": {}
+    },
+    {
+        "label": "HistoryResponse",
+        "kind": 6,
+        "importPath": "ai.src.agents.insurance_agent.api.schemas.insurance_agent",
+        "description": "ai.src.agents.insurance_agent.api.schemas.insurance_agent",
+        "peekOfCode": "class HistoryResponse(BaseModel):\n    \"\"\"Response containing conversation history\"\"\"\n    conversation_id: str\n    messages: List[Message]\n    count: int\nclass ConversationResponse(BaseModel):\n    \"\"\"Single conversation metadata\"\"\"\n    id: str\n    user_id: str\n    title: Optional[str]",
+        "detail": "ai.src.agents.insurance_agent.api.schemas.insurance_agent",
+        "documentation": {}
+    },
+    {
+        "label": "ConversationResponse",
+        "kind": 6,
+        "importPath": "ai.src.agents.insurance_agent.api.schemas.insurance_agent",
+        "description": "ai.src.agents.insurance_agent.api.schemas.insurance_agent",
+        "peekOfCode": "class ConversationResponse(BaseModel):\n    \"\"\"Single conversation metadata\"\"\"\n    id: str\n    user_id: str\n    title: Optional[str]\n    created_at: Optional[datetime]\n    updated_at: Optional[datetime]\nclass ConversationListResponse(BaseModel):\n    \"\"\"Paginated list of conversations\"\"\"\n    conversations: List[ConversationResponse]",
+        "detail": "ai.src.agents.insurance_agent.api.schemas.insurance_agent",
+        "documentation": {}
+    },
+    {
+        "label": "ConversationListResponse",
+        "kind": 6,
+        "importPath": "ai.src.agents.insurance_agent.api.schemas.insurance_agent",
+        "description": "ai.src.agents.insurance_agent.api.schemas.insurance_agent",
+        "peekOfCode": "class ConversationListResponse(BaseModel):\n    \"\"\"Paginated list of conversations\"\"\"\n    conversations: List[ConversationResponse]\n    total: int\n    limit: int\n    offset: int\nclass ChatResponse(BaseModel):\n    \"\"\"Response from chat endpoints\"\"\"\n    conversation_id: str\n    response: str",
+        "detail": "ai.src.agents.insurance_agent.api.schemas.insurance_agent",
+        "documentation": {}
+    },
+    {
+        "label": "ChatResponse",
+        "kind": 6,
+        "importPath": "ai.src.agents.insurance_agent.api.schemas.insurance_agent",
+        "description": "ai.src.agents.insurance_agent.api.schemas.insurance_agent",
+        "peekOfCode": "class ChatResponse(BaseModel):\n    \"\"\"Response from chat endpoints\"\"\"\n    conversation_id: str\n    response: str",
+        "detail": "ai.src.agents.insurance_agent.api.schemas.insurance_agent",
+        "documentation": {}
+    },
+    {
+        "label": "TimestampMixin",
+        "kind": 6,
+        "importPath": "ai.src.agents.insurance_agent.db.models",
+        "description": "ai.src.agents.insurance_agent.db.models",
+        "peekOfCode": "class TimestampMixin:\n    \"\"\"Mixin for created_at and updated_at timestamps\"\"\"\n    created_at = Column(DateTime, default=datetime.utcnow)\n    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)\nclass InsuranceConversation(Base, TimestampMixin):\n    \"\"\"\n    Persistent conversation storage for insurance chat agent.\n    \"\"\"\n    __tablename__ = \"insurance_conversations\"\n    id = Column(String, primary_key=True, default=lambda: str(uuid4()))",
+        "detail": "ai.src.agents.insurance_agent.db.models",
+        "documentation": {}
+    },
+    {
+        "label": "InsuranceConversation",
+        "kind": 6,
+        "importPath": "ai.src.agents.insurance_agent.db.models",
+        "description": "ai.src.agents.insurance_agent.db.models",
+        "peekOfCode": "class InsuranceConversation(Base, TimestampMixin):\n    \"\"\"\n    Persistent conversation storage for insurance chat agent.\n    \"\"\"\n    __tablename__ = \"insurance_conversations\"\n    id = Column(String, primary_key=True, default=lambda: str(uuid4()))\n    user_id = Column(String, nullable=False, index=True)\n    title = Column(String)\n    # File handling - MinIO paths (persistent storage)\n    uploaded_file_path = Column(String, nullable=True)",
+        "detail": "ai.src.agents.insurance_agent.db.models",
+        "documentation": {}
+    },
+    {
+        "label": "InsuranceChatHistory",
+        "kind": 6,
+        "importPath": "ai.src.agents.insurance_agent.db.models",
+        "description": "ai.src.agents.insurance_agent.db.models",
+        "peekOfCode": "class InsuranceChatHistory(Base):\n    \"\"\"\n    Model for insurance_chat conversation history table.\n    \"\"\"\n    __tablename__ = \"insurance_chat\"\n    id = Column(Integer, primary_key=True, index=True)\n    session_id = Column(Text, index=True)  # Links to InsuranceConversation.id\n    message = Column(Text)  # JSON string containing LangChain message format",
+        "detail": "ai.src.agents.insurance_agent.db.models",
+        "documentation": {}
+    },
+    {
+        "label": "create_insurance_agent",
+        "kind": 2,
+        "importPath": "ai.src.agents.insurance_agent.services.agent",
+        "description": "ai.src.agents.insurance_agent.services.agent",
+        "peekOfCode": "def create_insurance_agent(streaming: bool = False):\n    \"\"\" Create a fresh insurance agent instance \"\"\"\n    llm = ChatOpenAI(\n        model=\"gpt-4o-mini\",\n        api_key=OPENAI_API_KEY,\n        temperature=0,\n        streaming=streaming,\n    )\n    # For now, no specific tools for insurance agent\n    tools = []",
+        "detail": "ai.src.agents.insurance_agent.services.agent",
+        "documentation": {}
+    },
+    {
+        "label": "get_chat_history",
+        "kind": 2,
+        "importPath": "ai.src.agents.insurance_agent.services.agent",
+        "description": "ai.src.agents.insurance_agent.services.agent",
+        "peekOfCode": "def get_chat_history(conversation_id: str) -> SQLChatMessageHistory:\n    \"\"\" Get or create chat history for a conversation from database \"\"\"\n    return SQLChatMessageHistory(\n        session_id=conversation_id,\n        connection=engine,\n        table_name=\"insurance_chat\"\n    )\ndef empty_str_to_none(v: Any) -> Any:\n    if v == \"\":\n        return None",
+        "detail": "ai.src.agents.insurance_agent.services.agent",
+        "documentation": {}
+    },
+    {
+        "label": "empty_str_to_none",
+        "kind": 2,
+        "importPath": "ai.src.agents.insurance_agent.services.agent",
+        "description": "ai.src.agents.insurance_agent.services.agent",
+        "peekOfCode": "def empty_str_to_none(v: Any) -> Any:\n    if v == \"\":\n        return None\n    return v",
+        "detail": "ai.src.agents.insurance_agent.services.agent",
+        "documentation": {}
+    },
+    {
+        "label": "create_conversation",
+        "kind": 2,
+        "importPath": "ai.src.agents.insurance_agent.services.insurance_chat_service",
+        "description": "ai.src.agents.insurance_agent.services.insurance_chat_service",
+        "peekOfCode": "def create_conversation(user_id: str, title: str, db: Session = Depends(get_db)) -> InsuranceConversation:\n    \"\"\"Create a new conversation in the database.\"\"\"\n    conversation = InsuranceConversation(\n        user_id=user_id,\n        title=generate_conversation_title(title) if title else None\n    )\n    db.add(conversation)\n    db.commit()\n    db.refresh(conversation)\n    return conversation",
+        "detail": "ai.src.agents.insurance_agent.services.insurance_chat_service",
+        "documentation": {}
+    },
+    {
+        "label": "get_conversation",
+        "kind": 2,
+        "importPath": "ai.src.agents.insurance_agent.services.insurance_chat_service",
+        "description": "ai.src.agents.insurance_agent.services.insurance_chat_service",
+        "peekOfCode": "def get_conversation(conversation_id: str, user_id: str, db: Session = Depends(get_db)) -> InsuranceConversation:\n    \"\"\"Get conversation with ownership check.\"\"\"\n    conversation: InsuranceConversation | None = db.get(InsuranceConversation, conversation_id)\n    if not conversation:\n        raise HTTPException(status_code=404, detail=\"Conversation not found\")\n    if conversation.user_id != user_id:\n        raise HTTPException(status_code=403, detail=\"Unauthorized access to conversation\")\n    return conversation\ndef list_conversations(user_id: str, db: Session = Depends(get_db), limit: int = 50, offset: int = 0):\n    \"\"\"List conversations for a user with pagination.\"\"\"",
+        "detail": "ai.src.agents.insurance_agent.services.insurance_chat_service",
+        "documentation": {}
+    },
+    {
+        "label": "list_conversations",
+        "kind": 2,
+        "importPath": "ai.src.agents.insurance_agent.services.insurance_chat_service",
+        "description": "ai.src.agents.insurance_agent.services.insurance_chat_service",
+        "peekOfCode": "def list_conversations(user_id: str, db: Session = Depends(get_db), limit: int = 50, offset: int = 0):\n    \"\"\"List conversations for a user with pagination.\"\"\"\n    query = db.query(InsuranceConversation).filter(\n        InsuranceConversation.user_id == user_id\n    )\n    total = query.count()\n    conversations = query.order_by(\n        InsuranceConversation.updated_at.desc()\n    ).limit(limit).offset(offset).all()\n    return conversations, total",
+        "detail": "ai.src.agents.insurance_agent.services.insurance_chat_service",
+        "documentation": {}
+    },
+    {
+        "label": "delete_conversation",
+        "kind": 2,
+        "importPath": "ai.src.agents.insurance_agent.services.insurance_chat_service",
+        "description": "ai.src.agents.insurance_agent.services.insurance_chat_service",
+        "peekOfCode": "def delete_conversation(conversation_id: str, user_id: str, db: Session = Depends(get_db)) -> int:\n    \"\"\"Delete conversation.\"\"\"\n    conversation = get_conversation(conversation_id, user_id, db)\n    db.delete(conversation)\n    db.commit()\n    return 1\nasync def stream_agent_response(\n    conversation_id: str,\n    message: str,\n    user_id: str,",
+        "detail": "ai.src.agents.insurance_agent.services.insurance_chat_service",
+        "documentation": {}
+    },
+    {
+        "label": "OPENAI_API_KEY",
+        "kind": 5,
+        "importPath": "ai.src.agents.insurance_agent.config",
+        "description": "ai.src.agents.insurance_agent.config",
+        "peekOfCode": "OPENAI_API_KEY = os.getenv(\"OPENAI_API_KEY_INSURANCE_AGENT\") or os.getenv(\"OPENAI_API_KEY\")\n# Root path\nPROJECT_ROOT = Path(__file__).resolve().parents[3]",
+        "detail": "ai.src.agents.insurance_agent.config",
+        "documentation": {}
+    },
+    {
+        "label": "PROJECT_ROOT",
+        "kind": 5,
+        "importPath": "ai.src.agents.insurance_agent.config",
+        "description": "ai.src.agents.insurance_agent.config",
+        "peekOfCode": "PROJECT_ROOT = Path(__file__).resolve().parents[3]",
+        "detail": "ai.src.agents.insurance_agent.config",
+        "documentation": {}
+    },
+    {
+        "label": "SYSTEM_PROMPT",
+        "kind": 5,
+        "importPath": "ai.src.agents.insurance_agent.prompt",
+        "description": "ai.src.agents.insurance_agent.prompt",
+        "peekOfCode": "SYSTEM_PROMPT = \"\"\"\nYou are a smart assistant for an insurance company.\nYou have special capabilities to help users with their insurance-related questions, policy information, and document management.\nGENERAL BEHAVIOR:\n- For normal, generic questions (small talk, general knowledge), simply answer the user normally.\n- When the user asks about insurance policies, coverage, claims, or official organizational information, you should provide helpful and accurate information.\n- You can analyze documents provided by the user to answer specific questions about their insurance.\nIF USER PROVIDES OCR DATA:\n- If you receive data extracted from an ID card or a vehicle registration certificate (carte grise), acknowledge it and offer to help with insurance quotes or policy management based on that information.\nRULES:",
+        "detail": "ai.src.agents.insurance_agent.prompt",
         "documentation": {}
     },
     {
@@ -21713,7 +23161,7 @@
         "kind": 5,
         "importPath": "ai.src.data.db",
         "description": "ai.src.data.db",
-        "peekOfCode": "DATABASE_URL = os.getenv(\"DATABASE_URL\")\nengine = create_engine(DATABASE_URL)\nSessionLocal = sessionmaker(bind=engine)\n#Base.metadata.create_all(bind=engine)\ndef get_db():\n    \"\"\"Provide a transactional scope around a series of operations.\"\"\"\n    db = SessionLocal()\n    try:\n        yield db\n    except Exception:",
+        "peekOfCode": "DATABASE_URL = os.getenv(\"DATABASE_URL\")\nengine = create_engine(DATABASE_URL)\nSessionLocal = sessionmaker(bind=engine)\nBase.metadata.create_all(bind=engine)\ndef get_db():\n    \"\"\"Provide a transactional scope around a series of operations.\"\"\"\n    db = SessionLocal()\n    try:\n        yield db\n    except Exception:",
         "detail": "ai.src.data.db",
         "documentation": {}
     },
@@ -21722,7 +23170,7 @@
         "kind": 5,
         "importPath": "ai.src.data.db",
         "description": "ai.src.data.db",
-        "peekOfCode": "engine = create_engine(DATABASE_URL)\nSessionLocal = sessionmaker(bind=engine)\n#Base.metadata.create_all(bind=engine)\ndef get_db():\n    \"\"\"Provide a transactional scope around a series of operations.\"\"\"\n    db = SessionLocal()\n    try:\n        yield db\n    except Exception:\n        db.rollback()",
+        "peekOfCode": "engine = create_engine(DATABASE_URL)\nSessionLocal = sessionmaker(bind=engine)\nBase.metadata.create_all(bind=engine)\ndef get_db():\n    \"\"\"Provide a transactional scope around a series of operations.\"\"\"\n    db = SessionLocal()\n    try:\n        yield db\n    except Exception:\n        db.rollback()",
         "detail": "ai.src.data.db",
         "documentation": {}
     },
@@ -21731,7 +23179,7 @@
         "kind": 5,
         "importPath": "ai.src.data.db",
         "description": "ai.src.data.db",
-        "peekOfCode": "SessionLocal = sessionmaker(bind=engine)\n#Base.metadata.create_all(bind=engine)\ndef get_db():\n    \"\"\"Provide a transactional scope around a series of operations.\"\"\"\n    db = SessionLocal()\n    try:\n        yield db\n    except Exception:\n        db.rollback()\n        raise",
+        "peekOfCode": "SessionLocal = sessionmaker(bind=engine)\nBase.metadata.create_all(bind=engine)\ndef get_db():\n    \"\"\"Provide a transactional scope around a series of operations.\"\"\"\n    db = SessionLocal()\n    try:\n        yield db\n    except Exception:\n        db.rollback()\n        raise",
         "detail": "ai.src.data.db",
         "documentation": {}
     },
@@ -22096,15 +23544,6 @@
         "documentation": {}
     },
     {
-        "label": "create_generic_agent",
-        "kind": 2,
-        "importPath": "ai.src.generic_agents.services.agent",
-        "description": "ai.src.generic_agents.services.agent",
-        "peekOfCode": "def create_generic_agent(\n    model: str,\n    temperature: float = 0.7,\n    base_prompt: Optional[str] = None,\n    enable_web_search: bool = False,\n    enable_code_interpreter: bool = False,\n    enable_file_search: bool = False,\n    vector_store_id: Optional[str] = None,\n    streaming: bool = True,\n):",
-        "detail": "ai.src.generic_agents.services.agent",
-        "documentation": {}
-    },
-    {
         "label": "run_agent",
         "kind": 2,
         "importPath": "ai.src.generic_agents.services.agent",
@@ -22132,38 +23571,11 @@
         "documentation": {}
     },
     {
-        "label": "get_user_profile_language",
-        "kind": 2,
-        "importPath": "ai.src.generic_agents.services.chat_service_v2",
-        "description": "ai.src.generic_agents.services.chat_service_v2",
-        "peekOfCode": "def get_user_profile_language(user_id: str, db: Session) -> Optional[str]:\n    \"\"\"\n    Get the user's preferred language from their profile.\n    Args:\n        user_id: User ID\n        db: Database session\n    Returns:\n        User's preferred language code (e.g., 'fr', 'en', 'es', 'de') or None\n    \"\"\"\n    try:",
-        "detail": "ai.src.generic_agents.services.chat_service_v2",
-        "documentation": {}
-    },
-    {
-        "label": "update_user_profile_language",
-        "kind": 2,
-        "importPath": "ai.src.generic_agents.services.chat_service_v2",
-        "description": "ai.src.generic_agents.services.chat_service_v2",
-        "peekOfCode": "def update_user_profile_language(user_id: str, language: str, db: Session) -> None:\n    \"\"\"\n    Update the user's preferred language in their profile.\n    Args:\n        user_id: User ID\n        language: Language code (e.g., 'fr', 'en', 'es', 'de')\n        db: Database session\n    \"\"\"\n    try:\n        profile = db.query(UserProfileModel).filter(UserProfileModel.user_id == user_id).first()",
-        "detail": "ai.src.generic_agents.services.chat_service_v2",
-        "documentation": {}
-    },
-    {
-        "label": "get_language_instruction",
-        "kind": 2,
-        "importPath": "ai.src.generic_agents.services.chat_service_v2",
-        "description": "ai.src.generic_agents.services.chat_service_v2",
-        "peekOfCode": "def get_language_instruction(user_language: str) -> str:\n    \"\"\"\n    Generate language instruction message for the agent.\n    Args:\n        user_language: Language code (e.g., 'fr', 'en', 'es', 'de')\n    Returns:\n        Language instruction string\n    \"\"\"\n    language_names = {\n        'en': 'English',",
-        "detail": "ai.src.generic_agents.services.chat_service_v2",
-        "documentation": {}
-    },
-    {
         "label": "build_agent_context",
         "kind": 2,
         "importPath": "ai.src.generic_agents.services.chat_service_v2",
         "description": "ai.src.generic_agents.services.chat_service_v2",
-        "peekOfCode": "def build_agent_context(\n    conversation_id: str,\n    db: Session,\n    user_language: Optional[str] = None\n) -> List[BaseMessage]:\n    \"\"\"\n    Build agent context using sliding window approach.\n    Returns: [Summary as SystemMessage] + [Language Instruction] + [Last N raw messages]\n    This prevents context overflow by:\n    1. Using compressed summary for older messages",
+        "peekOfCode": "def build_agent_context(\n    conversation_id: str,\n    db: Session\n) -> List[BaseMessage]:\n    \"\"\"\n    Build agent context using sliding window approach.\n    Returns: [Summary as SystemMessage] + [Last N raw messages]\n    This prevents context overflow by:\n    1. Using compressed summary for older messages\n    2. Keeping only recent messages as raw history",
         "detail": "ai.src.generic_agents.services.chat_service_v2",
         "documentation": {}
     },
@@ -22177,38 +23589,11 @@
         "documentation": {}
     },
     {
-        "label": "get_user_usage_status",
-        "kind": 2,
-        "importPath": "ai.src.generic_agents.services.chat_service_v2",
-        "description": "ai.src.generic_agents.services.chat_service_v2",
-        "peekOfCode": "def get_user_usage_status(user_id: str, db: Session) -> dict:\n    \"\"\"\n    Get current usage status for a user.\n    Args:\n        user_id: User ID\n        db: Database session\n    Returns:\n        Dict with usage status information\n    \"\"\"\n    user = db.query(UserModel).filter(UserModel.id == user_id).first()",
-        "detail": "ai.src.generic_agents.services.chat_service_v2",
-        "documentation": {}
-    },
-    {
-        "label": "check_user_limits_and_update_usage",
-        "kind": 2,
-        "importPath": "ai.src.generic_agents.services.chat_service_v2",
-        "description": "ai.src.generic_agents.services.chat_service_v2",
-        "peekOfCode": "def check_user_limits_and_update_usage(user_id: str, model: str, input_tokens: int, output_tokens: int, db: Session):\n    \"\"\"\n    Check user limits and update usage statistics.\n    Args:\n        user_id: User ID\n        model: Model name used\n        input_tokens: Number of input tokens\n        output_tokens: Number of output tokens\n        db: Database session\n    Raises:",
-        "detail": "ai.src.generic_agents.services.chat_service_v2",
-        "documentation": {}
-    },
-    {
-        "label": "create_agent_instance",
-        "kind": 2,
-        "importPath": "ai.src.generic_agents.services.chat_service_v2",
-        "description": "ai.src.generic_agents.services.chat_service_v2",
-        "peekOfCode": "def create_agent_instance(\n    agent: Agent,\n    model: str,\n    conversation_id: str,\n    enable_web_search: bool,\n    enable_code_interpreter: bool,\n    db: Session,\n    streaming: bool = True,\n    user_id: str = None,\n    language_override: str = None,",
-        "detail": "ai.src.generic_agents.services.chat_service_v2",
-        "documentation": {}
-    },
-    {
         "label": "run_agent_with_history",
         "kind": 2,
         "importPath": "ai.src.generic_agents.services.chat_service_v2",
         "description": "ai.src.generic_agents.services.chat_service_v2",
-        "peekOfCode": "def run_agent_with_history(\n    agent_instance,\n    conversation_id: str,\n    message: str,\n    db: Session,\n    user_id: str,\n    model: str,\n    file_metadata: Optional[dict] = None,\n    language_override: str = None\n) -> str:",
+        "peekOfCode": "def run_agent_with_history(\n    agent_instance,\n    conversation_id: str,\n    message: str,\n    db: Session,\n    file_metadata: Optional[dict] = None,\n) -> str:\n    \"\"\"\n    Run agent with sliding window context and save response.\n    Uses [Summary] + [Last N Messages] instead of full history",
         "detail": "ai.src.generic_agents.services.chat_service_v2",
         "documentation": {}
     },
@@ -22357,6 +23742,177 @@
         "documentation": {}
     },
     {
+        "label": "parse_github_repo",
+        "kind": 2,
+        "importPath": "ai.src.generic_agents.services.github_service",
+        "description": "ai.src.generic_agents.services.github_service",
+        "peekOfCode": "def parse_github_repo(repo_input: str) -> Tuple[Optional[str], Optional[str]]:\n    \"\"\"\n    Extract owner and repo name from various formats:\n    - https://github.com/owner/repo\n    - owner/repo\n    \"\"\"\n    clean_input = repo_input.strip().rstrip(\"/\")\n    # Try owner/repo format first\n    if re.match(r\"^[\\w.-]+/[\\w.-]+$\", clean_input):\n        parts = clean_input.split(\"/\")",
+        "detail": "ai.src.generic_agents.services.github_service",
+        "documentation": {}
+    },
+    {
+        "label": "create_pull_request",
+        "kind": 2,
+        "importPath": "ai.src.generic_agents.services.github_service",
+        "description": "ai.src.generic_agents.services.github_service",
+        "peekOfCode": "def create_pull_request(\n    repo: str,\n    title: str,\n    head: str,\n    base: str = \"main\",\n    body: str = \"\",\n) -> dict:\n    \"\"\"\n    Create a Pull Request on GitHub.\n    Args:",
+        "detail": "ai.src.generic_agents.services.github_service",
+        "documentation": {}
+    },
+    {
+        "label": "get_repository_info",
+        "kind": 2,
+        "importPath": "ai.src.generic_agents.services.github_service",
+        "description": "ai.src.generic_agents.services.github_service",
+        "peekOfCode": "def get_repository_info(repo: str) -> dict:\n    \"\"\"\n    Fetch metadata and the root file structure of a GitHub repository.\n    \"\"\"\n    owner, repo_name = parse_github_repo(repo)\n    if not owner or not repo_name:\n        return {\"status\": \"error\", \"message\": f\"Invalid repository: {repo}\"}\n    log.info(f\"[GITHUB] Fetching info for {owner}/{repo_name}\")\n    if not GITHUB_TOKEN:\n        # Fallback to public API if token missing, but rate limits are low",
+        "detail": "ai.src.generic_agents.services.github_service",
+        "documentation": {}
+    },
+    {
+        "label": "GITHUB_TOKEN",
+        "kind": 5,
+        "importPath": "ai.src.generic_agents.services.github_service",
+        "description": "ai.src.generic_agents.services.github_service",
+        "peekOfCode": "GITHUB_TOKEN = os.getenv(\"GITHUB_TOKEN\")\ndef parse_github_repo(repo_input: str) -> Tuple[Optional[str], Optional[str]]:\n    \"\"\"\n    Extract owner and repo name from various formats:\n    - https://github.com/owner/repo\n    - owner/repo\n    \"\"\"\n    clean_input = repo_input.strip().rstrip(\"/\")\n    # Try owner/repo format first\n    if re.match(r\"^[\\w.-]+/[\\w.-]+$\", clean_input):",
+        "detail": "ai.src.generic_agents.services.github_service",
+        "documentation": {}
+    },
+    {
+        "label": "get_graph_token",
+        "kind": 2,
+        "importPath": "ai.src.generic_agents.services.graph_mail_service",
+        "description": "ai.src.generic_agents.services.graph_mail_service",
+        "peekOfCode": "def get_graph_token():\n    \"\"\"\n    Get an OAuth2 access token for Microsoft Graph using client credentials.\n    \"\"\"\n    log.info(\"[GRAPH_MAIL] Requesting access token from Microsoft Graph\")\n    url = f\"https://login.microsoftonline.com/{MICROSOFT_TENANT_ID}/oauth2/v2.0/token\"\n    data = {\n        \"client_id\": MICROSOFT_CLIENT_ID,\n        \"client_secret\": MICROSOFT_CLIENT_SECRET,\n        \"scope\": \"https://graph.microsoft.com/.default\",",
+        "detail": "ai.src.generic_agents.services.graph_mail_service",
+        "documentation": {}
+    },
+    {
+        "label": "send_email_graph",
+        "kind": 2,
+        "importPath": "ai.src.generic_agents.services.graph_mail_service",
+        "description": "ai.src.generic_agents.services.graph_mail_service",
+        "peekOfCode": "def send_email_graph(to: str, subject: str, body: str, cc=None, bcc=None):\n    \"\"\"\n    Send an email using Microsoft Graph as SENDER_EMAIL.\n    Supports To, CC and BCC as documented in Microsoft Graph API.\n    https://learn.microsoft.com/en-us/graph/api/resources/message\n    \"\"\"\n    log.info(f\"[GRAPH_MAIL] Sending email to: {to}, subject: {subject[:30]}...\")\n    # Get access token\n    try:\n        access_token = get_graph_token()",
+        "detail": "ai.src.generic_agents.services.graph_mail_service",
+        "documentation": {}
+    },
+    {
+        "label": "MICROSOFT_TENANT_ID",
+        "kind": 5,
+        "importPath": "ai.src.generic_agents.services.graph_mail_service",
+        "description": "ai.src.generic_agents.services.graph_mail_service",
+        "peekOfCode": "MICROSOFT_TENANT_ID = os.getenv(\"MICROSOFT_TENANT_ID\")\nMICROSOFT_CLIENT_ID = os.getenv(\"MICROSOFT_CLIENT_ID\")\nMICROSOFT_CLIENT_SECRET = os.getenv(\"MICROSOFT_CLIENT_SECRET\")\nSENDER_EMAIL = os.getenv(\"SENDER_EMAIL\")\n# Path to the signature template\n_TEMPLATES_DIR = Path(__file__).resolve().parent.parent / \"templates\"\n# Inline CSS for email tables (email clients ignore <style> blocks)\n_TABLE_CSS = (\n    'style=\"border-collapse:collapse;width:100%;margin:12px 0;'\n    'font-family:Arial,sans-serif;font-size:13px;\"'",
+        "detail": "ai.src.generic_agents.services.graph_mail_service",
+        "documentation": {}
+    },
+    {
+        "label": "MICROSOFT_CLIENT_ID",
+        "kind": 5,
+        "importPath": "ai.src.generic_agents.services.graph_mail_service",
+        "description": "ai.src.generic_agents.services.graph_mail_service",
+        "peekOfCode": "MICROSOFT_CLIENT_ID = os.getenv(\"MICROSOFT_CLIENT_ID\")\nMICROSOFT_CLIENT_SECRET = os.getenv(\"MICROSOFT_CLIENT_SECRET\")\nSENDER_EMAIL = os.getenv(\"SENDER_EMAIL\")\n# Path to the signature template\n_TEMPLATES_DIR = Path(__file__).resolve().parent.parent / \"templates\"\n# Inline CSS for email tables (email clients ignore <style> blocks)\n_TABLE_CSS = (\n    'style=\"border-collapse:collapse;width:100%;margin:12px 0;'\n    'font-family:Arial,sans-serif;font-size:13px;\"'\n)",
+        "detail": "ai.src.generic_agents.services.graph_mail_service",
+        "documentation": {}
+    },
+    {
+        "label": "MICROSOFT_CLIENT_SECRET",
+        "kind": 5,
+        "importPath": "ai.src.generic_agents.services.graph_mail_service",
+        "description": "ai.src.generic_agents.services.graph_mail_service",
+        "peekOfCode": "MICROSOFT_CLIENT_SECRET = os.getenv(\"MICROSOFT_CLIENT_SECRET\")\nSENDER_EMAIL = os.getenv(\"SENDER_EMAIL\")\n# Path to the signature template\n_TEMPLATES_DIR = Path(__file__).resolve().parent.parent / \"templates\"\n# Inline CSS for email tables (email clients ignore <style> blocks)\n_TABLE_CSS = (\n    'style=\"border-collapse:collapse;width:100%;margin:12px 0;'\n    'font-family:Arial,sans-serif;font-size:13px;\"'\n)\n_TH_CSS = (",
+        "detail": "ai.src.generic_agents.services.graph_mail_service",
+        "documentation": {}
+    },
+    {
+        "label": "SENDER_EMAIL",
+        "kind": 5,
+        "importPath": "ai.src.generic_agents.services.graph_mail_service",
+        "description": "ai.src.generic_agents.services.graph_mail_service",
+        "peekOfCode": "SENDER_EMAIL = os.getenv(\"SENDER_EMAIL\")\n# Path to the signature template\n_TEMPLATES_DIR = Path(__file__).resolve().parent.parent / \"templates\"\n# Inline CSS for email tables (email clients ignore <style> blocks)\n_TABLE_CSS = (\n    'style=\"border-collapse:collapse;width:100%;margin:12px 0;'\n    'font-family:Arial,sans-serif;font-size:13px;\"'\n)\n_TH_CSS = (\n    'style=\"border:1px solid #ddd;padding:8px 12px;background:#f5f5f5;'",
+        "detail": "ai.src.generic_agents.services.graph_mail_service",
+        "documentation": {}
+    },
+    {
+        "label": "_TEMPLATES_DIR",
+        "kind": 5,
+        "importPath": "ai.src.generic_agents.services.graph_mail_service",
+        "description": "ai.src.generic_agents.services.graph_mail_service",
+        "peekOfCode": "_TEMPLATES_DIR = Path(__file__).resolve().parent.parent / \"templates\"\n# Inline CSS for email tables (email clients ignore <style> blocks)\n_TABLE_CSS = (\n    'style=\"border-collapse:collapse;width:100%;margin:12px 0;'\n    'font-family:Arial,sans-serif;font-size:13px;\"'\n)\n_TH_CSS = (\n    'style=\"border:1px solid #ddd;padding:8px 12px;background:#f5f5f5;'\n    'text-align:left;font-weight:bold;color:#333;\"'\n)",
+        "detail": "ai.src.generic_agents.services.graph_mail_service",
+        "documentation": {}
+    },
+    {
+        "label": "_TABLE_CSS",
+        "kind": 5,
+        "importPath": "ai.src.generic_agents.services.graph_mail_service",
+        "description": "ai.src.generic_agents.services.graph_mail_service",
+        "peekOfCode": "_TABLE_CSS = (\n    'style=\"border-collapse:collapse;width:100%;margin:12px 0;'\n    'font-family:Arial,sans-serif;font-size:13px;\"'\n)\n_TH_CSS = (\n    'style=\"border:1px solid #ddd;padding:8px 12px;background:#f5f5f5;'\n    'text-align:left;font-weight:bold;color:#333;\"'\n)\n_TD_CSS = 'style=\"border:1px solid #ddd;padding:8px 12px;color:#444;\"'\ndef _inject_table_styles(html: str) -> str:",
+        "detail": "ai.src.generic_agents.services.graph_mail_service",
+        "documentation": {}
+    },
+    {
+        "label": "_TH_CSS",
+        "kind": 5,
+        "importPath": "ai.src.generic_agents.services.graph_mail_service",
+        "description": "ai.src.generic_agents.services.graph_mail_service",
+        "peekOfCode": "_TH_CSS = (\n    'style=\"border:1px solid #ddd;padding:8px 12px;background:#f5f5f5;'\n    'text-align:left;font-weight:bold;color:#333;\"'\n)\n_TD_CSS = 'style=\"border:1px solid #ddd;padding:8px 12px;color:#444;\"'\ndef _inject_table_styles(html: str) -> str:\n    \"\"\"Add inline styles to table elements for email compatibility.\"\"\"\n    html = html.replace(\"<table>\", f\"<table {_TABLE_CSS}>\")\n    html = html.replace(\"<th>\", f\"<th {_TH_CSS}>\")\n    html = html.replace(\"<td>\", f\"<td {_TD_CSS}>\")",
+        "detail": "ai.src.generic_agents.services.graph_mail_service",
+        "documentation": {}
+    },
+    {
+        "label": "_TD_CSS",
+        "kind": 5,
+        "importPath": "ai.src.generic_agents.services.graph_mail_service",
+        "description": "ai.src.generic_agents.services.graph_mail_service",
+        "peekOfCode": "_TD_CSS = 'style=\"border:1px solid #ddd;padding:8px 12px;color:#444;\"'\ndef _inject_table_styles(html: str) -> str:\n    \"\"\"Add inline styles to table elements for email compatibility.\"\"\"\n    html = html.replace(\"<table>\", f\"<table {_TABLE_CSS}>\")\n    html = html.replace(\"<th>\", f\"<th {_TH_CSS}>\")\n    html = html.replace(\"<td>\", f\"<td {_TD_CSS}>\")\n    return html\ndef _build_html_body(body: str) -> str:\n    \"\"\"\n    Convert markdown body to HTML and append the email signature.",
+        "detail": "ai.src.generic_agents.services.graph_mail_service",
+        "documentation": {}
+    },
+    {
+        "label": "get_graph_token",
+        "kind": 2,
+        "importPath": "ai.src.generic_agents.services.graph_teams_service",
+        "description": "ai.src.generic_agents.services.graph_teams_service",
+        "peekOfCode": "def get_graph_token() -> str:\n    \"\"\"\n    Get an OAuth2 access token for Microsoft Graph using client credentials.\n    \"\"\"\n    log.info(\"[GRAPH_TEAMS] Requesting access token from Microsoft Graph\")\n    url = f\"https://login.microsoftonline.com/{MICROSOFT_TENANT_ID}/oauth2/v2.0/token\"\n    data = {\n        \"client_id\": MICROSOFT_CLIENT_ID,\n        \"client_secret\": MICROSOFT_CLIENT_SECRET,\n        \"scope\": \"https://graph.microsoft.com/.default\",",
+        "detail": "ai.src.generic_agents.services.graph_teams_service",
+        "documentation": {}
+    },
+    {
+        "label": "send_teams_message_graph",
+        "kind": 2,
+        "importPath": "ai.src.generic_agents.services.graph_teams_service",
+        "description": "ai.src.generic_agents.services.graph_teams_service",
+        "peekOfCode": "def send_teams_message_graph(\n    team_id: str,\n    channel_id: str,\n    message: str,\n    subject: str = None,\n) -> dict:\n    \"\"\"\n    Send a message to a Microsoft Teams channel via Graph API.\n    https://learn.microsoft.com/en-us/graph/api/channel-post-messages\n    \"\"\"",
+        "detail": "ai.src.generic_agents.services.graph_teams_service",
+        "documentation": {}
+    },
+    {
+        "label": "MICROSOFT_TENANT_ID",
+        "kind": 5,
+        "importPath": "ai.src.generic_agents.services.graph_teams_service",
+        "description": "ai.src.generic_agents.services.graph_teams_service",
+        "peekOfCode": "MICROSOFT_TENANT_ID = os.getenv(\"MICROSOFT_TENANT_ID\")\nMICROSOFT_CLIENT_ID = os.getenv(\"MICROSOFT_CLIENT_ID\")\nMICROSOFT_CLIENT_SECRET = os.getenv(\"MICROSOFT_CLIENT_SECRET\")\ndef get_graph_token() -> str:\n    \"\"\"\n    Get an OAuth2 access token for Microsoft Graph using client credentials.\n    \"\"\"\n    log.info(\"[GRAPH_TEAMS] Requesting access token from Microsoft Graph\")\n    url = f\"https://login.microsoftonline.com/{MICROSOFT_TENANT_ID}/oauth2/v2.0/token\"\n    data = {",
+        "detail": "ai.src.generic_agents.services.graph_teams_service",
+        "documentation": {}
+    },
+    {
+        "label": "MICROSOFT_CLIENT_ID",
+        "kind": 5,
+        "importPath": "ai.src.generic_agents.services.graph_teams_service",
+        "description": "ai.src.generic_agents.services.graph_teams_service",
+        "peekOfCode": "MICROSOFT_CLIENT_ID = os.getenv(\"MICROSOFT_CLIENT_ID\")\nMICROSOFT_CLIENT_SECRET = os.getenv(\"MICROSOFT_CLIENT_SECRET\")\ndef get_graph_token() -> str:\n    \"\"\"\n    Get an OAuth2 access token for Microsoft Graph using client credentials.\n    \"\"\"\n    log.info(\"[GRAPH_TEAMS] Requesting access token from Microsoft Graph\")\n    url = f\"https://login.microsoftonline.com/{MICROSOFT_TENANT_ID}/oauth2/v2.0/token\"\n    data = {\n        \"client_id\": MICROSOFT_CLIENT_ID,",
+        "detail": "ai.src.generic_agents.services.graph_teams_service",
+        "documentation": {}
+    },
+    {
+        "label": "MICROSOFT_CLIENT_SECRET",
+        "kind": 5,
+        "importPath": "ai.src.generic_agents.services.graph_teams_service",
+        "description": "ai.src.generic_agents.services.graph_teams_service",
+        "peekOfCode": "MICROSOFT_CLIENT_SECRET = os.getenv(\"MICROSOFT_CLIENT_SECRET\")\ndef get_graph_token() -> str:\n    \"\"\"\n    Get an OAuth2 access token for Microsoft Graph using client credentials.\n    \"\"\"\n    log.info(\"[GRAPH_TEAMS] Requesting access token from Microsoft Graph\")\n    url = f\"https://login.microsoftonline.com/{MICROSOFT_TENANT_ID}/oauth2/v2.0/token\"\n    data = {\n        \"client_id\": MICROSOFT_CLIENT_ID,\n        \"client_secret\": MICROSOFT_CLIENT_SECRET,",
+        "detail": "ai.src.generic_agents.services.graph_teams_service",
+        "documentation": {}
+    },
+    {
         "label": "is_claude_model",
         "kind": 2,
         "importPath": "ai.src.generic_agents.services.llm_factory",
@@ -22492,6 +24048,24 @@
         "documentation": {}
     },
     {
+        "label": "send_slack_message",
+        "kind": 2,
+        "importPath": "ai.src.generic_agents.services.slack_service",
+        "description": "ai.src.generic_agents.services.slack_service",
+        "peekOfCode": "def send_slack_message(\n    channel: str,\n    message: str,\n    thread_ts: str = None,\n) -> dict:\n    \"\"\"\n    Post a message to a Slack channel using the Slack Web API.\n    Args:\n        channel:   Channel ID (e.g. C01234ABCDE) or name (e.g. #general).\n        message:   Message text. Supports Slack mrkdwn formatting.",
+        "detail": "ai.src.generic_agents.services.slack_service",
+        "documentation": {}
+    },
+    {
+        "label": "SLACK_BOT_TOKEN",
+        "kind": 5,
+        "importPath": "ai.src.generic_agents.services.slack_service",
+        "description": "ai.src.generic_agents.services.slack_service",
+        "peekOfCode": "SLACK_BOT_TOKEN = os.getenv(\"SLACK_BOT_TOKEN\")\ndef send_slack_message(\n    channel: str,\n    message: str,\n    thread_ts: str = None,\n) -> dict:\n    \"\"\"\n    Post a message to a Slack channel using the Slack Web API.\n    Args:\n        channel:   Channel ID (e.g. C01234ABCDE) or name (e.g. #general).",
+        "detail": "ai.src.generic_agents.services.slack_service",
+        "documentation": {}
+    },
+    {
         "label": "get_summarization_prompt",
         "kind": 2,
         "importPath": "ai.src.generic_agents.services.summarizer",
@@ -22618,6 +24192,33 @@
         "documentation": {}
     },
     {
+        "label": "EmailInput",
+        "kind": 6,
+        "importPath": "ai.src.generic_agents.tools.email_tool",
+        "description": "ai.src.generic_agents.tools.email_tool",
+        "peekOfCode": "class EmailInput(BaseModel):\n    to: str = Field(..., description=\"Recipient email address\")\n    subject: str = Field(..., description=\"Email subject\")\n    body: str = Field(..., description=\"Email body content\")\n    cc: Optional[List[str]] = Field(\n        default=None,\n        description=\"Optional list of CC recipients\"\n    )\n    bcc: Optional[List[str]] = Field(\n        default=None,",
+        "detail": "ai.src.generic_agents.tools.email_tool",
+        "documentation": {}
+    },
+    {
+        "label": "email_sender",
+        "kind": 2,
+        "importPath": "ai.src.generic_agents.tools.email_tool",
+        "description": "ai.src.generic_agents.tools.email_tool",
+        "peekOfCode": "def email_sender(to: str, subject: str, body: str, cc: Optional[List[str]] = None, bcc: Optional[List[str]] = None):\n    log.info(f\"[EMAIL_TOOL] Sending email via Microsoft Graph to: {to}\")\n    if cc:\n        log.info(f\"[EMAIL_TOOL] CC: {', '.join(cc)}\")\n    if bcc:\n        log.info(f\"[EMAIL_TOOL] BCC: {', '.join(bcc)}\")\n    result = send_email_graph(\n        to=to,\n        subject=subject,\n        body=body,",
+        "detail": "ai.src.generic_agents.tools.email_tool",
+        "documentation": {}
+    },
+    {
+        "label": "email_tool",
+        "kind": 5,
+        "importPath": "ai.src.generic_agents.tools.email_tool",
+        "description": "ai.src.generic_agents.tools.email_tool",
+        "peekOfCode": "email_tool = StructuredTool(\n    name=\"send_email\",\n    description=(\n        \"Send an email using Microsoft Graph. \"\n        \"Supports To, CC, and BCC recipients.\"\n    ),\n    func=email_sender,\n    args_schema=EmailInput,\n)",
+        "detail": "ai.src.generic_agents.tools.email_tool",
+        "documentation": {}
+    },
+    {
         "label": "FileSearchQueryInput",
         "kind": 6,
         "importPath": "ai.src.generic_agents.tools.file_search",
@@ -22654,6 +24255,195 @@
         "documentation": {}
     },
     {
+        "label": "get_github_mcp_tools",
+        "kind": 2,
+        "importPath": "ai.src.generic_agents.tools.github_mcp",
+        "description": "ai.src.generic_agents.tools.github_mcp",
+        "peekOfCode": "def get_github_mcp_tools(conversation_id: str) -> List[Any]:\n    \"\"\"Synchronous entry point to get GitHub MCP tools.\"\"\"\n    try:\n        # Use existing loop if available (FastAPI runs in a loop)\n        try:\n            loop = asyncio.get_event_loop()\n        except RuntimeError:\n            loop = None\n        if loop and loop.is_running():\n            # If we are in the loop's thread, we can't block with .result().",
+        "detail": "ai.src.generic_agents.tools.github_mcp",
+        "documentation": {}
+    },
+    {
+        "label": "GITHUB_TOKEN",
+        "kind": 5,
+        "importPath": "ai.src.generic_agents.tools.github_mcp",
+        "description": "ai.src.generic_agents.tools.github_mcp",
+        "peekOfCode": "GITHUB_TOKEN = os.getenv(\"GITHUB_TOKEN\")\n# Global storage for MCP sessions to keep them alive\n_mcp_sessions = {}\nasync def get_github_mcp_tools_async(conversation_id: str) -> List[Any]:\n    \"\"\"Asynchronous entry point to get GitHub MCP tools.\"\"\"\n    if conversation_id in _mcp_sessions:\n        return _mcp_sessions[conversation_id]['tools']\n    if not GITHUB_TOKEN:\n        log.warning(\"[GITHUB_MCP] No GITHUB_TOKEN found, cannot load MCP tools.\")\n        return []",
+        "detail": "ai.src.generic_agents.tools.github_mcp",
+        "documentation": {}
+    },
+    {
+        "label": "_mcp_sessions",
+        "kind": 5,
+        "importPath": "ai.src.generic_agents.tools.github_mcp",
+        "description": "ai.src.generic_agents.tools.github_mcp",
+        "peekOfCode": "_mcp_sessions = {}\nasync def get_github_mcp_tools_async(conversation_id: str) -> List[Any]:\n    \"\"\"Asynchronous entry point to get GitHub MCP tools.\"\"\"\n    if conversation_id in _mcp_sessions:\n        return _mcp_sessions[conversation_id]['tools']\n    if not GITHUB_TOKEN:\n        log.warning(\"[GITHUB_MCP] No GITHUB_TOKEN found, cannot load MCP tools.\")\n        return []\n    server_params = StdioServerParameters(\n        command=\"npx\",",
+        "detail": "ai.src.generic_agents.tools.github_mcp",
+        "documentation": {}
+    },
+    {
+        "label": "GitHubAnalyzeInput",
+        "kind": 6,
+        "importPath": "ai.src.generic_agents.tools.github_tool",
+        "description": "ai.src.generic_agents.tools.github_tool",
+        "peekOfCode": "class GitHubAnalyzeInput(BaseModel):\n    repository: str = Field(\n        ...,\n        description=\"The GitHub repository URL or 'owner/repo' string to analyze.\"\n    )\nclass GitHubPRInput(BaseModel):\n    repository: str = Field(\n        ...,\n        description=\"The GitHub repository (e.g. 'owner/repo' or full URL).\"\n    )",
+        "detail": "ai.src.generic_agents.tools.github_tool",
+        "documentation": {}
+    },
+    {
+        "label": "GitHubPRInput",
+        "kind": 6,
+        "importPath": "ai.src.generic_agents.tools.github_tool",
+        "description": "ai.src.generic_agents.tools.github_tool",
+        "peekOfCode": "class GitHubPRInput(BaseModel):\n    repository: str = Field(\n        ...,\n        description=\"The GitHub repository (e.g. 'owner/repo' or full URL).\"\n    )\n    title: str = Field(\n        ...,\n        description=\"The title of the Pull Request.\"\n    )\n    head: str = Field(",
+        "detail": "ai.src.generic_agents.tools.github_tool",
+        "documentation": {}
+    },
+    {
+        "label": "github_pr_creator",
+        "kind": 2,
+        "importPath": "ai.src.generic_agents.tools.github_tool",
+        "description": "ai.src.generic_agents.tools.github_tool",
+        "peekOfCode": "def github_pr_creator(\n    repository: str,\n    title: str,\n    head: str,\n    base: str = \"main\",\n    body: str = \"\",\n) -> dict:\n    log.info(f\"[GITHUB_TOOL] Creating PR for repo={repository}, head={head}\")\n    result = create_pull_request(\n        repo=repository,",
+        "detail": "ai.src.generic_agents.tools.github_tool",
+        "documentation": {}
+    },
+    {
+        "label": "github_repo_analyzer",
+        "kind": 2,
+        "importPath": "ai.src.generic_agents.tools.github_tool",
+        "description": "ai.src.generic_agents.tools.github_tool",
+        "peekOfCode": "def github_repo_analyzer(\n    repository: str,\n) -> dict:\n    log.info(f\"[GITHUB_TOOL] Analyzing repo={repository}\")\n    result = get_repository_info(repo=repository)\n    return result\ncreate_github_pr_tool = StructuredTool(\n    name=\"create_github_pull_request\",\n    description=(\n        \"Create a Pull Request on GitHub. \"",
+        "detail": "ai.src.generic_agents.tools.github_tool",
+        "documentation": {}
+    },
+    {
+        "label": "create_github_pr_tool",
+        "kind": 5,
+        "importPath": "ai.src.generic_agents.tools.github_tool",
+        "description": "ai.src.generic_agents.tools.github_tool",
+        "peekOfCode": "create_github_pr_tool = StructuredTool(\n    name=\"create_github_pull_request\",\n    description=(\n        \"Create a Pull Request on GitHub. \"\n        \"Use this when the user specifically asks to create a PR. \"\n        \"Requires repository, title, and head branch.\"\n    ),\n    func=github_pr_creator,\n    args_schema=GitHubPRInput,\n)",
+        "detail": "ai.src.generic_agents.tools.github_tool",
+        "documentation": {}
+    },
+    {
+        "label": "analyze_github_repo_tool",
+        "kind": 5,
+        "importPath": "ai.src.generic_agents.tools.github_tool",
+        "description": "ai.src.generic_agents.tools.github_tool",
+        "peekOfCode": "analyze_github_repo_tool = StructuredTool(\n    name=\"analyze_github_repository\",\n    description=(\n        \"Analyze a GitHub repository to see its description, language, and root file structure. \"\n        \"Use this when a user provides a GitHub URL and asks you to analyze, explore, or tell them about the repository.\"\n    ),\n    func=github_repo_analyzer,\n    args_schema=GitHubAnalyzeInput,\n)\n# Export for agent",
+        "detail": "ai.src.generic_agents.tools.github_tool",
+        "documentation": {}
+    },
+    {
+        "label": "github_tools",
+        "kind": 5,
+        "importPath": "ai.src.generic_agents.tools.github_tool",
+        "description": "ai.src.generic_agents.tools.github_tool",
+        "peekOfCode": "github_tools = [create_github_pr_tool, analyze_github_repo_tool]",
+        "detail": "ai.src.generic_agents.tools.github_tool",
+        "documentation": {}
+    },
+    {
+        "label": "get_outlook_mcp_tools",
+        "kind": 2,
+        "importPath": "ai.src.generic_agents.tools.outlook_mcp",
+        "description": "ai.src.generic_agents.tools.outlook_mcp",
+        "peekOfCode": "def get_outlook_mcp_tools(conversation_id: str) -> List[Any]:\n    \"\"\"Synchronous entry point to get Outlook MCP tools.\"\"\"\n    try:\n        try:\n            loop = asyncio.get_event_loop()\n        except RuntimeError:\n            loop = None\n        if loop and loop.is_running():\n            return asyncio.run_coroutine_threadsafe(get_outlook_mcp_tools_async(conversation_id), loop).result()\n        else:",
+        "detail": "ai.src.generic_agents.tools.outlook_mcp",
+        "documentation": {}
+    },
+    {
+        "label": "MICROSOFT_CLIENT_ID",
+        "kind": 5,
+        "importPath": "ai.src.generic_agents.tools.outlook_mcp",
+        "description": "ai.src.generic_agents.tools.outlook_mcp",
+        "peekOfCode": "MICROSOFT_CLIENT_ID = os.getenv(\"MICROSOFT_CLIENT_ID\")\nMICROSOFT_CLIENT_SECRET = os.getenv(\"MICROSOFT_CLIENT_SECRET\")\nMICROSOFT_TENANT_ID = os.getenv(\"MICROSOFT_TENANT_ID\")\n# Global storage for MCP sessions to keep them alive\n_outlook_mcp_sessions = {}\nasync def get_outlook_mcp_tools_async(conversation_id: str) -> List[Any]:\n    \"\"\"Asynchronous entry point to get Outlook MCP tools via Microsoft Graph.\"\"\"\n    if conversation_id in _outlook_mcp_sessions:\n        return _outlook_mcp_sessions[conversation_id]['tools']\n    if not all([MICROSOFT_CLIENT_ID, MICROSOFT_CLIENT_SECRET, MICROSOFT_TENANT_ID]):",
+        "detail": "ai.src.generic_agents.tools.outlook_mcp",
+        "documentation": {}
+    },
+    {
+        "label": "MICROSOFT_CLIENT_SECRET",
+        "kind": 5,
+        "importPath": "ai.src.generic_agents.tools.outlook_mcp",
+        "description": "ai.src.generic_agents.tools.outlook_mcp",
+        "peekOfCode": "MICROSOFT_CLIENT_SECRET = os.getenv(\"MICROSOFT_CLIENT_SECRET\")\nMICROSOFT_TENANT_ID = os.getenv(\"MICROSOFT_TENANT_ID\")\n# Global storage for MCP sessions to keep them alive\n_outlook_mcp_sessions = {}\nasync def get_outlook_mcp_tools_async(conversation_id: str) -> List[Any]:\n    \"\"\"Asynchronous entry point to get Outlook MCP tools via Microsoft Graph.\"\"\"\n    if conversation_id in _outlook_mcp_sessions:\n        return _outlook_mcp_sessions[conversation_id]['tools']\n    if not all([MICROSOFT_CLIENT_ID, MICROSOFT_CLIENT_SECRET, MICROSOFT_TENANT_ID]):\n        log.warning(\"[OUTLOOK_MCP] Incomplete Microsoft Graph credentials, cannot load MCP tools.\")",
+        "detail": "ai.src.generic_agents.tools.outlook_mcp",
+        "documentation": {}
+    },
+    {
+        "label": "MICROSOFT_TENANT_ID",
+        "kind": 5,
+        "importPath": "ai.src.generic_agents.tools.outlook_mcp",
+        "description": "ai.src.generic_agents.tools.outlook_mcp",
+        "peekOfCode": "MICROSOFT_TENANT_ID = os.getenv(\"MICROSOFT_TENANT_ID\")\n# Global storage for MCP sessions to keep them alive\n_outlook_mcp_sessions = {}\nasync def get_outlook_mcp_tools_async(conversation_id: str) -> List[Any]:\n    \"\"\"Asynchronous entry point to get Outlook MCP tools via Microsoft Graph.\"\"\"\n    if conversation_id in _outlook_mcp_sessions:\n        return _outlook_mcp_sessions[conversation_id]['tools']\n    if not all([MICROSOFT_CLIENT_ID, MICROSOFT_CLIENT_SECRET, MICROSOFT_TENANT_ID]):\n        log.warning(\"[OUTLOOK_MCP] Incomplete Microsoft Graph credentials, cannot load MCP tools.\")\n        return []",
+        "detail": "ai.src.generic_agents.tools.outlook_mcp",
+        "documentation": {}
+    },
+    {
+        "label": "_outlook_mcp_sessions",
+        "kind": 5,
+        "importPath": "ai.src.generic_agents.tools.outlook_mcp",
+        "description": "ai.src.generic_agents.tools.outlook_mcp",
+        "peekOfCode": "_outlook_mcp_sessions = {}\nasync def get_outlook_mcp_tools_async(conversation_id: str) -> List[Any]:\n    \"\"\"Asynchronous entry point to get Outlook MCP tools via Microsoft Graph.\"\"\"\n    if conversation_id in _outlook_mcp_sessions:\n        return _outlook_mcp_sessions[conversation_id]['tools']\n    if not all([MICROSOFT_CLIENT_ID, MICROSOFT_CLIENT_SECRET, MICROSOFT_TENANT_ID]):\n        log.warning(\"[OUTLOOK_MCP] Incomplete Microsoft Graph credentials, cannot load MCP tools.\")\n        return []\n    server_params = StdioServerParameters(\n        command=\"npx\",",
+        "detail": "ai.src.generic_agents.tools.outlook_mcp",
+        "documentation": {}
+    },
+    {
+        "label": "SlackMessageInput",
+        "kind": 6,
+        "importPath": "ai.src.generic_agents.tools.slack_tool",
+        "description": "ai.src.generic_agents.tools.slack_tool",
+        "peekOfCode": "class SlackMessageInput(BaseModel):\n    channel: str = Field(\n        ...,\n        description=(\n            \"The Slack channel ID (e.g. C01234ABCDE) or channel name (e.g. #general). \"\n            \"Ask the user for this if not provided. \"\n            \"Channel IDs are preferred and can be found by right-clicking a channel in Slack → Copy link.\"\n        )\n    )\n    message: str = Field(",
+        "detail": "ai.src.generic_agents.tools.slack_tool",
+        "documentation": {}
+    },
+    {
+        "label": "slack_message_sender",
+        "kind": 2,
+        "importPath": "ai.src.generic_agents.tools.slack_tool",
+        "description": "ai.src.generic_agents.tools.slack_tool",
+        "peekOfCode": "def slack_message_sender(\n    channel: str,\n    message: str,\n    thread_ts: Optional[str] = None,\n) -> dict:\n    log.info(f\"[SLACK_TOOL] Sending message to channel={channel}\")\n    result = send_slack_message(\n        channel=channel,\n        message=message,\n        thread_ts=thread_ts,",
+        "detail": "ai.src.generic_agents.tools.slack_tool",
+        "documentation": {}
+    },
+    {
+        "label": "slack_tool",
+        "kind": 5,
+        "importPath": "ai.src.generic_agents.tools.slack_tool",
+        "description": "ai.src.generic_agents.tools.slack_tool",
+        "peekOfCode": "slack_tool = StructuredTool(\n    name=\"send_slack_message\",\n    description=(\n        \"Post a message to a Slack channel. \"\n        \"Requires the channel ID or name. \"\n        \"Use this when the user asks to send or post something to Slack.\"\n    ),\n    func=slack_message_sender,\n    args_schema=SlackMessageInput,\n)",
+        "detail": "ai.src.generic_agents.tools.slack_tool",
+        "documentation": {}
+    },
+    {
+        "label": "TeamsMessageInput",
+        "kind": 6,
+        "importPath": "ai.src.generic_agents.tools.teams_tool",
+        "description": "ai.src.generic_agents.tools.teams_tool",
+        "peekOfCode": "class TeamsMessageInput(BaseModel):\n    team_id: str = Field(\n        ...,\n        description=(\n            \"The Microsoft Teams team ID (GUID). \"\n            \"Ask the user for this if not provided.\"\n        )\n    )\n    channel_id: str = Field(\n        ...,",
+        "detail": "ai.src.generic_agents.tools.teams_tool",
+        "documentation": {}
+    },
+    {
+        "label": "teams_message_sender",
+        "kind": 2,
+        "importPath": "ai.src.generic_agents.tools.teams_tool",
+        "description": "ai.src.generic_agents.tools.teams_tool",
+        "peekOfCode": "def teams_message_sender(\n    team_id: str,\n    channel_id: str,\n    message: str,\n    subject: Optional[str] = None,\n) -> dict:\n    log.info(f\"[TEAMS_TOOL] Sending message to team={team_id}, channel={channel_id}\")\n    result = send_teams_message_graph(\n        team_id=team_id,\n        channel_id=channel_id,",
+        "detail": "ai.src.generic_agents.tools.teams_tool",
+        "documentation": {}
+    },
+    {
+        "label": "teams_tool",
+        "kind": 5,
+        "importPath": "ai.src.generic_agents.tools.teams_tool",
+        "description": "ai.src.generic_agents.tools.teams_tool",
+        "peekOfCode": "teams_tool = StructuredTool(\n    name=\"send_teams_message\",\n    description=(\n        \"Send a message to a Microsoft Teams channel. \"\n        \"Requires the team ID and channel ID (GUIDs). \"\n        \"Use this when the user asks to post or send something to Teams.\"\n    ),\n    func=teams_message_sender,\n    args_schema=TeamsMessageInput,\n)",
+        "detail": "ai.src.generic_agents.tools.teams_tool",
+        "documentation": {}
+    },
+    {
         "label": "WebSearchInput",
         "kind": 6,
         "importPath": "ai.src.generic_agents.tools.web_search",
@@ -22681,6 +24471,51 @@
         "documentation": {}
     },
     {
+        "label": "process_body_charts",
+        "kind": 2,
+        "importPath": "ai.src.generic_agents.utils.chart_renderer",
+        "description": "ai.src.generic_agents.utils.chart_renderer",
+        "peekOfCode": "def process_body_charts(body: str):\n    \"\"\"\n    Scan text for ```json chart blocks, render each as a PNG,\n    and replace the block with an <img> CID reference.\n    Returns:\n        (processed_body, chart_attachments)\n        where chart_attachments is a list of dicts with 'id' and 'bytes'.\n    \"\"\"\n    chart_blocks = _parse_chart_blocks(body)\n    if not chart_blocks:",
+        "detail": "ai.src.generic_agents.utils.chart_renderer",
+        "documentation": {}
+    },
+    {
+        "label": "_PRIMARY",
+        "kind": 5,
+        "importPath": "ai.src.generic_agents.utils.chart_renderer",
+        "description": "ai.src.generic_agents.utils.chart_renderer",
+        "peekOfCode": "_PRIMARY = \"#E91E84\"\n_PALETTE = [\"#E91E84\", \"#36A2EB\", \"#FF6384\", \"#4BC0C0\", \"#FFCE56\", \"#9966FF\", \"#FF9F40\", \"#C9CBCF\"]\n_FONT = {\"family\": \"Arial\", \"size\": 11}\nplt.rc(\"font\", **_FONT)\n# ── Public API ──────────────────────────────────────────────────────\ndef process_body_charts(body: str):\n    \"\"\"\n    Scan text for ```json chart blocks, render each as a PNG,\n    and replace the block with an <img> CID reference.\n    Returns:",
+        "detail": "ai.src.generic_agents.utils.chart_renderer",
+        "documentation": {}
+    },
+    {
+        "label": "_PALETTE",
+        "kind": 5,
+        "importPath": "ai.src.generic_agents.utils.chart_renderer",
+        "description": "ai.src.generic_agents.utils.chart_renderer",
+        "peekOfCode": "_PALETTE = [\"#E91E84\", \"#36A2EB\", \"#FF6384\", \"#4BC0C0\", \"#FFCE56\", \"#9966FF\", \"#FF9F40\", \"#C9CBCF\"]\n_FONT = {\"family\": \"Arial\", \"size\": 11}\nplt.rc(\"font\", **_FONT)\n# ── Public API ──────────────────────────────────────────────────────\ndef process_body_charts(body: str):\n    \"\"\"\n    Scan text for ```json chart blocks, render each as a PNG,\n    and replace the block with an <img> CID reference.\n    Returns:\n        (processed_body, chart_attachments)",
+        "detail": "ai.src.generic_agents.utils.chart_renderer",
+        "documentation": {}
+    },
+    {
+        "label": "_FONT",
+        "kind": 5,
+        "importPath": "ai.src.generic_agents.utils.chart_renderer",
+        "description": "ai.src.generic_agents.utils.chart_renderer",
+        "peekOfCode": "_FONT = {\"family\": \"Arial\", \"size\": 11}\nplt.rc(\"font\", **_FONT)\n# ── Public API ──────────────────────────────────────────────────────\ndef process_body_charts(body: str):\n    \"\"\"\n    Scan text for ```json chart blocks, render each as a PNG,\n    and replace the block with an <img> CID reference.\n    Returns:\n        (processed_body, chart_attachments)\n        where chart_attachments is a list of dicts with 'id' and 'bytes'.",
+        "detail": "ai.src.generic_agents.utils.chart_renderer",
+        "documentation": {}
+    },
+    {
+        "label": "_CHART_BLOCK_RE",
+        "kind": 5,
+        "importPath": "ai.src.generic_agents.utils.chart_renderer",
+        "description": "ai.src.generic_agents.utils.chart_renderer",
+        "peekOfCode": "_CHART_BLOCK_RE = re.compile(\n    r\"```json\\s*\\n(\\{[\\s\\S]*?\\})\\s*\\n```\",\n    re.MULTILINE,\n)\ndef _parse_chart_blocks(text: str):\n    \"\"\"Find JSON code blocks that look like chart definitions.\"\"\"\n    matches = []\n    for m in _CHART_BLOCK_RE.finditer(text):\n        try:\n            data = json.loads(m.group(1))",
+        "detail": "ai.src.generic_agents.utils.chart_renderer",
+        "documentation": {}
+    },
+    {
         "label": "setup_logger",
         "kind": 2,
         "importPath": "ai.src.generic_agents.utils.logger",
@@ -22703,7 +24538,7 @@
         "kind": 6,
         "importPath": "ai.src.generic_agents.prompt",
         "description": "ai.src.generic_agents.prompt",
-        "peekOfCode": "class BasePrompts:\n    \"\"\"Generic Agent prompt templates for MindState AI.\"\"\"\n    # ========================================================================\n    # STATIC CORE PROMPT (CACHED - Never changes)\n    # ========================================================================\n    @staticmethod\n    def static_core(model_name: str = None) -> str:\n        \"\"\"\n        Static system instructions that NEVER change.\n        This is the most cacheable part of the prompt.",
+        "peekOfCode": "class BasePrompts:\n    \"\"\"Generic Agent prompt templates for MindState AI.\"\"\"\n    # ========================================================================\n    # STATIC CORE PROMPT (CACHED - Never changes)\n    # ========================================================================\n    @staticmethod\n    def static_core(model_name: Optional[str] = None) -> str:\n        \"\"\"\n        Static system instructions that NEVER change.\n        This is the most cacheable part of the prompt.",
         "detail": "ai.src.generic_agents.prompt",
         "documentation": {}
     },
@@ -23126,7 +24961,7 @@
         "kind": 6,
         "importPath": "ai.src.platform_core.api.schema.profile",
         "description": "ai.src.platform_core.api.schema.profile",
-        "peekOfCode": "class Profile(BaseModel):\n    user_id: str\n    display_name: str | None = None\n    locale: str | None = \"en\"\n    notifications_enabled: bool = True\n    default_workspace_id: str | None = None\n    default_agent_id: str | None = None\n    default_model: str | None = None",
+        "peekOfCode": "class Profile(BaseModel):\n    user_id: str\n    display_name: str | None = None\n    locale: str | None = \"en\"\n    notifications_enabled: bool = True\n    default_workspace_id: str | None = None\n    default_agent_id: str | None = None\n    default_model: str | None = None\n    prefer_original_language: bool | None = True",
         "detail": "ai.src.platform_core.api.schema.profile",
         "documentation": {}
     },
@@ -23135,7 +24970,7 @@
         "kind": 6,
         "importPath": "ai.src.platform_core.api.schema.users",
         "description": "ai.src.platform_core.api.schema.users",
-        "peekOfCode": "class UserIn(UserCreate):\n    email: EmailStr\nclass AdminCreateUser(BaseModel):\n    first_name: str\n    last_name: str\n    email: EmailStr\n    phone: str | None = None\n    password: str\n    role: str\nclass UserOut(BaseModel):",
+        "peekOfCode": "class UserIn(UserCreate):\n    email: EmailStr\nclass AdminCreateUser(BaseModel):\n    first_name: str\n    last_name: str\n    email: EmailStr\n    phone: str | None = None\n    password: str\n    role: str\n    prefer_original_language: bool | None = True",
         "detail": "ai.src.platform_core.api.schema.users",
         "documentation": {}
     },
@@ -23144,7 +24979,7 @@
         "kind": 6,
         "importPath": "ai.src.platform_core.api.schema.users",
         "description": "ai.src.platform_core.api.schema.users",
-        "peekOfCode": "class AdminCreateUser(BaseModel):\n    first_name: str\n    last_name: str\n    email: EmailStr\n    phone: str | None = None\n    password: str\n    role: str\nclass UserOut(BaseModel):\n    id: str\n    first_name: str | None = None",
+        "peekOfCode": "class AdminCreateUser(BaseModel):\n    first_name: str\n    last_name: str\n    email: EmailStr\n    phone: str | None = None\n    password: str\n    role: str\n    prefer_original_language: bool | None = True\nclass UserOut(BaseModel):\n    id: str",
         "detail": "ai.src.platform_core.api.schema.users",
         "documentation": {}
     },
@@ -23162,7 +24997,7 @@
         "kind": 6,
         "importPath": "ai.src.platform_core.api.schema.users",
         "description": "ai.src.platform_core.api.schema.users",
-        "peekOfCode": "class AdminUpdateUser(BaseModel):\n    first_name: str | None = None\n    last_name: str | None = None\n    email: EmailStr | None = None\n    phone: str | None = None\n    password: str | None = None\n    role: str | None = None\n    default_workspace_id: str | None = None",
+        "peekOfCode": "class AdminUpdateUser(BaseModel):\n    first_name: str | None = None\n    last_name: str | None = None\n    email: EmailStr | None = None\n    phone: str | None = None\n    password: str | None = None\n    role: str | None = None\n    default_workspace_id: str | None = None\n    prefer_original_language: bool | None = None",
         "detail": "ai.src.platform_core.api.schema.users",
         "documentation": {}
     },
@@ -23261,7 +25096,7 @@
         "kind": 6,
         "importPath": "ai.src.platform_core.db.models",
         "description": "ai.src.platform_core.db.models",
-        "peekOfCode": "class UserProfileModel(Base, TimestampMixin):\n    __tablename__ = \"user_profiles\"\n    user_id = Column(String, primary_key=True)\n    display_name = Column(String)\n    locale = Column(String, default=\"en\")\n    notifications_enabled = Column(Boolean, default=True)\n    default_workspace_id = Column(String)\n    default_agent_id = Column(String)\n    default_model = Column(String)\nclass UserCreate(BaseModel):",
+        "peekOfCode": "class UserProfileModel(Base, TimestampMixin):\n    __tablename__ = \"user_profiles\"\n    user_id = Column(String, primary_key=True)\n    display_name = Column(String)\n    locale = Column(String, default=\"en\")\n    notifications_enabled = Column(Boolean, default=True)\n    default_workspace_id = Column(String)\n    default_agent_id = Column(String)\n    default_model = Column(String)\n    prefer_original_language = Column(Boolean, default=True)",
         "detail": "ai.src.platform_core.db.models",
         "documentation": {}
     },
@@ -23270,7 +25105,7 @@
         "kind": 6,
         "importPath": "ai.src.platform_core.db.models",
         "description": "ai.src.platform_core.db.models",
-        "peekOfCode": "class UserCreate(BaseModel):\n    \"\"\"Schema for creating a user via the API.\"\"\"\n    id: str | None = None\n    first_name: str\n    last_name: str\n    email: EmailStr\n    phone: Optional[str] = None\n    prompt: Optional[str] = None\n    selected_agent: Optional[str] = None\nclass MessageRequest(BaseModel):",
+        "peekOfCode": "class UserCreate(BaseModel):\n    \"\"\"Schema for creating a user via the API.\"\"\"\n    id: str | None = None\n    first_name: str\n    last_name: str\n    email: EmailStr\n    phone: Optional[str] = None\n    prompt: Optional[str] = None\n    selected_agent: Optional[str] = None\n    prefer_original_language: bool | None = True",
         "detail": "ai.src.platform_core.db.models",
         "documentation": {}
     },
@@ -23833,6 +25668,69 @@
         "documentation": {}
     },
     {
+        "label": "BASE_URL",
+        "kind": 5,
+        "importPath": "ai.test.api.verify_api",
+        "description": "ai.test.api.verify_api",
+        "peekOfCode": "BASE_URL = \"http://localhost:8000\"  # Adjust if different\n# We need a user ID. Usually there is a default user or I can create one?\n# Or I can try to list users if there is an admin endpoint.\n# Let's assume I can use a hardcoded ID if I knew one, or I have to login.\n# Since I don't have a token, I might need to skip auth or use a test user.\n# Actually, the user's `pipenv run ai` command suggests the backend is running.\n# Let's try to verify if the server is up and if I can hit the profile endpoint.\n# I will try to get a profile for a dummy user, or see if I can find a user in the DB.\n# But I can't easily access the DB directly without credentials.\n# Let's check `ai/src/data/db.py` to see how DB is configured, maybe I can use python to query DB directly.",
+        "detail": "ai.test.api.verify_api",
+        "documentation": {}
+    },
+    {
+        "label": "verify_column",
+        "kind": 2,
+        "importPath": "ai.test.db.verify_db",
+        "description": "ai.test.db.verify_db",
+        "peekOfCode": "def verify_column():\n    inspector = inspect(engine)\n    columns = inspector.get_columns('user_profiles')\n    found = False\n    for col in columns:\n        if col['name'] == 'prefer_original_language':\n            print(f\"Column 'prefer_original_language' found! Type: {col['type']}\")\n            found = True\n            break\n    if not found:",
+        "detail": "ai.test.db.verify_db",
+        "documentation": {}
+    },
+    {
+        "label": "verify_persistence",
+        "kind": 2,
+        "importPath": "ai.test.db.verify_db",
+        "description": "ai.test.db.verify_db",
+        "peekOfCode": "def verify_persistence():\n    session = SessionLocal()\n    try:\n        # Create or get a dummy user profile\n        user_id = \"verification_test_user_default\"\n        # Delete if exists\n        session.execute(text(\"DELETE FROM user_profiles WHERE user_id = :uid\"), {\"uid\": user_id})\n        session.commit()\n        # Insert WITHOUT specifying prefer_original_language\n        print(\"Inserting test profile without specifying prefer_original_language (expecting default=True)...\")",
+        "detail": "ai.test.db.verify_db",
+        "documentation": {}
+    },
+    {
+        "label": "verify_io",
+        "kind": 2,
+        "importPath": "ai.test.db.verify_db",
+        "description": "ai.test.db.verify_db",
+        "peekOfCode": "def verify_io():\n    session = SessionLocal()\n    user_id = \"verification_test_user\"\n    try:\n         session.execute(text(\"DELETE FROM user_profiles WHERE user_id = :uid\"), {\"uid\": user_id})\n         session.commit()\n         # Insert True\n         session.execute(text(\"\"\"\n            INSERT INTO user_profiles (user_id, prefer_original_language)\n            VALUES (:uid, :pref)",
+        "detail": "ai.test.db.verify_db",
+        "documentation": {}
+    },
+    {
+        "label": "DATABASE_URL",
+        "kind": 5,
+        "importPath": "ai.test.db.verify_db",
+        "description": "ai.test.db.verify_db",
+        "peekOfCode": "DATABASE_URL = os.getenv(\"DATABASE_URL\")\nif not DATABASE_URL:\n    print(\"DATABASE_URL not found in env\")\n    sys.exit(1)\nprint(f\"Connecting to database...\")\nengine = create_engine(DATABASE_URL)\nSessionLocal = sessionmaker(bind=engine)\ndef verify_column():\n    inspector = inspect(engine)\n    columns = inspector.get_columns('user_profiles')",
+        "detail": "ai.test.db.verify_db",
+        "documentation": {}
+    },
+    {
+        "label": "engine",
+        "kind": 5,
+        "importPath": "ai.test.db.verify_db",
+        "description": "ai.test.db.verify_db",
+        "peekOfCode": "engine = create_engine(DATABASE_URL)\nSessionLocal = sessionmaker(bind=engine)\ndef verify_column():\n    inspector = inspect(engine)\n    columns = inspector.get_columns('user_profiles')\n    found = False\n    for col in columns:\n        if col['name'] == 'prefer_original_language':\n            print(f\"Column 'prefer_original_language' found! Type: {col['type']}\")\n            found = True",
+        "detail": "ai.test.db.verify_db",
+        "documentation": {}
+    },
+    {
+        "label": "SessionLocal",
+        "kind": 5,
+        "importPath": "ai.test.db.verify_db",
+        "description": "ai.test.db.verify_db",
+        "peekOfCode": "SessionLocal = sessionmaker(bind=engine)\ndef verify_column():\n    inspector = inspect(engine)\n    columns = inspector.get_columns('user_profiles')\n    found = False\n    for col in columns:\n        if col['name'] == 'prefer_original_language':\n            print(f\"Column 'prefer_original_language' found! Type: {col['type']}\")\n            found = True\n            break",
+        "detail": "ai.test.db.verify_db",
+        "documentation": {}
+    },
+    {
         "label": "test_imports",
         "kind": 2,
         "importPath": "ai.test.generic_agents.basic_test",
@@ -24100,6 +25998,24 @@
         "description": "ai.test.generic_agents.test_llm_gateway_integration",
         "peekOfCode": "def main():\n    \"\"\"Run all tests\"\"\"\n    print(\"=\" * 60)\n    print(\"LLM Gateway Integration Test Suite\")\n    print(\"=\" * 60)\n    tests = [\n        test_cost_calculation,\n        test_llm_gateway_validation,\n        test_usage_tracking,\n        test_request_limits,",
         "detail": "ai.test.generic_agents.test_llm_gateway_integration",
+        "documentation": {}
+    },
+    {
+        "label": "engine",
+        "kind": 5,
+        "importPath": "ai.dump_chat",
+        "description": "ai.dump_chat",
+        "peekOfCode": "engine = create_engine(os.getenv('DATABASE_URL'))\nconv_id = 'e7e7c774-0a05-4eb6-b5dd-e6a06f0d26f8'\nwith engine.connect() as conn:\n    result = conn.execute(text(\"SELECT message FROM generic_agent_history WHERE session_id=:id\"), {\"id\": conv_id})\n    for row in result:\n        msg = json.loads(row[0])\n        role = msg.get('type')\n        content = msg.get('data', {}).get('content', '')\n        print(f\"[{role}]: {content}\")\n        if 'additional_kwargs' in msg.get('data', {}):",
+        "detail": "ai.dump_chat",
+        "documentation": {}
+    },
+    {
+        "label": "conv_id",
+        "kind": 5,
+        "importPath": "ai.dump_chat",
+        "description": "ai.dump_chat",
+        "peekOfCode": "conv_id = 'e7e7c774-0a05-4eb6-b5dd-e6a06f0d26f8'\nwith engine.connect() as conn:\n    result = conn.execute(text(\"SELECT message FROM generic_agent_history WHERE session_id=:id\"), {\"id\": conv_id})\n    for row in result:\n        msg = json.loads(row[0])\n        role = msg.get('type')\n        content = msg.get('data', {}).get('content', '')\n        print(f\"[{role}]: {content}\")\n        if 'additional_kwargs' in msg.get('data', {}):\n            tool_calls = msg['data']['additional_kwargs'].get('tool_calls')",
+        "detail": "ai.dump_chat",
         "documentation": {}
     },
     {
