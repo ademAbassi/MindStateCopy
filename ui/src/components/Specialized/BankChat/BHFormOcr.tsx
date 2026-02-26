@@ -915,9 +915,9 @@ export const BHFormOcr: React.FC<BHFormOcrProps> = ({
         ],
         email: c(447, 343, 117, 8),
 
-        sigUnique: c(255, 283, 30, 14),
-        sigSeparated: c(289, 284, 36, 11),
-        sigJoint: c(330, 283, 39, 14),
+        sigUnique: c(244, 284, 11, 11),
+        sigSeparated: c(287, 284, 8, 11),
+        sigJoint: c(328, 284, 8, 11),
         leftName: c(163, 265, 120, 17),
         leftBirthDatePlace: c(190, 242, 101, 17),
         leftIdNumber: c(182, 222, 100, 15),
@@ -932,6 +932,7 @@ export const BHFormOcr: React.FC<BHFormOcrProps> = ({
         mandateTitle: c(431, 173, 112, 14),
 
         signatureHolder: c(91, 105, 164, 38),
+        signatureHolderPage3: c(246, 581, 75, 23, 3),
         signatureMandatory: c(425, 104, 133, 40),
 
         bctAuthorization: [
@@ -1235,7 +1236,8 @@ export const BHFormOcr: React.FC<BHFormOcrProps> = ({
 
       const drawSignature = async (dataUrl: string | undefined, coord: Coord) => {
         if (!dataUrl) return;
-        const page = getPage(coord);
+        const page = pages[coord.page - 1];
+        if (!page) return;
         try {
           const imgBytes = await fetch(dataUrl).then((r) => r.arrayBuffer());
           let image;
@@ -1261,6 +1263,12 @@ export const BHFormOcr: React.FC<BHFormOcrProps> = ({
         return `${raw.slice(0, 2)}/${raw.slice(2, 4)}/${raw.slice(4)}`;
       };
 
+      // Keep numeric dates left-to-right when mixed with Arabic text.
+      // LRM + LRE/PDF are more consistently respected in PDF viewers.
+      const asLtr = (value: string) =>
+        value ? `\u200E\u202A${value}\u202C\u200E` : "";
+      const containsArabic = (value: string) => /[\u0600-\u06FF]/.test(value);
+
       const ext = formData as BankBhFormData & {
         sigle?: string;
         mandatoryDatePlaceOfBirth?: string;
@@ -1270,8 +1278,49 @@ export const BHFormOcr: React.FC<BHFormOcrProps> = ({
       };
 
       const fullName = `${formData.nameOrCompanyName || ""} ${formData.firstName || ""}`.trim();
-      const dateAndPlace = `${formatDateSlash(formData.dateOfBirth)} ${formData.placeOfBirth || ""}`.trim();
       const phoneDigits = compactForBoxes(formData.mobilePhone, "digits").slice(-8);
+
+      const drawLeftBirthDatePlace = () => {
+        const coord = coords.leftBirthDatePlace;
+        const dateText = formatDateSlash(formData.dateOfBirth);
+        const placeText = (formData.placeOfBirth || "").trim();
+        if (!dateText && !placeText) return;
+
+        // Hard fix for Arabic + digits bidi inversion: draw date and place separately.
+        if (containsArabic(placeText) && dateText) {
+          const page = getPage(coord);
+          let size = 8;
+          const maxWidth = Math.max(0, coord.width - 2);
+          while (size > 5) {
+            const dateW = textFont.widthOfTextAtSize(dateText, size);
+            const placeW = placeText ? textFont.widthOfTextAtSize(placeText, size) : 0;
+            const totalW = dateW + (placeText ? 3 : 0) + placeW;
+            if (totalW <= maxWidth) break;
+            size -= 0.5;
+          }
+
+          const glyphH = textFont.heightAtSize(size);
+          const descent = size * 0.18;
+          const y = coord.y + (coord.height - glyphH) / 2 + descent + PDF_NUDGE.text.y;
+          const xStart = coord.x + 1 + PDF_NUDGE.text.x;
+          page.drawText(dateText, { x: xStart, y, size, font: textFont, color: INK });
+
+          if (placeText) {
+            const dateW = textFont.widthOfTextAtSize(dateText, size);
+            page.drawText(placeText, {
+              x: xStart + dateW + 3,
+              y,
+              size,
+              font: textFont,
+              color: INK,
+            });
+          }
+          return;
+        }
+
+        const combined = [asLtr(dateText), placeText].filter(Boolean).join(" ").trim();
+        drawTextAt(combined, coord, 8);
+      };
 
       if (customerType === "legal") drawMark(coords.personLegal);
       if (customerType === "natural") drawMark(coords.personNatural);
@@ -1309,7 +1358,7 @@ export const BHFormOcr: React.FC<BHFormOcrProps> = ({
       if (formData.signatureManagement === 2) drawSelectedOptionCircle(coords.sigJoint);
 
       drawTextAt(fullName, coords.leftName, 9);
-      drawTextAt(dateAndPlace, coords.leftBirthDatePlace, 8);
+      drawLeftBirthDatePlace();
       drawTextAt(formData.idNumber, coords.leftIdNumber, 9);
       drawTextAt(formData.idType, coords.leftIdType, 8);
       drawTextAt(formData.address, coords.leftAddress, 8);
@@ -1321,6 +1370,7 @@ export const BHFormOcr: React.FC<BHFormOcrProps> = ({
       drawTextAt(formData.mandateTitle, coords.mandateTitle, 8);
 
       await drawSignature(formData.signatureSpecimen, coords.signatureHolder);
+      await drawSignature(formData.signatureSpecimen, coords.signatureHolderPage3);
       await drawSignature(formData.finalSignature, coords.signatureMandatory);
 
       drawBoxes(compactForBoxes(formData.bctAuthorization, "alnum"), coords.bctAuthorization);
@@ -1459,21 +1509,8 @@ export const BHFormOcr: React.FC<BHFormOcrProps> = ({
             accept=".jpg,.jpeg,.png,.bmp,.tiff,.heic,.pdf,image/*"
             onChange={handleOCRUpload}
           />
-          <button
-            type="button"
-            onClick={() => ocrInputRef.current?.click()}
-            disabled={isOcrLoading}
-            className="inline-flex w-fit items-center rounded border border-[#003B7E] px-3 py-1 text-xs font-medium text-[#003B7E] transition hover:bg-[#003B7E] hover:text-white disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {isOcrLoading ? "Extraction OCR..." : "Importer depuis OCR"}
-          </button>
-          {ocrMessage ? (
-            <span
-              className={`text-xs ${ocrMessage.type === "success" ? "text-green-700" : "text-red-600"}`}
-            >
-              {ocrMessage.text}
-            </span>
-          ) : null}
+          
+          
         </div>
 
         {/* Language toggle (not printed) */}

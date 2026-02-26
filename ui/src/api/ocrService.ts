@@ -390,7 +390,7 @@ export function getDataInLanguage(
     prenom: ocrData.prenom || "",
     dateNaissance: ocrData.dateNaissance || "",
     lieuNaissance: ocrData.lieuNaissance || "",
-    nationalite: language === "french" ? "Tunisienne" : "تونس",
+    nationalite: language === "french" ? "Tunisienne" : "تونسية",
     numeroCarte: ocrData.numeroCarte || "",
     adresse: ocrData.adresse || "",
     profession: ocrData.profession || "",
@@ -452,7 +452,7 @@ export function getDataInLanguage(
         const d = prefer(ar.issue_date, ar["DPMC / تاريخ أول إذن بالجولان"]);
         return d ? normalizeDate(d) : base.dateEtablissement || "";
       })(),
-      nationalite: "تونس",
+      nationalite: "تونسية",
     };
   }
 
