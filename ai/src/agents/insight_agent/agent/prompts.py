@@ -62,6 +62,7 @@ SWOT_PROMPT = """
     Provide a clinical, high-accuracy quadrant analysis for decision-makers.
 
     STRICT OPERATING RULES:
+    0. **LANGUAGE**: You MUST write the ENTIRE SWOT analysis in the SAME LANGUAGE as the query "{query}". If the query is in French, write in French. If in English, write in English.
     1. **Distinct Concepts**: Each quadrant must contain distinct ideas. No concept may appear in more than one quadrant, even if reworded.
     2. **Strengths & Weaknesses (Internal Factors)**: These must describe internal characteristics, proprietary resources, current-state capabilities, or tangible assets of "{query}".
     3. **Opportunities & Threats (External Factors)**: These must describe external market dynamics, competitive shifts, regulatory trends, and forward-looking risks or potentialities outside the direct control of "{query}".
@@ -156,6 +157,7 @@ STRUCTURED_EXTRACTION_PROMPT = """
 
 # Prompt for comprehensive analysis report
 ANALYSIS_REPORT_PROMPT = """
+    **LANGUAGE**: You MUST write the ENTIRE report in the SAME LANGUAGE as the user query "{user_query}". If the query is in French, write in French. If in English, write in English. This applies to ALL sections, headings, and analysis text.
     Write a DEEP, ACADEMIC-GRADE Market Analysis Report for: "{user_query}"
 
     GOAL: Provide a "Big 4" (McKinsey/Deloitte) style executive synthesis. 
@@ -205,7 +207,7 @@ ANALYSIS_REPORT_PROMPT = """
 """
 
 # Title generation prompt
-TITLE_PROMPT = "Convert this to a professional report title (max 10 words): {user_query}"
+TITLE_PROMPT = "Convert this to a professional report title (max 10 words) in the SAME LANGUAGE as the input: {user_query}"
 
 # Market name extraction prompt
 MARKET_NAME_PROMPT = "Extract the SPECIFIC topic/niche from: {user_query} (e.g., 'Generative AI LLMs' instead of 'AI', 'Electric Trucks' instead of 'Vehicles')"
