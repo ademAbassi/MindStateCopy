@@ -304,21 +304,80 @@ const t: OCRTranslations = {
   uploadError: "Erreur",
 };
 
-// Fonction utilitaire pour extraire la valeur appropriée d'un objet qui pourrait être {latin, arabic}
-const extractValue = (value: any, language: "french" | "arabic"): string => {
-  if (!value) return '';
-  if (typeof value === 'string') return value;
-  if (typeof value === 'object') {
-    if ('latin' in value && 'arabic' in value) {
-      return value[language === 'french' ? 'latin' : 'arabic'] || '';
+// Fonction utilitaire pour extraire proprement du texte OCR:
+// - extractValue(value, "french" | "arabic")
+// - extractValue(record, "Nom et Pr�nom / ????? ??????")
+const extractValue = (
+  value: any,
+  selector: "french" | "arabic" | string = "french",
+): string => {
+  const normalizeKey = (k: string) =>
+    k
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .toLowerCase();
+
+  const extractText = (input: any, language: "french" | "arabic", depth = 0): string => {
+    if (input == null || depth > 4) return "";
+    if (typeof input === "string") return input.trim();
+    if (typeof input === "number" || typeof input === "boolean" || typeof input === "bigint") {
+      return String(input).trim();
     }
-    // Si c'est un autre type d'objet, on le convertit en string
-    return String(value);
+    if (Array.isArray(input)) {
+      for (const item of input) {
+        const text = extractText(item, language, depth + 1);
+        if (text) return text;
+      }
+      return "";
+    }
+    if (typeof input === "object") {
+      const obj = input as Record<string, any>;
+
+      if ("latin" in obj || "arabic" in obj) {
+        const preferred =
+          language === "french" ? obj.latin ?? obj.french ?? obj.fr : obj.arabic ?? obj.ar;
+        const text = extractText(preferred, language, depth + 1);
+        if (text) return text;
+      }
+
+      const preferredKeys =
+        language === "french"
+          ? ["french", "fr", "latin", "transliterated", "text", "value", "content", "label", "name"]
+          : ["arabic", "ar", "text", "value", "content", "label", "name"];
+
+      for (const key of preferredKeys) {
+        if (!(key in obj)) continue;
+        const text = extractText(obj[key], language, depth + 1);
+        if (text) return text;
+      }
+
+      for (const nested of Object.values(obj)) {
+        const text = extractText(nested, language, depth + 1);
+        if (text) return text;
+      }
+    }
+    return "";
+  };
+
+  const isLanguageSelector = selector === "french" || selector === "arabic";
+  if (isLanguageSelector) return extractText(value, selector);
+  if (!value || typeof value !== "object") return "";
+
+  const obj = value as Record<string, any>;
+  if (selector in obj) return extractText(obj[selector], "french");
+
+  const normalizedSelector = normalizeKey(selector);
+  for (const [key, fieldValue] of Object.entries(obj)) {
+    if (normalizeKey(key) === normalizedSelector) {
+      return extractText(fieldValue, "french");
+    }
   }
-  return String(value);
+
+  return "";
 };
 
-// Fonction pour transformer les données combinées (CIN + carte grise) au format BankBhFormData
 const transformCombinedToComar = (
     cinData: OCRResponseData | null,
     carteGrise: CarteGriseData | null,
