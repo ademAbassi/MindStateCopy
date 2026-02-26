@@ -3479,7 +3479,7 @@ export default function FinanceAgentInterface() {
                                     <button
                                         onClick={sendMessage}
                                         disabled={uploading || thinking || (!input.trim() && !file)}
-                                        className={`send-button ${(uploading || thinking) ? 'is-sending' : ''}`}
+                                        className="send-button"
                                         title={t.sendMessageTitle}
                                     >
                                         {uploading || thinking ? (
