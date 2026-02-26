@@ -1,97 +1,72 @@
 # ai/src/agents/finance_agent2/services/rag_service.py
 """
 RAG (Retrieval Augmented Generation) service for finance documents.
+Handles embedding queries and searching Qdrant.
 """
-from typing import List, Dict, Any, Optional, Tuple
+import os
+from typing import List, Dict, Any, Optional
 
-from fastapi import UploadFile
+from dotenv import load_dotenv
+from openai import OpenAI
 
 from ..config import RAG_COLLECTION_NAME
-from ..rag.ingest import ingestor
 from ..utils.logger import log
+from ai.src.clients.vector.qdrant_storage import search_vector
+
+load_dotenv()
+
+RAW_MODEL = os.getenv("EMBEDDING_MODEL")
+OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
+
+# Enforce correct embedding model
+EMBEDDING_MODEL = RAW_MODEL if RAW_MODEL else "text-embedding-3-small"
+
+_client = OpenAI(api_key=OPENAI_API_KEY)
 
 
-async def ingest_document(
-    file: UploadFile,
-    metadata: Optional[str] = None
-) -> Dict[str, Any]:
-    """
-    Ingest a document into the RAG system.
-    
-    Args:
-        file: The uploaded file
-        metadata: Optional JSON metadata string
-        
-    Returns:
-        Ingestion result
-    """
-    log.info(f"[RAG_SERVICE] Ingesting document: {file.filename}")
-    
-    # TODO: Save file temporarily and ingest
-    # result = await ingestor.ingest_file(temp_path, parsed_metadata)
-    
-    return {
-        "success": True,
-        "document_id": "placeholder",
-        "filename": file.filename,
-        "message": "Ingestion pending implementation"
-    }
+class FinanceRagService:
+    """RAG retrieval service using Qdrant + OpenAI embeddings for finance docs."""
 
+    @classmethod
+    def _embed_query(cls, query: str) -> List[float]:
+        """
+        Embed a query using OpenAI's embedding endpoint.
+        Includes validation to detect incorrect vector sizes.
+        """
+        log.info(f"[RAG_SERVICE] Embedding query: {query[:80]}…")
 
-async def delete_document(document_id: str) -> bool:
-    """
-    Delete a document from the RAG system.
-    
-    Args:
-        document_id: The document ID to delete
-        
-    Returns:
-        True if successful
-    """
-    log.info(f"[RAG_SERVICE] Deleting document: {document_id}")
-    
-    return await ingestor.delete_document(document_id)
+        response = _client.embeddings.create(
+            model=EMBEDDING_MODEL,
+            input=query,
+        )
 
+        if len(response.data) != 1:
+            raise ValueError(
+                f"OpenAI returned {len(response.data)} embeddings for a single query!"
+            )
 
-async def list_documents(
-    limit: int = 50,
-    offset: int = 0
-) -> Tuple[List[Dict[str, Any]], int]:
-    """
-    List all documents in the RAG system.
-    
-    Args:
-        limit: Maximum number of results
-        offset: Number of results to skip
-        
-    Returns:
-        Tuple of (documents list, total count)
-    """
-    log.info(f"[RAG_SERVICE] Listing documents, limit={limit}, offset={offset}")
-    
-    # TODO: Implement listing from vector store
-    
-    return [], 0
+        emb = response.data[0].embedding
 
+        # Dimension validation (text-embedding-3-small → 1536)
+        if len(emb) != 1536:
+            raise ValueError(
+                f"INVALID EMBEDDING DIMENSION: expected 1536 but got {len(emb)}.\n"
+                f"Check EMBEDDING_MODEL={EMBEDDING_MODEL}"
+            )
 
-async def search_documents(
-    query: str,
-    top_k: int = 5,
-    filter_metadata: Optional[Dict[str, Any]] = None
-) -> List[Dict[str, Any]]:
-    """
-    Search documents in the RAG system.
-    
-    Args:
-        query: The search query
-        top_k: Number of results to return
-        filter_metadata: Optional metadata filters
-        
-    Returns:
-        List of search results
-    """
-    log.info(f"[RAG_SERVICE] Searching documents: {query}")
-    
-    # TODO: Implement vector search
-    
-    return []
+        return emb
+
+    @classmethod
+    def search(cls, query: str, limit: int = 5) -> List[Dict[str, Any]]:
+        """
+        Perform a RAG search:
+        1. Embed the query
+        2. Vector search in Qdrant
+        """
+        log.info(f"[RAG_SERVICE] Performing RAG search for: {query[:80]}…")
+
+        query_vec = cls._embed_query(query)
+        results = search_vector(query_vec, limit=limit)
+
+        log.info(f"[RAG_SERVICE] Retrieved {len(results)} results from Qdrant")
+        return results

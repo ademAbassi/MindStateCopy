@@ -14,7 +14,8 @@ from ...services.finance_chat_service import (
     list_conversations,
     delete_conversation, 
     run_agent_with_history, 
-    process_uploaded_file
+    process_uploaded_file,
+    stream_agent_response
 )
 from ...services.chat_service import build_chat_response
 from ...services.history_service import get_session_history
@@ -102,6 +103,19 @@ async def start_chat(
     
     # Run the agent
     try:
+        if streaming:
+            log.info(f"[CHAT_ROUTES] Returning streaming response")
+            return StreamingResponse(
+                stream_agent_response(
+                    conversation_id=conversation.id,
+                    user_message=message,
+                    db=db,
+                    file_context=file_context
+                ),
+                media_type="text/plain",
+                headers={"X-Conversation-Id": conversation.id}
+            )
+
         response_text = run_agent_with_history(
             conversation_id=conversation.id,
             user_message=message,
@@ -169,6 +183,19 @@ async def continue_chat(
     
     # Run the agent
     try:
+        if streaming:
+            log.info(f"[CHAT_ROUTES] Returning streaming response")
+            return StreamingResponse(
+                stream_agent_response(
+                    conversation_id=conversation_id,
+                    user_message=message,
+                    db=db,
+                    file_context=file_context
+                ),
+                media_type="text/plain",
+                headers={"X-Conversation-Id": conversation_id}
+            )
+
         response_text = run_agent_with_history(
             conversation_id=conversation_id,
             user_message=message,
@@ -245,6 +272,40 @@ async def get_conversation_detail(
     )
 
 
+def clean_message_content(content: str) -> str:
+    """
+    Remove internal metadata and system tags from message content for UI display.
+    Specifically removes [INTERNAL KNOWLEDGE BASE] and [File uploaded] tags.
+    """
+    import re
+    
+    # 1. Remove [INTERNAL KNOWLEDGE BASE] block (including trailing newlines)
+    content = re.sub(r'\[INTERNAL KNOWLEDGE BASE\]:.*?\n\n', '', content, flags=re.DOTALL)
+    
+    # 2. Remove [File uploaded] or [New file uploaded] blocks
+    content = re.sub(r'\[(New )?file uploaded:.*?\]\n\n', '', content, flags=re.DOTALL)
+    
+    # 3. Remove "User message: " prefix if it exists (at start of string or after a newline)
+    content = re.sub(r'(^|\n)User message: ', r'\1', content)
+    
+    return content.strip()
+
+
+@router.delete("/conversations/{conversation_id}")
+async def delete_conversation_endpoint(
+    conversation_id: str,
+    db: Session = Depends(get_db),
+):
+    """
+    Delete a conversation and its history.
+    """
+    success = delete_conversation(conversation_id=conversation_id, db=db)
+    if not success:
+        raise HTTPException(status_code=404, detail="Conversation not found")
+    
+    return {"message": "Conversation deleted successfully"}
+
+
 @router.get("/conversations/{conversation_id}/history", response_model=HistoryResponse)
 async def get_history(
     conversation_id: str,
@@ -274,30 +335,21 @@ async def get_history(
         if c.get("plotly_json")
     ] or None
     
+    # Clean user messages to hide internal metadata
+    processed_messages = []
+    for m in messages:
+        role = "user" if m.type == "human" else "assistant"
+        content = m.content
+        if role == "user":
+            content = clean_message_content(content)
+        processed_messages.append(Message(role=role, content=content))
+    
     return HistoryResponse(
         conversation_id=conversation_id,
-        messages=[
-            Message(role="user" if m.type == "human" else "assistant", content=m.content)
-            for m in messages
-        ],
+        messages=processed_messages,
         count=len(messages),
         charts=chart_data_list,
     )
-
-
-@router.delete("/conversations/{conversation_id}")
-async def delete_conversation_endpoint(
-    conversation_id: str,
-    db: Session = Depends(get_db),
-):
-    """
-    Delete a conversation and its history.
-    """
-    success = delete_conversation(conversation_id=conversation_id, db=db)
-    if not success:
-        raise HTTPException(status_code=404, detail="Conversation not found")
-    
-    return {"message": "Conversation deleted successfully"}
 
 @router.get("/charts/{conversation_id}/{filename}")
 async def get_chart(conversation_id: str, filename: str):

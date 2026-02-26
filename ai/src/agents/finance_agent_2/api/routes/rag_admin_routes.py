@@ -1,94 +1,104 @@
 # ai/src/agents/finance_agent2/api/routes/rag_admin_routes.py
-from fastapi import APIRouter, UploadFile, File, HTTPException, Query
-from typing import List
+"""
+RAG admin routes for the Finance Agent.
+Allows uploading, listing, and deleting PDF documents for RAG.
+"""
+from fastapi import APIRouter, UploadFile, File, HTTPException
+import os
+from pathlib import Path
 
-from ...services.rag_service import (
-    ingest_document,
-    delete_document,
-    list_documents,
-    search_documents
-)
-from ...api.schemas.rag_admin_schema import (
-    IngestResponse,
-    DocumentListResponse,
-    SearchResponse,
-    SearchRequest
+from ...api.schemas.rag_admin_schema import DocInfo, DeleteResponse
+from ...rag.ingest import ingest_pdf
+from ...services.rag_files import (
+    upload_pdf_to_minio,
+    download_pdf_to_temp,
+    list_pdfs_in_minio,
+    delete_pdf_from_minio,
+    pdf_exists_in_minio,
 )
 from ...utils.logger import log
+from ai.src.clients.vector.qdrant_storage import delete_vectors_by_source
 
 
 router = APIRouter(prefix="/api/finance-agent/v2/rag", tags=["Finance RAG Admin"])
 
 
-@router.post("/ingest", response_model=IngestResponse)
-async def ingest_finance_document(
-    file: UploadFile = File(...),
-    metadata: str = None,
-):
-    """
-    Ingest a document into the finance RAG system.
-    
-    Supports: PDF, DOCX, TXT files
-    """
-    log.info(f"[RAG_ADMIN] Ingesting document: {file.filename}")
-    
-    # TODO: Implement document ingestion
-    # result = await ingest_document(file, metadata)
-    
-    return IngestResponse(
-        success=True,
-        document_id="placeholder_id",
-        filename=file.filename,
-        message="Document ingestion pending implementation"
-    )
+# ── LIST DOCUMENTS ────────────────────────────────────────────────────────────
+@router.get("/docs", response_model=list[DocInfo])
+def list_documents():
+    """List all PDF documents stored in MinIO for the finance agent."""
+    try:
+        pdfs = list_pdfs_in_minio()
+        return [DocInfo(filename=pdf["filename"], size_kb=pdf["size_kb"]) for pdf in pdfs]
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error listing documents: {str(e)}")
 
 
-@router.delete("/documents/{document_id}")
-async def delete_finance_document(document_id: str):
-    """
-    Delete a document from the RAG system.
-    """
-    log.info(f"[RAG_ADMIN] Deleting document: {document_id}")
-    
-    # TODO: Implement document deletion
-    # success = await delete_document(document_id)
-    
-    return {"message": "Document deletion pending implementation"}
+# ── UPLOAD DOCUMENT ───────────────────────────────────────────────────────────
+@router.post("/docs")
+async def upload_document(file: UploadFile = File(...)):
+    """Upload and ingest a new PDF document into MinIO and Qdrant."""
+    if not file.filename.lower().endswith(".pdf"):
+        raise HTTPException(status_code=400, detail="Only PDF files are allowed.")
+
+    temp_file_path = None
+
+    try:
+        # Read file bytes
+        file_bytes = await file.read()
+
+        # Upload to MinIO
+        object_name = upload_pdf_to_minio(file_bytes, file.filename)
+        log.info(f"[RAG_ADMIN] Uploaded {file.filename} to MinIO as {object_name}")
+
+        # Download from MinIO to temp file for processing
+        temp_file_path = download_pdf_to_temp(file.filename)
+        log.info(f"[RAG_ADMIN] Downloaded to temp file: {temp_file_path}")
+
+        # Ingest into Qdrant
+        result = ingest_pdf(Path(temp_file_path), filename=file.filename)
+
+        return {
+            "status": "success",
+            "filename": file.filename,
+            "chunks_created": result.get("chunks_created", 0),
+            "message": result.get("message", "Ingested successfully"),
+        }
+
+    except Exception as e:
+        log.error(f"[RAG_ADMIN] Error uploading document: {e}")
+        raise HTTPException(status_code=500, detail=f"Error uploading document: {str(e)}")
+
+    finally:
+        # Clean up temp file
+        if temp_file_path and os.path.exists(temp_file_path):
+            try:
+                os.remove(temp_file_path)
+                log.info(f"[RAG_ADMIN] Cleaned up temp file: {temp_file_path}")
+            except Exception as e:
+                log.warning(f"[RAG_ADMIN] Could not delete temp file {temp_file_path}: {e}")
 
 
-@router.get("/documents", response_model=DocumentListResponse)
-async def list_finance_documents(
-    limit: int = Query(50, ge=1, le=200),
-    offset: int = Query(0, ge=0),
-):
-    """
-    List all documents in the finance RAG system.
-    """
-    log.info(f"[RAG_ADMIN] Listing documents, limit={limit}, offset={offset}")
-    
-    # TODO: Implement document listing
-    # documents, total = await list_documents(limit, offset)
-    
-    return DocumentListResponse(
-        documents=[],
-        total=0,
-        limit=limit,
-        offset=offset
-    )
+# ── DELETE DOCUMENT ───────────────────────────────────────────────────────────
+@router.delete("/docs/{filename}", response_model=DeleteResponse)
+def delete_document(filename: str):
+    """Delete a document from MinIO and remove its vectors from Qdrant."""
 
+    if not pdf_exists_in_minio(filename):
+        raise HTTPException(status_code=404, detail="Document not found in MinIO")
 
-@router.post("/search", response_model=SearchResponse)
-async def search_finance_documents(request: SearchRequest):
-    """
-    Search documents in the finance RAG system.
-    """
-    log.info(f"[RAG_ADMIN] Searching documents: {request.query}")
-    
-    # TODO: Implement document search
-    # results = await search_documents(request.query, request.top_k)
-    
-    return SearchResponse(
-        query=request.query,
-        results=[],
-        total=0
-    )
+    try:
+        success = delete_pdf_from_minio(filename)
+
+        if not success:
+            raise HTTPException(status_code=500, detail="Failed to delete document from MinIO")
+
+        deleted_count = delete_vectors_by_source(filename)
+        log.info(f"[RAG_ADMIN] Successfully deleted: {filename} from Qdrant")
+
+        return DeleteResponse(status="deleted", deleted_vectors=deleted_count)
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error deleting document: {str(e)}")
