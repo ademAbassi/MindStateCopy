@@ -880,6 +880,7 @@ export const BHFormOcr: React.FC<BHFormOcrProps> = ({
         beneficiaryGender: c(551, 550, 20, 18),
         beneficiaryNationality: c(143, 520, 123, 14),
         beneficiaryLegalForm: c(383, 520, 78, 17),
+        profession: c(390, 520, 71, 17),
         beneficiarySector: c(179, 487, 83, 11),
         beneficiaryBirthDate: [
           c(484, 484, 13, 12),
@@ -1351,6 +1352,7 @@ export const BHFormOcr: React.FC<BHFormOcrProps> = ({
       drawTextAt(formData.gender, coords.beneficiaryGender, 9, true);
       drawTextAt(formData.nationality, coords.beneficiaryNationality, 9);
       drawTextAt(formData.legalForm, coords.beneficiaryLegalForm, 9);
+      drawTextAt(formData.profession, coords.profession, 9);
       drawTextAt(formData.sectorOfActivity, coords.beneficiarySector, 8);
       drawBoxes(formatDateRaw(formData.dateOfBirth), coords.beneficiaryBirthDate);
 
