@@ -122,6 +122,7 @@ const jdTranslations = {
     selectionSingle: "{count} élément sélectionné",
     selectionPlural: "{count} éléments sélectionnés",
     selectAll: "Sélectionner tout",
+    deselectAll: "Tout désélectionner",
     deleteAll: "Supprimer tout",
     fileName: "Nom de fichier",
     stack: "Stack principal",
@@ -181,6 +182,7 @@ const jdTranslations = {
     selectionSingle: "{count} item selected",
     selectionPlural: "{count} items selected",
     selectAll: "Select all",
+    deselectAll: "Deselect all",
     deleteAll: "Delete all",
     fileName: "File name",
     stack: "Primary stack",
@@ -240,6 +242,7 @@ const jdTranslations = {
     selectionSingle: "{count} elemento seleccionado",
     selectionPlural: "{count} elementos seleccionados",
     selectAll: "Seleccionar todo",
+    deselectAll: "Deseleccionar todo",
     deleteAll: "Eliminar todo",
     fileName: "Nombre de archivo",
     stack: "Stack principal",
@@ -299,6 +302,7 @@ const jdTranslations = {
     selectionSingle: "{count} Element ausgewählt",
     selectionPlural: "{count} Elemente ausgewählt",
     selectAll: "Alle auswählen",
+    deselectAll: "Alles abwählen",
     deleteAll: "Alle löschen",
     fileName: "Dateiname",
     stack: "Primärer Stack",
@@ -421,11 +425,12 @@ const AllJDs: React.FC<AllJDsProps> = ({ onMatch, onNavigate }) => {
   const formatAjouteLe = (dt: any) => {
     if (!dt) return '-';
     try {
-      return new Date(dt).toLocaleDateString('en-US', {
-        month: 'short',
-        day: '2-digit',
-        year: 'numeric',
-      });
+      const date = new Date(dt);
+      if (Number.isNaN(date.getTime())) return '-';
+      const day = String(date.getDate()).padStart(2, '0');
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const year = date.getFullYear();
+      return `${day}/${month}/${year}`;
     } catch {
       return '-';
     }
@@ -632,7 +637,13 @@ const AllJDs: React.FC<AllJDsProps> = ({ onMatch, onNavigate }) => {
   const isAllSelected = selectedRows.length === filteredData.length && filteredData.length > 0;
   const hasSelection = selectedRows.length > 0;
 
-  const handleSelectAllClick = () => setSelectedRows(filteredData.map((i) => i.id));
+  const handleSelectAllClick = () => {
+    if (selectedRows.length === filteredData.length && filteredData.length > 0) {
+      setSelectedRows([]);
+      return;
+    }
+    setSelectedRows(filteredData.map((i) => i.id));
+  };
   const handleClearSelection = () => setSelectedRows([]);
 
   const handleDeleteClick = () => setShowDeleteModal(true);
@@ -1092,7 +1103,7 @@ const AllJDs: React.FC<AllJDsProps> = ({ onMatch, onNavigate }) => {
                       <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
                         <rect x="2" y="2" width="12" height="12" rx="3" stroke="#8C8C8C" strokeWidth="1.5" />
                       </svg>
-                      <span>{t.selectAll}</span>
+                      <span>{isAllSelected ? t.deselectAll : t.selectAll}</span>
                     </button>
                     <button className="selection-action selection-action-delete" onClick={handleDeleteClick}>
                       <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
