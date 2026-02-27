@@ -245,14 +245,14 @@ const groupConversationsByDate = (conversations: Conversation[]) => {
 
 const ConversationsInterface: React.FC = () => {
     const location = useLocation();
-    const { agentId, workspaceId, prompt } = (location.state as any) || {};
+    const { agentId, workspaceId, prompt, modelId, webSearch, codeIntegrator, workspaceFiles, conversationId } = (location.state as any) || {};
     const { userId, isAuthenticated } = useKeycloakUser();
     const [currentLanguage, setCurrentLanguage] = useState(() => {
         return localStorage.getItem("selectedLanguage") || "Français";
     });
 
     const [showAgentModal, setShowAgentModal] = useState(false);
-    const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);
+    const [selectedConversationId, setSelectedConversationId] = useState<string | null>(conversationId || null);
     const [selectedAgentId, setSelectedAgentId] = useState<string | null>(
         agentId ? String(agentId) : null
     );
@@ -400,7 +400,7 @@ const ConversationsInterface: React.FC = () => {
 
     const fetchConversations = useCallback(async () => {
         if (!userId || !defaultWorkspace) {
-            setConversations([]);
+            // Only clear conversations on initial mount, not during stale-callback calls
             return;
         }
 
@@ -614,7 +614,11 @@ const ConversationsInterface: React.FC = () => {
                         agentId={selectedAgentId || agentId || null}
                         conversationId={selectedConversationId}
                         initialPrompt={prompt || ""}
-                        workspaceId={defaultWorkspace?.id}
+                        initialModelId={modelId}
+                        initialWebSearch={webSearch ?? false}
+                        initialCodeIntegrator={codeIntegrator ?? false}
+                        initialWorkspaceFiles={workspaceFiles ?? false}
+                        workspaceId={defaultWorkspace?.id || workspaceId}
                         onToggleSidebar={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
                         workspaceNameFromParent={defaultWorkspace?.name}
                         initialGithubMcp={conversations.find(c => c.id === selectedConversationId)?.enable_github_mcp ?? false}
@@ -624,6 +628,17 @@ const ConversationsInterface: React.FC = () => {
                         initialGithubRepoUrl={conversations.find(c => c.id === selectedConversationId)?.github_repo_url}
                         onConversationCreated={newId => {
                             setSelectedConversationId(newId);
+                            // Optimistically add the new conversation to the sidebar
+                            setConversations(prev => {
+                                if (prev.some(c => c.id === newId)) return prev;
+                                return [{
+                                    id: newId,
+                                    title: prompt || "New conversation",
+                                    created_at: new Date().toISOString(),
+                                    updated_at: new Date().toISOString(),
+                                } as Conversation, ...prev];
+                            });
+                            // Refresh in background to get real data from server
                             fetchConversations();
                         }}
                         onConversationDeleted={() => {

@@ -2002,8 +2002,11 @@ export default function ChatInterface({
     const [activeConversationId, setActiveConversationId] = useState<string | null>(
         conversationId || null
     );
-    // Skip reload after first message creates a new conversation
-    const skipNextLoadRef = useRef(false);
+    // Skip reload for conversations just created by handleSend (tracks conv ID, not a boolean)
+    const skipNextLoadRef = useRef<string | null>(null);
+    // Keep a ref to always have the latest onConversationCreated callback (avoids stale closures)
+    const onConversationCreatedRef = useRef(onConversationCreated);
+    useEffect(() => { onConversationCreatedRef.current = onConversationCreated; });
     // Nom d’espace affiché : priorité au nom réel passé par le parent
     const displayedWorkspaceName = workspaceNameFromParent || workspaceName || t.workspaceFallback;
 
@@ -2011,6 +2014,13 @@ export default function ChatInterface({
     const [effectiveWorkspaceId, setEffectiveWorkspaceId] = useState<string | null>(
         workspaceId || null
     );
+
+    // Sync effectiveWorkspaceId with workspaceId prop when it changes
+    useEffect(() => {
+        if (workspaceId) {
+            setEffectiveWorkspaceId(workspaceId);
+        }
+    }, [workspaceId]);
 
     // File upload states - Updated for workspace upload
     const [selectedFile, setSelectedFile] = useState<File | null>(initialFile);
@@ -2458,10 +2468,14 @@ export default function ChatInterface({
 
             if (isSending) return; // Don't interrupt optimistic updates
 
-            // Skip reload right after first send created the conversation
-            if (skipNextLoadRef.current) {
-                skipNextLoadRef.current = false;
-                return;
+            // Skip reload for a conversation we just created (messages are already in state)
+            if (skipNextLoadRef.current && skipNextLoadRef.current === targetId) {
+                setIsLoadingMessages(false);
+                return; // Keep blocking — don't clear the ref until a different conversation is loaded
+            }
+            // Loading a different conversation → clear the skip
+            if (skipNextLoadRef.current && skipNextLoadRef.current !== targetId) {
+                skipNextLoadRef.current = null;
             }
 
             setIsLoadingMessages(true);
@@ -2859,14 +2873,7 @@ export default function ChatInterface({
         messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
     }, [messages]);
 
-    /* ------------------------ Auto send initial prompt ------------------------ */
-    useEffect(() => {
-        if (initialPrompt) {
-            handleSend(initialPrompt).then(() => {
-                onPromptHandled?.();
-            });
-        }
-    }, [initialPrompt]);
+    /* (duplicate initialPrompt effect removed — handled by the guarded effect below) */
 
     /* ------------------------ File Upload ------------------------ */
     const handleFileUploadClick = () => {
@@ -3185,9 +3192,9 @@ export default function ChatInterface({
             }
 
             if (!activeConversationId && res.conversation_id) {
-                skipNextLoadRef.current = true;
+                skipNextLoadRef.current = res.conversation_id;
                 setActiveConversationId(res.conversation_id);
-                onConversationCreated?.(res.conversation_id);
+                onConversationCreatedRef.current?.(res.conversation_id);
             }
 
             if (onSendFromDashboard && promptOverride) {
@@ -3229,17 +3236,28 @@ export default function ChatInterface({
             selectedLLM
         ) {
             console.log("🟡 ChatInterface - WILL SEND MESSAGE");
-            hasSentInitialRef.current = true;
-            lastPromptRef.current = initialPrompt;
+            // NOTE: Do NOT set refs synchronously here.
+            // React StrictMode double-fires effects (mount → cleanup → remount).
+            // If we set refs now and the cleanup clears the timer, the remount
+            // will see the refs already set and skip — the message is never sent.
+            // Instead, set refs inside the callback so they only commit once the
+            // message is actually dispatched.
 
             const timer = setTimeout(() => {
-                console.log("🟡 ChatInterface - SENDING MESSAGE NOW");
-                handleSend(initialPrompt);
+                // Guard again: StrictMode may schedule this twice
+                if (hasSentInitialRef.current) return;
+                hasSentInitialRef.current = true;
 
-                if (onPromptHandled) {
-                    console.log("🟡 ChatInterface - calling onPromptHandled");
-                    onPromptHandled();
-                }
+                console.log("🟡 ChatInterface - SENDING MESSAGE NOW");
+                handleSend(initialPrompt).then(() => {
+                    // Only mark as sent after successful send
+                    lastPromptRef.current = initialPrompt;
+                    onPromptHandled?.();
+                }).catch((err) => {
+                    console.error("Failed to send initial prompt:", err);
+                    // Reset on failure so user can retry
+                    hasSentInitialRef.current = false;
+                });
             }, 100);
 
             return () => clearTimeout(timer);
