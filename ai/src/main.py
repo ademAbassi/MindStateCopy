@@ -20,7 +20,7 @@ from .agents.insurance_agent.api.routes.chat_routes import router as insurance_r
 from .clients.llm_middleware import LlmMonitorMiddleware
 from .data.db import SessionLocal
 
-from .generic_agents.api.routes import llms, files_v2, agents, chat, conversations as conv_v2, llm_gateway
+from .generic_agents.api.routes import llms, files_v2, agents, chat, conversations as conv_v2, llm_gateway, realtime
 
 from .platform_core.api.routes import profile
 from .platform_core.api.routes import clients, users, workspaces
@@ -83,6 +83,7 @@ api_router.include_router(llm_gateway.router)
 api_router.include_router(files_v2.router)
 api_router.include_router(chat.router)
 api_router.include_router(conv_v2.router)
+api_router.include_router(realtime.router)
 log.info("Generic agents API initialized")
 
 
