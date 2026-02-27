@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { createPortal } from "react-dom";
 import keycloak from "../../auth/keycloak";
 import { useKeycloakUser } from "../../auth/KeycloakProvider";
-import { getDefaultWorkspace } from "../../api/workspaces";
+import { getDefaultWorkspace, listWorkspaces } from "../../api/workspaces";
 import { listConversations } from "../../api/conversations";
 import { createAgent, getAgentsByUser } from "../../api/agents";
 import { getLLMs, getUserEffectiveDefault } from "../../api/llms";
@@ -466,6 +466,13 @@ const WorkspaceFilesIcon: React.FC<{ active?: boolean }> = ({ active }) => (
 
 // ─── Create Agent Modal ──────────────────────────────────────────────────────
 
+interface Workspace {
+  id: string;
+  name: string;
+  description?: string;
+  default?: boolean;
+}
+
 interface CreateAgentModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -479,14 +486,57 @@ const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
   isOpen, onClose, workspaceId, workspaceName, userId, language,
 }) => {
   const t = homeTranslations[language as keyof typeof homeTranslations] || homeTranslations.Français;
+  
+  // États pour le formulaire de création
   const [agent, setAgent] = useState<AgentConfig>({
-    name: "", description: "", basePrompt: "", temperature: 0.7, clientId: "mindstate", workspaceId,
+      name: "",
+      description: "",
+      basePrompt: "",
+      temperature: 0.7,
+      clientId: "mindstate",
+      workspaceId: workspaceId || ""
   });
+  
+  const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
+  const [isLoadingWorkspaces, setIsLoadingWorkspaces] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  useEffect(() => { setAgent(prev => ({ ...prev, workspaceId })); }, [workspaceId, isOpen]);
+  // Initialize workspaceId when prop changes only if not already set or reset on open
+  useEffect(() => {
+    if (isOpen && workspaceId && !agent.workspaceId) {
+       setAgent(prev => ({ ...prev, workspaceId: workspaceId }));
+    }
+  }, [workspaceId, isOpen]);
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+  // Load workspaces when modal opens
+  useEffect(() => {
+    if (isOpen && userId) {
+      setIsLoadingWorkspaces(true);
+      listWorkspaces(userId)
+        .then(data => {
+            // Logic handled as per AgentsList.tsx
+            const wsList = Array.isArray(data) ? data : (data.workspaces || []);
+            setWorkspaces(wsList);
+            
+            // Auto-select first workspace if no workspace is selected
+            setAgent(prev => {
+                if (!prev.workspaceId && wsList.length > 0) {
+                    return { ...prev, workspaceId: wsList[0].id };
+                }
+                return prev;
+            });
+            
+            setIsLoadingWorkspaces(false);
+        })
+        .catch(err => {
+          console.error("Failed to load workspaces", err);
+          setIsLoadingWorkspaces(false);
+          toast.error("Impossible de charger les espaces de travail");
+        });
+    }
+  }, [isOpen, userId]);
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
     setAgent(prev => ({ ...prev, [name]: name === "temperature" ? parseFloat(value) : value }));
   };
@@ -498,7 +548,7 @@ const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
       await createAgent({ ...agent, userId });
       toast.success(t.create + "!");
       onClose();
-      setAgent({ name: "", description: "", basePrompt: "", temperature: 0.7, clientId: "mindstate", workspaceId });
+      setAgent({ name: "", description: "", basePrompt: "", temperature: 0.7, clientId: "mindstate", workspaceId: workspaceId });
     } catch (err: any) {
       toast.error(err?.message || "Error");
     } finally {
@@ -509,61 +559,178 @@ const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
   if (!isOpen) return null;
 
   return createPortal(
-    <div
-      style={{ position: "fixed", inset: 0, zIndex: 9999, display: "flex", alignItems: "center", justifyContent: "center", padding: 16, background: "rgba(0,0,0,0.4)" }}
+    <div className="fixed inset-0 z-[9999] flex items-start justify-center bg-black/40 overflow-y-auto pt-4 sm:pt-10 px-4"
+      style={{ position: "fixed", inset: 0, zIndex: 9999, display: "flex", alignItems: "flex-start", justifyContent: "center", padding: "40px 16px", background: "rgba(0,0,0,0.4)", overflowY: "auto" }}
       onClick={onClose}
     >
-      <div
-        style={{ width: 420, maxHeight: "95vh", overflowY: "auto", padding: "20px 24px", background: "#fff", boxShadow: "0px 0px 20px rgba(0,0,0,0.1)", borderRadius: 16, border: "1px solid #D9D9D9" }}
-        onClick={e => e.stopPropagation()}
-      >
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 24 }}>
-          <span style={{ color: "#262626", fontSize: 24, fontWeight: 600 }}>{t.agentModalTitle}</span>
-          <button style={{ background: "transparent", border: "none", cursor: "pointer", padding: 4 }} onClick={onClose}>
-            <IconX style={{ color: "#D6D3D1" }} stroke={1.5} />
-          </button>
+      <div className="config-form-wrapper w-full max-w-md" onClick={e => e.stopPropagation()} style={{ width: "100%", maxWidth: "440px" }}>
+        <div className="config-form-container" style={{
+            width: "100%",
+            background: "white",
+            borderRadius: "16px",
+            boxShadow: "0 4px 6px rgba(0, 0, 0, 0.05), 0 10px 15px rgba(0, 0, 0, 0.1)",
+            display: "flex",
+            flexDirection: "column",
+            overflow: "hidden"
+        }}>
+            <div className="form-header" style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                padding: "1.25rem 1.5rem",
+                borderBottom: "1px solid #f0f0f0",
+                flexShrink: 0
+            }}>
+                <h2 className="form-title" style={{ fontSize: "1.125rem", fontWeight: 600, color: "#111827", margin: 0 }}>{t.agentModalTitle}</h2>
+                <button
+                    type="button"
+                    className="close-button"
+                    onClick={onClose}
+                    style={{
+                        width: "28px", height: "28px", display: "flex", alignItems: "center", justifyContent: "center",
+                        background: "transparent", border: "none", borderRadius: "6px", color: "#6b7280",
+                        fontSize: "1.125rem", cursor: "pointer"
+                    }}
+                >
+                    ✕
+                </button>
+            </div>
+
+            <form className="form" onSubmit={handleSubmit} style={{ padding: "1.5rem", display: "flex", flexDirection: "column", gap: "1rem", overflowY: "auto" }}>
+                <div className="form-field" style={{ display: "flex", flexDirection: "column", gap: "0.375rem" }}>
+                    <label className="form-label" style={{ fontSize: "0.8125rem", fontWeight: 500, color: "#374151" }}>{t.agentNameLabel}</label>
+                    <input
+                        required
+                        className="input"
+                        type="text"
+                        name="name"
+                        value={agent.name}
+                        onChange={handleChange}
+                        placeholder={t.agentNamePlaceholder}
+                        style={{
+                            width: "100%", padding: "0.625rem 0.875rem", borderRadius: "8px", border: "1px solid #d1d5db",
+                            fontSize: "0.875rem", color: "#1f2937", outline: "none", boxSizing: "border-box"
+                        }}
+                    />
+                </div>
+
+                <div className="form-field" style={{ display: "flex", flexDirection: "column", gap: "0.375rem" }}>
+                    <label className="form-label" style={{ fontSize: "0.8125rem", fontWeight: 500, color: "#374151" }}>{t.agentDescriptionLabel}</label>
+                    <textarea
+                        className="input textarea"
+                        name="description"
+                        value={agent.description}
+                        onChange={handleChange}
+                        placeholder={t.agentDescriptionPlaceholder}
+                        rows={2}
+                        style={{
+                            width: "100%", padding: "0.625rem 0.875rem", borderRadius: "8px", border: "1px solid #d1d5db",
+                            fontSize: "0.875rem", color: "#1f2937", outline: "none", minHeight: "80px", resize: "vertical", boxSizing: "border-box"
+                        }}
+                    />
+                </div>
+
+                <div className="form-field" style={{ display: "flex", flexDirection: "column", gap: "0.375rem" }}>
+                    <label className="form-label" style={{ fontSize: "0.8125rem", fontWeight: 500, color: "#374151" }}>{t.agentBasePromptLabel}</label>
+                    <textarea
+                        required
+                        className="input textarea"
+                        name="basePrompt"
+                        value={agent.basePrompt}
+                        onChange={handleChange}
+                        placeholder={t.agentBasePromptPlaceholder}
+                        rows={2}
+                        style={{
+                            width: "100%", padding: "0.625rem 0.875rem", borderRadius: "8px", border: "1px solid #d1d5db",
+                            fontSize: "0.875rem", color: "#1f2937", outline: "none", minHeight: "80px", resize: "vertical", boxSizing: "border-box"
+                        }}
+                    />
+                </div>
+
+                <div className="form-field" style={{ display: "flex", flexDirection: "column", gap: "0.375rem" }}>
+                    <label className="form-label" style={{ fontSize: "0.8125rem", fontWeight: 500, color: "#374151" }}>{t.agentWorkspaceLabel}</label>
+                    <select
+                        required
+                        name="workspaceId"
+                        className="input select"
+                        value={agent.workspaceId}
+                        onChange={handleChange}
+                        disabled={isLoadingWorkspaces || workspaces.length === 0}
+                        style={{
+                            width: "100%", padding: "0.625rem 0.875rem", borderRadius: "8px", border: "1px solid #d1d5db",
+                            fontSize: "0.875rem", color: "#1f2937", outline: "none", backgroundColor: "white", boxSizing: "border-box"
+                        }}
+                    >
+                        {isLoadingWorkspaces && (
+                            <option value="">
+                                {language === "Français" ? "Chargement..." : "Loading..."}
+                            </option>
+                        )}
+
+                        {!isLoadingWorkspaces && workspaces.length === 0 && (
+                            <option value="">
+                                {language === "Français" ? "Aucun espace disponible" : "No workspace available"}
+                            </option>
+                        )}
+
+                        {!isLoadingWorkspaces &&
+                            workspaces.length > 0 &&
+                            workspaces.map(ws => (
+                                <option key={ws.id} value={ws.id}>
+                                    {ws.name}
+                                </option>
+                            ))}
+                    </select>
+                </div>
+
+                <div className="form-field" style={{ display: "flex", flexDirection: "column", gap: "0.375rem" }}>
+                    <div className="temperature-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.5rem" }}>
+                        <label className="form-label" style={{ fontSize: "0.8125rem", fontWeight: 500, color: "#374151" }}>{t.creativityLabel}</label>
+                        <span className="temperature-value" style={{
+                            fontSize: "0.75rem", fontWeight: 600, color: "#8b5cf6",
+                            background: "#f5f3ff", padding: "0.2rem 0.5rem", borderRadius: "4px"
+                        }}>{agent.temperature.toFixed(2)}</span>
+                    </div>
+                    <input
+                        type="range"
+                        min="0"
+                        max="1"
+                        step="0.01"
+                        name="temperature"
+                        value={agent.temperature}
+                        onChange={handleChange}
+                        style={{ width: "100%", accentColor: "#7A1ECB", cursor: "pointer" }}
+                    />
+                </div>
+
+                <div className="form-actions" style={{ display: "flex", gap: "0.75rem", marginTop: "1rem" }}>
+                    <button
+                        className="btn-cancel"
+                        type="button"
+                        onClick={onClose}
+                        style={{
+                            flex: 1, padding: "0.75rem", borderRadius: "8px", border: "1px solid #d1d5db",
+                            background: "white", color: "#374151", fontSize: "0.875rem", fontWeight: 500, cursor: "pointer"
+                        }}
+                    >
+                        {t.cancel}
+                    </button>
+                    <button
+                        className="btn-submit"
+                        type="submit"
+                        disabled={isSubmitting}
+                        style={{
+                            flex: 1, padding: "0.75rem", borderRadius: "8px", border: "none",
+                            background: agent.name && agent.basePrompt && agent.workspaceId ? '#7A1ECB' : '#9C49E4',
+                            color: "white", fontSize: "0.875rem", fontWeight: 500, cursor: isSubmitting ? "not-allowed" : "pointer",
+                            opacity: isSubmitting ? 0.7 : 1
+                        }}
+                    >
+                        {isSubmitting ? t.creating : t.create}
+                    </button>
+                </div>
+            </form>
         </div>
-        <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            <label style={{ color: "#52525B", fontSize: 14, fontWeight: 500 }}>{t.agentNameLabel} <span style={{ color: "#F87171" }}>*</span></label>
-            <input type="text" name="name" placeholder={t.agentNamePlaceholder} value={agent.name} onChange={handleChange} required
-              style={{ width: "100%", height: 44, padding: "0 12px", background: "#fff", borderRadius: 12, border: "1px solid #D9D9D9", fontSize: 14, color: "#262626", boxSizing: "border-box" }} />
-          </div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            <label style={{ color: "#52525B", fontSize: 14, fontWeight: 500 }}>{t.agentDescriptionLabel}</label>
-            <textarea name="description" placeholder={t.agentDescriptionPlaceholder} value={agent.description} onChange={handleChange} rows={2}
-              style={{ width: "100%", padding: 12, background: "#fff", borderRadius: 12, border: "1px solid #D9D9D9", fontSize: 14, color: "#262626", resize: "none", boxSizing: "border-box" }} />
-          </div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            <label style={{ color: "#52525B", fontSize: 14, fontWeight: 500 }}>{t.agentBasePromptLabel} <span style={{ color: "#F87171" }}>*</span></label>
-            <textarea name="basePrompt" placeholder={t.agentBasePromptPlaceholder} value={agent.basePrompt} onChange={handleChange} required rows={4}
-              style={{ width: "100%", padding: 12, background: "#fff", borderRadius: 12, border: "1px solid #D9D9D9", fontSize: 14, color: "#262626", resize: "none", boxSizing: "border-box" }} />
-          </div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            <label style={{ color: "#52525B", fontSize: 14, fontWeight: 500 }}>{t.agentWorkspaceLabel}</label>
-            <div style={{ width: "100%", height: 44, padding: "0 12px", background: "#FAFAFA", borderRadius: 12, border: "1px solid #D9D9D9", fontSize: 14, color: "#A3A3A3", display: "flex", alignItems: "center", boxSizing: "border-box" }}>
-              {workspaceName || "Espace actuel"}
-            </div>
-          </div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-              <span style={{ color: "#52525B", fontSize: 14, fontWeight: 500 }}>{t.creativityLabel}</span>
-              <span style={{ color: "#262626", fontSize: 14, fontWeight: 500 }}>{agent.temperature.toFixed(1)}</span>
-            </div>
-            <input type="range" name="temperature" min="0" max="1" step="0.1" value={agent.temperature} onChange={handleChange}
-              style={{ width: "100%", accentColor: "#7A1ECB" }} />
-          </div>
-          <div style={{ display: "flex", gap: 12, justifyContent: "flex-end", marginTop: 8 }}>
-            <button type="button" onClick={onClose}
-              style={{ padding: "10px 20px", background: "#fff", border: "1px solid #D9D9D9", borderRadius: 12, fontSize: 14, fontWeight: 600, color: "#595959", cursor: "pointer" }}>
-              {t.cancel}
-            </button>
-            <button type="submit" disabled={isSubmitting}
-              style={{ padding: "10px 20px", background: "#7A1ECB", border: "none", borderRadius: 12, fontSize: 14, fontWeight: 600, color: "#fff", cursor: isSubmitting ? "not-allowed" : "pointer", opacity: isSubmitting ? 0.7 : 1 }}>
-              {isSubmitting ? t.creating : t.create}
-            </button>
-          </div>
-        </form>
       </div>
     </div>,
     document.body
@@ -2329,11 +2496,13 @@ const Dashboard: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    if (!userId || !isAuthenticated) return;
-    getAgentsByUser(userId).then((data: any) => {
-      setAgents(Array.isArray(data) ? data : (data?.agents || []));
-    }).catch(() => {});
-  }, [userId, isAuthenticated]);
+    if (!userId || !isAuthenticated || !defaultWorkspace?.id) return;
+    getAgentsByUser(userId, defaultWorkspace.id)
+      .then((data: any) => {
+        setAgents(Array.isArray(data) ? data : (data?.agents || []));
+      })
+      .catch(() => {});
+  }, [userId, isAuthenticated, defaultWorkspace]);
 
   useEffect(() => {
     const handler = (e: MouseEvent) => {
@@ -3000,9 +3169,24 @@ const Dashboard: React.FC = () => {
           {/* Bank Agent */}
           <div
             onClick={() => navigate("/bank-agent")}
+            className="agent-card"
             style={{ height: 220, background: "#fff", border: "1px solid #E8E8E8", borderRadius: 16, padding: 16, display: "flex", flexDirection: "column", justifyContent: "space-between", cursor: "pointer", transition: "all 0.2s ease", boxSizing: "border-box" }}
             {...cardHover}
           >
+            <div className="agent-card-arrow">
+              <svg width="40" height="40" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect width="40" height="40" rx="20" fill="#F5F5F5" />
+                <g clipPath="url(#agent_bank_arrow_clip)">
+                  <path d="M25 15L15 25" stroke="#7A1ECB" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                  <path d="M16 15H25V24" stroke="#7A1ECB" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                </g>
+                <defs>
+                  <clipPath id="agent_bank_arrow_clip">
+                    <rect width="24" height="24" fill="white" transform="translate(8 8)" />
+                  </clipPath>
+                </defs>
+              </svg>
+            </div>
             <div>
               <div style={{ width: 40, height: 40, background: "#DBEAFE", borderRadius: 20, display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 10 }}>
                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 38 38" fill="none">
@@ -3025,9 +3209,24 @@ const Dashboard: React.FC = () => {
           {/* Recruiter */}
           <div
             onClick={() => navigate("/recruiter")}
+            className="agent-card"
             style={{ height: 220, background: "#fff", border: "1px solid #E8E8E8", borderRadius: 16, padding: 16, display: "flex", flexDirection: "column", justifyContent: "space-between", cursor: "pointer", transition: "all 0.2s ease", boxSizing: "border-box" }}
             {...cardHover}
           >
+            <div className="agent-card-arrow">
+              <svg width="40" height="40" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect width="40" height="40" rx="20" fill="#F5F5F5" />
+                <g clipPath="url(#agent_recruiter_arrow_clip)">
+                  <path d="M25 15L15 25" stroke="#7A1ECB" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                  <path d="M16 15H25V24" stroke="#7A1ECB" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                </g>
+                <defs>
+                  <clipPath id="agent_recruiter_arrow_clip">
+                    <rect width="24" height="24" fill="white" transform="translate(8 8)" />
+                  </clipPath>
+                </defs>
+              </svg>
+            </div>
             <div>
               <div style={{ width: 40, height: 40, background: "#F3E8FF", borderRadius: 20, display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 10 }}>
                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 38 38" fill="none">
@@ -3044,9 +3243,24 @@ const Dashboard: React.FC = () => {
           {/* Market Agent */}
           <div
             onClick={() => navigate("/market-analysis")}
+            className="agent-card"
             style={{ height: 220, background: "#fff", border: "1px solid #E8E8E8", borderRadius: 16, padding: 16, display: "flex", flexDirection: "column", justifyContent: "space-between", cursor: "pointer", transition: "all 0.2s ease", boxSizing: "border-box" }}
             {...cardHover}
           >
+            <div className="agent-card-arrow">
+              <svg width="40" height="40" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect width="40" height="40" rx="20" fill="#F5F5F5" />
+                <g clipPath="url(#agent_market_arrow_clip)">
+                  <path d="M25 15L15 25" stroke="#7A1ECB" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                  <path d="M16 15H25V24" stroke="#7A1ECB" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                </g>
+                <defs>
+                  <clipPath id="agent_market_arrow_clip">
+                    <rect width="24" height="24" fill="white" transform="translate(8 8)" />
+                  </clipPath>
+                </defs>
+              </svg>
+            </div>
             <div>
               <div style={{ width: 40, height: 40, borderRadius: 20, overflow: "hidden", marginBottom: 10 }}>
                 <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
