@@ -39,7 +39,7 @@ TEMP_DIR.mkdir(parents=True, exist_ok=True)
 MAX_FILE_SIZE = 25 * 1024 * 1024  # 25 MB
 
 # Maximum number of rows (prevents memory exhaustion)
-MAX_ROWS = 500_000  # 500K rows
+MAX_ROWS = 1_500_000  # 500K rows
 
 # Allowed file extensions
 ALLOWED_EXTENSIONS = ['.csv', '.xlsx', '.xls']
