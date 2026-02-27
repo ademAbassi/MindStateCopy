@@ -2510,17 +2510,17 @@ const Dashboard: React.FC = () => {
   };
 
   return (
-    <div style={{ width: "100%", maxWidth: 900, margin: "0 auto", padding: "40px 24px 80px", fontFamily: "'Inter', sans-serif", boxSizing: "border-box" }}>
+    <div style={{ width: "100%", maxWidth: 1200, margin: "0 auto", padding: "40px 24px 80px", fontFamily: "'Inter', sans-serif", boxSizing: "border-box" }}>
 
       {/* ── Hero ── */}
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", marginBottom: 40, textAlign: "center" }}>
         <div style={{ position: "relative", display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 24 }}>
           {/* Gradient blur */}
           <div style={{
-            position: "absolute", width: 120, height: 110, left: "50%", top: "50%",
+            position: "absolute", width: 60, height: 60, left: "50%", top: "50%",
             transform: "translate(-50%, -50%)",
             background: "linear-gradient(179.25deg, #F68B46 4.43%, #EE5A87 49.14%, #C24F9D 99.55%)",
-            filter: "blur(40px)", borderRadius: "50%", zIndex: 0, opacity: 0.55, pointerEvents: "none",
+            filter: "blur(20px)", borderRadius: "50%", zIndex: 0, opacity: 0.55, pointerEvents: "none",
           }} />
           {/* Mindstate icon */}
           <div style={{ position: "relative", zIndex: 1 }}>
@@ -2976,7 +2976,7 @@ const Dashboard: React.FC = () => {
           <h2 style={{ fontSize: 18, fontWeight: 600, color: "#262626", margin: 0 }}>{t.agentsTitle}</h2>
           <button onClick={() => navigate("/agents")} style={{ background: "none", border: "none", color: "#7A1ECB", fontSize: 14, fontWeight: 600, cursor: "pointer" }}>{t.seeAll}</button>
         </div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: 16 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 16 }}>
 
           {/* Create Agent */}
           <div
@@ -3077,7 +3077,7 @@ const Dashboard: React.FC = () => {
         {conversations.length === 0 ? (
           <p style={{ color: "#8C8C8C", fontSize: 14 }}>{t.noConversations}</p>
         ) : (
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: 16 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 16 }}>
             {conversations.map(conv => (
               <div
                 key={conv.id}
