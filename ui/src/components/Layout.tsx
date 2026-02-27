@@ -27,13 +27,13 @@ export default function Layout({children}: LayoutProps) {
     }, []);
 
     return (
-        <div className="min-h-screen w-full flex flex-row bg-[#FCFCFC] relative">  {/* ← always flex-row */}
+        <div className="h-screen w-full flex flex-row bg-[#FCFCFC] overflow-hidden">  {/* fixed viewport, no page scroll */}
             {/* Sidebar */}
             {!hideSidebar && <Sidebar/>}
 
-            {/* Main Content */}
+            {/* Main Content - only this area scrolls */}
             <div className={`flex-1 flex flex-col layout-content-wrapper min-w-0 ${hideSidebar ? "no-sidebar" : ""}`}>
-                <main className="flex-1 relative z-10 overflow-x-hidden p-2">{children}</main>
+                <main className="flex-1 relative z-10 overflow-y-auto overflow-x-hidden">{children}</main>
             </div>
         </div>
     );
