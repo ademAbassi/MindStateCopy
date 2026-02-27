@@ -82,8 +82,51 @@ export interface IdentityFormData {
   dateDelivrance?: string;
 }
 
-function isNonEmpty(v: any): v is string {
-  return typeof v === "string" && v.trim().length > 0;
+function toText(value: any, depth = 0): string {
+  if (value == null || depth > 4) return "";
+  if (typeof value === "string") return value.trim();
+  if (typeof value === "number" || typeof value === "boolean" || typeof value === "bigint") {
+    return String(value).trim();
+  }
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      const text = toText(item, depth + 1);
+      if (text) return text;
+    }
+    return "";
+  }
+  if (typeof value === "object") {
+    const obj = value as Record<string, any>;
+    const preferredKeys = [
+      "latin",
+      "french",
+      "fr",
+      "transliterated",
+      "arabic",
+      "ar",
+      "text",
+      "value",
+      "content",
+      "label",
+      "name",
+    ];
+
+    for (const key of preferredKeys) {
+      if (!(key in obj)) continue;
+      const text = toText(obj[key], depth + 1);
+      if (text) return text;
+    }
+
+    for (const nested of Object.values(obj)) {
+      const text = toText(nested, depth + 1);
+      if (text) return text;
+    }
+  }
+  return "";
+}
+
+function isNonEmpty(v: any): boolean {
+  return toText(v).length > 0;
 }
 
 function pickFirst(
@@ -92,14 +135,14 @@ function pickFirst(
 ): string {
   for (const k of keys) {
     const v = data?.[k];
-    if (isNonEmpty(v)) return v.trim();
+    if (isNonEmpty(v)) return toText(v);
   }
   return "";
 }
 
 function prefer(...values: any[]): string {
   for (const v of values) {
-    if (isNonEmpty(v)) return v.trim();
+    if (isNonEmpty(v)) return toText(v);
   }
   return "";
 }
@@ -251,27 +294,23 @@ function mapRegistryCard(
 
   // Registry card has bilingual keys like "Nom et Prénom / الإسم واللقب"
   const nomPrenom = prefer(
-    fr?.["Nom et Prénom / الإسم واللقب"],
-    ar?.["Nom et Prénom / الإسم واللقب"],
-    fr?.["Nom et Prénom"],
+    pickFirst(fr, ["Nom et Prénom / الإسم واللقب", "Nom et Prénom", "Nom et Prenom"]),
+    pickFirst(ar, ["Nom et Prénom / الإسم واللقب", "Nom et Prénom", "Nom et Prenom"]),
   );
 
   const adresse = prefer(
-    fr?.["Adresse / العنوان"],
-    ar?.["Adresse / العنوان"],
-    fr?.["Adresse"],
+    pickFirst(fr, ["Adresse / العنوان", "Adresse"]),
+    pickFirst(ar, ["Adresse / العنوان", "Adresse"]),
   );
 
   const cin = prefer(
-    fr?.["CIN (ou MF) / ب ت و (أو م ج)"],
-    ar?.["CIN (ou MF) / ب ت و (أو م ج)"],
-    fr?.["CIN"],
+    pickFirst(fr, ["CIN (ou MF) / ب ت و (أو م ج)", "CIN"]),
+    pickFirst(ar, ["CIN (ou MF) / ب ت و (أو م ج)", "CIN"]),
   );
 
   const dpmc = prefer(
-    fr?.["DPMC / تاريخ أول إذن بالجولان"],
-    ar?.["DPMC / تاريخ أول إذن بالجولان"],
-    fr?.["DPMC"],
+    pickFirst(fr, ["DPMC / تاريخ أول إذن بالجولان", "DPMC"]),
+    pickFirst(ar, ["DPMC / تاريخ أول إذن بالجولان", "DPMC"]),
   );
 
   return {
@@ -390,7 +429,7 @@ export function getDataInLanguage(
     prenom: ocrData.prenom || "",
     dateNaissance: ocrData.dateNaissance || "",
     lieuNaissance: ocrData.lieuNaissance || "",
-    nationalite: language === "french" ? "Tunisienne" : "تونس",
+    nationalite: language === "french" ? "Tunisienne" : "تونسية",
     numeroCarte: ocrData.numeroCarte || "",
     adresse: ocrData.adresse || "",
     profession: ocrData.profession || "",
@@ -452,7 +491,7 @@ export function getDataInLanguage(
         const d = prefer(ar.issue_date, ar["DPMC / تاريخ أول إذن بالجولان"]);
         return d ? normalizeDate(d) : base.dateEtablissement || "";
       })(),
-      nationalite: "تونس",
+      nationalite: "تونسية",
     };
   }
 

@@ -1,0 +1,1170 @@
+
+:root {
+    --smartdocs-primary: #4f46e5; /* indigo-600 */
+    --smartdocs-primary-dark: #4338ca; /* indigo-700 */
+    --smartdocs-primary-soft: #eef2ff; /* indigo-50 */
+    --smartdocs-border: #f0f0f0;
+    --smartdocs-text: #262626;
+    --smartdocs-muted: #8c8c8c;
+}
+
+.smartdocs-root-frame {
+    width: 100%;
+    height: 100vh;
+    overflow: hidden;
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+}
+
+.smartdocs-dialog-orbit {
+    display: flex;
+    height: 100vh;
+    background: #fcfcfc;
+    padding: 16px;
+    gap: 8px;
+    padding-top: 24px;
+    overflow: hidden;
+    position: relative;
+}
+
+.smartdocs-shell-hub {
+    flex: 1;
+    height: 100%;
+    position: relative;
+}
+
+.smartdocs-main-pane {
+    flex: 1;
+    background: #fff;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    border-radius: 16px;
+    border: 1px solid var(--smartdocs-border);
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.05);
+    height: 100%;
+}
+
+/* ===== Drawer / Sidebar ===== */
+.smartdocs-drawer-dim {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, .35);
+    z-index: 60;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity .22s ease, visibility .22s ease;
+}
+
+.smartdocs-drawer-dim.smartdocs-state-open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+}
+
+.smartdocs-drawer-panel {
+    position: fixed;
+    top: 24px;
+    right: 24px;
+    bottom: 24px;
+    width: 340px;
+    max-width: calc(100vw - 48px);
+    background: #fff;
+    border-radius: 18px;
+    border: 1px solid #ededed;
+    box-shadow: 0 14px 40px rgba(0, 0, 0, .18);
+    z-index: 70;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateX(18px) scale(.98);
+    transition: transform .24s ease, opacity .24s ease, visibility .24s ease;
+}
+
+.smartdocs-drawer-panel.smartdocs-state-open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translateX(0) scale(1);
+}
+
+.smartdocs-drawer-panel-header {
+    padding: 18px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid #f0f0f0;
+}
+
+.smartdocs-drawer-panel-title {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+    color: #262626;
+}
+
+.smartdocs-drawer-panel-close {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    border: none;
+    background: transparent;
+    color: #8c8c8c;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.smartdocs-drawer-panel-close:hover {
+    background: #f5f5f5;
+    color: #595959;
+}
+
+.smartdocs-drawer-panel-body {
+    padding: 14px 18px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-height: 0;
+}
+
+/* Search */
+.smartdocs-history-searchbar {
+    height: 40px;
+    border-radius: 12px;
+    border: 1px solid #e9e9e9;
+    background: #fff;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 12px;
+}
+
+.smartdocs-history-searchbar-icon {
+    color: #b0b0b0;
+}
+
+.smartdocs-history-searchbar-input {
+    border: none;
+    outline: none;
+    background: transparent;
+    font-size: 13px;
+    color: #595959;
+    width: 100%;
+}
+
+.smartdocs-history-searchbar-input::placeholder {
+    color: #bfbfbf;
+}
+
+/* New conversation button */
+.smartdocs-history-createbtn {
+    height: 42px;
+    border: none;
+    border-radius: 12px;
+    background: var(--smartdocs-primary);
+    color: #fff;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+
+.smartdocs-history-createbtn:hover {
+    background: var(--smartdocs-primary-dark);
+}
+
+/* List scroll area */
+.smartdocs-history-list {
+    flex: 1;
+    overflow: auto;
+    padding-top: 4px;
+}
+
+.smartdocs-history-list::-webkit-scrollbar {
+    width: 6px;
+}
+
+.smartdocs-history-list::-webkit-scrollbar-thumb {
+    background: #e5e5e5;
+    border-radius: 10px;
+}
+
+/* Group */
+.smartdocs-history-cluster {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 0;
+}
+
+.smartdocs-history-clusterhead {
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    padding: 6px 4px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.smartdocs-history-clustertitle {
+    color: #9a9a9a;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+/* Items */
+.smartdocs-history-itemstack {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.smartdocs-history-entry {
+    position: relative;
+    padding: 10px 10px;
+    border-radius: 12px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.smartdocs-history-entry:hover {
+    background: #fafafa;
+}
+
+.smartdocs-history-entry.smartdocs-state-active {
+    background: var(--smartdocs-primary-soft);
+}
+
+.smartdocs-history-entry-title {
+    font-size: 13px;
+    font-weight: 500;
+    color: #595959;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    flex: 1;
+    min-width: 0;
+}
+
+/* Trash shows only on hover */
+.smartdocs-history-entry-trash {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    border: none;
+    background: transparent;
+    color: #b0b0b0;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateX(4px);
+    transition: opacity .12s ease, transform .12s ease, background .12s ease;
+}
+
+.smartdocs-history-entry:hover .smartdocs-history-entry-trash {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateX(0);
+}
+
+.smartdocs-history-entry-trash:hover {
+    background: #fef2f2;
+    color: #d02b23;
+}
+
+/* Empty state */
+.smartdocs-history-empty {
+    padding: 24px 6px;
+    text-align: center;
+}
+
+.smartdocs-history-emptytitle {
+    font-weight: 600;
+    color: #595959;
+    margin-bottom: 6px;
+}
+
+.smartdocs-history-emptysub {
+    color: #bfbfbf;
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+/* ===== Top Bar ===== */
+.smartdocs-topbar {
+    padding: 8px 20px !important;
+    border-bottom: 1px solid var(--smartdocs-border);
+    flex-shrink: 0;
+}
+
+.smartdocs-topbar-grid {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    width: 100%;
+    min-height: 32px;
+    column-gap: 12px;
+}
+
+.smartdocs-topbar-left {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    gap: 0 !important;
+}
+
+.smartdocs-brand-title {
+    margin: 0;
+    font-size: 16px !important;
+    font-weight: 700;
+    line-height: 1;
+    color: #262626;
+}
+
+.smartdocs-session-title {
+    justify-self: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 32px;
+    max-width: min(52vw, 700px);
+    padding: 0 12px;
+    color: #8c8c8c;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.smartdocs-topbar-actions {
+    justify-self: end;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+}
+
+.smartdocs-topbar-iconbtn {
+    width: 32px;
+    height: 32px;
+    border: none;
+    background: transparent;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.smartdocs-topbar-iconbtn:hover {
+    background: #f3f3f3;
+    transform: none;
+}
+
+/* ===== Messages Area ===== */
+.smartdocs-scroll-region {
+    flex: 1;
+    overflow-y: auto;
+    padding: 24px;
+    min-height: 0;
+    position: relative;
+}
+
+.smartdocs-scroll-region::-webkit-scrollbar {
+    width: 4px;
+}
+
+.smartdocs-scroll-region::-webkit-scrollbar-thumb {
+    background: #c1c1c1;
+    border-radius: 2px;
+}
+
+.smartdocs-thread-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    padding-bottom: 16px;
+}
+
+.smartdocs-message-lane {
+    display: flex;
+    flex-direction: column;
+}
+
+.smartdocs-message-lane-user {
+    align-items: flex-end;
+}
+
+.smartdocs-message-lane-agent {
+    align-items: flex-start;
+}
+
+.smartdocs-message-payload {
+    display: flex;
+    gap: 12px;
+    max-width: 80%;
+    align-items: flex-start;
+}
+
+.smartdocs-message-payload-user {
+    flex-direction: row-reverse;
+}
+
+.smartdocs-avatar-shell {
+    width: 40px;
+    height: 40px;
+    border-radius: 20px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #f0f0f0;
+    box-shadow: inset 4px 0 4px 0 rgb(0 0 0 / 0.25);
+    flex-shrink: 0;
+}
+
+.smartdocs-avatar-shell-user {
+    background: var(--smartdocs-primary);
+    margin-top: 8px;
+}
+
+.smartdocs-avatar-initials {
+    font-size: 14px;
+    font-weight: 600;
+    color: #595959;
+}
+
+.smartdocs-avatar-initials-user {
+    color: white;
+}
+
+.smartdocs-agent-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 20px;
+    background: var(--smartdocs-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: inset 4px 0 4px 0 rgb(0 0 0 / 0.25);
+}
+
+.smartdocs-bubble-wrap {
+    max-width: calc(100% - 52px);
+}
+
+.smartdocs-bubble-user-wrap {
+    display: flex;
+    justify-content: flex-end;
+}
+
+.smartdocs-bubble-user {
+    background: #f5f5f5;
+    border-radius: 16px;
+    padding: 12px 16px;
+}
+
+.smartdocs-bubble-usertext {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    color: var(--smartdocs-text);
+}
+
+.smartdocs-markdown-core {
+    font-size: 14px;
+    color: var(--smartdocs-text);
+    line-height: 1.5;
+}
+
+.smartdocs-markdown-surface p {
+    margin: 0 0 0.9rem;
+}
+
+.smartdocs-typing-shell {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    background: #f8fafc;
+    border-radius: 16px;
+    border: 1px solid #e2e8f0;
+}
+
+.smartdocs-typing-dotrow {
+    display: flex;
+    gap: 4px;
+}
+
+.smartdocs-typing-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--smartdocs-primary);
+    animation: typing 1.4s infinite ease-in-out both;
+}
+
+.smartdocs-typing-dot:nth-child(1) {
+    animation-delay: -0.32s;
+}
+
+.smartdocs-typing-dot:nth-child(2) {
+    animation-delay: -0.16s;
+}
+
+@keyframes typing {
+    0%, 80%, 100% {
+        transform: scale(0);
+        opacity: 0.5;
+    }
+    40% {
+        transform: scale(1);
+        opacity: 1;
+    }
+}
+
+/* ===== Welcome Screen (exactly like Insight) ===== */
+.smartdocs-welcome-canvas {
+    min-height: 60vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    position: relative;
+    padding: 24px 16px 0;
+}
+
+.smartdocs-welcome-aura {
+    position: absolute;
+    width: 620px;
+    height: 340px;
+    background: radial-gradient(ellipse, rgba(79, 70, 229, 0.18) 0%, rgba(79, 70, 229, 0.10) 35%, transparent 75%);
+    filter: blur(80px);
+    top: 42%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+}
+
+.smartdocs-welcome-emblem {
+    z-index: 1;
+    margin-bottom: 22px;
+}
+
+.smartdocs-welcome-headline {
+    z-index: 1;
+    margin: 0 0 6px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--smartdocs-text);
+}
+
+.smartdocs-welcome-subline {
+    z-index: 1;
+    margin: 0 0 18px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--smartdocs-muted);
+}
+
+/* Chips row */
+.smartdocs-welcome-chiprow {
+    z-index: 1;
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+    max-width: 760px;
+}
+
+.smartdocs-welcome-chip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border-radius: 999px;
+    border: 1px solid #e8e8e8;
+    background: #fff;
+    cursor: pointer;
+    transition: all .15s ease;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+.smartdocs-welcome-chip:hover {
+    border-color: rgba(79, 70, 229, 0.25);
+    background: #f9fffb;
+    transform: translateY(-1px);
+}
+
+.smartdocs-welcome-chipicon {
+    color: var(--smartdocs-primary);
+}
+
+.smartdocs-welcome-chiptext {
+    font-size: 12px;
+    font-weight: 600;
+    color: #3a3a3a;
+}
+
+/* Large avatar for welcome screen */
+.smartdocs-agent-avatar.smartdocs-avatar-large {
+    width: 64px;
+    height: 64px;
+    border-radius: 32px;
+}
+
+/* ===== Input Area ===== */
+.smartdocs-input-shell {
+    width: 100%;
+    max-width: 1000px;
+    margin: 0 auto 24px;
+    border-radius: 16px;
+    background: #fff;
+    border: 1px solid rgba(79, 70, 229, 0.35);
+    padding: 10px;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.smartdocs-input-shell:focus-within {
+    border-color: #8881F8;
+    box-shadow: 0 0 0 3px rgba(136, 129, 248, 0.1);
+}
+
+.smartdocs-input-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.smartdocs-hidden-input {
+    display: none;
+}
+
+.smartdocs-attach-btn {
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    border-radius: 50%;
+    border: none;
+    background: transparent;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: #595959;
+    transition: all 0.2s ease;
+}
+
+.smartdocs-attach-btn:hover:not(:disabled) {
+    background: #EFEEFF;
+    color: #8881F8;
+}
+
+.smartdocs-attach-btn:hover:not(:disabled) svg {
+    color: #8881F8;
+}
+
+.smartdocs-attach-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.smartdocs-input-fieldwrap {
+    flex: 1;
+}
+
+.smartdocs-input-textarea {
+    width: 100%;
+    border: none;
+    outline: none;
+    resize: none;
+    background: transparent;
+    font-size: 14px;
+    color: var(--smartdocs-text);
+    min-height: 24px;
+    max-height: 120px;
+    font-family: inherit;
+}
+
+.smartdocs-input-textarea::placeholder {
+    color: var(--smartdocs-muted);
+}
+
+.smartdocs-input-textarea:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.smartdocs-send-orb {
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    padding: 0;
+    border-radius: 50%;
+    border: none;
+    background: var(--smartdocs-primary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.smartdocs-send-orb:hover:not(:disabled) {
+    background: var(--smartdocs-primary-dark);
+}
+
+.smartdocs-send-orb:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.smartdocs-send-glyph {
+    width: 18px;
+    height: 18px;
+    color: #fff;
+    stroke: #fff;
+    stroke-width: 2.5;
+}
+
+.smartdocs-send-glyph.smartdocs-state-loading {
+    animation: spin 1s linear infinite;
+}
+
+.smartdocs-input-hint {
+    text-align: center;
+    font-size: 12px;
+    color: var(--smartdocs-muted);
+    margin-top: 8px;
+}
+
+@keyframes spin {
+    from {
+        transform: rotate(0deg);
+    }
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* ===== Toast ===== */
+.smartdocs-toast {
+    position: fixed;
+    top: 96px;
+    right: 24px;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 20px;
+    border-radius: 14px;
+    border: 1px solid;
+    box-shadow: 0 8px 22px rgb(0 0 0 / 0.12);
+}
+
+.smartdocs-toast.smartdocs-toast-error {
+    background: #fef2f2;
+    border-color: #fecaca;
+    color: #991b1b;
+}
+
+.smartdocs-toast-text {
+    font-size: 14px;
+}
+
+.smartdocs-toast-close {
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    padding: 4px;
+    color: currentColor;
+}
+
+.smartdocs-spinner-glyph {
+    animation: spin 1s linear infinite;
+}
+
+/* ===== Upload & Pending Files ===== */
+.smartdocs-upload-wrapper {
+    display: flex;
+    justify-content: flex-start;
+    width: 100%;
+}
+
+.smartdocs-upload-message {
+    width: 278px;
+    height: 52px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #F5F5F5;
+    border-radius: 8px;
+    padding: 0 12px;
+    box-sizing: border-box;
+}
+
+.smartdocs-upload-message svg {
+    flex-shrink: 0;
+    width: 30px;
+    height: 30px;
+}
+
+.smartdocs-upload-filename {
+    color: #000000;
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 200px;
+}
+
+.smartdocs-bubble-user .smartdocs-upload-message {
+    background: #F5F5F5;
+}
+
+.smartdocs-bubble-user .smartdocs-upload-filename {
+    color: #595959;
+}
+
+/* ===== Pending File Styles ===== */
+.smartdocs-pending-file {
+    width: 278px;
+    height: 52px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #F5F5F5;
+    border-radius: 8px;
+    padding: 0 12px;
+    box-sizing: border-box;
+}
+
+.smartdocs-pending-file svg {
+    flex-shrink: 0;
+    width: 30px;
+    height: 30px;
+}
+
+.smartdocs-pending-file svg path {
+    fill: #BFBFBF;
+}
+
+.smartdocs-pending-filename {
+    color: #000000;
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 200px;
+}
+
+.smartdocs-pending-file-remove {
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    color: #666;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    margin-left: auto;
+    width: 24px;
+    height: 24px;
+    border-radius: 4px;
+    transition: all 0.2s;
+}
+
+.smartdocs-pending-file-remove:hover {
+    background: rgba(0, 0, 0, 0.05);
+    color: #ff4444;
+}
+
+.smartdocs-pending-file-remove:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* ===== User Avatar Image ===== */
+.smartdocs-avatar-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 50%;
+}
+
+/* ===== File info text en gris ===== */
+.smartdocs-file-info {
+    text-align: center;
+    font-size: 12px;
+    color: #8C8C8C;
+    margin-top: 8px;
+    font-weight: 400;
+    line-height: 1.5;
+}
+
+/* ===== Mobile Responsive - Optimisé pour toutes les tailles ===== */
+@media (max-width: 1200px) {
+    .smartdocs-upload-message,
+    .smartdocs-pending-file {
+        width: 240px;
+    }
+
+    .smartdocs-upload-filename,
+    .smartdocs-pending-filename {
+        max-width: 160px;
+    }
+}
+
+@media (max-width: 1024px) {
+    .smartdocs-dialog-orbit {
+        padding: 12px;
+    }
+
+    .smartdocs-scroll-region {
+        padding: 16px;
+    }
+
+    .smartdocs-message-payload {
+        max-width: 90%;
+    }
+
+    .smartdocs-upload-message,
+    .smartdocs-pending-file {
+        width: 220px;
+    }
+}
+
+@media (max-width: 900px) {
+    .smartdocs-upload-message,
+    .smartdocs-pending-file {
+        width: 200px;
+    }
+
+    .smartdocs-upload-filename,
+    .smartdocs-pending-filename {
+        max-width: 130px;
+        font-size: 13px;
+    }
+}
+
+@media (max-width: 768px) {
+    .smartdocs-welcome-headline {
+        font-size: 13px;
+    }
+
+    .smartdocs-welcome-subline {
+        font-size: 12px;
+    }
+
+    .smartdocs-welcome-chip {
+        width: auto;
+        padding: 6px 10px;
+    }
+
+    .smartdocs-welcome-chiptext {
+        font-size: 11px;
+    }
+
+    .smartdocs-message-payload {
+        max-width: 96%;
+    }
+
+    .smartdocs-avatar-shell {
+        width: 32px;
+        height: 32px;
+    }
+
+    .smartdocs-agent-avatar {
+        width: 32px;
+        height: 32px;
+    }
+
+    .smartdocs-agent-avatar.smartdocs-avatar-large {
+        width: 56px;
+        height: 56px;
+    }
+
+    .smartdocs-input-shell {
+        margin: 0 auto 16px;
+    }
+
+    .smartdocs-input-row {
+        gap: 8px;
+    }
+
+    .smartdocs-upload-message,
+    .smartdocs-pending-file {
+        width: 180px;
+        height: 48px;
+    }
+
+    .smartdocs-upload-filename,
+    .smartdocs-pending-filename {
+        max-width: 110px;
+        font-size: 12px;
+    }
+}
+
+@media (max-width: 600px) {
+    .smartdocs-upload-message,
+    .smartdocs-pending-file {
+        width: 160px;
+    }
+
+    .smartdocs-upload-filename,
+    .smartdocs-pending-filename {
+        max-width: 90px;
+    }
+
+    .smartdocs-pending-file svg,
+    .smartdocs-upload-message svg {
+        width: 24px;
+        height: 24px;
+    }
+}
+
+@media (max-width: 480px) {
+    .smartdocs-drawer-panel {
+        left: 12px;
+        right: 12px;
+        width: auto;
+        top: 12px;
+        bottom: 12px;
+    }
+
+    .smartdocs-attach-btn,
+    .smartdocs-send-orb {
+        width: 36px;
+        height: 36px;
+        min-width: 36px;
+    }
+
+    .smartdocs-attach-btn svg,
+    .smartdocs-send-orb svg {
+        width: 18px;
+        height: 18px;
+    }
+
+    .smartdocs-upload-message,
+    .smartdocs-pending-file {
+        width: 140px;
+        height: 44px;
+        gap: 6px;
+        padding: 0 8px;
+    }
+
+    .smartdocs-upload-filename,
+    .smartdocs-pending-filename {
+        max-width: 70px;
+        font-size: 11px;
+    }
+
+    .smartdocs-pending-file-remove {
+        width: 20px;
+        height: 20px;
+    }
+
+    .smartdocs-file-info {
+        font-size: 11px;
+        margin-top: 6px;
+    }
+}
+
+@media (max-width: 400px) {
+    .smartdocs-upload-message,
+    .smartdocs-pending-file {
+        width: 120px;
+    }
+
+    .smartdocs-upload-filename,
+    .smartdocs-pending-filename {
+        max-width: 55px;
+    }
+
+    .smartdocs-pending-file svg,
+    .smartdocs-upload-message svg {
+        width: 20px;
+        height: 20px;
+    }
+}
+
+@media (max-width: 360px) {
+    .smartdocs-upload-message,
+    .smartdocs-pending-file {
+        width: 100px;
+    }
+
+    .smartdocs-upload-filename,
+    .smartdocs-pending-filename {
+        max-width: 40px;
+    }
+
+    .smartdocs-attach-btn,
+    .smartdocs-send-orb {
+        width: 32px;
+        height: 32px;
+        min-width: 32px;
+    }
+}
+/* SmartDocsChat.css - Loader circulaire simple */
+
+/* Loader circulaire pour le bot */
+.smartdocs-bot-loader {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 8px 0;
+}
+
+.smartdocs-bot-loader .smartdocs-spinner {
+    width: 24px;
+    height: 24px;
+    border: 3px solid rgba(136, 129, 248, 0.2);
+    border-radius: 50%;
+    border-top-color: #8881F8;
+    animation: smartdocs-spin 0.8s linear infinite;
+    margin-right: 12px;
+}
+
+.smartdocs-bot-loader span {
+    font-size: 14px;
+    color: #666;
+}
+
+/* Animation de spin */
+@keyframes smartdocs-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* Version pour le mode sombre */
+@media (prefers-color-scheme: dark) {
+    .smartdocs-bot-loader span {
+        color: #aaa;
+    }
+}

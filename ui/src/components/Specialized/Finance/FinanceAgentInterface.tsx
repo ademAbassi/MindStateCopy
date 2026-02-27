@@ -1957,7 +1957,7 @@ export default function FinanceAgentInterface() {
             font-weight: 400;
         }
 
-        .send-button {
+        .sendd-button {
             width: 48px;
             height: 48px;
             background: #059669;
@@ -1972,13 +1972,13 @@ export default function FinanceAgentInterface() {
             flex-shrink: 0;
         }
 
-        .send-button:hover:not(:disabled) {
+        .sendd-button:hover:not(:disabled) {
             background: #047857;
             transform: translateY(-1px);
             box-shadow: 0 4px 8px rgba(5, 150, 105, 0.3);
         }
 
-        .send-button:disabled {
+        .sendd-button:disabled {
             opacity: 0.5;
             cursor: not-allowed;
         }
@@ -3301,7 +3301,7 @@ export default function FinanceAgentInterface() {
                                     <button
                                         onClick={sendMessage}
                                         disabled={uploading || thinking || (!input.trim() && !file)}
-                                        className="send-button"
+                                        className="sendd-button"
                                         title={t.sendMessageTitle}
                                     >
                                         {uploading || thinking ? (
