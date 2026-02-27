@@ -245,7 +245,7 @@ const groupConversationsByDate = (conversations: Conversation[]) => {
 
 const ConversationsInterface: React.FC = () => {
     const location = useLocation();
-    const { agentId, workspaceId, prompt, modelId, webSearch, codeIntegrator, workspaceFiles, conversationId } = (location.state as any) || {};
+    const { agentId, workspaceId, prompt, modelId, webSearch, codeIntegrator, workspaceFiles, conversationId, uploadedFile, enableGithubMcp, enableOutlookMcp, enableTeamsMcp, enableSharePointMcp, gitHubRepoUrl } = (location.state as any) || {};
     const { userId, isAuthenticated } = useKeycloakUser();
     const [currentLanguage, setCurrentLanguage] = useState(() => {
         return localStorage.getItem("selectedLanguage") || "Français";
@@ -613,19 +613,20 @@ const ConversationsInterface: React.FC = () => {
                         key={chatKey}
                         agentId={selectedAgentId || agentId || null}
                         conversationId={selectedConversationId}
-                        initialPrompt={prompt || ""}
+                        initialPrompt={selectedConversationId ? "" : (prompt || "")}
                         initialModelId={modelId}
                         initialWebSearch={webSearch ?? false}
                         initialCodeIntegrator={codeIntegrator ?? false}
                         initialWorkspaceFiles={workspaceFiles ?? false}
+                        initialFile={uploadedFile || null}
                         workspaceId={defaultWorkspace?.id || workspaceId}
                         onToggleSidebar={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
                         workspaceNameFromParent={defaultWorkspace?.name}
-                        initialGithubMcp={conversations.find(c => c.id === selectedConversationId)?.enable_github_mcp ?? false}
-                        initialOutlookMcp={conversations.find(c => c.id === selectedConversationId)?.enable_outlook_mcp ?? false}
-                        initialTeamsMcp={conversations.find(c => c.id === selectedConversationId)?.enable_teams_mcp ?? false}
-                        initialSharePointMcp={conversations.find(c => c.id === selectedConversationId)?.enable_sharepoint_mcp ?? false}
-                        initialGithubRepoUrl={conversations.find(c => c.id === selectedConversationId)?.github_repo_url}
+                        initialGithubMcp={enableGithubMcp ?? conversations.find(c => c.id === selectedConversationId)?.enable_github_mcp ?? false}
+                        initialOutlookMcp={enableOutlookMcp ?? conversations.find(c => c.id === selectedConversationId)?.enable_outlook_mcp ?? false}
+                        initialTeamsMcp={enableTeamsMcp ?? conversations.find(c => c.id === selectedConversationId)?.enable_teams_mcp ?? false}
+                        initialSharePointMcp={enableSharePointMcp ?? conversations.find(c => c.id === selectedConversationId)?.enable_sharepoint_mcp ?? false}
+                        initialGithubRepoUrl={gitHubRepoUrl ?? conversations.find(c => c.id === selectedConversationId)?.github_repo_url}
                         onConversationCreated={newId => {
                             setSelectedConversationId(newId);
                             // Optimistically add the new conversation to the sidebar

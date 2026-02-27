@@ -2112,3 +2112,23 @@
         padding: 0.875rem 1rem;
     }
 }
+
+/* Home page agent cards: hover arrow */
+.agent-card {
+    position: relative;
+}
+
+.agent-card-arrow {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    opacity: 0;
+    transform: translateY(-6px) scale(0.9);
+    transition: opacity 0.18s ease-out, transform 0.18s ease-out;
+    pointer-events: none;
+}
+
+.agent-card:hover .agent-card-arrow {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+}
