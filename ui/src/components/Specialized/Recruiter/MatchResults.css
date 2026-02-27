@@ -132,6 +132,21 @@
   flex: 1;
 }
 
+.job-title-group {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.candidate-name {
+  margin: 0;
+  color: #6b7280;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
 .prefilter-badge {
   padding: 4px 10px;
   border-radius: 6px;
