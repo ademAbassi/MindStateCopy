@@ -37,6 +37,9 @@ spec:
 # Replaces nginx-ingress annotations:
 #   nginx.ingress.kubernetes.io/proxy-body-size: "2048m"
 #   nginx.ingress.kubernetes.io/proxy-request-buffering: "off"
+#
+# Envoy Gateway v1.2.0 ClientTrafficPolicy – minimal config.
+# X-Forwarded-For and HTTP settings are handled by Envoy defaults.
 ##############################################################################
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: ClientTrafficPolicy
@@ -48,9 +51,6 @@ spec:
     group: gateway.networking.k8s.io
     kind: Gateway
     name: {{ .Values.gateway.name }}
-  http:
-    http1:
-      enableTrailers: true
-  headers:
-    xForwardedFor:
-      numTrustedHops: 1
+  timeout:
+    http:
+      requestReceivedTimeout: "3600s"
