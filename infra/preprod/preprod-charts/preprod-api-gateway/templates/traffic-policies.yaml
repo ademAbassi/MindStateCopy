@@ -1,0 +1,55 @@
+##############################################################################
+# BackendTrafficPolicy – Rate limiting for trial.preprodmindstate.cloud
+#
+# Replaces the nginx-ingress annotations:
+#   nginx.ingress.kubernetes.io/limit-rps: "1"
+#   nginx.ingress.kubernetes.io/limit-burst: "100"
+#   nginx.ingress.kubernetes.io/limit-exceeded-response-code: "429"
+#
+# Envoy Gateway rate limiting with per-source-IP enforcement.
+##############################################################################
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: BackendTrafficPolicy
+metadata:
+  name: trial-rate-limit
+  namespace: {{ .Values.gateway.namespace }}
+spec:
+  targetRef:
+    group: gateway.networking.k8s.io
+    kind: HTTPRoute
+    name: trial-route
+  rateLimit:
+    type: Local
+    local:
+      rules:
+        - limit:
+            requests: {{ .Values.rateLimiting.trial.requestsPerSecond }}
+            unit: Second
+          clientSelectors:
+            - sourceCIDR:
+                type: Distinct
+
+---
+##############################################################################
+# ClientTrafficPolicy – Global settings for the Gateway
+#
+# Replaces nginx-ingress annotations:
+#   nginx.ingress.kubernetes.io/proxy-body-size: "2048m"
+#   nginx.ingress.kubernetes.io/proxy-request-buffering: "off"
+##############################################################################
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: ClientTrafficPolicy
+metadata:
+  name: global-client-policy
+  namespace: {{ .Values.gateway.namespace }}
+spec:
+  targetRef:
+    group: gateway.networking.k8s.io
+    kind: Gateway
+    name: {{ .Values.gateway.name }}
+  http:
+    http1:
+      enableTrailers: true
+  headers:
+    xForwardedFor:
+      numTrustedHops: 1

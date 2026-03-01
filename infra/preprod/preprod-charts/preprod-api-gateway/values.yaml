@@ -1,0 +1,71 @@
+# ──────────────────────────────────────────────────────────────
+# MindState AI – Preprod API Gateway values
+# ──────────────────────────────────────────────────────────────
+
+gateway:
+  name: mindstate-gateway
+  namespace: mindstate-preprod
+  className: envoy
+
+# ── Hostnames ────────────────────────────────────────────────
+hosts:
+  ui: ai.preprodmindstate.cloud
+  trial: trial.preprodmindstate.cloud
+  auth: auth.preprodmindstate.cloud
+  keycloak: keycloak.preprodmindstate.cloud
+  s3: s3.preprodmindstate.cloud
+  minio: minio.preprodmindstate.cloud
+
+# ── TLS Secrets (managed by cert-manager) ────────────────────
+tls:
+  ai:
+    secretName: ai-tls-secret
+  keycloak:
+    secretName: keycloak-subdomain-tls-secret
+  keycloakLegacy:
+    secretName: keycloak-tls-secret
+  minio:
+    secretName: minio-tls-secret
+
+# ── Backend Services ─────────────────────────────────────────
+services:
+  ui:
+    name: ui-preprod
+    port: 80
+  ai:
+    name: ai-preprod
+    port: 8000
+  api:
+    name: api
+    port: 3000
+  keycloak:
+    name: keycloak
+    port: 8080
+  minioS3:
+    name: minio
+    port: 9000
+  minioConsole:
+    name: minio
+    port: 9001
+
+# ── Rate limiting (trial) ───────────────────────────────────
+rateLimiting:
+  trial:
+    requestsPerSecond: 1
+    burst: 100
+
+# ── Timeouts ─────────────────────────────────────────────────
+timeouts:
+  ai:
+    request: "3600s"
+    backendRequest: "3600s"
+  default:
+    request: "60s"
+    backendRequest: "60s"
+
+# ── Request body size ────────────────────────────────────────
+maxRequestBodySize: "2048m"
+
+# ── Cert-Manager ─────────────────────────────────────────────
+certManager:
+  clusterIssuer: preprodmindstate-letsencrypt-preprod

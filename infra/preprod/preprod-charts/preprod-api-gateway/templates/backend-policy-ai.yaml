@@ -1,0 +1,35 @@
+##############################################################################
+# BackendTrafficPolicy – AI Backend specific settings
+#
+# Replaces:
+#   nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+#   nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+#
+# Long timeouts are required for LLM streaming responses and
+# large file upload/processing operations.
+##############################################################################
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: BackendTrafficPolicy
+metadata:
+  name: ai-backend-policy
+  namespace: {{ .Values.gateway.namespace }}
+spec:
+  targetRef:
+    group: gateway.networking.k8s.io
+    kind: HTTPRoute
+    name: ui-route
+  timeout:
+    tcp:
+      connectTimeout: 15s
+    http:
+      connectionIdleTimeout: 3600s
+      maxConnectionDuration: 3600s
+  retry:
+    numRetries: 2
+    retryOn:
+      - gateway-error
+      - reset
+    perRetry:
+      backOff:
+        baseInterval: 1s
+        maxInterval: 10s
