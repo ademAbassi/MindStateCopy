@@ -855,56 +855,7 @@ const getModelIcon = (llm: LLM) => {
     return { node: <OpenAIIcon />, color: "#6B7280" };
 };
 
-// Speech Recognition Types
-interface SpeechRecognitionEvent extends Event {
-    results: SpeechRecognitionResultList;
-    resultIndex: number;
-}
 
-interface SpeechRecognitionResultList {
-    length: number;
-
-    item(index: number): SpeechRecognitionResult;
-
-    [index: number]: SpeechRecognitionResult;
-}
-
-interface SpeechRecognitionResult {
-    isFinal: boolean;
-    length: number;
-
-    item(index: number): SpeechRecognitionAlternative;
-
-    [index: number]: SpeechRecognitionAlternative;
-}
-
-interface SpeechRecognitionAlternative {
-    transcript: string;
-    confidence: number;
-}
-
-interface SpeechRecognition extends EventTarget {
-    continuous: boolean;
-    interimResults: boolean;
-    lang: string;
-    onresult: ((event: SpeechRecognitionEvent) => void) | null;
-    onerror: ((event: Event) => void) | null;
-    onend: (() => void) | null;
-    onstart: (() => void) | null;
-
-    start(): void;
-
-    stop(): void;
-
-    abort(): void;
-}
-
-declare global {
-    interface Window {
-        SpeechRecognition: new () => SpeechRecognition;
-        webkitSpeechRecognition: new () => SpeechRecognition;
-    }
-}
 
 interface ChatInterfaceProps {
     agentId?: number | string | null,
@@ -1572,31 +1523,7 @@ const ChartRenderer: React.FC<{ type: string; data: any[] }> = ({ type, data }) 
     );
 };
 
-const VoiceVisualizer: React.FC<{ isRecording: boolean; audioLevel: number }> = ({ isRecording, audioLevel }) => {
-    const bars = 5;
 
-    return (
-        <div className="flex items-center justify-center gap-1.5 h-16 px-5">
-            {Array.from({ length: bars }).map((_, i) => {
-                const baseHeight = isRecording ? 20 + (audioLevel * 30) : 8;
-                const randomOffset = isRecording ? Math.sin(Date.now() / 200 + i) * 10 : 0;
-                const height = Math.max(8, Math.min(50, baseHeight + randomOffset));
-
-                return (
-                    <div
-                        key={i}
-                        className="voice-bar"
-                        style={{
-                            height: `${height}px`,
-                            animationDelay: `${i * 0.1}s`,
-                            opacity: isRecording ? 1 : 0.3,
-                        }}
-                    />
-                );
-            })}
-        </div>
-    );
-};
 
 // File Attachment Card Component
 interface FileAttachmentCardProps {
