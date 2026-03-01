@@ -107,7 +107,7 @@ log.info("Doc Insight Agent API initialized")
 # bank chat agent
 api_router.include_router(rag_admin_routes.router)
 api_router.include_router(chat_routes.router)
-log.info("Bank Agent API initialized (v2)")
+log.info("Bank Agent API initialized")
 
 # finance bot agent v2 (with LLM agent)
 api_router.include_router(finance_v2_router)
@@ -124,7 +124,7 @@ log.info("Gov Flow LangChain Agent API initialized")
 
 # legal agent
 api_router.include_router(legal_agent_v2.router)
-log.info("Legal Agent API initialized (v1 + v2)")
+log.info("Legal Agent API initialized")
 
 # qa automation agent (v1)
 api_router.include_router(qa_router)
