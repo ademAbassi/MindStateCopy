@@ -27,9 +27,11 @@ spec:
   retry:
     numRetries: 2
     retryOn:
-      - gateway-error
-      - reset
+      httpStatusCodes:
+        - 502
+        - 503
+        - 504
     perRetry:
       backOff:
-        baseInterval: 1s
-        maxInterval: 10s
+        baseInterval: "1s"
+        maxInterval: "10s"
