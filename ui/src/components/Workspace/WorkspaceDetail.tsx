@@ -2801,6 +2801,51 @@ const WorkspaceDetail = forwardRef(function WorkspaceDetail(
                 </div>
               )}
 
+              {/* ==================== LIVE VOICE TRANSCRIPT ==================== */}
+              {isVoiceActive && (userTranscript || aiTranscript) && (
+                <div style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 6,
+                  padding: '10px 14px',
+                  background: 'linear-gradient(135deg, rgba(124, 58, 237, 0.06), rgba(231, 60, 126, 0.04))',
+                  borderRadius: 10,
+                  border: '1px solid rgba(124, 58, 237, 0.15)',
+                  marginBottom: 8,
+                  maxHeight: 120,
+                  overflowY: 'auto',
+                }}>
+                  <div style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    fontSize: 11,
+                    fontWeight: 600,
+                    fontFamily: 'Inter',
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.05em',
+                    color: '#7C3AED',
+                  }}>
+                    <span style={{
+                      width: 6, height: 6, borderRadius: '50%',
+                      background: '#7C3AED',
+                      animation: 'voiceDotPulse 1.2s ease-in-out infinite',
+                    }} />
+                    <span>Live Voice</span>
+                  </div>
+                  {userTranscript && (
+                    <div style={{ fontSize: 14, fontFamily: 'Inter', color: '#262626', lineHeight: 1.5 }}>
+                      🎤 {userTranscript}
+                    </div>
+                  )}
+                  {aiTranscript && (
+                    <div style={{ fontSize: 14, fontFamily: 'Inter', color: '#7C3AED', fontStyle: 'italic', lineHeight: 1.5 }}>
+                      🤖 {aiTranscript}
+                    </div>
+                  )}
+                </div>
+              )}
+
               {/* ==================== TEXTAREA (message) EN BAS ==================== */}
               <textarea
                 ref={textareaRef}
@@ -3539,6 +3584,10 @@ const WorkspaceDetail = forwardRef(function WorkspaceDetail(
    @keyframes voiceWave {
      0% { height: 4px; }
      100% { height: 14px; }
+   }
+   @keyframes voiceDotPulse {
+     0%, 100% { opacity: 1; }
+     50% { opacity: 0.3; }
    }
 `}</style>
       </div>

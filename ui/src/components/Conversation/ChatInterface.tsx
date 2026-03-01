@@ -3483,6 +3483,26 @@ export default function ChatInterface({
 
 
 
+                            {/* Live Voice Transcript */}
+                            {isVoiceActive && (userTranscript || aiTranscript) && (
+                                <div className="voice-transcript-container">
+                                    <div className="voice-transcript-label">
+                                        <span className="voice-transcript-dot" />
+                                        <span>Live Voice</span>
+                                    </div>
+                                    {userTranscript && (
+                                        <div className="voice-transcript-text user">
+                                            🎤 {userTranscript}
+                                        </div>
+                                    )}
+                                    {aiTranscript && (
+                                        <div className="voice-transcript-text ai">
+                                            🤖 {aiTranscript}
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+
                             {/* Textarea / Input area */}
                             <div className="input-textarea-wrapper">
                                 {/* @Mention Dropdown */}
