@@ -23,6 +23,7 @@ spec:
   rules:
 
     # ── AI Backend ────────────────────────────────────────────
+    # Timeouts handled by BackendTrafficPolicy (ai-backend-policy)
     - matches:
         - path:
             type: PathPrefix
@@ -30,9 +31,6 @@ spec:
       backendRefs:
         - name: {{ .Values.services.ai.name }}
           port: {{ .Values.services.ai.port }}
-      timeouts:
-        request: {{ .Values.timeouts.ai.request }}
-        backendRequest: {{ .Values.timeouts.ai.backendRequest }}
 
     # ── React UI (SPA) ────────────────────────────────────────
     - matches:

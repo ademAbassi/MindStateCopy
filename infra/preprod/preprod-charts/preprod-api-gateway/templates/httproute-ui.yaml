@@ -26,6 +26,7 @@ spec:
     # ── AI Backend (FastAPI) ──────────────────────────────────
     # The AI service registers all routes under /ai/* prefix
     # (see ai/src/main.py: APIRouter(prefix="/ai"))
+    # Timeouts handled by BackendTrafficPolicy (ai-backend-policy)
     - matches:
         - path:
             type: PathPrefix
@@ -33,9 +34,6 @@ spec:
       backendRefs:
         - name: {{ .Values.services.ai.name }}
           port: {{ .Values.services.ai.port }}
-      timeouts:
-        request: {{ .Values.timeouts.ai.request }}
-        backendRequest: {{ .Values.timeouts.ai.backendRequest }}
 
     # ── NestJS API Gateway ────────────────────────────────────
     - matches:
@@ -45,9 +43,6 @@ spec:
       backendRefs:
         - name: {{ .Values.services.api.name }}
           port: {{ .Values.services.api.port }}
-      timeouts:
-        request: {{ .Values.timeouts.default.request }}
-        backendRequest: {{ .Values.timeouts.default.backendRequest }}
 
     # ── React UI (SPA fallback) ───────────────────────────────
     - matches:
