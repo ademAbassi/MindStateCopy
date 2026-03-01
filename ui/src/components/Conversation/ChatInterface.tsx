@@ -1867,6 +1867,11 @@ export default function ChatInterface({
     const [isAgentModalOpen, setIsAgentModalOpen] = useState(false);
     const [hasUserSelectedLLM, setHasUserSelectedLLM] = useState(false);
 
+    const [llms, setLlms] = useState<LLM[]>([]);
+    const [selectedLLM, setSelectedLLM] = useState<string | null>(initialModelId || "gpt-4o-mini");
+
+    const [messages, setMessages] = useState<Message[]>([]);
+
     // Realtime Voice Chat hook
     const {
         isVoiceActive,
@@ -1875,12 +1880,16 @@ export default function ChatInterface({
         isAiSpeaking,
         startVoice,
         stopVoice,
-    } = useRealtimeVoice();
-
-    const [llms, setLlms] = useState<LLM[]>([]);
-    const [selectedLLM, setSelectedLLM] = useState<string | null>(initialModelId || "gpt-4o-mini");
-
-    const [messages, setMessages] = useState<Message[]>([]);
+    } = useRealtimeVoice({
+        onVoiceMessage: (role, text) => {
+            setMessages((prev) => [...prev, { from: role, text }]);
+        },
+        onConversationCreated: (convId) => {
+            if (onConversationCreated) {
+                onConversationCreated(convId);
+            }
+        }
+    });
     const [input, setInput] = useState("");
     const [isSending, setIsSending] = useState(false);
     const [error, setError] = useState<string | null>(null);

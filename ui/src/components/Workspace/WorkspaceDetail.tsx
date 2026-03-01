@@ -2155,7 +2155,21 @@ const WorkspaceDetail = forwardRef(function WorkspaceDetail(
     isAiSpeaking,
     startVoice,
     stopVoice,
-  } = useRealtimeVoice();
+  } = useRealtimeVoice({
+    onVoiceMessage: (role, text) => {
+      setMessages((prev) => [...prev, { role, content: text }]);
+    },
+    onConversationCreated: (convId) => {
+      if (workspaceId && userId) {
+        listConversations(userId, 20, workspaceId)
+          .then((res: any) => {
+            const list = res.conversations ?? res.items ?? res ?? [];
+            setConversations(list);
+          })
+          .catch(console.error);
+      }
+    }
+  });
 
   const chatFileInputRef = useRef<HTMLInputElement>(null);
 

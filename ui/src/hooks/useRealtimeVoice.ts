@@ -44,7 +44,12 @@ const BUFFER_SIZE = 4096;
 // Hook
 // ---------------------------------------------------------------------------
 
-export function useRealtimeVoice(): UseRealtimeVoiceReturn {
+export interface UseRealtimeVoiceOptions {
+    onVoiceMessage?: (role: "user" | "assistant", text: string) => void;
+    onConversationCreated?: (conversationId: string) => void;
+}
+
+export function useRealtimeVoice(options?: UseRealtimeVoiceOptions): UseRealtimeVoiceReturn {
     // --- State ---
     const [isVoiceActive, setIsVoiceActive] = useState(false);
     const [userTranscript, setUserTranscript] = useState("");
@@ -60,6 +65,12 @@ export function useRealtimeVoice(): UseRealtimeVoiceReturn {
     const playbackCtxRef = useRef<AudioContext | null>(null);
     const nextPlayTimeRef = useRef<number>(0);
     const activeRef = useRef(false); // avoids stale closures
+
+    const optionsRef = useRef(options);
+    optionsRef.current = options;
+
+    const userTranscriptRef = useRef("");
+    const aiTranscriptRef = useRef("");
 
     // =========================================================================
     // Audio Capture Helpers
@@ -150,7 +161,8 @@ export function useRealtimeVoice(): UseRealtimeVoiceReturn {
                     // --- User transcript from Whisper ---
                     case "conversation.item.input_audio_transcription.completed":
                         if (data.transcript?.trim()) {
-                            setUserTranscript(data.transcript.trim());
+                            userTranscriptRef.current = data.transcript.trim();
+                            setUserTranscript(userTranscriptRef.current);
                         }
                         break;
 
@@ -164,13 +176,25 @@ export function useRealtimeVoice(): UseRealtimeVoiceReturn {
                     // --- AI text transcript (incremental) ---
                     case "response.audio_transcript.delta":
                         if (data.delta) {
-                            setAiTranscript((prev) => prev + data.delta);
+                            aiTranscriptRef.current += data.delta;
+                            setAiTranscript(aiTranscriptRef.current);
                         }
                         break;
 
                     // --- AI response complete ---
                     case "response.done":
-                        // Text has been fully streamed — nothing extra needed
+                        if (userTranscriptRef.current && optionsRef.current?.onVoiceMessage) {
+                            optionsRef.current.onVoiceMessage("user", userTranscriptRef.current);
+                        }
+                        if (aiTranscriptRef.current && optionsRef.current?.onVoiceMessage) {
+                            optionsRef.current.onVoiceMessage("assistant", aiTranscriptRef.current);
+                        }
+
+                        // Reset for next turn
+                        userTranscriptRef.current = "";
+                        aiTranscriptRef.current = "";
+                        setUserTranscript("");
+                        setAiTranscript("");
                         break;
 
                     // --- Session errors ---
@@ -211,6 +235,9 @@ export function useRealtimeVoice(): UseRealtimeVoiceReturn {
                     tools
                 );
                 setConversationId(conversation_id);
+                if (optionsRef.current?.onConversationCreated) {
+                    optionsRef.current.onConversationCreated(conversation_id);
+                }
 
                 // 2. Build WebSocket URL
                 const wsUrl = buildRealtimeWebSocketUrl(
@@ -276,6 +303,8 @@ export function useRealtimeVoice(): UseRealtimeVoiceReturn {
                 // 7. Mark active
                 activeRef.current = true;
                 setIsVoiceActive(true);
+                userTranscriptRef.current = "";
+                aiTranscriptRef.current = "";
                 setUserTranscript("");
                 setAiTranscript("");
 
