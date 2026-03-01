@@ -215,6 +215,17 @@
   letter-spacing: 0.4px;
 }
 
+.jddm-pdf-icon{
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: #FEE2E2;
+  color: #EF4444;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+}
+
 .jddm-file-meta{ min-width: 0; }
 
 .jddm-file-name{

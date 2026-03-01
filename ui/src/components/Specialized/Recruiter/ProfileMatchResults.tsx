@@ -150,44 +150,121 @@ const getProfileMatchTranslations = (language: string) => {
   return profileMatchTranslations[language as keyof typeof profileMatchTranslations] || profileMatchTranslations.Français;
 };
 
+const extractCandidateName = (source: any): string => {
+  if (!source) return '';
+
+  const directCandidates = [
+    source.candidate_name,
+    source.candidateName,
+    source.full_name,
+    source.fullName,
+    source.name,
+    source.nom,
+    source.last_name,
+    source.lastName,
+    source.first_name,
+    source.firstName,
+    source.nom_complet,
+    source?.personal_info?.name,
+    source?.personal_info?.full_name,
+    source?.personal_info?.candidate_name,
+    source?.personalInformation?.name,
+    source?.personalInformation?.fullName,
+  ];
+
+  for (const candidate of directCandidates) {
+    if (typeof candidate === 'string' && candidate.trim()) {
+      return candidate.trim();
+    }
+  }
+
+  const firstName = typeof source.prenom === 'string' ? source.prenom.trim() : '';
+  const lastName = typeof source.nom === 'string' ? source.nom.trim() : '';
+  const mergedName = `${firstName} ${lastName}`.trim();
+  if (mergedName) return mergedName;
+
+  const rawText = typeof source.raw_text === 'string' ? source.raw_text : typeof source.rawText === 'string' ? source.rawText : '';
+  if (rawText) {
+    const firstLine = rawText
+      .split('\n')
+      .map((line: string) => line.trim())
+      .find((line: string) => line.length > 0);
+    if (firstLine) return firstLine;
+  }
+
+  const fileCandidate =
+    (typeof source.filename === 'string' && source.filename) ||
+    (typeof source.fileName === 'string' && source.fileName) ||
+    (typeof source.file_path === 'string' && source.file_path) ||
+    (typeof source.cv_file_path === 'string' && source.cv_file_path) ||
+    '';
+
+  if (fileCandidate) {
+    const base = fileCandidate.split('/').pop()?.split('\\').pop() || fileCandidate;
+    return base.replace(/\.[^/.]+$/, '').trim();
+  }
+
+  return '';
+};
+
 const ProfileMatchResults: React.FC<MatchResultsProps> = ({ results, onReset }) => {
   const currentLanguage = useRecruiterLanguage();
   const t = useMemo(() => getProfileMatchTranslations(currentLanguage), [currentLanguage]);
   const [expandedCards, setExpandedCards] = useState<Set<number>>(new Set());
   const [deduplicatedMatches, setDeduplicatedMatches] = useState<Match[]>([]);
+  const [candidateNamesByCvId, setCandidateNamesByCvId] = useState<Record<number, string>>({});
   const [deduplicating, setDeduplicating] = useState(true);
 
   useEffect(() => {
     const deduplicateMatches = async () => {
       if (!results?.matches || results.matches.length === 0) {
         setDeduplicatedMatches([]);
+        setCandidateNamesByCvId({});
         setDeduplicating(false);
         return;
       }
 
       try {
-        // Fetch CV details for all matches in parallel
-        const cvDetails = await Promise.all(
-          results.matches.map(async (match) => {
+        const namesByCvId: Record<number, string> = {};
+        // Fetch CV details with a local cache (avoid duplicate calls for same cv_id)
+        const cvCache = new Map<number, any | null>();
+        const cvDetails: Array<{ match: Match; name: string; email: string; phone: string }> = [];
+        for (const match of results.matches) {
+          let cv = cvCache.get(match.cv_id);
+          if (cv === undefined) {
             try {
-              const cv = await getCVById(match.cv_id);
-              return {
-                match,
-                name: (cv.name || '').trim().toLowerCase(),
-                email: (cv.email || '').trim().toLowerCase(),
-                phone: (cv.phone || '').trim().replace(/\s+/g, ''),
-              };
+              cv = await getCVById(match.cv_id);
             } catch {
-              // If we can't fetch CV details, treat it as unique
-              return {
-                match,
-                name: '',
-                email: '',
-                phone: `__unknown_${match.cv_id}`,
-              };
+              cv = null;
             }
-          })
-        );
+            cvCache.set(match.cv_id, cv);
+          }
+
+          if (cv) {
+            const candidateName = extractCandidateName(cv) || extractCandidateName(match);
+            if (candidateName) {
+              namesByCvId[match.cv_id] = candidateName;
+            }
+            cvDetails.push({
+              match,
+              name: candidateName.trim().toLowerCase(),
+              email: (cv.email || '').trim().toLowerCase(),
+              phone: (cv.phone || '').trim().replace(/\s+/g, ''),
+            });
+            continue;
+          }
+
+          const candidateName = extractCandidateName(match);
+          if (candidateName) {
+            namesByCvId[match.cv_id] = candidateName;
+          }
+          cvDetails.push({
+            match,
+            name: candidateName.trim().toLowerCase(),
+            email: '',
+            phone: `__unknown_${match.cv_id}`,
+          });
+        }
 
         // Build dedup map: group by (name + email + phone), keep the one with highest score_global
         const dedupMap = new Map<string, Match>();
@@ -199,9 +276,18 @@ const ProfileMatchResults: React.FC<MatchResultsProps> = ({ results, onReset }) 
           }
         }
 
+        setCandidateNamesByCvId(namesByCvId);
         setDeduplicatedMatches(Array.from(dedupMap.values()));
       } catch {
         // Fallback: show all matches without dedup
+        const fallbackNames: Record<number, string> = {};
+        for (const match of results.matches) {
+          const candidateName = extractCandidateName(match);
+          if (candidateName) {
+            fallbackNames[match.cv_id] = candidateName;
+          }
+        }
+        setCandidateNamesByCvId(fallbackNames);
         setDeduplicatedMatches(results.matches);
       } finally {
         setDeduplicating(false);
@@ -354,12 +440,16 @@ const ProfileMatchResults: React.FC<MatchResultsProps> = ({ results, onReset }) 
             const scoreLevel = getScoreLevel(match.score_global);
             const recommendationConfig = getRecommendationConfig(match.recommendation);
             const isExpanded = expandedCards.has(match.cv_id);
+            const candidateName = extractCandidateName(match) || candidateNamesByCvId[match.cv_id] || '';
             
             return (
               <div key={match.cv_id} className="match-card">
                 {/* Header */}
                 <div className="card-header">
-                  <h3 className="job-title">{match.cv_category || t.positionFallback.replace("{id}", String(match.jd_id))}</h3>
+                  <div className="job-title-group">
+                    <h3 className="job-title">{match.cv_category || t.positionFallback.replace("{id}", String(match.jd_id))}</h3>
+                    {candidateName && <p className="candidate-name">{candidateName}</p>}
+                  </div>
                   <span className={`prefilter-badge ${match.passed_prefilter ? 'success' : 'warning'}`}>
                     {match.passed_prefilter ? t.prefilterSuccess : t.prefilterFail}
                   </span>
