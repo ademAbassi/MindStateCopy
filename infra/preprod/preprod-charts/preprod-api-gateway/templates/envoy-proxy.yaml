@@ -1,0 +1,23 @@
+##############################################################################
+# EnvoyProxy – Customizes the Envoy data-plane Service for Hetzner Cloud
+#
+# Hetzner Cloud Controller Manager requires a location or network-zone
+# annotation on LoadBalancer Services. Without it, the LB stays <pending>.
+#
+# This resource is referenced by the GatewayClass parametersRef and
+# automatically applies annotations to the generated Envoy proxy Service.
+##############################################################################
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyProxy
+metadata:
+  name: hetzner-proxy-config
+  namespace: envoy-gateway-system
+spec:
+  provider:
+    type: Kubernetes
+    kubernetes:
+      envoyService:
+        annotations:
+          load-balancer.hetzner.cloud/location: "nbg1"
+          load-balancer.hetzner.cloud/name: "mindstate-preprod-gateway"
+          load-balancer.hetzner.cloud/use-private-ip: "true"
