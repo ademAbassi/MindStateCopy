@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState, useRef, ChangeEvent, forwardRef, u
 import grokIcon from "/icons/grok.png";
 import claudeIcon from "/icons/claude.png";
 import openaiIcon from "/icons/openai.png";
-
+import { createPortal } from "react-dom";
 import { useParams, useNavigate } from "react-router-dom";
 import { useKeycloakUser } from "../../auth/KeycloakProvider";
 import { Workspace, AgentConfig, LLM } from "../../types";
@@ -27,6 +27,7 @@ import { IconX, IconPencil, IconTrash } from "@tabler/icons-react";
 import { listConversations, deleteConversation } from "../../api/conversations";
 import { getLLMs, getDefaultLLM, setDefaultLLM, getUserEffectiveDefault } from "../../api/llms";
 import { FaStop } from "react-icons/fa";
+import { useRealtimeVoice } from "../../hooks/useRealtimeVoice";
 interface Conversation {
   id: string;
   title: string;
@@ -2146,6 +2147,16 @@ const WorkspaceDetail = forwardRef(function WorkspaceDetail(
   const [codeIntegrator, setCodeIntegrator] = useState(false);
   const [enableWorkspaceFiles, setEnableWorkspaceFiles] = useState(false);
 
+  // Realtime Voice Chat hook
+  const {
+    isVoiceActive,
+    userTranscript,
+    aiTranscript,
+    isAiSpeaking,
+    startVoice,
+    stopVoice,
+  } = useRealtimeVoice();
+
   const chatFileInputRef = useRef<HTMLInputElement>(null);
 
   const handleChatFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -2875,50 +2886,82 @@ const WorkspaceDetail = forwardRef(function WorkspaceDetail(
                 </div>
 
                 <div style={{ display: 'flex', gap: 12 }}>
-                  {/* ============ BOUTON MICROPHONE MODIFIÉ ============ */}
-                  {speechSupported ? (
-                    <button
-                      onClick={isRecording ? stopRecording : startRecording}
-                      disabled={isSending}
-                      style={{
-                        padding: '8px',
-                        borderRadius: '50%',
-                        backgroundColor: isRecording ? '#FEE2E2' : '#FAFAFA',
-                        border: 'none',
-                        cursor: isSending ? 'not-allowed' : 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        transition: 'all 0.2s',
-                        animation: isRecording ? 'pulse 1.5s infinite' : 'none',
-                      }}
-                      title={isRecording ? t.speechStopTitle : t.speechStartTitle}
-                      type="button"
-                      onMouseEnter={(e) => {
-                        if (!isRecording && !isSending) {
-                          e.currentTarget.style.backgroundColor = '#F5F5F5';
-                        }
-                      }}
-                      onMouseLeave={(e) => {
-                        if (!isRecording && !isSending) {
-                          e.currentTarget.style.backgroundColor = '#FAFAFA';
-                        }
-                      }}
-                    >
-                      {isRecording ? (
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                          <FaStop style={{ fontSize: '18px', color: '#DC2626' }} />
-                        </div>
-                      ) : (
-                        <AudioIconChat />
-                      )}
-                    </button>
-                  ) : (
-                    <div style={{ padding: 8, borderRadius: 16, cursor: 'not-allowed', opacity: 0.5 }}>
-                      <AudioIconChat />
-                    </div>
-                  )}
-                  {/* ============ FIN BOUTON MICROPHONE ============ */}
+                  {/* ============ REALTIME VOICE BUTTON ============ */}
+                  <button
+                    onClick={() => {
+                      if (isVoiceActive) {
+                        stopVoice();
+                      } else if (selectedAgentId && userId) {
+                        startVoice(
+                          selectedAgentId,
+                          userId,
+                          workspaceId || null,
+                          {
+                            enable_web_search: webSearch,
+                            enable_code_interpreter: codeIntegrator,
+                            enable_workspace_files: enableWorkspaceFiles,
+                          }
+                        );
+                      } else if (userId) {
+                        // Use agent "1" as default if none selected
+                        startVoice(
+                          "1",
+                          userId,
+                          workspaceId || null,
+                          {
+                            enable_web_search: webSearch,
+                            enable_code_interpreter: codeIntegrator,
+                            enable_workspace_files: enableWorkspaceFiles,
+                          }
+                        );
+                      }
+                    }}
+                    disabled={isSending}
+                    style={{
+                      width: 36,
+                      height: 36,
+                      borderRadius: '50%',
+                      backgroundColor: isVoiceActive ? 'rgba(124, 58, 237, 0.12)' : '#FAFAFA',
+                      border: isVoiceActive ? '2px solid #7C3AED' : '1px solid #E4E4E7',
+                      cursor: isSending ? 'not-allowed' : 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 2,
+                      transition: 'all 0.3s ease',
+                      boxShadow: isVoiceActive ? '0 0 12px rgba(124, 58, 237, 0.3)' : 'none',
+                      position: 'relative',
+                      overflow: 'hidden',
+                    }}
+                    title={isVoiceActive ? 'Stop voice chat' : 'Start voice chat'}
+                    type="button"
+                  >
+                    {isVoiceActive ? (
+                      /* Animated waveform bars when active */
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 2, height: 16 }}>
+                        {[0, 1, 2, 3].map((i) => (
+                          <div
+                            key={i}
+                            style={{
+                              width: 3,
+                              borderRadius: 2,
+                              background: 'linear-gradient(180deg, #7C3AED, #E73C7E)',
+                              animation: `voiceWave 0.8s ease-in-out ${i * 0.15}s infinite alternate`,
+                            }}
+                          />
+                        ))}
+                      </div>
+                    ) : (
+                      /* Mic SVG icon when idle */
+                      <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 20 20" fill="none">
+                        <path d="M7.5 4.167C7.5 3.504 7.763 2.868 8.232 2.399C8.701 1.93 9.337 1.667 10 1.667C10.663 1.667 11.299 1.93 11.768 2.399C12.237 2.868 12.5 3.504 12.5 4.167V8.333C12.5 8.996 12.237 9.632 11.768 10.101C11.299 10.57 10.663 10.833 10 10.833C9.337 10.833 8.701 10.57 8.232 10.101C7.763 9.632 7.5 8.996 7.5 8.333V4.167Z" stroke="#595959" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+                        <path d="M4.168 8.333C4.168 9.88 4.783 11.364 5.877 12.458C6.97 13.552 8.454 14.167 10.001 14.167C11.548 14.167 13.032 13.552 14.126 12.458C15.22 11.364 15.835 9.88 15.835 8.333" stroke="#595959" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+                        <path d="M6.668 17.5H13.335" stroke="#595959" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+                        <path d="M10 14.167V17.5" stroke="#595959" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    )}
+                  </button>
+                  {/* ============ END REALTIME VOICE BUTTON ============ */}
 
                   <div
                     style={{
@@ -3493,6 +3536,10 @@ const WorkspaceDetail = forwardRef(function WorkspaceDetail(
     50% { transform: translateY(-8px); }
   }
   
+   @keyframes voiceWave {
+     0% { height: 4px; }
+     100% { height: 14px; }
+   }
 `}</style>
       </div>
     </div>
