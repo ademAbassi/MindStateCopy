@@ -27,6 +27,7 @@ spec:
             unit: Second
           clientSelectors:
             - sourceCIDR:
+                value: "0.0.0.0/0"
                 type: Distinct
 
 ---
