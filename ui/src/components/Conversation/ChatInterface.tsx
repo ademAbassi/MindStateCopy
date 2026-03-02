@@ -3750,6 +3750,7 @@ export default function ChatInterface({
                                                     String(selectedAgent),
                                                     userId,
                                                     effectiveWorkspaceId || undefined,
+                                                    conversationId || null,
                                                     {
                                                         enable_web_search: webSearchEnabled,
                                                         enable_code_interpreter: codeIntegratorEnabled,
@@ -3761,6 +3762,7 @@ export default function ChatInterface({
                                                     "1",
                                                     userId,
                                                     effectiveWorkspaceId || undefined,
+                                                    conversationId || null,
                                                     {
                                                         enable_web_search: webSearchEnabled,
                                                         enable_code_interpreter: codeIntegratorEnabled,

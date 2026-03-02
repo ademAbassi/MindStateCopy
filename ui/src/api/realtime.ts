@@ -30,11 +30,13 @@ export async function startRealtimeConversation(
     agentId: string,
     userId: string,
     workspaceId?: string | null,
+    conversationId?: string | null,
     tools?: RealtimeToolFlags
 ): Promise<StartRealtimeResponse> {
     const form = new FormData();
     form.append("user_id", userId);
     if (workspaceId) form.append("workspace_id", workspaceId);
+    if (conversationId) form.append("conversation_id", conversationId);
 
     // Tool flags (DB-persisted ones)
     form.append("enable_workspace_files", String(tools?.enable_workspace_files ?? false));

@@ -2955,6 +2955,7 @@ const WorkspaceDetail = forwardRef(function WorkspaceDetail(
                           selectedAgentId,
                           userId,
                           workspaceId || null,
+                          openConvMenuId || undefined,
                           {
                             enable_web_search: webSearch,
                             enable_code_interpreter: codeIntegrator,
@@ -2967,6 +2968,7 @@ const WorkspaceDetail = forwardRef(function WorkspaceDetail(
                           "1",
                           userId,
                           workspaceId || null,
+                          openConvMenuId || undefined,
                           {
                             enable_web_search: webSearch,
                             enable_code_interpreter: codeIntegrator,
@@ -3500,7 +3502,7 @@ const WorkspaceDetail = forwardRef(function WorkspaceDetail(
                         {files.map((file, idx) => (
                           <tr key={file.id}>
                             <td style={{ padding: "16px", display: "flex", alignItems: "center", gap: 12, background: "#fff", borderRadius: idx === 0 ? "12px 0 0 12px" : 0 }}>
-                              {getFileIcon(file.content_type, file.filename)}
+                              {getFileIcon(file.content_type || undefined, file.filename)}
                               <span style={{ color: "#262626" }}>{file.filename}</span>
                             </td>
                             <td style={{ padding: "16px", color: "#A3A3A3", background: "#fff" }}>{formatDate(file.created_at)}</td>
