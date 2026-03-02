@@ -539,8 +539,7 @@ spec:
       connectTimeout: 15s
     http:
       connectionIdleTimeout: 3600s
-      maxConnectionDuration: 0s
-      requestTimeout: {{ .Values.timeouts.ai.request }}
+      maxConnectionDuration: 3600s
   retry:
     numRetries: 2
     retryOn:
@@ -550,12 +549,12 @@ spec:
         - 504
     perRetry:
       backOff:
-        baseInterval: 500ms
-        maxInterval: 10s
-      timeout: 30s
+        baseInterval: "1s"
+        maxInterval: "10s"
 ```
 
 > **IMPORTANT:** `retryOn` must use `httpStatusCodes` (map format), NOT string arrays like `["gateway-error"]`. This was a preprod issue with Envoy Gateway v1.2.0.
+> **IMPORTANT:** Do NOT use `maxConnectionDuration: 0s` — use `3600s` (tested value from preprod). Do NOT add `requestTimeout` or `perRetry.timeout` fields unless you've tested them.
 
 #### `infra/k8s/charts/api-gateway/templates/traffic-policies.yaml`
 
@@ -572,7 +571,7 @@ spec:
     name: {{ .Values.gateway.name }}
   timeout:
     http:
-      requestReceivedTimeout: 60s
+      requestReceivedTimeout: "3600s"
 ```
 
 > **IMPORTANT:** Do NOT use `.spec.http` or `.spec.headers.xForwardedFor` — these fields don't exist in Envoy Gateway v1.2.0 schema.
@@ -954,6 +953,7 @@ infra/k8s/charts/api-gateway/
 ├── Chart.yaml
 ├── values.yaml
 └── templates/
+    ├── envoy-proxy.yaml          # Hetzner Cloud LB annotations for Envoy data-plane
     ├── gateway.yaml              # GatewayClass + Gateway (6 listeners)
     ├── httproute-ui.yaml         # /ai/ → AI, /api/ → NestJS, / → UI
     ├── httproute-keycloak.yaml   # auth + keycloak subdomains

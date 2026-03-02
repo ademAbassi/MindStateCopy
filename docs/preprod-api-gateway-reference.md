@@ -13,17 +13,29 @@ preprod-api-gateway/
 ├── Chart.yaml
 ├── values.yaml                          # All configurable values
 └── templates/
+    ├── envoy-proxy.yaml                 # Hetzner Cloud LB annotations (in envoy-gateway-system ns)
     ├── gateway.yaml                     # GatewayClass + Gateway (8 listeners)
     ├── httproute-redirect.yaml          # HTTP → HTTPS redirect
     ├── httproute-ui.yaml                # /ai/ → FastAPI, /api/ → NestJS, / → React SPA
-    ├── httproute-superadmin.yaml        # /superadmin/* routes (mTLS protected)
+    ├── httproute-superadmin.yaml        # /superadmin/* routes (mTLS TODO for v1.3+)
     ├── httproute-trial.yaml             # trial subdomain (rate limited)
     ├── httproute-keycloak.yaml          # auth + keycloak subdomains → Keycloak
     ├── httproute-minio.yaml             # s3 + minio subdomains → MinIO
-    ├── security-policy.yaml             # mTLS for superadmin
+    ├── security-policy.yaml             # DISABLED – mTLS not supported in EG v1.2.0
     ├── traffic-policies.yaml            # Rate limiting (trial) + global client policy
     └── backend-policy-ai.yaml           # AI backend timeouts + retry
 ```
+
+## Current Status
+
+| Item | Status |
+|------|--------|
+| Gateway deployed | ✅ IP: `46.225.42.139` |
+| All HTTPRoutes programmed | ✅ 8 routes accepted |
+| DNS cutover | ⏳ Pending — Cloudflare still points to nginx-ingress |
+| UI nginx `/ai/` proxy | Retained (required until DNS cutover) |
+| SecurityPolicy (mTLS) | Disabled — requires Envoy Gateway v1.3+ |
+| Old Ingress resources | Still active (needed while DNS points to nginx) |
 
 ## Traffic Flow
 

@@ -27,10 +27,17 @@ This document describes the migration of the **MindState AI preprod** environmen
 
 ### Key Changes
 - Replace 6 `Ingress` resources with 1 `Gateway` + 8 `HTTPRoute` resources
-- Move `/ai/` backend proxy from nginx ConfigMap to Gateway-level routing
+- Gateway handles `/ai/` routing directly to the AI backend (nginx `proxy_pass` retained during transition, removed after DNS cutover)
 - Add structured rate limiting via `BackendTrafficPolicy`
-- Add mTLS enforcement via `SecurityPolicy`
-- Simplify the UI container (pure static file server)
+- Add `EnvoyProxy` resource for Hetzner Cloud LoadBalancer annotations
+- mTLS via `SecurityPolicy` deferred to Envoy Gateway v1.3+ (not supported in v1.2.0)
+- Simplify the UI container to pure static file server (after DNS cutover)
+
+### Current Migration Status (Preprod)
+- **Gateway deployed:** IP `46.225.42.139`, all routes programmed
+- **DNS:** Still routes through Cloudflare → nginx-ingress (`91.98.1.41`)
+- **UI nginx:** `/ai/` proxy_pass **retained** — required while DNS points to nginx-ingress
+- **Next step:** DNS cutover in Cloudflare to point to Gateway IP
 
 ---
 
@@ -112,8 +119,10 @@ Internet
                         │ RateLimit    │
     ┌─────────────┐     └──────────────┘
     │ ui-preprod  │
-    │ Pure SPA    │  (no more proxy!)
-    │ (static)    │
+    │ SPA + /ai/  │  (proxy retained during
+    │ proxy_pass  │   transition; becomes
+    │             │   pure SPA after DNS
+    │             │   cutover)
     └─────────────┘
 ```
 
@@ -161,12 +170,58 @@ The UI pod runs an embedded nginx that:
 | HTTPRoute | `keycloak-legacy-route` | `keycloak.preprodmindstate.cloud` → Keycloak |
 | HTTPRoute | `minio-s3-route` | `s3.preprodmindstate.cloud` → MinIO S3 API |
 | HTTPRoute | `minio-console-route` | `minio.preprodmindstate.cloud` → MinIO Console |
-| SecurityPolicy | `superadmin-mtls` | Client certificate validation for superadmin |
+| EnvoyProxy | `hetzner-proxy-config` | Hetzner LB location annotation (in `envoy-gateway-system` ns) |
+| SecurityPolicy | `superadmin-mtls` | **DISABLED** — mTLS not supported in Envoy Gateway v1.2.0 (TODO for v1.3+) |
 | BackendTrafficPolicy | `trial-rate-limit` | 1 rps per IP for trial |
 | BackendTrafficPolicy | `ai-backend-policy` | Long timeouts + retry for AI backend |
-| ClientTrafficPolicy | `global-client-policy` | X-Forwarded-For trust, HTTP/1.1 trailers |
+| ClientTrafficPolicy | `global-client-policy` | Request received timeout (3600s) |
 
-### Simplified UI Nginx ConfigMap
+### UI Nginx ConfigMap — Current State (Transition Period)
+
+The `/ai/` proxy_pass is **retained** because DNS still routes through nginx-ingress:
+
+```nginx
+server {
+  listen 80;
+  root /usr/share/nginx/html;
+  include /etc/nginx/mime.types;
+
+  # Retained during transition — remove after DNS cutover
+  location /ai/ {
+    proxy_pass http://ai-preprod.mindstate-preprod.svc.cluster.local:8000;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection "upgrade";
+    proxy_read_timeout 3600s;
+    proxy_send_timeout 3600s;
+    client_max_body_size 2048m;
+  }
+
+  location / {
+    try_files $uri $uri/ /index.html;
+  }
+
+  location /healthz {
+    access_log off;
+    return 200 'ok';
+    add_header Content-Type text/plain;
+  }
+
+  location ~* \.(js|css|png|jpg|jpeg|gif|ico|svg|woff|woff2|ttf|eot)$ {
+    expires 1y;
+    add_header Cache-Control "public, immutable";
+    try_files $uri =404;
+  }
+}
+```
+
+### Target UI Nginx ConfigMap (After DNS Cutover)
+
+Once DNS points to Gateway IP, remove the `/ai/` proxy block:
 
 ```nginx
 server {
@@ -181,11 +236,13 @@ server {
   location /healthz {
     access_log off;
     return 200 'ok';
+    add_header Content-Type text/plain;
   }
 
-  location ~* \.(js|css|png|jpg|...)$ {
+  location ~* \.(js|css|png|jpg|jpeg|gif|ico|svg|woff|woff2|ttf|eot)$ {
     expires 1y;
     add_header Cache-Control "public, immutable";
+    try_files $uri =404;
   }
 }
 ```
@@ -212,13 +269,14 @@ No more proxy. No more `sub_filter`. Pure static file server.
 | `preprod-api-gateway/templates/security-policy.yaml` | mTLS for superadmin |
 | `preprod-api-gateway/templates/traffic-policies.yaml` | Rate limiting + client policy |
 | `preprod-api-gateway/templates/backend-policy-ai.yaml` | AI backend timeouts + retry |
+| `preprod-api-gateway/templates/envoy-proxy.yaml` | Hetzner Cloud LB annotations for Envoy data-plane Service |
 
 ### Modified Files
 
 | File | Change |
 |------|--------|
-| `preprod-charts/Chart.yaml` | Added `preprod-api-gateway` dependency |
-| `preprod-ui/templates/configmap-nginx.yaml` | Removed `/ai/` proxy, `sub_filter`, mixed-content JS hack. Now pure SPA server. |
+| `preprod-charts/Chart.yaml` | Added `preprod-api-gateway`, `preprod-api`, `preprod-nexus` dependencies |
+| `preprod-ui/templates/configmap-nginx.yaml` | Removed `sub_filter` and mixed-content JS hack. `/ai/` proxy_pass **retained** during transition (remove after DNS cutover). |
 
 ### Files to Remove (after migration verified)
 
@@ -244,23 +302,42 @@ No more proxy. No more `sub_filter`. Pure static file server.
 
 ### Phase 1: Install Envoy Gateway (Infrastructure)
 
-```bash
-# 1. Install Gateway API CRDs
-kubectl apply -f https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.2.0/standard-install.yaml
+> **CRITICAL:** Do NOT install Gateway API CRDs separately with `kubectl apply`.
+> Let the Helm chart manage CRDs to avoid ownership conflicts.
+> See [Error #1](#error-1-crd-ownership-conflicts) for details.
 
-# 2. Install Envoy Gateway
+```bash
+# Install Envoy Gateway (includes Gateway API CRDs automatically)
 helm install envoy-gateway oci://docker.io/envoyproxy/gateway-helm \
   --version v1.2.0 \
   -n envoy-gateway-system \
   --create-namespace
 
-# 3. Verify CRDs are installed
+# Wait for it to be ready (~60 seconds)
+kubectl wait --for=condition=Available deployment/envoy-gateway \
+  -n envoy-gateway-system --timeout=120s
+
+# Verify CRDs are installed
 kubectl get crd gateways.gateway.networking.k8s.io
 kubectl get crd httproutes.gateway.networking.k8s.io
 kubectl get crd gatewayclasses.gateway.networking.k8s.io
+kubectl get crd backendtrafficpolicies.gateway.envoyproxy.io
 
-# 4. Verify Envoy Gateway is running
+# Verify Envoy Gateway is running
 kubectl get pods -n envoy-gateway-system
+```
+
+If CRD conflicts occur (e.g., "already exists"), clean-uninstall everything first:
+
+```bash
+helm uninstall envoy-gateway -n envoy-gateway-system
+kubectl delete crd gateways.gateway.networking.k8s.io httproutes.gateway.networking.k8s.io \
+  gatewayclasses.gateway.networking.k8s.io referencegrants.gateway.networking.k8s.io \
+  backendtrafficpolicies.gateway.envoyproxy.io clienttrafficpolicies.gateway.envoyproxy.io \
+  securitypolicies.gateway.envoyproxy.io envoyproxies.gateway.envoyproxy.io
+kubectl delete namespace envoy-gateway-system --ignore-not-found
+sleep 30
+# Then re-run the helm install command above
 ```
 
 ### Phase 2: Deploy Gateway Resources (Parallel with Nginx)
@@ -408,7 +485,7 @@ kubectl get events -n mindstate-preprod --field-selector reason=ReconcileError
 
 ### Q: What about WebSocket support for LLM streaming?
 
-Gateway API handles WebSocket/SSE natively. The `timeouts` in `httproute-ui.yaml` and `backend-policy-ai.yaml` ensure long-lived connections (3600s) for streaming responses.
+Gateway API handles WebSocket/SSE natively. The `BackendTrafficPolicy` (`ai-backend-policy`) and `ClientTrafficPolicy` (`global-client-policy`) ensure long-lived connections (3600s) for streaming responses. Do **NOT** add inline `timeouts` to HTTPRoute rules — this caused silent routing failures (see [Error #7](#error-7-inline-httproute-timeouts-cause-silent-failures)).
 
 ### Q: Why Envoy Gateway and not NGINX Gateway Fabric?
 
@@ -469,11 +546,320 @@ curl localhost:19000/config_dump | jq .
 | `nginx.ingress.kubernetes.io/force-ssl-redirect: "true"` | Same as above |
 | `nginx.ingress.kubernetes.io/backend-protocol: "HTTP"` | Default in Gateway API |
 | `nginx.ingress.kubernetes.io/proxy-body-size: "2048m"` | `ClientTrafficPolicy` |
-| `nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"` | HTTPRoute `timeouts.request` |
-| `nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"` | HTTPRoute `timeouts.backendRequest` |
+| `nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"` | `BackendTrafficPolicy.timeout.http` (NOT inline HTTPRoute `timeouts`) |
+| `nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"` | `BackendTrafficPolicy.timeout.http` (NOT inline HTTPRoute `timeouts`) |
 | `nginx.ingress.kubernetes.io/proxy-request-buffering: "off"` | Envoy default (streaming) |
 | `nginx.ingress.kubernetes.io/limit-rps: "1"` | `BackendTrafficPolicy.rateLimit` |
 | `nginx.ingress.kubernetes.io/auth-tls-secret` | `SecurityPolicy.tls.clientValidation` |
 | `nginx.ingress.kubernetes.io/auth-tls-verify-client: "on"` | `SecurityPolicy.tls.clientValidation` |
 | `nginx.ingress.kubernetes.io/auth-tls-match-cn` | Custom Envoy filter (or RBAC) |
 | `cert-manager.io/cluster-issuer` | Same annotation on Gateway |
+
+---
+
+## Errors Encountered During Migration & Solutions
+
+These are the actual errors encountered chronologically during the preprod migration, with the exact fixes applied. Each error maps to a commit on the `migration-gateway` branch.
+
+---
+
+### Error #1: CRD Ownership Conflicts
+
+**Commit:** `4d36dbc8` → initial deploy  
+**Symptom:** Helm install fails with errors like:
+```
+Error: rendered manifests contain a resource that already exists.
+Unable to continue with install: CustomResourceDefinition "gateways.gateway.networking.k8s.io" in namespace "" exists and cannot be imported into the current release
+```
+
+**Cause:** Gateway API CRDs were installed separately with `kubectl apply -f standard-install.yaml`, then Envoy Gateway Helm chart also tries to install them. The two field managers conflict.
+
+**Solution:** Do NOT install CRDs separately. Let the Envoy Gateway Helm chart manage them:
+```bash
+# Clean uninstall
+helm uninstall envoy-gateway -n envoy-gateway-system
+kubectl delete crd gateways.gateway.networking.k8s.io httproutes.gateway.networking.k8s.io \
+  gatewayclasses.gateway.networking.k8s.io referencegrants.gateway.networking.k8s.io \
+  backendtrafficpolicies.gateway.envoyproxy.io clienttrafficpolicies.gateway.envoyproxy.io \
+  securitypolicies.gateway.envoyproxy.io envoyproxies.gateway.envoyproxy.io
+kubectl delete namespace envoy-gateway-system --ignore-not-found
+sleep 30
+
+# Fresh install (Helm manages CRDs)
+helm install envoy-gateway oci://docker.io/envoyproxy/gateway-helm \
+  --version v1.2.0 -n envoy-gateway-system --create-namespace
+```
+
+---
+
+### Error #2: `retryOn` Schema Validation Failure
+
+**Commit:** `f3f7e6e6`  
+**Symptom:** `BackendTrafficPolicy` rejected by validation webhook:
+```
+Error: admission webhook "validate.gateway.envoyproxy.io" denied the request:
+spec.retry.retryOn: Invalid value
+```
+
+**Cause:** Used `retryOn: ["gateway-error", "5xx"]` (string array format). Envoy Gateway v1.2.0 expects a map with `httpStatusCodes`.
+
+**Wrong:**
+```yaml
+retry:
+  retryOn:
+    - "gateway-error"
+    - "5xx"
+```
+
+**Fix:**
+```yaml
+retry:
+  numRetries: 2
+  retryOn:
+    httpStatusCodes:
+      - 502
+      - 503
+      - 504
+  perRetry:
+    backOff:
+      baseInterval: "1s"
+      maxInterval: "10s"
+```
+
+---
+
+### Error #3: Rate Limit `sourceCIDR.value` Required
+
+**Commit:** `10c9a8e5`  
+**Symptom:** `BackendTrafficPolicy` for trial rate limiting rejected:
+```
+spec.rateLimit.local.rules[0].clientSelectors[0].sourceCIDR.value: Required value
+```
+
+**Cause:** `sourceCIDR` was specified with only `type: Distinct` but the `value` field is required.
+
+**Wrong:**
+```yaml
+clientSelectors:
+  - sourceCIDR:
+      type: Distinct
+```
+
+**Fix:**
+```yaml
+clientSelectors:
+  - sourceCIDR:
+      value: "0.0.0.0/0"
+      type: Distinct
+```
+
+---
+
+### Error #4: Unsupported `ClientTrafficPolicy` Fields
+
+**Commit:** `4214d993`  
+**Symptom:** `ClientTrafficPolicy` rejected by webhook:
+```
+unknown field "spec.http"
+unknown field "spec.headers"
+```
+
+**Cause:** Tried to use `.spec.http` (for max request body size) and `.spec.headers.xForwardedFor` which don't exist in the Envoy Gateway v1.2.0 CRD schema.
+
+**Wrong:**
+```yaml
+spec:
+  http:
+    maxRequestBodySize: "2048m"
+  headers:
+    xForwardedFor:
+      numTrustedHops: 1
+```
+
+**Fix:** Use only supported fields in v1.2.0:
+```yaml
+spec:
+  targetRef:
+    group: gateway.networking.k8s.io
+    kind: Gateway
+    name: mindstate-gateway
+  timeout:
+    http:
+      requestReceivedTimeout: "3600s"
+```
+
+> **Note:** `maxRequestBodySize` and `xForwardedFor` require Envoy Gateway v1.3+.
+
+---
+
+### Error #5: SecurityPolicy `tls.clientValidation` Not Supported
+
+**Commit:** `2bdd4296`  
+**Symptom:** `SecurityPolicy` rejected:
+```
+unknown field "spec.tls"
+```
+
+**Cause:** Envoy Gateway v1.2.0 does not support `SecurityPolicy.spec.tls.clientValidation`. This requires v1.3+.
+
+**Solution:** Disabled the SecurityPolicy entirely (commented out). The `/superadmin` routes work without mTLS enforcement. Re-enable when upgrading to Envoy Gateway v1.3+.
+
+```yaml
+# security-policy.yaml is now just comments with a TODO:
+# TODO: Re-enable when migrating to Envoy Gateway v1.3+
+```
+
+---
+
+### Error #6: Hetzner LoadBalancer IP Stays `<pending>`
+
+**Commit:** `bdfb39df`  
+**Symptom:** Gateway deployed but external IP never appears:
+```
+$ kubectl get gateway mindstate-gateway -n mindstate-preprod
+NAME                 CLASS   ADDRESS   PROGRAMMED   AGE
+mindstate-gateway    envoy   <none>    True         5m
+```
+
+The underlying `envoy-mindstate-preprod-mindstate-gateway` Service stays `<pending>`:
+```
+$ kubectl get svc -n envoy-gateway-system
+NAME                                          TYPE           EXTERNAL-IP   
+envoy-mindstate-preprod-mindstate-gateway     LoadBalancer   <pending>     
+```
+
+**Cause:** Hetzner Cloud Controller Manager requires a `load-balancer.hetzner.cloud/location` annotation on LoadBalancer Services. Envoy Gateway auto-creates the Service without this annotation.
+
+**Solution:** Create an `EnvoyProxy` resource with the annotation, and reference it from the `GatewayClass`:
+
+```yaml
+# envoy-proxy.yaml
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyProxy
+metadata:
+  name: hetzner-proxy-config
+  namespace: envoy-gateway-system
+spec:
+  provider:
+    type: Kubernetes
+    kubernetes:
+      envoyService:
+        annotations:
+          load-balancer.hetzner.cloud/location: "nbg1"
+          load-balancer.hetzner.cloud/name: "mindstate-preprod-gateway"
+          load-balancer.hetzner.cloud/use-private-ip: "true"
+```
+
+```yaml
+# gateway.yaml - GatewayClass references the EnvoyProxy
+apiVersion: gateway.networking.k8s.io/v1
+kind: GatewayClass
+metadata:
+  name: envoy
+spec:
+  controllerName: gateway.envoyproxy.io/gatewayclass-controller
+  parametersRef:
+    group: gateway.envoyproxy.io
+    kind: EnvoyProxy
+    name: hetzner-proxy-config
+    namespace: envoy-gateway-system
+```
+
+After applying, the LB IP appeared within ~60 seconds: `46.225.42.139`.
+
+---
+
+### Error #7: Inline HTTPRoute `timeouts` Cause Silent Failures
+
+**Commit:** `b97ab90c`  
+**Symptom:** `/ai/*` requests hit the UI (nginx returns 405) instead of routing to the AI backend. No errors in Envoy logs.
+
+**Cause:** Adding `timeouts` directly in HTTPRoute rules:
+```yaml
+rules:
+  - matches:
+      - path:
+          type: PathPrefix
+          value: /ai/
+    backendRefs:
+      - name: ai-preprod
+        port: 8000
+    timeouts:                    # ← THIS CAUSES THE RULE TO BE SILENTLY SKIPPED
+      request: "3600s"
+      backendRequest: "3600s"
+```
+
+Envoy Gateway v1.2.0 processes the rule but the `timeouts` field causes a schema validation issue at the xDS level, making the rule ineffective. Traffic falls through to the catch-all `/` rule → UI pod → nginx → 405.
+
+**Solution:** Remove inline `timeouts` from all HTTPRoute rules. Use `BackendTrafficPolicy` for timeouts instead:
+```yaml
+# backend-policy-ai.yaml targets the HTTPRoute
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: BackendTrafficPolicy
+metadata:
+  name: ai-backend-policy
+spec:
+  targetRef:
+    group: gateway.networking.k8s.io
+    kind: HTTPRoute
+    name: ui-route
+  timeout:
+    tcp:
+      connectTimeout: 15s
+    http:
+      connectionIdleTimeout: 3600s
+      maxConnectionDuration: 3600s
+```
+
+---
+
+### Error #8: DNS Routes Through Cloudflare, Not Gateway
+
+**Commit:** `68e174f5`  
+**Symptom:** After deploying the Gateway and simplifying the UI nginx (removed `/ai/` proxy_pass), `/ai/*` requests returned 405 errors. But the Gateway was programmed correctly.
+
+**Cause:** DNS for `ai.preprodmindstate.cloud` resolves to **Cloudflare proxy IPs** (`104.21.41.129`, `172.67.165.1`), which forward to the **old nginx-ingress** IP (`91.98.1.41`), NOT the new Gateway (`46.225.42.139`).
+
+Traffic flow was: Browser → Cloudflare → nginx-ingress → UI pod (which no longer had proxy_pass) → 405.
+
+**Solution:** Restored the `/ai/` proxy_pass in the UI nginx ConfigMap:
+```bash
+# Restore the proxy_pass
+kubectl apply -f preprod-ui/templates/configmap-nginx.yaml
+kubectl rollout restart deployment ui-preprod -n mindstate-preprod
+```
+
+**Root fix:** Update Cloudflare DNS to point to the Gateway IP (`46.225.42.139`). Until then, keep the proxy_pass.
+
+> **Important:** On Hetzner, you cannot curl the Gateway IP from within the same cluster (returns `000`). This is hairpin NAT — Hetzner LBs don't route traffic back to the same network. Always test from an external machine.
+
+---
+
+### Error #9: Helm Three-Way Merge Won't Update ConfigMaps
+
+**Symptom:** After running `helm upgrade`, the ConfigMap on the cluster doesn't match the template. `kubectl get configmap ui-nginx -o yaml` shows the old content.
+
+**Cause:** If a ConfigMap was previously applied with `kubectl apply` (different field manager), Helm's three-way merge detects no change in the "last-applied" annotation and skips the update.
+
+**Solution:**
+```bash
+# Delete the ConfigMap, then let Helm recreate it
+kubectl delete configmap ui-nginx -n mindstate-preprod
+helm upgrade --install mindstate-preprod . -n mindstate-preprod
+kubectl rollout restart deployment ui-preprod -n mindstate-preprod
+```
+
+---
+
+### Summary: Migration Commit History
+
+| # | Commit | Fix Description |
+|---|--------|----------------|
+| 1 | `4d36dbc8` | Initial migration (nginx → Gateway API) |
+| 2 | `f3f7e6e6` | Fix `retryOn` schema (use `httpStatusCodes` map) |
+| 3 | `10c9a8e5` | Add required `sourceCIDR.value` for rate limit |
+| 4 | `4214d993` | Remove unsupported `ClientTrafficPolicy` fields |
+| 5 | `2bdd4296` | Disable SecurityPolicy mTLS (unsupported in v1.2.0) |
+| 6 | `bdfb39df` | Add Hetzner LB annotations via EnvoyProxy |
+| 7 | `b97ab90c` | Remove inline HTTPRoute timeouts (use BackendTrafficPolicy) |
+| 8 | `68e174f5` | Restore nginx `/ai/` proxy_pass (DNS still on nginx-ingress) |
