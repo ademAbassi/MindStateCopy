@@ -59,6 +59,7 @@ kaleido = "*"
 langchain-anthropic = "*"
 langchain-xai = "*"
 markdown = "*"
+websockets = "*"
 
 [dev-packages]
 pytest = "*"
