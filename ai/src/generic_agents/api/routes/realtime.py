@@ -21,6 +21,7 @@ router = APIRouter(prefix="/agents", tags=["Realtime Voice Chat"])
 async def start_realtime_conversation(
     agent_id: str,
     user_id: str = Form(...),
+    conversation_id: Optional[str] = Form(None),
     workspace_id: Optional[str] = Form(None),
     enable_workspace_files: Optional[bool] = Form(False),
     enable_github_mcp: Optional[bool] = Form(False),
@@ -31,7 +32,8 @@ async def start_realtime_conversation(
     db: Session = Depends(get_db),
 ):
     """
-    Create a new Conversation row for a realtime voice session.
+    Create a new Conversation row for a realtime voice session,
+    or reuse an existing one if conversation_id is provided.
 
     This mirrors the first half of ``POST /{agent_id}/chat`` — it creates
     the workspace, agent, and conversation records so that the WebSocket
@@ -42,8 +44,19 @@ async def start_realtime_conversation(
     try:
         log.info(
             f"[REALTIME] Starting realtime session — "
-            f"Agent: {agent_id}, User: {user_id}"
+            f"Agent: {agent_id}, User: {user_id}, Conv: {conversation_id}"
         )
+
+        # 0. Reuse existing conversation if provided
+        if conversation_id:
+            existing = db.get(Conversation, conversation_id)
+            if existing and existing.user_id == user_id:
+                log.info(f"[REALTIME] Existing conversation reused: {existing.id}")
+                return {
+                    "conversation_id": existing.id,
+                    "agent_id": existing.agent_id,
+                    "workspace_id": existing.workspace_id,
+                }
 
         # 1. Ensure workspace
         workspace_id = workspace_id if workspace_id else None
