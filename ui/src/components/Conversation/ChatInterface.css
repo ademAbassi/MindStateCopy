@@ -134,7 +134,7 @@
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
     border: 0.7px solid #D9D9D9;
     min-width: 220px;
-    z-index: 1000;
+    z-index: 12000;
     animation: dropdownFadeIn 0.2s ease;
 }
 
@@ -722,6 +722,7 @@
     margin: 0 auto 0 auto;
     width: 100%;
     pointer-events: auto;
+    z-index: 100;
     backdrop-filter: blur(18px);
     box-shadow: 0 20px 45px rgba(15, 23, 42, 0.12);
 }
@@ -2189,11 +2190,15 @@
 }
 
 /* Home page agent cards: hover arrow */
-.agent-card {
+.agent-card2 {
     position: relative;
 }
 
-.agent-card-arrow {
+/* .agent-card::before {
+    content: none;
+} */
+
+.agent-card2-arrow {
     position: absolute;
     top: 10px;
     right: 10px;
@@ -2203,7 +2208,7 @@
     pointer-events: none;
 }
 
-.agent-card:hover .agent-card-arrow {
+.agent-card2:hover .agent-card2-arrow {
     opacity: 1;
     transform: translateY(0) scale(1);
 }
