@@ -29,6 +29,7 @@ export interface UseRealtimeVoiceReturn {
         agentId: string,
         userId: string,
         workspaceId?: string | null,
+        conversationId?: string | null,
         tools?: RealtimeToolFlags
     ) => Promise<void>;
     /** Stop the current voice session */
@@ -222,6 +223,7 @@ export function useRealtimeVoice(options?: UseRealtimeVoiceOptions): UseRealtime
             agentId: string,
             userId: string,
             workspaceId?: string | null,
+            conversationId?: string | null,
             tools?: RealtimeToolFlags
         ) => {
             if (activeRef.current) return; // Already running
@@ -232,6 +234,7 @@ export function useRealtimeVoice(options?: UseRealtimeVoiceOptions): UseRealtime
                     agentId,
                     userId,
                     workspaceId,
+                    conversationId,
                     tools
                 );
                 setConversationId(conversation_id);
