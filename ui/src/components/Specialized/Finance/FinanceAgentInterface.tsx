@@ -106,6 +106,68 @@ const detectChartData = (text: string): { type: string; data: any[] } | null => 
     return null;
 };
 
+// Helper to parse specialized markers from content
+const parseMarkers = (content: string): {
+    cleanContent: string;
+    charts?: any[];
+    sources?: string[]
+} => {
+    let cleanContent = content;
+    let charts: any[] | undefined;
+    let sources: string[] | undefined;
+
+    // Parse [FINANCE_CHARTS: ...]
+    if (cleanContent.includes("[FINANCE_CHARTS:")) {
+        const parts = cleanContent.split("[FINANCE_CHARTS:");
+        const textPart = parts[0];
+        const markerPart = parts[1];
+
+        if (markerPart.includes("]")) {
+            const lastIndex = markerPart.lastIndexOf("]");
+            const jsonStr = markerPart.substring(0, lastIndex).trim();
+            try {
+                charts = JSON.parse(jsonStr);
+                cleanContent = textPart.trim();
+                // If there's content after the marker, keep it
+                const remaining = markerPart.substring(lastIndex + 1).trim();
+                if (remaining) cleanContent += "\n\n" + remaining;
+            } catch (e) {
+                console.error("Chart parse error:", e);
+                cleanContent = textPart.trim();
+            }
+        } else {
+            cleanContent = textPart.trim();
+        }
+    }
+
+    // Parse [FINANCE_SOURCES: ...]
+    if (cleanContent.includes("[FINANCE_SOURCES:")) {
+        const parts = cleanContent.split("[FINANCE_SOURCES:");
+        const textPart = parts[0];
+        const markerPart = parts[1];
+
+        if (markerPart.includes("]")) {
+            const lastIndex = markerPart.lastIndexOf("]");
+            const jsonStr = markerPart.substring(0, lastIndex).trim();
+            try {
+                const parsedSources = JSON.parse(jsonStr);
+                sources = parsedSources.map((s: any) => s.filename);
+                cleanContent = textPart.trim();
+                // If there's content after the marker, keep it
+                const remaining = markerPart.substring(lastIndex + 1).trim();
+                if (remaining) cleanContent += "\n\n" + remaining;
+            } catch (e) {
+                console.error("Source parse error:", e);
+                cleanContent = textPart.trim();
+            }
+        } else {
+            cleanContent = textPart.trim();
+        }
+    }
+
+    return { cleanContent, charts, sources };
+};
+
 // Code Block with Copy Button
 const CodeBlock: React.FC<{
     children: any;
@@ -204,6 +266,7 @@ interface Message {
     downloadUrl?: string;
     filename?: string;
     id?: number;
+    sources?: string[];
 }
 
 interface SessionInfo {
@@ -485,11 +548,12 @@ const translations = {
         agentTitle: "Agent Financier",
         thinking: "Agent Financier réfléchit ...",
         thinkingSteps: [
+            "Agent Financier réfléchit...",
             "Analyse de votre demande...",
-            "Consultation des données financières...",
-            "Calcul des indicateurs clés...",
-            "Génération des graphiques...",
-            "Finalisation de la réponse..."
+            "Recherche de contexte...",
+            "Vérification des données...",
+            "Consultation de la base RAG...",
+            "Génération de la réponse..."
         ],
         processing: "Traitement du fichier...",
         download: "Télécharger",
@@ -556,10 +620,11 @@ const translations = {
         agentTitle: "Financial Agent",
         thinking: "Financial Agent is thinking ...",
         thinkingSteps: [
+            "Financial Agent is thinking...",
             "Analyzing your request...",
-            "Consulting financial data...",
-            "Calculating key metrics...",
-            "Generating charts...",
+            "Checking context...",
+            "Verifying data...",
+            "Consulting RAG database...",
             "Finalizing response..."
         ],
         processing: "File processing...",
@@ -1039,20 +1104,28 @@ export default function FinanceAgentInterface() {
 
         try {
             const history = await financeAgentService.getHistory(sessionIdToLoad);
-            const formattedMessages: Message[] = history.messages.map(msg => ({
-                role: msg.role as "user" | "assistant",
-                content: msg.content,
-                kpis: msg.kpis,
-                pdfUrl: msg.pdf_url,
-                timestamp: new Date(),
-            }));
+            const formattedMessages: Message[] = history.messages.map((msg: any) => {
+                const { cleanContent, charts, sources } = parseMarkers(msg.content || "");
+                return {
+                    role: msg.role as "user" | "assistant",
+                    content: cleanContent,
+                    fullContent: msg.content,
+                    kpis: msg.kpis,
+                    pdfUrl: msg.pdf_url,
+                    timestamp: new Date(),
+                    charts: charts,
+                    sources: sources,
+                };
+            });
 
-            // Attach persisted charts to the last assistant message so they re-render
+            // Fallback for older sessions where charts might be in history.charts but not in markers
             if (history.charts && history.charts.length > 0 && formattedMessages.length > 0) {
-                // Find the last assistant message and attach all charts to it
+                // Find the last assistant message and attach all charts to it if it doesn't have any
                 for (let i = formattedMessages.length - 1; i >= 0; i--) {
                     if (formattedMessages[i].role === 'assistant') {
-                        formattedMessages[i].charts = history.charts;
+                        if (!formattedMessages[i].charts || formattedMessages[i].charts?.length === 0) {
+                            formattedMessages[i].charts = history.charts;
+                        }
                         break;
                     }
                 }
@@ -1321,10 +1394,6 @@ export default function FinanceAgentInterface() {
                 const next = [...prev];
                 const idx = next.findIndex(m => m.id === assistantMsgId);
                 if (idx !== -1) {
-                    // Update any final fields if necessary (charts might have been handled in stream)
-                    if (response.charts && !next[idx].charts) {
-                        next[idx].charts = response.charts;
-                    }
                     delete next[idx].id; // Remove temporary ID
                 }
                 return next;
@@ -1360,32 +1429,11 @@ export default function FinanceAgentInterface() {
             let newFullContent = currentFullContent + chunk;
             msg.fullContent = newFullContent;
 
-            let displayedContent = newFullContent;
+            const { cleanContent, charts, sources } = parseMarkers(newFullContent);
+            msg.content = cleanContent;
+            if (charts) msg.charts = charts;
+            if (sources) msg.sources = sources;
 
-            // Detect chart marker: [FINANCE_CHARTS: [{"id":..., "plotly_json":...}]]
-            if (newFullContent.includes("[FINANCE_CHARTS:")) {
-                const parts = newFullContent.split("[FINANCE_CHARTS:");
-                const textPart = parts[0];
-                const markerPart = parts[1];
-
-                if (markerPart.includes("]")) {
-                    const jsonStr = markerPart.substring(0, markerPart.lastIndexOf("]")).trim();
-                    try {
-                        const charts = JSON.parse(jsonStr);
-                        msg.charts = charts;
-                        displayedContent = textPart.trim();
-                    } catch (e) {
-                        // If parse fails (maybe partial JSON), keep hiding it
-                        console.error("Chart parse error:", e, "JSON string:", jsonStr);
-                        displayedContent = textPart.trim();
-                    }
-                } else {
-                    // Marker is being received, hide it from the text view
-                    displayedContent = textPart.trim();
-                }
-            }
-
-            msg.content = displayedContent;
             next[msgIndex] = msg;
             return next;
         });
@@ -1858,31 +1906,92 @@ export default function FinanceAgentInterface() {
             align-items: center;
             gap: 10px;
             padding: 12px 20px;
-            background: rgba(0, 0, 0, 0.04);
-            border-radius: 16px;
+            background: rgba(5, 150, 105, 0.06);
+            border-radius: 20px;
             width: fit-content;
             margin-top: 8px;
+            border: 1px solid rgba(5, 150, 105, 0.15);
         }
 
         .thinking-dot {
-            width: 8px;
-            height: 8px;
+            width: 10px;
+            height: 10px;
             border-radius: 50%;
-            background: #B0B8C1;
+            background: #059669;
             animation: thinkingPulse 1.5s ease-in-out infinite;
+            flex-shrink: 0;
         }
 
         .thinking-text {
             font-size: 14px;
             font-family: 'Inter', sans-serif;
-            font-weight: 400;
-            color: #8C9BAA;
+            font-weight: 500;
+            color: #059669;
             letter-spacing: 0.01em;
+            white-space: nowrap;
         }
 
         @keyframes thinkingPulse {
-            0%, 100% { opacity: 0.4; transform: scale(0.85); }
-            50% { opacity: 1; transform: scale(1.1); }
+            0%, 100% { 
+                opacity: 0.4; 
+                transform: scale(0.85);
+            }
+            50% { 
+                opacity: 1; 
+                transform: scale(1.15);
+            }
+        }
+
+        /* Source tags */
+        .source-tags-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 12px;
+            padding-top: 10px;
+            border-top: 1px solid rgba(0, 0, 0, 0.06);
+        }
+
+        .source-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 12px;
+            background: #1a1a2e;
+            border-radius: 20px;
+            font-size: 12px;
+            font-family: 'Inter', sans-serif;
+            font-weight: 500;
+            color: #e0e0e0;
+            max-width: 220px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            transition: background 0.2s;
+        }
+
+        .source-tag:hover {
+            background: #2a2a3e;
+        }
+
+        .source-tag-icon {
+            width: 16px;
+            height: 16px;
+            flex-shrink: 0;
+        }
+
+        .source-tag-more {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 5px 12px;
+            background: #1a1a2e;
+            border-radius: 20px;
+            font-size: 12px;
+            font-family: 'Inter', sans-serif;
+            font-weight: 500;
+            color: #e0e0e0;
+            border: 1px solid rgba(255,255,255,0.1);
         }
 
         .message-input-container,
@@ -1957,28 +2066,73 @@ export default function FinanceAgentInterface() {
             font-weight: 400;
         }
 
-        .sendd-button {
+        @keyframes send-flesh {
+            0% {
+                box-shadow: 0 0 0 0 rgba(5, 150, 105, 0.6), 0 0 0 0 rgba(5, 150, 105, 0.4);
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.05);
+            }
+            70% {
+                box-shadow: 0 0 0 15px rgba(5, 150, 105, 0), 0 0 0 8px rgba(5, 150, 105, 0);
+                transform: scale(1);
+            }
+            100% {
+                box-shadow: 0 0 0 0 rgba(5, 150, 105, 0), 0 0 0 0 rgba(5, 150, 105, 0);
+            }
+        }
+
+
+
+
+        .send-button {
             width: 48px;
             height: 48px;
             background: #059669;
             border: none;
             border-radius: 50%;
             cursor: pointer;
-            transition: all 0.2s ease;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
             display: flex;
             align-items: center;
             justify-content: center;
             box-shadow: 0 2px 4px rgba(5, 150, 105, 0.2);
             flex-shrink: 0;
+            position: relative;
         }
 
-        .sendd-button:hover:not(:disabled) {
-            background: #047857;
-            transform: translateY(-1px);
-            box-shadow: 0 4px 8px rgba(5, 150, 105, 0.3);
+        .send-button:not(:disabled):not(.is-sending) {
+            animation: send-flesh 2.5s infinite;
         }
 
-        .sendd-button:disabled {
+        .send-button.is-sending {
+            animation: send-flesh 1.2s infinite;
+            filter: brightness(1.1);
+        }
+
+        .send-button::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.2) 0%, transparent 70%);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .send-button:not(:disabled)::after {
+            opacity: 1;
+            animation: inner-glow 2s infinite;
+        }
+
+        @keyframes inner-glow {
+            0% { transform: scale(0.8); opacity: 0.3; }
+            50% { transform: scale(1.1); opacity: 0.6; }
+            100% { transform: scale(0.8); opacity: 0.3; }
+        }
+
+        .send-button:disabled {
             opacity: 0.5;
             cursor: not-allowed;
         }
@@ -3224,6 +3378,30 @@ export default function FinanceAgentInterface() {
                                                                                 </button>
                                                                             </div>
                                                                         )}
+
+                                                                        {/* RAG Source Tags */}
+                                                                        {msg.sources && msg.sources.length > 0 && !isFirstMessage && (
+                                                                            <div className="source-tags-container">
+                                                                                {msg.sources.slice(0, 2).map((src: string, idx: number) => (
+                                                                                    <span key={idx} className="source-tag" title={src}>
+                                                                                        <svg className="source-tag-icon" viewBox="0 0 24 24" fill="none">
+                                                                                            <rect x="4" y="2" width="16" height="20" rx="2" fill="#e53935" />
+                                                                                            <text x="12" y="15" textAnchor="middle" fill="white" fontSize="7" fontWeight="bold">PDF</text>
+                                                                                        </svg>
+                                                                                        {src.length > 25 ? src.substring(0, 25) + '...' : src}
+                                                                                    </span>
+                                                                                ))}
+                                                                                {msg.sources.length > 2 && (
+                                                                                    <span className="source-tag-more">
+                                                                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                                                                            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                                                                                            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                                                                                        </svg>
+                                                                                        +{msg.sources.length - 2}
+                                                                                    </span>
+                                                                                )}
+                                                                            </div>
+                                                                        )}
                                                                     </div>
                                                                 </div>
                                                             )}
@@ -3301,7 +3479,7 @@ export default function FinanceAgentInterface() {
                                     <button
                                         onClick={sendMessage}
                                         disabled={uploading || thinking || (!input.trim() && !file)}
-                                        className="sendd-button"
+                                        className="send-button"
                                         title={t.sendMessageTitle}
                                     >
                                         {uploading || thinking ? (
