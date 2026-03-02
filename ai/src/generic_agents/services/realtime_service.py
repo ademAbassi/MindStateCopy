@@ -9,7 +9,9 @@ import websockets
 from fastapi import WebSocket, WebSocketDisconnect
 from langchain_community.chat_message_histories import SQLChatMessageHistory
 
-from ai.src.data.db import engine
+from ai.src.data.db import engine, get_db
+
+from .chat_service_v2 import build_agent_context
 from ..prompt import BasePrompts
 from ..utils.logger import log
 
@@ -446,6 +448,34 @@ async def run_realtime_session(
             )
             await openai_ws.send(json.dumps(session_config))
             log.info(f"[REALTIME] Session configured — conversation={conversation_id}")
+
+            # Inject conversation history
+            try:
+                # We need a brief DB session just to load history
+                db = next(get_db())
+                try:
+                    history_messages = build_agent_context(conversation_id, db)
+                    if history_messages:
+                        log.info(f"[REALTIME] Injecting {len(history_messages)} history messages")
+                        for msg in history_messages:
+                            # Map LangChain message type to OpenAI Realtime role
+                            role = "user" if msg.type == "human" else "assistant"
+                            # If it's a SystemMessage (the summary), inject as assistant for context
+                            if msg.type == "system":
+                                role = "assistant"
+                                
+                            await openai_ws.send(json.dumps({
+                                "type": "conversation.item.create",
+                                "item": {
+                                    "type": "message",
+                                    "role": role,
+                                    "content": [{"type": "input_text", "text": msg.content}]
+                                }
+                            }))
+                finally:
+                    db.close()
+            except Exception as e:
+                log.error(f"[REALTIME] Failed to inject history: {e}")
 
             # Run both relay directions concurrently
             await asyncio.gather(
