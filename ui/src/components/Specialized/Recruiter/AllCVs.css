@@ -1512,7 +1512,7 @@ body {
 
 .cv-name-cell{
   display: grid;
-  grid-template-columns: 28px 18px 1fr; /* checkbox | icon | text */
+  grid-template-columns: 28px 1fr; /* checkbox | texte */
   align-items: center;
   column-gap: 10px;
   min-width: 0;
@@ -1524,18 +1524,8 @@ body {
   opacity: 0; /* hidden by default */
 }
 
-.cv-table tbody tr:hover .cv-name-cell .checkbox,
-.cv-table tbody tr.selected .cv-name-cell .checkbox{
+.cv-table tbody tr:hover .cv-name-cell .checkbox{
   opacity: 1;
-}
-
-.cv-file-icon{
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 18px;
-  height: 18px;
-  justify-self: center;
 }
 
 .cv-name-cell .file-name-text{

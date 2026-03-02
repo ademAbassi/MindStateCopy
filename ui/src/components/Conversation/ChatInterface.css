@@ -1072,21 +1072,96 @@
 }
 
 .microphone-btn-new.recording {
-    color: #ef4444;
-    background: rgba(239, 68, 68, 0.1);
-    animation: pulse-recording 1.5s ease-in-out infinite;
+    color: #7C3AED;
+    background: rgba(124, 58, 237, 0.12);
+    border: 2px solid #7C3AED;
+    box-shadow: 0 0 12px rgba(124, 58, 237, 0.3);
+    animation: pulse-voice 2s ease-in-out infinite;
 }
 
-@keyframes pulse-recording {
-
-    0%,
-    100% {
-        transform: scale(1);
+@keyframes pulse-voice {
+    0%, 100% {
+        box-shadow: 0 0 12px rgba(124, 58, 237, 0.3);
     }
-
     50% {
-        transform: scale(1.05);
+        box-shadow: 0 0 20px rgba(124, 58, 237, 0.5);
     }
+}
+
+/* Voice wave animation for waveform bars */
+@keyframes voiceWave {
+    0% { height: 4px; }
+    100% { height: 14px; }
+}
+
+/* ========== Live Voice Transcript ========== */
+.voice-transcript-container {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px 14px;
+    background: linear-gradient(135deg, rgba(124, 58, 237, 0.06), rgba(231, 60, 126, 0.04));
+    border-radius: 10px;
+    border: 1px solid rgba(124, 58, 237, 0.15);
+    animation: transcriptFadeIn 0.3s ease;
+    max-height: 120px;
+    overflow-y: auto;
+}
+
+.voice-transcript-container::-webkit-scrollbar {
+    width: 4px;
+}
+
+.voice-transcript-container::-webkit-scrollbar-thumb {
+    background: rgba(124, 58, 237, 0.3);
+    border-radius: 4px;
+}
+
+@keyframes transcriptFadeIn {
+    from { opacity: 0; transform: translateY(4px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+.voice-transcript-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    font-family: 'Inter', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #7C3AED;
+}
+
+.voice-transcript-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #7C3AED;
+    animation: voiceDotPulse 1.2s ease-in-out infinite;
+}
+
+@keyframes voiceDotPulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+}
+
+.voice-transcript-text {
+    font-size: 14px;
+    font-family: 'Inter', sans-serif;
+    font-weight: 400;
+    line-height: 1.5;
+    color: #374151;
+}
+
+.voice-transcript-text.user {
+    color: #262626;
+}
+
+.voice-transcript-text.ai {
+    color: #7C3AED;
+    font-style: italic;
 }
 
 /* Send Button New */
@@ -2111,4 +2186,24 @@
         max-width: 100%;  /* Change from 90% to 95% */
         padding: 0.875rem 1rem;
     }
+}
+
+/* Home page agent cards: hover arrow */
+.agent-card {
+    position: relative;
+}
+
+.agent-card-arrow {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    opacity: 0;
+    transform: translateY(-6px) scale(0.9);
+    transition: opacity 0.18s ease-out, transform 0.18s ease-out;
+    pointer-events: none;
+}
+
+.agent-card:hover .agent-card-arrow {
+    opacity: 1;
+    transform: translateY(0) scale(1);
 }

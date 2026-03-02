@@ -46,6 +46,11 @@ class ChartData(BaseModel):
     plotly_json: str  # JSON string for Plotly rendering
 
 
+class RagSource(BaseModel):
+    """A source document cited by RAG retrieval"""
+    filename: str
+
+
 class ChatResponse(BaseModel):
     """Response from chat endpoints"""
     conversation_id: str
@@ -53,6 +58,7 @@ class ChatResponse(BaseModel):
     file_received: bool = False
     kpis: Optional[Dict[str, Any]] = None
     charts: Optional[List[ChartData]] = None  # Charts generated in this response
+    sources: Optional[List[RagSource]] = None  # RAG source documents cited
 
 
 # --- Financial Data Schemas ---

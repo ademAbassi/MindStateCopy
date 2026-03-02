@@ -22,7 +22,7 @@ router = APIRouter(prefix="/agents", tags=["Agents Chat"])
 async def start_chat(
     agent_id: str,
     user_id: str = Form(...),
-    message: str = Form(...),
+    message: str = Form(""),
     model: str = Form(...),
     workspace_id: Optional[str] = Form(None),
     file: Optional[UploadFile] = File(None),
@@ -154,7 +154,7 @@ async def start_chat(
 async def continue_chat(
     conversation_id: str,
     user_id: str = Form(...),
-    message: str = Form(...),
+    message: str = Form(""),
     model: str = Form(...),
     file: Optional[UploadFile] = File(None),
     enable_web_search: Optional[bool] = Form(False),
