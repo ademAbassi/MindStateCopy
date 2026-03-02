@@ -60,3 +60,17 @@ export async function deleteConversation(conversationId: string, userId: string)
     });
     return response.data;
 }
+
+export async function shareConversation(conversationId: string, userId: string, isShared: boolean) {
+    const response = await apiClient.put(`/conversations/${conversationId}/share`, {}, {
+        params: { user_id: userId, is_shared: isShared },
+    });
+    return response.data; // { conversation_id, is_shared }
+}
+
+export async function forkConversation(conversationId: string, userId: string, workspaceId?: string) {
+    const params: any = { user_id: userId };
+    if (workspaceId) params.workspace_id = workspaceId;
+    const response = await apiClient.post(`/conversations/${conversationId}/fork`, {}, { params });
+    return response.data; // { new_conversation_id, title, messages_copied }
+}

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useParams } from "react-router-dom";
 import "./conversations.css";
 import { deleteConversation, listConversations } from "../../api/conversations";
 import { getDefaultWorkspace, getWorkspace } from "../../api/workspaces";
@@ -245,7 +245,10 @@ const groupConversationsByDate = (conversations: Conversation[]) => {
 
 const ConversationsInterface: React.FC = () => {
     const location = useLocation();
-    const { agentId, workspaceId, prompt, modelId, webSearch, codeIntegrator, workspaceFiles, conversationId, uploadedFile, enableGithubMcp, enableOutlookMcp, enableTeamsMcp, enableSharePointMcp, gitHubRepoUrl } = (location.state as any) || {};
+    const { conversationId: urlConversationId } = useParams<{ conversationId?: string }>();
+    const { agentId, workspaceId, prompt, modelId, webSearch, codeIntegrator, workspaceFiles, conversationId: stateConversationId, uploadedFile, enableGithubMcp, enableOutlookMcp, enableTeamsMcp, enableSharePointMcp, gitHubRepoUrl } = (location.state as any) || {};
+    // Prefer state-based conversationId (internal nav), fall back to URL param (shared link)
+    const conversationId = stateConversationId || urlConversationId || null;
     const { userId, isAuthenticated } = useKeycloakUser();
     const [currentLanguage, setCurrentLanguage] = useState(() => {
         return localStorage.getItem("selectedLanguage") || "Français";
