@@ -527,6 +527,14 @@
     min-height: 0;
     overflow-y: auto;
     overflow-x: hidden;
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}
+
+.sidebar-nav::-webkit-scrollbar {
+    width: 0;
+    height: 0;
+    display: none;
 }
 
 /* STYLES DES ITEMS DE NAVIGATION QUAND CLIC */

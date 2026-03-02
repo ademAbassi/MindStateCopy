@@ -516,8 +516,8 @@ const Sidebar: React.FC = () => {
                                     : undefined
                             }
                         >
-                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
-                                 fill="none">
+                               <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
+                                   fill="none" className="nav-icon">
                                 <g clipPath="url(#clip0_766_1557)">
                                     <path d="M5 12H3L12 3L21 12H19" stroke="#7A1ECB" strokeWidth="1.5"
                                           strokeLinecap="round" strokeLinejoin="round"/>
@@ -541,8 +541,8 @@ const Sidebar: React.FC = () => {
 
                         {/* Les autres liens restent inchangés */}
                         <Link to="/convers" className={`sidebar-link ${isActive("/convers") ? "active" : ""}`} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.conversations)} onMouseLeave={handleTooltipLeave}>
-                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
-                                 fill="none">
+                               <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
+                                   fill="none" className="nav-icon">
                                 <g clipPath="url(#clip0_766_1110)">
                                     <path d="M7 10H17" stroke="#454545" strokeWidth="1.5" strokeLinecap="round"
                                           strokeLinejoin="round"/>
