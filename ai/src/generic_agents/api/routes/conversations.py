@@ -29,7 +29,7 @@ def get_conversation_messages(
     - Non-owner + is_shared=False: 403.
     """
     try:
-        log.info(f"[CONVERSATIONS] Getting messages for conversation: {conversation_id}")
+        log.info(f"[CONVERSATIONS] User {user_id} requesting messages for conversation: {conversation_id}")
         
         # 1. Get conversation
         conversation = db.get(Conversation, conversation_id)
@@ -40,7 +40,11 @@ def get_conversation_messages(
         is_owner = conversation.user_id == user_id
         if not is_owner:
             if not conversation.is_shared:
+                log.info(f"[CONVERSATIONS] Access denied for user {user_id} to private conversation: {conversation_id}")
                 raise HTTPException(status_code=403, detail="Unauthorized access to conversation")
+            log.info(f"[CONVERSATIONS] Shared read-only access granted to user {user_id} for conversation: {conversation_id}")
+        else:
+            log.info(f"[CONVERSATIONS] Owner access granted to user {user_id} for conversation: {conversation_id}")
         read_only = not is_owner
         
         # 3. Get messages from SQLChatMessageHistory
@@ -316,7 +320,7 @@ def share_conversation(
     When is_shared=True, any authenticated user with the conversation ID can view and fork it.
     """
     try:
-        log.info(f"[CONVERSATIONS] Updating share status for conversation: {conversation_id} -> is_shared={is_shared}")
+        log.info(f"[CONVERSATIONS] User {user_id} toggling share status for conversation: {conversation_id} -> is_shared={is_shared}")
 
         conversation = db.get(Conversation, conversation_id)
         if not conversation:
@@ -359,7 +363,7 @@ def fork_conversation(
     - Returns the new conversation_id.
     """
     try:
-        log.info(f"[CONVERSATIONS] Forking conversation: {conversation_id} for user: {user_id}")
+        log.info(f"[CONVERSATIONS] User {user_id} forking conversation: {conversation_id}")
 
         # 1. Fetch source conversation
         source = db.get(Conversation, conversation_id)
@@ -411,7 +415,7 @@ def fork_conversation(
 
         db.commit()
 
-        log.info(f"[CONVERSATIONS] Fork complete: {conversation_id} -> {new_conv_id}")
+        log.info(f"[CONVERSATIONS] Fork complete: {conversation_id} (owner: {source.user_id}) -> {new_conv_id} (owner: {user_id})")
         return {
             "new_conversation_id": new_conv_id,
             "title": forked_conv.title,
