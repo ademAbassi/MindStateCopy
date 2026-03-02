@@ -3169,11 +3169,11 @@ const Dashboard: React.FC = () => {
           {/* Bank Agent */}
           <div
             onClick={() => navigate("/bank-agent")}
-            className="agent-card"
+            className="agent-card2"
             style={{ height: 220, background: "#fff", border: "1px solid #E8E8E8", borderRadius: 16, padding: 16, display: "flex", flexDirection: "column", justifyContent: "space-between", cursor: "pointer", transition: "all 0.2s ease", boxSizing: "border-box" }}
             {...cardHover}
           >
-            <div className="agent-card-arrow">
+            <div className="agent-card2-arrow">
               <svg width="40" height="40" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <rect width="40" height="40" rx="20" fill="#F5F5F5" />
                 <g clipPath="url(#agent_bank_arrow_clip)">
@@ -3209,11 +3209,11 @@ const Dashboard: React.FC = () => {
           {/* Recruiter */}
           <div
             onClick={() => navigate("/recruiter")}
-            className="agent-card"
+            className="agent-card2"
             style={{ height: 220, background: "#fff", border: "1px solid #E8E8E8", borderRadius: 16, padding: 16, display: "flex", flexDirection: "column", justifyContent: "space-between", cursor: "pointer", transition: "all 0.2s ease", boxSizing: "border-box" }}
             {...cardHover}
           >
-            <div className="agent-card-arrow">
+            <div className="agent-card2-arrow">
               <svg width="40" height="40" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <rect width="40" height="40" rx="20" fill="#F5F5F5" />
                 <g clipPath="url(#agent_recruiter_arrow_clip)">
@@ -3243,11 +3243,11 @@ const Dashboard: React.FC = () => {
           {/* Market Agent */}
           <div
             onClick={() => navigate("/market-analysis")}
-            className="agent-card"
+            className="agent-card2"
             style={{ height: 220, background: "#fff", border: "1px solid #E8E8E8", borderRadius: 16, padding: 16, display: "flex", flexDirection: "column", justifyContent: "space-between", cursor: "pointer", transition: "all 0.2s ease", boxSizing: "border-box" }}
             {...cardHover}
           >
-            <div className="agent-card-arrow">
+            <div className="agent-card2-arrow">
               <svg width="40" height="40" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <rect width="40" height="40" rx="20" fill="#F5F5F5" />
                 <g clipPath="url(#agent_market_arrow_clip)">
