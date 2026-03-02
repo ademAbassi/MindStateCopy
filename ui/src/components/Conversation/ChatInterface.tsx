@@ -13,6 +13,7 @@ import toast from "react-hot-toast";
 import { IconX } from "@tabler/icons-react";
 import { FaCheck, FaCopy, FaDownload, FaStop, FaTimes } from "react-icons/fa";
 import { createAgent, getAgentsByUser, sendMessage } from "../../api/agents";
+import { useRealtimeVoice } from "../../hooks/useRealtimeVoice";
 import { deleteConversation, getConversationMessages, updateConversationMcpSettings } from "../../api/conversations";
 import { getLLMs, getUserEffectiveDefault, setDefaultLLM } from "../../api/llms";
 import { getUser } from "../../api/users";
@@ -855,56 +856,7 @@ const getModelIcon = (llm: LLM) => {
     return { node: <OpenAIIcon />, color: "#6B7280" };
 };
 
-// Speech Recognition Types
-interface SpeechRecognitionEvent extends Event {
-    results: SpeechRecognitionResultList;
-    resultIndex: number;
-}
 
-interface SpeechRecognitionResultList {
-    length: number;
-
-    item(index: number): SpeechRecognitionResult;
-
-    [index: number]: SpeechRecognitionResult;
-}
-
-interface SpeechRecognitionResult {
-    isFinal: boolean;
-    length: number;
-
-    item(index: number): SpeechRecognitionAlternative;
-
-    [index: number]: SpeechRecognitionAlternative;
-}
-
-interface SpeechRecognitionAlternative {
-    transcript: string;
-    confidence: number;
-}
-
-interface SpeechRecognition extends EventTarget {
-    continuous: boolean;
-    interimResults: boolean;
-    lang: string;
-    onresult: ((event: SpeechRecognitionEvent) => void) | null;
-    onerror: ((event: Event) => void) | null;
-    onend: (() => void) | null;
-    onstart: (() => void) | null;
-
-    start(): void;
-
-    stop(): void;
-
-    abort(): void;
-}
-
-declare global {
-    interface Window {
-        SpeechRecognition: new () => SpeechRecognition;
-        webkitSpeechRecognition: new () => SpeechRecognition;
-    }
-}
 
 interface ChatInterfaceProps {
     agentId?: number | string | null,
@@ -1572,31 +1524,7 @@ const ChartRenderer: React.FC<{ type: string; data: any[] }> = ({ type, data }) 
     );
 };
 
-const VoiceVisualizer: React.FC<{ isRecording: boolean; audioLevel: number }> = ({ isRecording, audioLevel }) => {
-    const bars = 5;
 
-    return (
-        <div className="flex items-center justify-center gap-1.5 h-16 px-5">
-            {Array.from({ length: bars }).map((_, i) => {
-                const baseHeight = isRecording ? 20 + (audioLevel * 30) : 8;
-                const randomOffset = isRecording ? Math.sin(Date.now() / 200 + i) * 10 : 0;
-                const height = Math.max(8, Math.min(50, baseHeight + randomOffset));
-
-                return (
-                    <div
-                        key={i}
-                        className="voice-bar"
-                        style={{
-                            height: `${height}px`,
-                            animationDelay: `${i * 0.1}s`,
-                            opacity: isRecording ? 1 : 0.3,
-                        }}
-                    />
-                );
-            })}
-        </div>
-    );
-};
 
 // File Attachment Card Component
 interface FileAttachmentCardProps {
@@ -1936,23 +1864,32 @@ export default function ChatInterface({
     const [selectedAgent, setSelectedAgent] = useState<string | null>(
         initialAgentId ? String(initialAgentId) : null
     );
-    const [isRecording, setIsRecording] = useState(false);
-    const [speechText, setSpeechText] = useState("");
-    const [interimText, setInterimText] = useState("");
-    const [audioLevel, setAudioLevel] = useState(0);
-    const [speechSupported, setSpeechSupported] = useState(true);
     const [isAgentModalOpen, setIsAgentModalOpen] = useState(false);
     const [hasUserSelectedLLM, setHasUserSelectedLLM] = useState(false);
-    // Add these refs
-    const recognitionRef = useRef<SpeechRecognition | null>(null);
-    const audioContextRef = useRef<AudioContext | null>(null);
-    const analyserRef = useRef<AnalyserNode | null>(null);
-    const mediaStreamRef = useRef<MediaStream | null>(null);
-    const animationFrameRef = useRef<number | null>(null);
+
     const [llms, setLlms] = useState<LLM[]>([]);
     const [selectedLLM, setSelectedLLM] = useState<string | null>(initialModelId || "gpt-4o-mini");
 
     const [messages, setMessages] = useState<Message[]>([]);
+
+    // Realtime Voice Chat hook
+    const {
+        isVoiceActive,
+        userTranscript,
+        aiTranscript,
+        isAiSpeaking,
+        startVoice,
+        stopVoice,
+    } = useRealtimeVoice({
+        onVoiceMessage: (role, text) => {
+            setMessages((prev) => [...prev, { from: role, text }]);
+        },
+        onConversationCreated: (convId) => {
+            if (onConversationCreated) {
+                onConversationCreated(convId);
+            }
+        }
+    });
     const [input, setInput] = useState("");
     const [isSending, setIsSending] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -2094,13 +2031,6 @@ export default function ChatInterface({
     const [conversationTitle, setConversationTitle] = useState(t.conversationSubjectDefault);
 
     const lastPromptRef = useRef<string>("");
-    // Check speech recognition support
-    useEffect(() => {
-        const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
-        if (!SpeechRecognitionAPI) {
-            setSpeechSupported(false);
-        }
-    }, []);
     const handleDeleteConversation = async () => {
         if (!activeConversationId || !userId) return;
 
@@ -2120,188 +2050,6 @@ export default function ChatInterface({
             console.error("Erreur suppression conversation:", err);
             setError(err?.message || t.deleteConversationError);
         }
-    };
-    // Cleanup on unmount
-    useEffect(() => {
-        return () => {
-            if (recognitionRef.current) {
-                recognitionRef.current.abort();
-            }
-            if (mediaStreamRef.current) {
-                mediaStreamRef.current.getTracks().forEach(track => track.stop());
-            }
-            if (audioContextRef.current) {
-                audioContextRef.current.close();
-            }
-            if (animationFrameRef.current) {
-                cancelAnimationFrame(animationFrameRef.current);
-            }
-        };
-    }, []);
-
-    // Audio level analyzer for visualizer
-    const startAudioAnalyzer = async () => {
-        try {
-            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-            mediaStreamRef.current = stream;
-
-            audioContextRef.current = new AudioContext();
-            analyserRef.current = audioContextRef.current.createAnalyser();
-            const source = audioContextRef.current.createMediaStreamSource(stream);
-            source.connect(analyserRef.current);
-
-            analyserRef.current.fftSize = 256;
-            const bufferLength = analyserRef.current.frequencyBinCount;
-            const dataArray = new Uint8Array(bufferLength);
-
-            const updateLevel = () => {
-                if (!analyserRef.current || !isRecording) return;
-
-                analyserRef.current.getByteFrequencyData(dataArray);
-                const average = dataArray.reduce((a, b) => a + b) / bufferLength;
-                setAudioLevel(average / 255);
-
-                animationFrameRef.current = requestAnimationFrame(updateLevel);
-            };
-
-            updateLevel();
-        } catch (err) {
-            console.error("Error accessing microphone for visualization:", err);
-        }
-    };
-
-    const stopAudioAnalyzer = () => {
-        if (animationFrameRef.current) {
-            cancelAnimationFrame(animationFrameRef.current);
-        }
-        if (mediaStreamRef.current) {
-            mediaStreamRef.current.getTracks().forEach(track => track.stop());
-        }
-        if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
-            audioContextRef.current.close();
-        }
-        setAudioLevel(0);
-    };
-
-    const startRecording = () => {
-        const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
-        if (!SpeechRecognitionAPI) {
-            setError("La reconnaissance vocale n'est pas supportée par votre navigateur.");
-            return;
-        }
-
-        const recognition = new SpeechRecognitionAPI();
-        recognition.continuous = true;
-        recognition.interimResults = true;
-        recognition.lang = 'fr-FR';
-
-        recognition.onstart = () => {
-            setIsRecording(true);
-            setSpeechText("");
-            setInterimText("");
-            startAudioAnalyzer();
-        };
-
-        recognition.onresult = (event: SpeechRecognitionEvent) => {
-            let finalTranscript = "";
-            let interimTranscript = "";
-
-            for (let i = event.resultIndex; i < event.results.length; i++) {
-                const transcript = event.results[i][0].transcript;
-                if (event.results[i].isFinal) {
-                    finalTranscript += transcript;
-                } else {
-                    interimTranscript += transcript;
-                }
-            }
-
-            if (finalTranscript) {
-                setSpeechText(prev => prev + finalTranscript);
-            }
-            setInterimText(interimTranscript);
-        };
-
-        let isRetrying = false;
-        let retryCount = 0;
-        const maxRetries = 2;
-
-        recognition.onerror = (event: any) => {
-            console.error("Speech recognition error:", event.error);
-
-            if (event.error === 'network' && retryCount < maxRetries) {
-                retryCount++;
-                isRetrying = true;
-                console.log(`Retrying speech recognition due to network error (attempt ${retryCount})...`);
-                setTimeout(() => {
-                    if (isRecording) { // Only retry if the user hasn't cancelled
-                        try {
-                            recognition.start();
-                            isRetrying = false;
-                        } catch (e) {
-                            console.error("Retry failed:", e);
-                            isRetrying = false;
-                            stopRecording();
-                            setError(t.speechConnectionError);
-                        }
-                    }
-                }, 1000);
-                return;
-            }
-
-            if (event.error === 'not-allowed') {
-                setError("L'accès au microphone a été refusé. Veuillez autoriser l'accès.");
-            } else if (event.error === 'network') {
-                setError(t.speechNetworkError);
-            } else if (event.error !== 'aborted') {
-                setError(t.speechRecognitionError.replace("{error}", event.error));
-            }
-            stopRecording();
-        };
-
-        recognition.onend = () => {
-            if (isRecording && !isRetrying && recognitionRef.current) {
-                try {
-                    recognition.start();
-                } catch (e) {
-                    console.error("Restart failed:", e);
-                    stopRecording();
-                }
-            }
-        };
-
-        recognitionRef.current = recognition;
-
-        try {
-            recognition.start();
-        } catch (err) {
-            setError(t.speechStartError);
-        }
-    };
-
-    const stopRecording = () => {
-        setIsRecording(false);
-        if (recognitionRef.current) {
-            recognitionRef.current.abort();
-            recognitionRef.current = null;
-        }
-        stopAudioAnalyzer();
-    };
-
-    const confirmSpeechText = () => {
-        const finalText = (speechText + interimText).trim();
-        if (finalText) {
-            setInput(prev => prev + (prev ? " " : "") + finalText);
-        }
-        stopRecording();
-        setSpeechText("");
-        setInterimText("");
-        inputRef.current?.focus();
-    };
-
-    const cancelSpeechRecording = () => {
-        stopRecording();
-        setSpeechText("");
-        setInterimText("");
     };
 
     // Handle GitHub code analysis
@@ -3742,54 +3490,25 @@ export default function ChatInterface({
                                 </div>
                             )}
 
-                            {/* Speech Recording Overlay */}
-                            {isRecording && (
-                                <div className="speech-recording-overlay">
-                                    <div className="speech-recording-container">
-                                        {/* Header */}
-                                        <div className="speech-recording-header">
-                                            <div className="speech-recording-indicator">
-                                                <span className="recording-dot"></span>
-                                                <span className="recording-text">Enregistrement en cours...</span>
-                                            </div>
-                                        </div>
 
-                                        {/* Visualizer */}
-                                        <VoiceVisualizer isRecording={isRecording} audioLevel={audioLevel} />
 
-                                        {/* Text Preview */}
-                                        <div className="speech-text-preview">
-                                            {speechText || interimText ? (
-                                                <>
-                                                    <span className="speech-final-text">{speechText}</span>
-                                                    <span className="speech-interim-text">{interimText}</span>
-                                                </>
-                                            ) : (
-                                                <span className="speech-placeholder">{t.speechPlaceholder}</span>
-                                            )}
-                                        </div>
-
-                                        {/* Action Buttons */}
-                                        <div className="speech-actions">
-                                            <button
-                                                className="speech-cancel-btn"
-                                                onClick={cancelSpeechRecording}
-                                                type="button"
-                                            >
-                                                <FaTimes />
-                                                <span>Annuler</span>
-                                            </button>
-                                            <button
-                                                className="speech-confirm-btn"
-                                                onClick={confirmSpeechText}
-                                                type="button"
-                                                disabled={!speechText && !interimText}
-                                            >
-                                                <FaCheck />
-                                                <span>Confirmer</span>
-                                            </button>
-                                        </div>
+                            {/* Live Voice Transcript */}
+                            {isVoiceActive && (userTranscript || aiTranscript) && (
+                                <div className="voice-transcript-container">
+                                    <div className="voice-transcript-label">
+                                        <span className="voice-transcript-dot" />
+                                        <span>Live Voice</span>
                                     </div>
+                                    {userTranscript && (
+                                        <div className="voice-transcript-text user">
+                                            🎤 {userTranscript}
+                                        </div>
+                                    )}
+                                    {aiTranscript && (
+                                        <div className="voice-transcript-text ai">
+                                            🤖 {aiTranscript}
+                                        </div>
+                                    )}
                                 </div>
                             )}
 
@@ -3850,7 +3569,7 @@ export default function ChatInterface({
                                     onKeyDown={handleInputKeyDown}
                                     onInput={handleTextareaInput}
                                     className="message-input-new"
-                                    disabled={isSending || isRecording}
+                                    disabled={isSending}
                                     rows={1}
                                 />
                             </div>
@@ -4019,19 +3738,43 @@ export default function ChatInterface({
                                     )}
                                 </div>
 
-                                {/* Right Controls: Microphone + Send */}
+                                {/* Right Controls: Voice + Send */}
                                 <div className="input-right-controls">
-                                    {speechSupported && (
-                                        <button
-                                            className={`microphone-btn-new ${isRecording ? 'recording' : ''}`}
-                                            onClick={isRecording ? stopRecording : startRecording}
-                                            disabled={isSending}
-                                            type="button"
-                                            title={isRecording ? t.stopRecordingTitle : t.startRecordingTitle}
-                                        >
-                                            {isRecording ? <FaStop /> : <MicrophoneIcon />}
-                                        </button>
-                                    )}
+                                    <button
+                                        className={`microphone-btn-new ${isVoiceActive ? 'recording' : ''}`}
+                                        onClick={() => {
+                                            if (isVoiceActive) {
+                                                stopVoice();
+                                            } else if (selectedAgent && userId) {
+                                                startVoice(
+                                                    String(selectedAgent),
+                                                    userId,
+                                                    effectiveWorkspaceId || undefined,
+                                                    {
+                                                        enable_web_search: webSearchEnabled,
+                                                        enable_code_interpreter: codeIntegratorEnabled,
+                                                        enable_workspace_files: enableWorkspaceFiles,
+                                                    }
+                                                );
+                                            } else if (userId) {
+                                                startVoice(
+                                                    "1",
+                                                    userId,
+                                                    effectiveWorkspaceId || undefined,
+                                                    {
+                                                        enable_web_search: webSearchEnabled,
+                                                        enable_code_interpreter: codeIntegratorEnabled,
+                                                        enable_workspace_files: enableWorkspaceFiles,
+                                                    }
+                                                );
+                                            }
+                                        }}
+                                        disabled={isSending}
+                                        type="button"
+                                        title={isVoiceActive ? 'Stop voice chat' : 'Start voice chat'}
+                                    >
+                                        {isVoiceActive ? <FaStop /> : <MicrophoneIcon />}
+                                    </button>
                                     <button
                                         type="button"
                                         onClick={() => handleSend()}
