@@ -60,6 +60,8 @@ langchain-anthropic = "*"
 langchain-xai = "*"
 markdown = "*"
 websockets = "*"
+scrapling = "*"
+apscheduler = "*"
 
 [dev-packages]
 pytest = "*"
