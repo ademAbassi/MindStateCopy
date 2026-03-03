@@ -23,7 +23,7 @@ def create_finance_agent(streaming: bool = False):
     log.info(f"[AGENT] Creating finance agent with LLM and tools, streaming={streaming}")
     
     llm = ChatOpenAI(
-        model="gpt-4o-mini",
+        model="gpt-5.1",
         api_key=OPENAI_API_KEY,
         temperature=0,
         streaming=streaming,

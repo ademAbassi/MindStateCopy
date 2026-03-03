@@ -4,6 +4,7 @@ from fastapi import FastAPI, APIRouter
 from fastapi.middleware.cors import CORSMiddleware
 
 from .agents.finance_agent_2.api.routes.chat_routes import router as finance_v2_router
+from .agents.finance_agent_2.api.routes.rag_admin_routes import router as finance_rag_router
 from .agents.recruiter.api.routes import health, cvs, job_descriptions, matches
 from .agents.bank_chat.api.routes import rag_admin_routes, chat_routes
 from .agents.legal_agent.api.routes import legal_agent_v2
@@ -19,7 +20,7 @@ from .agents.insurance_agent.api.routes.chat_routes import router as insurance_r
 from .clients.llm_middleware import LlmMonitorMiddleware
 from .data.db import SessionLocal
 
-from .generic_agents.api.routes import llms, files_v2, agents, chat, conversations as conv_v2, llm_gateway
+from .generic_agents.api.routes import llms, files_v2, agents, chat, conversations as conv_v2, llm_gateway, realtime
 
 from .platform_core.api.routes import profile
 from .platform_core.api.routes import clients, users, workspaces
@@ -82,6 +83,7 @@ api_router.include_router(llm_gateway.router)
 api_router.include_router(files_v2.router)
 api_router.include_router(chat.router)
 api_router.include_router(conv_v2.router)
+api_router.include_router(realtime.router)
 log.info("Generic agents API initialized")
 
 
@@ -105,10 +107,11 @@ log.info("Doc Insight Agent API initialized")
 # bank chat agent
 api_router.include_router(rag_admin_routes.router)
 api_router.include_router(chat_routes.router)
-log.info("Bank Agent API initialized (v2)")
+log.info("Bank Agent API initialized")
 
 # finance bot agent v2 (with LLM agent)
 api_router.include_router(finance_v2_router)
+api_router.include_router(finance_rag_router)
 log.info("Finance Agent V2 API initialized")
 
 # gov flow agent
@@ -121,7 +124,7 @@ log.info("Gov Flow LangChain Agent API initialized")
 
 # legal agent
 api_router.include_router(legal_agent_v2.router)
-log.info("Legal Agent API initialized (v1 + v2)")
+log.info("Legal Agent API initialized")
 
 # qa automation agent (v1)
 api_router.include_router(qa_router)

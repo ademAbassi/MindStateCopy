@@ -4,31 +4,31 @@ import { OCRResponseData, IdentityFormData } from "../../../api/ocrService";
 /**
  * Parse OCR date format (DD/MM/YYYY) to Date object
  * @param dateStr - Date string in DD/MM/YYYY format
- * @returns Date object or current date if parsing fails
+ * @returns Date object or empty date if parsing fails
  */
 const parseOCRDate = (dateStr: string): Date => {
   try {
     const [day, month, year] = dateStr.split("/").map(Number);
     if (!day || !month || !year) {
-      console.warn(`Invalid date format: ${dateStr}, using current date`);
-      return new Date();
+      console.warn(`Invalid date format: ${dateStr}, using empty date`);
+      return new Date("");
     }
     return new Date(year, month - 1, day);
   } catch (error) {
     console.error(`Error parsing date: ${dateStr}`, error);
-    return new Date();
+    return new Date("");
   }
 };
 
 /**
  * Parse OCR date format for ID issue date
- * Uses dateEtablissement if available, otherwise current date
+ * Uses dateEtablissement if available, otherwise empty date
  */
 const parseIDIssueDate = (dateEtablissement?: string): Date => {
   if (dateEtablissement) {
     return parseOCRDate(dateEtablissement);
   }
-  return new Date();
+  return new Date("");
 };
 
 /**
@@ -64,7 +64,7 @@ export function mapOCRToBankForm(
     // 🟡 Defaults - Account Configuration
     currency: "TND",
     signatureManagement: 0,
-    agreementDate: new Date(),
+    agreementDate: new Date(""),
 
     // 🟡 Defaults - Legal Consents (user must explicitly check)
     dataUsageConsent: false,
@@ -97,18 +97,18 @@ export function mapIdentityToBankForm(
     nationality: identity.nationalite || "Tunisienne",
     dateOfBirth: identity.dateNaissance
       ? parseOCRDate(identity.dateNaissance)
-      : new Date(),
+      : new Date(""),
     placeOfBirth: identity.lieuNaissance || "",
     idType: "CIN",
     idNumber: identity.numeroCarte || "",
     idIssueDate: identity.dateEtablissement
       ? parseOCRDate(identity.dateEtablissement)
-      : new Date(),
+      : new Date(""),
     address: identity.adresse || "",
     profession: identity.profession || "",
     currency: "TND",
     signatureManagement: 0,
-    agreementDate: new Date(),
+    agreementDate: new Date(""),
     dataUsageConsent: false,
     readAndApproved: false,
     taxId: "",

@@ -175,40 +175,27 @@ const langKey = (raw: string | null) => {
 const InsightAvatar = ({ large = false }: { large?: boolean }) => (
     <div className={`ixchat-agent-avatar ${large ? "ixchat-avatar-large" : ""}`}>
         <svg
-            xmlns="http://www.w3.org/2000/svg"
             width={large ? 32 : 24}
             height={large ? 32 : 24}
-            viewBox="0 0 24 24"
+            viewBox="0 0 32 32"
             fill="none"
+            xmlns="http://www.w3.org/2000/svg"
             aria-hidden="true"
         >
-            <path
-                d="M4 6h3M4 12h3M4 18h3"
-                stroke="white"
-                strokeWidth="2"
-                strokeLinecap="round"
-            />
-            <path
-                d="M7 6h10l-2 2m2-2-2-2"
-                stroke="white"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-            />
-            <path
-                d="M7 12h10l-2 2m2-2-2-2"
-                stroke="white"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-            />
-            <path
-                d="M7 18h10l-2 2m2-2-2-2"
-                stroke="white"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-            />
+            <g clipPath="url(#clip0_727_8928)">
+                <path d="M4 24H22.6667" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                <path d="M12 12L16 16L12 20" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                <path d="M18.666 20L22.666 24L18.666 28" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                <path d="M4 4V28" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                <path d="M4 16H16" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                <path d="M24 4L28 8L24 12" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                <path d="M4 8H28" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+            </g>
+            <defs>
+                <clipPath id="clip0_727_8928">
+                    <rect width="32" height="32" fill="white"/>
+                </clipPath>
+            </defs>
         </svg>
     </div>
 );
@@ -550,9 +537,17 @@ const InsightAgentInterface: React.FC = () => {
             );
             setConversationId(id);
 
-            try {
-                setReportAvailable((await insightAgentService.checkReportAvailable(id)) ? id : null);
-            } catch {
+            // Only check for report if conversation history mentions one
+            const hasReportMention = history?.some(
+                (m: any) => m.role === "assistant" && insightAgentService.detectReportInResponse(m.content)
+            );
+            if (hasReportMention) {
+                try {
+                    setReportAvailable((await insightAgentService.checkReportAvailable(id)) ? id : null);
+                } catch {
+                    setReportAvailable(null);
+                }
+            } else {
                 setReportAvailable(null);
             }
         } catch {
@@ -630,7 +625,7 @@ const InsightAgentInterface: React.FC = () => {
             if (!conversationId && res.conversation_id) setConversationId(res.conversation_id);
 
             const cid = res.conversation_id || conversationId;
-            if (cid) {
+            if (cid && insightAgentService.detectReportInResponse(streamed)) {
                 try {
                     setReportAvailable((await insightAgentService.checkReportAvailable(cid)) ? cid : null);
                 } catch {

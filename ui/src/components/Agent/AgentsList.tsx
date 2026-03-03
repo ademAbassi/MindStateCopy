@@ -889,7 +889,7 @@ const AgentsList: React.FC = () => {
     const filteredAgents = getFilteredAgents();
 
     return (
-        <div className="w-full p-6 bg-white rounded-2xl outline outline-1 outline-offset-[-1px] outline-zinc-100 inline-flex flex-col justify-start items-center gap-6 overflow-x-hidden">
+        <div className="w-full p-4 sm:p-6 bg-white rounded-2xl outline outline-1 outline-offset-[-1px] outline-zinc-100 inline-flex flex-col justify-start items-center gap-4 sm:gap-6 overflow-x-hidden">
             {editingAgent && (
                 <EditAgentModal
                     agent={editingAgent}
@@ -899,14 +899,14 @@ const AgentsList: React.FC = () => {
             )}
 
             <div className="w-full flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-                <div className="flex flex-col gap-2">
-                    <h1 className="text-3xl font-bold text-gray-900">
+                <div className="flex flex-col gap-2 w-full md:w-auto">
+                    <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">
                         {currentLanguage === 'Français' ? 'Catalogue des Agents' :
                             currentLanguage === 'English' ? 'Agents Catalog' :
                                 currentLanguage === 'Espagnol' ? 'Catálogo de Agentes' :
                                     currentLanguage === 'Deutsch' ? 'Agentenkatalog' : 'Catalogue des Agents'}
                     </h1>
-                    <p className="text-gray-600 text-base">
+                    <p className="text-sm sm:text-base text-gray-600 max-w-2xl">
                         {currentLanguage === 'Français'
                             ? 'Exploitez la puissance de nos agents experts pour automatiser vos flux métiers et transformer durablement votre productivité.'
                             : currentLanguage === 'English'
@@ -917,7 +917,7 @@ const AgentsList: React.FC = () => {
                     </p>
                 </div>
 
-                <div className="relative min-w-[300px]">
+                <div className="relative w-full md:w-auto md:min-w-[280px] lg:min-w-[300px]">
                     <FiSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={20} />
                     <input
                         type="text"
@@ -929,7 +929,7 @@ const AgentsList: React.FC = () => {
                 </div>
             </div>
 
-            <div className="w-full flex flex-wrap items-center gap-6">
+            <div className="w-full flex flex-wrap items-center gap-4 sm:gap-6 overflow-x-auto pb-2">
                 {["Tout", "Banque et Assurances", "Gouvernance", "Service", "Support"].map((category) => {
                     let categoryName = category;
                     if (category === "Tout") categoryName = t.categories.tout;
@@ -942,9 +942,9 @@ const AgentsList: React.FC = () => {
                         <button
                             key={category}
                             onClick={() => setSelectedCategory(category)}
-                            className={`text-sm font-medium transition-all ${
+                            className={`text-sm font-medium transition-all whitespace-nowrap ${
                                 selectedCategory === category
-                                    ? "text-[#822FD2]"
+                                    ? "text-[#822FD2] border-b-2 border-[#822FD2]"
                                     : "text-gray-600 hover:text-[#822FD2]"
                             }`}
                         >
@@ -957,7 +957,7 @@ const AgentsList: React.FC = () => {
             {loading && <p className="text-center">{t.loading}</p>}
             {error && <p className="text-red-500 text-center">Erreur : {error}</p>}
 
-            <div className="w-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 {selectedCategory === "Tout" && (
                     <div
                         className="w-full h-56 relative bg-[#F8F0FF] rounded-xl outline outline-2 outline-offset-[-1px] outline-[#E0C0FF] overflow-hidden cursor-pointer shadow-lg hover:shadow-xl transition-all duration-300 flex flex-col"
@@ -1038,7 +1038,7 @@ const AgentsList: React.FC = () => {
                                             handleAgentClick(agent);
                                         }}
                                     >
-                                        <span className="justify-start text-[#595959] text-sm font-semibold font-['Inter']">
+                                        <span className="justify-start text-[#595959] text-sm font-semibold font-['Inter'] truncate max-w-[100px] sm:max-w-[120px]">
                                             {agent.name}
                                         </span>
                                     </button>
@@ -1076,8 +1076,8 @@ const AgentsList: React.FC = () => {
 
             {/* MODAL DE CRÉATION D'AGENT INTÉGRÉ */}
             {isCreateModalOpen && (
-                <div className="fixed inset-0 z-[9999] flex items-start justify-center bg-black/40 overflow-y-auto pt-10">
-                    <div className="config-form-wrapper">
+                <div className="fixed inset-0 z-[9999] flex items-start justify-center bg-black/40 overflow-y-auto pt-4 sm:pt-10 px-4">
+                    <div className="config-form-wrapper w-full max-w-md">
                         <div className="config-form-container">
                             <div className="form-header">
                                 <h2 className="form-title">{t.createTitle}</h2>
@@ -1224,7 +1224,6 @@ const AgentsList: React.FC = () => {
                     display: flex;
                     flex-direction: column;
                     overflow: hidden;
-                     margin-top: 1rem;
                 }
 
                 .form-header {

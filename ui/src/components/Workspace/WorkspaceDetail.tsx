@@ -26,7 +26,8 @@ import toast from "react-hot-toast";
 import { IconX, IconPencil, IconTrash } from "@tabler/icons-react";
 import { listConversations, deleteConversation } from "../../api/conversations";
 import { getLLMs, getDefaultLLM, setDefaultLLM, getUserEffectiveDefault } from "../../api/llms";
-import { FaCheck, FaStop } from "react-icons/fa";
+import { FaStop } from "react-icons/fa";
+import { useRealtimeVoice } from "../../hooks/useRealtimeVoice";
 interface Conversation {
   id: string;
   title: string;
@@ -44,48 +45,6 @@ interface Agent {
   workspaceId: string;
 }
 
-interface SpeechRecognitionEvent extends Event {
-  results: SpeechRecognitionResultList;
-  resultIndex: number;
-}
-
-interface SpeechRecognitionResultList {
-  length: number;
-  item(index: number): SpeechRecognitionResult;
-  [index: number]: SpeechRecognitionResult;
-}
-
-interface SpeechRecognitionResult {
-  isFinal: boolean;
-  length: number;
-  item(index: number): SpeechRecognitionAlternative;
-  [index: number]: SpeechRecognitionAlternative;
-}
-
-interface SpeechRecognitionAlternative {
-  transcript: string;
-  confidence: number;
-}
-
-interface SpeechRecognition extends EventTarget {
-  continuous: boolean;
-  interimResults: boolean;
-  lang: string;
-  onresult: ((event: SpeechRecognitionEvent) => void) | null;
-  onerror: ((event: Event) => void) | null;
-  onend: (() => void) | null;
-  onstart: (() => void) | null;
-  start(): void;
-  stop(): void;
-  abort(): void;
-}
-
-declare global {
-  interface Window {
-    SpeechRecognition: new () => SpeechRecognition;
-    webkitSpeechRecognition: new () => SpeechRecognition;
-  }
-}
 
 const getSelectedLanguage = () => {
   return localStorage.getItem("selectedLanguage") || "Français";
@@ -765,52 +724,7 @@ const PlusIconChat = () => (
   </svg>
 );
 
-const AudioIconChat = () => (
-  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" fill="none">
-    <g clipPath="url(#clip0_1084_1645)">
-      <path
-        d="M7.5 4.16675C7.5 3.50371 7.76339 2.86782 8.23223 2.39898C8.70107 1.93014 9.33696 1.66675 10 1.66675C10.663 1.66675 11.2989 1.93014 11.7678 2.39898C12.2366 2.86782 12.5 3.50371 12.5 4.16675V8.33342C12.5 8.99646 12.2366 9.63234 11.7678 10.1012C11.2989 10.57 10.663 10.8334 10 10.8334C9.33696 10.8334 8.70107 10.57 8.23223 10.1012C7.76339 9.63234 7.5 8.99646 7.5 8.33342V4.16675Z"
-        stroke="#595959"
-        strokeWidth="1.7"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path d="M4.16797 8.33325C4.16797 9.88035 4.78255 11.3641 5.87651 12.458C6.97047 13.552 8.45421 14.1666 10.0013 14.1666C11.5484 14.1666 13.0321 13.552 14.1261 12.458C15.2201 11.3641 15.8346 9.88035 15.8346 8.33325" stroke="#595959" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M6.66797 17.5H13.3346" stroke="#595959" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M10 14.1667V17.5001" stroke="#595959" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
-    </g>
-    <defs>
-      <clipPath id="clip0_1084_1645">
-        <rect width="20" height="20" fill="white" />
-      </clipPath>
-    </defs>
-  </svg>
-);
-const VoiceVisualizer: React.FC<{ isRecording: boolean; audioLevel: number }> = ({ isRecording, audioLevel }) => {
-  const bars = 5;
 
-  return (
-    <div className="flex items-center justify-center gap-1.5 h-16 px-5">
-      {Array.from({ length: bars }).map((_, i) => {
-        const baseHeight = isRecording ? 20 + (audioLevel * 30) : 8;
-        const randomOffset = isRecording ? Math.sin(Date.now() / 200 + i) * 10 : 0;
-        const height = Math.max(8, Math.min(50, baseHeight + randomOffset));
-
-        return (
-          <div
-            key={i}
-            className="voice-bar"
-            style={{
-              height: `${height}px`,
-              animationDelay: `${i * 0.1}s`,
-              opacity: isRecording ? 1 : 0.3,
-            }}
-          />
-        );
-      })}
-    </div>
-  );
-};
 
 const HistoryIcon = ({ isActive = false }) => (
   <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
@@ -2215,17 +2129,7 @@ const WorkspaceDetail = forwardRef(function WorkspaceDetail(
   const [isFocused, setIsFocused] = useState(false);
   const { userId, isAuthenticated } = useKeycloakUser();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const [isRecording, setIsRecording] = useState(false);
-  const [speechText, setSpeechText] = useState("");
-  const [interimText, setInterimText] = useState("");
-  const [audioLevel, setAudioLevel] = useState(0);
-  const [speechSupported, setSpeechSupported] = useState(true);
 
-  const recognitionRef = useRef<SpeechRecognition | null>(null);
-  const audioContextRef = useRef<AudioContext | null>(null);
-  const analyserRef = useRef<AnalyserNode | null>(null);
-  const mediaStreamRef = useRef<MediaStream | null>(null);
-  const animationFrameRef = useRef<number | null>(null);
   const [showMentionPopover, setShowMentionPopover] = useState(false);
   const [currentConversationId, setCurrentConversationId] = useState<string | null>(null);
   const [isSending, setIsSending] = useState(false);
@@ -2242,6 +2146,30 @@ const WorkspaceDetail = forwardRef(function WorkspaceDetail(
   const [webSearch, setWebSearch] = useState(false);
   const [codeIntegrator, setCodeIntegrator] = useState(false);
   const [enableWorkspaceFiles, setEnableWorkspaceFiles] = useState(false);
+
+  // Realtime Voice Chat hook
+  const {
+    isVoiceActive,
+    userTranscript,
+    aiTranscript,
+    isAiSpeaking,
+    startVoice,
+    stopVoice,
+  } = useRealtimeVoice({
+    onVoiceMessage: (role, text) => {
+      setMessages((prev) => [...prev, { role, content: text }]);
+    },
+    onConversationCreated: (convId) => {
+      if (workspaceId && userId) {
+        listConversations(userId, 20, workspaceId)
+          .then((res: any) => {
+            const list = res.conversations ?? res.items ?? res ?? [];
+            setConversations(list);
+          })
+          .catch(console.error);
+      }
+    }
+  });
 
   const chatFileInputRef = useRef<HTMLInputElement>(null);
 
@@ -2303,39 +2231,7 @@ const WorkspaceDetail = forwardRef(function WorkspaceDetail(
       .finally(() => setLoadingConversations(false));
   }, [workspaceId, userId]);
 
-  useEffect(() => {
-    const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRecognitionAPI) {
-      console.warn("Reconnaissance vocale non supportée par ce navigateur");
-      setSpeechSupported(false);
-    } else {
-      console.log("Reconnaissance vocale supportée ✓");
-    }
-  }, []);
 
-  useEffect(() => {
-    return () => {
-      // Arrêter la reconnaissance vocale si active
-      if (recognitionRef.current) {
-        recognitionRef.current.abort();
-      }
-
-      // Arrêter le flux média
-      if (mediaStreamRef.current) {
-        mediaStreamRef.current.getTracks().forEach(track => track.stop());
-      }
-
-      // Fermer le contexte audio
-      if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
-        audioContextRef.current.close();
-      }
-
-      // Arrêter l'animation frame
-      if (animationFrameRef.current) {
-        cancelAnimationFrame(animationFrameRef.current);
-      }
-    };
-  }, []);
 
   useEffect(() => {
     if (!userId || !isAuthenticated) return;
@@ -2692,174 +2588,7 @@ const WorkspaceDetail = forwardRef(function WorkspaceDetail(
     }
   };
 
-  const startAudioAnalyzer = async () => {
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      mediaStreamRef.current = stream;
 
-      audioContextRef.current = new AudioContext();
-      analyserRef.current = audioContextRef.current.createAnalyser();
-      const source = audioContextRef.current.createMediaStreamSource(stream);
-      source.connect(analyserRef.current);
-
-      analyserRef.current.fftSize = 256;
-      const bufferLength = analyserRef.current.frequencyBinCount;
-      const dataArray = new Uint8Array(bufferLength);
-
-      const updateLevel = () => {
-        if (!analyserRef.current || !isRecording) return;
-
-        analyserRef.current.getByteFrequencyData(dataArray);
-        const average = dataArray.reduce((a, b) => a + b) / bufferLength;
-        setAudioLevel(average / 255);
-
-        animationFrameRef.current = requestAnimationFrame(updateLevel);
-      };
-
-      updateLevel();
-    } catch (err) {
-      console.error("Erreur d'accès au microphone :", err);
-    }
-  };
-
-  // Arrêter l'analyseur audio
-  const stopAudioAnalyzer = () => {
-    if (animationFrameRef.current) {
-      cancelAnimationFrame(animationFrameRef.current);
-    }
-    if (mediaStreamRef.current) {
-      mediaStreamRef.current.getTracks().forEach(track => track.stop());
-    }
-    if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
-      audioContextRef.current.close();
-    }
-    setAudioLevel(0);
-  };
-
-  // Démarrer l'enregistrement vocal
-  const startRecording = () => {
-    const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRecognitionAPI) {
-      setError(t.speechNotSupported);
-      return;
-    }
-
-    const recognition = new SpeechRecognitionAPI();
-    recognition.continuous = true;
-    recognition.interimResults = true;
-    recognition.lang = 'fr-FR';
-
-    recognition.onstart = () => {
-      setIsRecording(true);
-      setSpeechText("");
-      setInterimText("");
-      startAudioAnalyzer();
-    };
-
-    recognition.onresult = (event: SpeechRecognitionEvent) => {
-      let finalTranscript = "";
-      let interimTranscript = "";
-
-      for (let i = event.resultIndex; i < event.results.length; i++) {
-        const transcript = event.results[i][0].transcript;
-        if (event.results[i].isFinal) {
-          finalTranscript += transcript;
-        } else {
-          interimTranscript += transcript;
-        }
-      }
-
-      if (finalTranscript) {
-        setSpeechText(prev => prev + finalTranscript);
-      }
-      setInterimText(interimTranscript);
-    };
-
-    let isRetrying = false;
-    let retryCount = 0;
-    const maxRetries = 2;
-
-    recognition.onerror = (event: any) => {
-      console.error("Erreur reconnaissance vocale :", event.error);
-
-      if (event.error === 'network' && retryCount < maxRetries) {
-        retryCount++;
-        isRetrying = true;
-        console.log(`Nouvelle tentative... (${retryCount}/${maxRetries})`);
-        setTimeout(() => {
-          if (isRecording) {
-            try {
-              recognition.start();
-              isRetrying = false;
-            } catch (e) {
-              console.error("Échec de la tentative :", e);
-              isRetrying = false;
-              stopRecording();
-              setError(t.speechServiceError);
-            }
-          }
-        }, 1000);
-        return;
-      }
-
-      if (event.error === 'not-allowed') {
-        setError(t.speechMicDenied);
-      } else if (event.error === 'network') {
-        setError(t.speechNetworkError);
-      } else if (event.error !== 'aborted') {
-        setError(`${t.speechErrorPrefix} : ${event.error}`);
-      }
-      stopRecording();
-    };
-
-    recognition.onend = () => {
-      if (isRecording && !isRetrying && recognitionRef.current) {
-        try {
-          recognition.start();
-        } catch (e) {
-          console.error("Redémarrage échoué :", e);
-          stopRecording();
-        }
-      }
-    };
-
-    recognitionRef.current = recognition;
-
-    try {
-      recognition.start();
-    } catch (err) {
-      setError(t.speechStartError);
-    }
-  };
-
-  // Arrêter l'enregistrement
-  const stopRecording = () => {
-    setIsRecording(false);
-    if (recognitionRef.current) {
-      recognitionRef.current.abort();
-      recognitionRef.current = null;
-    }
-    stopAudioAnalyzer();
-  };
-
-  // Confirmer et insérer le texte vocal
-  const confirmSpeechText = () => {
-    const finalText = (speechText + interimText).trim();
-    if (finalText) {
-      setMessage(prev => prev + (prev ? " " : "") + finalText);
-    }
-    stopRecording();
-    setSpeechText("");
-    setInterimText("");
-    textareaRef.current?.focus();
-  };
-
-  // Annuler l'enregistrement
-  const cancelSpeechRecording = () => {
-    stopRecording();
-    setSpeechText("");
-    setInterimText("");
-  };
   const getInitials = () => {
     if (!userProfile) return "A";
 
@@ -2905,148 +2634,6 @@ const WorkspaceDetail = forwardRef(function WorkspaceDetail(
               position: 'relative', // ⭐ AJOUTEZ CETTE LIGNE
             }}
           >
-            {/* ============ OVERLAY D'ENREGISTREMENT VOCAL ============ */}
-            {isRecording && createPortal(
-              <div style={{
-                position: 'fixed',
-                inset: 0,
-                backgroundColor: 'rgba(0, 0, 0, 0.7)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                zIndex: 9999,
-                backdropFilter: 'blur(4px)',
-                padding: '24px',
-              }}>
-                <div style={{
-                  backgroundColor: 'white',
-                  borderRadius: '20px',
-                  padding: '32px',
-                  maxWidth: '500px',
-                  width: '100%',
-                  boxShadow: '0 20px 60px rgba(0, 0, 0, 0.3)',
-                  maxHeight: '85vh',
-                  overflowY: 'auto',
-                }}>
-                  {/* En-tête */}
-                  <div style={{ textAlign: 'center', marginBottom: '24px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '12px', marginBottom: '8px' }}>
-                      <div style={{
-                        width: '12px',
-                        height: '12px',
-                        backgroundColor: '#EF4444',
-                        borderRadius: '50%',
-                        animation: 'pulse 1.5s infinite',
-                      }} />
-                      <span style={{
-                        fontSize: '18px',
-                        fontWeight: 600,
-                        color: '#1F2937',
-                      }}>
-                        {t.speechRecordingTitle}
-                      </span>
-                    </div>
-                    <p style={{ fontSize: '14px', color: '#6B7280' }}>
-                      {t.speechRecordingHint}
-                    </p>
-                  </div>
-
-                  {/* Visualiseur audio */}
-                  <VoiceVisualizer isRecording={isRecording} audioLevel={audioLevel} />
-
-                  {/* Aperçu du texte */}
-                  <div style={{
-                    marginTop: '24px',
-                    padding: '16px',
-                    backgroundColor: '#F9FAFB',
-                    borderRadius: '12px',
-                    minHeight: '96px',
-                  }}>
-                    {speechText || interimText ? (
-                      <div>
-                        <p style={{ color: '#1F2937', fontSize: '16px', lineHeight: 1.5, marginBottom: '4px' }}>
-                          {speechText}
-                        </p>
-                        {interimText && (
-                          <p style={{ color: '#7C3AED', fontSize: '16px', lineHeight: 1.5, fontStyle: 'italic' }}>
-                            {interimText}
-                          </p>
-                        )}
-                      </div>
-                    ) : (
-                      <p style={{ color: '#9CA3AF', fontSize: '16px', fontStyle: 'italic', textAlign: 'center' }}>
-                        {t.speechStartHint}
-                      </p>
-                    )}
-                  </div>
-
-                  {/* Boutons d'action */}
-                  <div style={{ display: 'flex', gap: '12px', marginTop: '32px' }}>
-                    <button
-                      onClick={cancelSpeechRecording}
-                      style={{
-                        flex: 1,
-                        padding: '14px 20px',
-                        backgroundColor: '#F3F4F6',
-                        border: '1px solid #E5E7EB',
-                        borderRadius: '12px',
-                        color: '#4B5563',
-                        fontSize: '16px',
-                        fontWeight: 500,
-                        cursor: 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: '8px',
-                        transition: 'all 0.2s',
-                      }}
-                      onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#E5E7EB'}
-                      onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#F3F4F6'}
-                    >
-                      <FaTimes style={{ fontSize: '18px', color: '#6B7280' }} />
-                      {t.cancelAction}
-                    </button>
-
-                    <button
-                      onClick={confirmSpeechText}
-                      disabled={!speechText && !interimText}
-                      style={{
-                        flex: 1,
-                        padding: '14px 20px',
-                        backgroundColor: (!speechText && !interimText) ? '#9CA3AF' : '#7C3AED',
-                        border: 'none',
-                        borderRadius: '12px',
-                        color: 'white',
-                        fontSize: '16px',
-                        fontWeight: 500,
-                        cursor: (!speechText && !interimText) ? 'not-allowed' : 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: '8px',
-                        transition: 'all 0.2s',
-                      }}
-                      onMouseEnter={(e) => {
-                        if (!(!speechText && !interimText)) {
-                          e.currentTarget.style.backgroundColor = '#6D28D9';
-                        }
-                      }}
-                      onMouseLeave={(e) => {
-                        if (!(!speechText && !interimText)) {
-                          e.currentTarget.style.backgroundColor = '#7C3AED';
-                        }
-                      }}
-                    >
-                      <FaCheck style={{ fontSize: '18px' }} />
-                      {t.confirmAction}
-                    </button>
-                  </div>
-
-                </div>
-              </div>,
-              document.body
-            )}
-
 
             {/* Zone de texte - grandit vers le haut */}
             {/* Zone de texte - fichiers EN HAUT, texte EN BAS */}
@@ -3228,6 +2815,51 @@ const WorkspaceDetail = forwardRef(function WorkspaceDetail(
                 </div>
               )}
 
+              {/* ==================== LIVE VOICE TRANSCRIPT ==================== */}
+              {isVoiceActive && (userTranscript || aiTranscript) && (
+                <div style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 6,
+                  padding: '10px 14px',
+                  background: 'linear-gradient(135deg, rgba(124, 58, 237, 0.06), rgba(231, 60, 126, 0.04))',
+                  borderRadius: 10,
+                  border: '1px solid rgba(124, 58, 237, 0.15)',
+                  marginBottom: 8,
+                  maxHeight: 120,
+                  overflowY: 'auto',
+                }}>
+                  <div style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    fontSize: 11,
+                    fontWeight: 600,
+                    fontFamily: 'Inter',
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.05em',
+                    color: '#7C3AED',
+                  }}>
+                    <span style={{
+                      width: 6, height: 6, borderRadius: '50%',
+                      background: '#7C3AED',
+                      animation: 'voiceDotPulse 1.2s ease-in-out infinite',
+                    }} />
+                    <span>Live Voice</span>
+                  </div>
+                  {userTranscript && (
+                    <div style={{ fontSize: 14, fontFamily: 'Inter', color: '#262626', lineHeight: 1.5 }}>
+                      🎤 {userTranscript}
+                    </div>
+                  )}
+                  {aiTranscript && (
+                    <div style={{ fontSize: 14, fontFamily: 'Inter', color: '#7C3AED', fontStyle: 'italic', lineHeight: 1.5 }}>
+                      🤖 {aiTranscript}
+                    </div>
+                  )}
+                </div>
+              )}
+
               {/* ==================== TEXTAREA (message) EN BAS ==================== */}
               <textarea
                 ref={textareaRef}
@@ -3313,50 +2945,84 @@ const WorkspaceDetail = forwardRef(function WorkspaceDetail(
                 </div>
 
                 <div style={{ display: 'flex', gap: 12 }}>
-                  {/* ============ BOUTON MICROPHONE MODIFIÉ ============ */}
-                  {speechSupported ? (
-                    <button
-                      onClick={isRecording ? stopRecording : startRecording}
-                      disabled={isSending}
-                      style={{
-                        padding: '8px',
-                        borderRadius: '50%',
-                        backgroundColor: isRecording ? '#FEE2E2' : '#FAFAFA',
-                        border: 'none',
-                        cursor: isSending ? 'not-allowed' : 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        transition: 'all 0.2s',
-                        animation: isRecording ? 'pulse 1.5s infinite' : 'none',
-                      }}
-                      title={isRecording ? t.speechStopTitle : t.speechStartTitle}
-                      type="button"
-                      onMouseEnter={(e) => {
-                        if (!isRecording && !isSending) {
-                          e.currentTarget.style.backgroundColor = '#F5F5F5';
-                        }
-                      }}
-                      onMouseLeave={(e) => {
-                        if (!isRecording && !isSending) {
-                          e.currentTarget.style.backgroundColor = '#FAFAFA';
-                        }
-                      }}
-                    >
-                      {isRecording ? (
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                          <FaStop style={{ fontSize: '18px', color: '#DC2626' }} />
-                        </div>
-                      ) : (
-                        <AudioIconChat />
-                      )}
-                    </button>
-                  ) : (
-                    <div style={{ padding: 8, borderRadius: 16, cursor: 'not-allowed', opacity: 0.5 }}>
-                      <AudioIconChat />
-                    </div>
-                  )}
-                  {/* ============ FIN BOUTON MICROPHONE ============ */}
+                  {/* ============ REALTIME VOICE BUTTON ============ */}
+                  <button
+                    onClick={() => {
+                      if (isVoiceActive) {
+                        stopVoice();
+                      } else if (selectedAgentId && userId) {
+                        startVoice(
+                          selectedAgentId,
+                          userId,
+                          workspaceId || null,
+                          openConvMenuId || undefined,
+                          {
+                            enable_web_search: webSearch,
+                            enable_code_interpreter: codeIntegrator,
+                            enable_workspace_files: enableWorkspaceFiles,
+                          }
+                        );
+                      } else if (userId) {
+                        // Use agent "1" as default if none selected
+                        startVoice(
+                          "1",
+                          userId,
+                          workspaceId || null,
+                          openConvMenuId || undefined,
+                          {
+                            enable_web_search: webSearch,
+                            enable_code_interpreter: codeIntegrator,
+                            enable_workspace_files: enableWorkspaceFiles,
+                          }
+                        );
+                      }
+                    }}
+                    disabled={isSending}
+                    style={{
+                      width: 36,
+                      height: 36,
+                      borderRadius: '50%',
+                      backgroundColor: isVoiceActive ? 'rgba(124, 58, 237, 0.12)' : '#FAFAFA',
+                      border: isVoiceActive ? '2px solid #7C3AED' : '1px solid #E4E4E7',
+                      cursor: isSending ? 'not-allowed' : 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 2,
+                      transition: 'all 0.3s ease',
+                      boxShadow: isVoiceActive ? '0 0 12px rgba(124, 58, 237, 0.3)' : 'none',
+                      position: 'relative',
+                      overflow: 'hidden',
+                    }}
+                    title={isVoiceActive ? 'Stop voice chat' : 'Start voice chat'}
+                    type="button"
+                  >
+                    {isVoiceActive ? (
+                      /* Animated waveform bars when active */
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 2, height: 16 }}>
+                        {[0, 1, 2, 3].map((i) => (
+                          <div
+                            key={i}
+                            style={{
+                              width: 3,
+                              borderRadius: 2,
+                              background: 'linear-gradient(180deg, #7C3AED, #E73C7E)',
+                              animation: `voiceWave 0.8s ease-in-out ${i * 0.15}s infinite alternate`,
+                            }}
+                          />
+                        ))}
+                      </div>
+                    ) : (
+                      /* Mic SVG icon when idle */
+                      <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 20 20" fill="none">
+                        <path d="M7.5 4.167C7.5 3.504 7.763 2.868 8.232 2.399C8.701 1.93 9.337 1.667 10 1.667C10.663 1.667 11.299 1.93 11.768 2.399C12.237 2.868 12.5 3.504 12.5 4.167V8.333C12.5 8.996 12.237 9.632 11.768 10.101C11.299 10.57 10.663 10.833 10 10.833C9.337 10.833 8.701 10.57 8.232 10.101C7.763 9.632 7.5 8.996 7.5 8.333V4.167Z" stroke="#595959" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+                        <path d="M4.168 8.333C4.168 9.88 4.783 11.364 5.877 12.458C6.97 13.552 8.454 14.167 10.001 14.167C11.548 14.167 13.032 13.552 14.126 12.458C15.22 11.364 15.835 9.88 15.835 8.333" stroke="#595959" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+                        <path d="M6.668 17.5H13.335" stroke="#595959" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+                        <path d="M10 14.167V17.5" stroke="#595959" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    )}
+                  </button>
+                  {/* ============ END REALTIME VOICE BUTTON ============ */}
 
                   <div
                     style={{
@@ -3836,7 +3502,7 @@ const WorkspaceDetail = forwardRef(function WorkspaceDetail(
                         {files.map((file, idx) => (
                           <tr key={file.id}>
                             <td style={{ padding: "16px", display: "flex", alignItems: "center", gap: 12, background: "#fff", borderRadius: idx === 0 ? "12px 0 0 12px" : 0 }}>
-                              {getFileIcon(file.content_type, file.filename)}
+                              {getFileIcon(file.content_type || undefined, file.filename)}
                               <span style={{ color: "#262626" }}>{file.filename}</span>
                             </td>
                             <td style={{ padding: "16px", color: "#A3A3A3", background: "#fff" }}>{formatDate(file.created_at)}</td>
@@ -3931,33 +3597,14 @@ const WorkspaceDetail = forwardRef(function WorkspaceDetail(
     50% { transform: translateY(-8px); }
   }
   
-  /* ============ ANIMATIONS POUR LA RECONNAISSANCE VOCALE ============ */
-  @keyframes pulse {
-    0%, 100% { 
-      opacity: 1; 
-      transform: scale(1);
-    }
-    50% { 
-      opacity: 0.7; 
-      transform: scale(1.05);
-    }
-  }
-  
-  /* Animation pour les barres du visualiseur vocal */
-  .voice-bar {
-    animation: voiceBarBounce 1.2s infinite ease-in-out;
-  }
-  
-  @keyframes voiceBarBounce {
-    0%, 100% { 
-      transform: scaleY(0.8); 
-      opacity: 0.6;
-    }
-    50% { 
-      transform: scaleY(1.2); 
-      opacity: 1;
-    }
-  }
+   @keyframes voiceWave {
+     0% { height: 4px; }
+     100% { height: 14px; }
+   }
+   @keyframes voiceDotPulse {
+     0%, 100% { opacity: 1; }
+     50% { opacity: 0.3; }
+   }
 `}</style>
       </div>
     </div>
