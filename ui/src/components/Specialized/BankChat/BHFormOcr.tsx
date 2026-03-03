@@ -139,17 +139,28 @@ const getInitialFormData = (): BankBhFormData => ({
 
 const OCR_MONTHS: Record<string, string> = {
   janvier: "01",
+  janv: "01",
   fevrier: "02",
+  fevr: "02",
+  fev: "02",
+  "fév": "02",
   mars: "03",
   avril: "04",
+  avr: "04",
   mai: "05",
   juin: "06",
   juillet: "07",
+  juil: "07",
   aout: "08",
+  "août": "08",
   septembre: "09",
+  sept: "09",
   octobre: "10",
+  oct: "10",
   novembre: "11",
+  nov: "11",
   decembre: "12",
+  dec: "12",
   "جانفي": "01",
   "يناير": "01",
   "فيفري": "02",
@@ -188,7 +199,10 @@ const normalizeMonthToken = (value: string): string =>
 
 const toISODate = (value: string): string => {
   if (!value) return "";
-  const clean = value.replace(/\s+/g, " ").trim();
+  const clean = value
+    .replace(/تونس في|في تونس/gi, "")
+    .replace(/\s+/g, " ")
+    .trim();
   if (/^\d{4}-\d{2}-\d{2}$/.test(clean)) return clean;
 
   const slash = clean.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
@@ -201,10 +215,27 @@ const toISODate = (value: string): string => {
     return `${dashOrDot[3]}-${dashOrDot[2].padStart(2, "0")}-${dashOrDot[1].padStart(2, "0")}`;
   }
 
+  const yearFirst = clean.match(/^(\d{4})[\/.-](\d{1,2})[\/.-](\d{1,2})$/);
+  if (yearFirst) {
+    return `${yearFirst[1]}-${yearFirst[2].padStart(2, "0")}-${yearFirst[3].padStart(2, "0")}`;
+  }
+
   const monthWord = clean.match(/^(\d{1,2})\s+([^\s\d]+)\s+(\d{4})/u);
   if (monthWord) {
     const month = OCR_MONTHS[normalizeMonthToken(monthWord[2])];
     if (month) return `${monthWord[3]}-${month}-${monthWord[1].padStart(2, "0")}`;
+  }
+
+  const dayYearWord = clean.match(/^(\d{1,2})\s+(\d{4})\s+([^\s\d]+)/u);
+  if (dayYearWord) {
+    const month = OCR_MONTHS[normalizeMonthToken(dayYearWord[3])];
+    if (month) return `${dayYearWord[2]}-${month}-${dayYearWord[1].padStart(2, "0")}`;
+  }
+
+  const wordDayYear = clean.match(/^([^\s\d]+)\s+(\d{1,2})\s+(\d{4})/u);
+  if (wordDayYear) {
+    const month = OCR_MONTHS[normalizeMonthToken(wordDayYear[1])];
+    if (month) return `${wordDayYear[3]}-${month}-${wordDayYear[2].padStart(2, "0")}`;
   }
 
   return "";
@@ -1288,6 +1319,73 @@ export const BHFormOcr: React.FC<BHFormOcrProps> = ({
         return `${raw.slice(0, 2)}/${raw.slice(2, 4)}/${raw.slice(4)}`;
       };
 
+      const formatSlashFromAnyDate = (value: string | undefined) => {
+        if (!value) return "";
+        const iso = toISODate(value);
+        if (!iso) return "";
+        const parts = iso.split("-");
+        if (parts.length !== 3) return "";
+        return `${parts[2]}/${parts[1]}/${parts[0]}`;
+      };
+
+      const normalizeBirthPlace = (value: string | undefined) =>
+        (value || "").replace(/\s+/g, " ").trim();
+
+      const extractDateAndPlaceFromText = (rawValue: string | undefined) => {
+        const source = normalizeBirthPlace(rawValue);
+        if (!source) return { date: "", place: "" };
+
+        const datePatterns = [
+          /\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}/u,
+          /\d{4}[\/.-]\d{1,2}[\/.-]\d{1,2}/u,
+          /\d{1,2}\s+[^\s\d]+\s+\d{2,4}/u,
+          /\d{1,2}\s+\d{2,4}\s+[^\s\d]+/u,
+          /[^\s\d]+\s+\d{1,2}\s+\d{2,4}/u,
+        ];
+
+        for (const pattern of datePatterns) {
+          const found = source.match(pattern);
+          if (!found) continue;
+          const date = formatSlashFromAnyDate(found[0]);
+          if (!date) continue;
+          const place = source
+            .replace(found[0], " ")
+            .replace(/^[,;:./\-\s]+|[,;:./\-\s]+$/g, "")
+            .replace(/\s+/g, " ")
+            .trim();
+          return { date, place };
+        }
+
+        return { date: "", place: source };
+      };
+
+      const truncateToWidth = (
+        value: string,
+        maxWidth: number,
+        size: number,
+        forceVisible = false,
+      ) => {
+        const text = value.trim();
+        if (!text) return "";
+        if (maxWidth <= 0) return "";
+        if (textFont.widthOfTextAtSize(text, size) <= maxWidth) return text;
+
+        const ellipsis = "...";
+        const ellipsisW = textFont.widthOfTextAtSize(ellipsis, size);
+        if (ellipsisW > maxWidth) {
+          return forceVisible ? "." : "";
+        }
+
+        let out = text;
+        while (out.length > 1) {
+          const candidate = `${out.slice(0, -1).trim()}${ellipsis}`;
+          if (textFont.widthOfTextAtSize(candidate, size) <= maxWidth) return candidate;
+          out = out.slice(0, -1);
+        }
+
+        return forceVisible ? ellipsis : "";
+      };
+
       // Keep numeric dates left-to-right when mixed with Arabic text.
       // LRM + LRE/PDF are more consistently respected in PDF viewers.
       const asLtr = (value: string) =>
@@ -1307,8 +1405,19 @@ export const BHFormOcr: React.FC<BHFormOcrProps> = ({
 
       const drawLeftBirthDatePlace = () => {
         const coord = coords.leftBirthDatePlace;
-        const dateText = formatDateSlash(formData.dateOfBirth);
-        const placeText = (formData.placeOfBirth || "").trim();
+        const typedPlace = normalizeBirthPlace(formData.placeOfBirth);
+        const extracted = extractDateAndPlaceFromText(typedPlace);
+
+        const dateText =
+          formatDateSlash(formData.dateOfBirth) ||
+          extracted.date ||
+          formatSlashFromAnyDate(scannedData?.dateNaissance);
+
+        const placeText =
+          extracted.place ||
+          (extracted.date ? "" : typedPlace) ||
+          normalizeBirthPlace(scannedData?.lieuNaissance);
+
         if (!dateText && !placeText) return;
 
         // Hard fix for Arabic + digits bidi inversion: draw date and place separately.
@@ -1316,10 +1425,14 @@ export const BHFormOcr: React.FC<BHFormOcrProps> = ({
           const page = getPage(coord);
           let size = 8;
           const maxWidth = Math.max(0, coord.width - 2);
+          let placeToDraw = placeText;
+
           while (size > 5) {
             const dateW = textFont.widthOfTextAtSize(dateText, size);
-            const placeW = placeText ? textFont.widthOfTextAtSize(placeText, size) : 0;
-            const totalW = dateW + (placeText ? 3 : 0) + placeW;
+            const availableForPlace = Math.max(0, maxWidth - dateW - (placeText ? 3 : 0));
+            placeToDraw = truncateToWidth(placeText, availableForPlace, size, true);
+            const placeW = placeToDraw ? textFont.widthOfTextAtSize(placeToDraw, size) : 0;
+            const totalW = dateW + (placeToDraw ? 3 : 0) + placeW;
             if (totalW <= maxWidth) break;
             size -= 0.5;
           }
@@ -1330,9 +1443,9 @@ export const BHFormOcr: React.FC<BHFormOcrProps> = ({
           const xStart = coord.x + 1 + PDF_NUDGE.text.x;
           page.drawText(dateText, { x: xStart, y, size, font: textFont, color: INK });
 
-          if (placeText) {
+          if (placeToDraw) {
             const dateW = textFont.widthOfTextAtSize(dateText, size);
-            page.drawText(placeText, {
+            page.drawText(placeToDraw, {
               x: xStart + dateW + 3,
               y,
               size,
@@ -1343,7 +1456,23 @@ export const BHFormOcr: React.FC<BHFormOcrProps> = ({
           return;
         }
 
-        const combined = [asLtr(dateText), placeText].filter(Boolean).join(" ").trim();
+        let size = 8;
+        let placeToDraw = placeText;
+        const maxWidth = Math.max(0, coord.width - 2);
+        while (size > 5) {
+          if (!dateText) {
+            placeToDraw = truncateToWidth(placeText, maxWidth, size, false);
+            break;
+          }
+          const dateW = textFont.widthOfTextAtSize(dateText, size);
+          const availableForPlace = Math.max(0, maxWidth - dateW - (placeText ? 3 : 0));
+          placeToDraw = truncateToWidth(placeText, availableForPlace, size, true);
+          const placeW = placeToDraw ? textFont.widthOfTextAtSize(placeToDraw, size) : 0;
+          if (dateW + (placeToDraw ? 3 : 0) + placeW <= maxWidth) break;
+          size -= 0.5;
+        }
+
+        const combined = [asLtr(dateText), placeToDraw].filter(Boolean).join(" ").trim();
         drawTextAt(combined, coord, 8);
       };
 
@@ -1461,6 +1590,21 @@ export const BHFormOcr: React.FC<BHFormOcrProps> = ({
       setErrors((prev) => ({ ...prev, [field]: undefined }));
     }
   };
+
+  const signatureBirthDateDisplay = (() => {
+    const raw = formatDateRaw(formData.dateOfBirth);
+    if (raw.length === 8) {
+      return `${raw.slice(0, 2)}/${raw.slice(2, 4)}/${raw.slice(4)}`;
+    }
+
+    const scannedIso = toISODate(scannedData?.dateNaissance || "");
+    if (scannedIso) {
+      const [year, month, day] = scannedIso.split("-");
+      if (year && month && day) return `${day}/${month}/${year}`;
+    }
+
+    return "";
+  })();
 
   const handleOCRUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -2071,14 +2215,24 @@ export const BHFormOcr: React.FC<BHFormOcrProps> = ({
                   lbl="Date et lieu de naissance"
                   lblAr="تاريخ ومكان الولادة"
                 >
-                  <input
-                    type="text"
-                    value={formData.placeOfBirth}
-                    onChange={(e) =>
-                      handleInputChange("placeOfBirth", e.target.value)
-                    }
-                    className={inp()}
-                  />
+                  <div className="grid grid-cols-2 gap-2">
+                    <input
+                      type="text"
+                      value={signatureBirthDateDisplay}
+                      readOnly
+                      className={inp()}
+                      placeholder="JJ/MM/AAAA"
+                    />
+                    <input
+                      type="text"
+                      value={formData.placeOfBirth}
+                      onChange={(e) =>
+                        handleInputChange("placeOfBirth", e.target.value)
+                      }
+                      className={inp()}
+                      placeholder="Lieu de naissance"
+                    />
+                  </div>
                 </Row>
                 <Row lbl="Pièce d'identité N°" lblAr="وثيقة تعريف عدد">
                   <input
