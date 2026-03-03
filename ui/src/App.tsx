@@ -172,6 +172,16 @@ const AnimatedRoutes: React.FC = () => {
               }
             />
 
+            {/* Shared conversation deep-link: /chat/:conversationId */}
+            <Route
+              path="/chat/:conversationId"
+              element={
+                <PageTransition>
+                  <ConversationsInterface />
+                </PageTransition>
+              }
+            />
+
             <Route
               path="/agents"
               element={
