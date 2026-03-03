@@ -1,0 +1,112 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ceph-rgw
+  namespace: {{ .Values.namespace }}
+  labels:
+    app: ceph-rgw
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ceph-rgw
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app: ceph-rgw
+    spec:
+      # Clean directories before main container starts to prevent "existing Ceph files" error
+      initContainers:
+        - name: cleanup
+          image: busybox:latest
+          command: ['sh', '-c', 'echo "=== Before cleanup ==="; ls -la /var/lib/ceph/ || true; ls -la /etc/ceph/ || true; echo "=== Cleaning ==="; find /var/lib/ceph -mindepth 1 -delete 2>/dev/null || true; find /etc/ceph -mindepth 1 -delete 2>/dev/null || true; echo "=== After cleanup ==="; ls -la /var/lib/ceph/; ls -la /etc/ceph/; echo "Done"']
+          volumeMounts:
+            - name: ceph-var
+              mountPath: /var/lib/ceph
+            - name: ceph-etc
+              mountPath: /etc/ceph
+      containers:
+        - name: ceph-demo
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          # Clean directories on every container start (handles restarts)
+          command: ["/bin/bash", "-c"]
+          args:
+            - |
+              rm -rf /var/lib/ceph/* /etc/ceph/* 2>/dev/null || true
+              exec /opt/ceph-container/bin/demo
+          ports:
+            - containerPort: 8080
+              name: s3
+            {{- if .Values.dashboard.enabled }}
+            - containerPort: 5000
+              name: dashboard
+            {{- end }}
+          env:
+            - name: CEPH_DEMO_UID
+              valueFrom:
+                secretKeyRef:
+                  name: ceph-secret
+                  key: CEPH_DEMO_UID
+            - name: CEPH_DEMO_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: ceph-secret
+                  key: CEPH_DEMO_ACCESS_KEY
+            - name: CEPH_DEMO_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: ceph-secret
+                  key: CEPH_DEMO_SECRET_KEY
+            # CEPH_DEMO_BUCKET removed - bucket creation times out, create manually after RGW is ready
+            - name: MON_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+            - name: CEPH_PUBLIC_NETWORK
+              value: "0.0.0.0/0"
+            - name: RGW_NAME
+              value: "ceph-rgw"
+          volumeMounts:
+            - name: ceph-etc
+              mountPath: /etc/ceph
+            - name: ceph-var
+              mountPath: /var/lib/ceph
+            - name: init-script
+              mountPath: /opt/ceph-init
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          livenessProbe:
+            exec:
+              command:
+                - ceph
+                - health
+            initialDelaySeconds: 120
+            periodSeconds: 30
+            timeoutSeconds: 10
+          readinessProbe:
+            tcpSocket:
+              port: 8080
+            initialDelaySeconds: 60
+            periodSeconds: 10
+      volumes:
+        - name: ceph-etc
+          {{- if .Values.persistence.enabled }}
+          persistentVolumeClaim:
+            claimName: ceph-etc
+          {{- else }}
+          emptyDir: {}
+          {{- end }}
+        - name: ceph-var
+          {{- if .Values.persistence.enabled }}
+          persistentVolumeClaim:
+            claimName: ceph-var
+          {{- else }}
+          emptyDir: {}
+          {{- end }}
+        - name: init-script
+          configMap:
+            name: ceph-init-script
+            defaultMode: 0755

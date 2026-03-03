@@ -44,18 +44,16 @@ const PlotlyChart: React.FC<PlotlyChartProps> = ({ plotlyJson, title, className 
                 const chartData = JSON.parse(plotlyJson);
                 
                 // Customize layout for better appearance
+                // Strip template to preserve per-trace marker colors (graduated gradients)
+                const { template, ...restLayout } = chartData.layout || {};
                 const layout = {
-                    ...chartData.layout,
+                    ...restLayout,
                     autosize: true,
-                    margin: { l: 50, r: 30, t: 50, b: 50 },
-                    paper_bgcolor: 'rgba(0,0,0,0)',
-                    plot_bgcolor: 'rgba(0,0,0,0)',
-                    font: {
-                        family: 'Inter, system-ui, sans-serif',
-                        size: 12,
-                        color: '#374151'
-                    }
                 };
+                // Ensure margin is wide enough for large numbers
+                if (!layout.margin || layout.margin.l < 80) {
+                    layout.margin = { ...layout.margin, l: 90, r: 30, t: 60, b: 70 };
+                }
 
                 const config = {
                     responsive: true,

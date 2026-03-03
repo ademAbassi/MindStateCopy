@@ -1,6 +1,3 @@
-/* AllJDs.css
-   Base = AllCVs.css + overrides JD (stack, seniorite requise, nom fichier avec icon)
-*/
 
 * {
   margin: 0;
@@ -34,12 +31,11 @@ body {
   left: 0;
   right: 0;
   bottom: 0;
-  background-color: rgba(0, 0, 0, 0.4);
+  background-color: rgba(0, 0, 0, 0.5);
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: 1000;
-  backdrop-filter: blur(2px);
 }
 
 .modal-card {
@@ -319,19 +315,21 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 8px 16px;
+  padding: 0 20px;
   background: #7A1ECB !important;
   background-image: none !important;
   background-color: #7A1ECB !important;
   color: white;
   border: none;
   border-radius: 50px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
   cursor: pointer;
   transition: background-color 0.2s ease;
   white-space: nowrap;
   box-shadow: none !important;
+  height: 40px;
+  box-sizing: border-box;
 }
 
 .btn-primary:hover {
@@ -372,10 +370,10 @@ body {
 
 .search-input {
   width: 100%;
-  padding: 8px 12px 8px 32px;
+  padding: 0 12px 0 32px;
   border: 1px solid #D9D9D9;
   border-radius: 8px;
-  font-size: 11px;
+  font-size: 13px;
   color: #374151;
   background: #FFFFFF !important;
   background-color: #FFFFFF !important;
@@ -386,6 +384,9 @@ body {
   appearance: none;
   margin: 0;
   display: block;
+  box-sizing: border-box;
+  height: 40px;
+  line-height: 40px;
 }
 
 .search-input:-webkit-autofill,
@@ -438,16 +439,18 @@ body {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 7px 10px;
+  padding: 0 14px;
   background-color: white;
   border: 1px solid #E5E7EB;
   border-radius: 8px;
-  font-size: 12px;
+  font-size: 13px;
   color: #374151;
   cursor: pointer;
   transition: border-color 0.2s;
   white-space: nowrap;
   position: relative;
+  box-sizing: border-box;
+  height: 40px;
 }
 
 .btn-filter:hover {
@@ -578,15 +581,17 @@ body {
   display: flex;
   align-items: center;
   gap: 4px;
-  padding: 6px 10px;
+  padding: 8px 14px;
   background-color: #F3F4F6;
   border: none;
   border-radius: 20px;
-  font-size: 12px;
+  font-size: 13px;
   color: #374151;
   cursor: pointer;
   transition: all 0.2s;
   white-space: nowrap;
+  height: 40px;
+  box-sizing: border-box;
 }
 
 .filter-chip:hover {
@@ -694,12 +699,12 @@ body {
   align-items: center;
   justify-content: center;
   gap: 4px;
-  padding: 8px 16px;
+  padding: 0 18px;
   background: #FCFCFC !important;
   background-color: #FCFCFC !important;
   border: 1px solid #E0E0E0;
   border-radius: 50px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 400;
   color: #454545;
   cursor: pointer;
@@ -707,6 +712,8 @@ body {
   white-space: nowrap;
   box-shadow: none !important;
   transition: none;
+  height: 40px;
+  box-sizing: border-box;
 }
 
 .btn-add:hover {
@@ -929,7 +936,7 @@ body {
 .cv-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 11px;
+  font-size: 13px;
   table-layout: fixed;
 }
 
@@ -938,7 +945,7 @@ body {
 }
 
 .cv-table th {
-  padding: 6px 8px;
+  padding: 10px 12px;
   text-align: left;
   font-weight: 500;
   color: #6B7280;
@@ -947,7 +954,7 @@ body {
 }
 
 .cv-table td {
-  padding: 6px 8px;
+  padding: 10px 12px;
   color: #374151;
   border-bottom: 1px solid #E5E7EB;
   overflow: hidden;
@@ -1010,12 +1017,12 @@ body {
   opacity: 1;
 }
 
-/* DEFAULT widths from AllCVs (sera override pour JD en bas) */
+/* Column widths */
 .col-nom { width: 22%; }
-.col-position { width: 22%; }
-.col-domaine { width: 18%; }
-.col-seniorite { width: 10%; }
-.col-experience { width: 10%; }
+.col-position { width: 18%; }
+.col-domaine { width: 16%; }
+.col-seniorite { width: 14%; }
+.col-experience { width: 14%; }
 .col-date { width: 12%; }
 
 .col-actions {
@@ -1307,12 +1314,12 @@ body {
 }
 
 
-.col-nom { width: 26%; }
+.col-nom { width: 22%; }
 .col-position { width: 18%; }
-.col-domaine { width: 14%; }
-.col-stack { width: 22%; }
+.col-domaine { width: 16%; }
+.col-stack { width: 14%; }
 .col-seniorite-req { width: 14%; }
-.col-date { width: 10%; }
+.col-date { width: 12%; }
 
 .jd-name-header {
   display: grid;
@@ -1376,12 +1383,11 @@ body {
 .jddm-bulk-overlay{
   position: fixed;
   inset: 0;
-  background-color: rgba(0, 0, 0, 0.4);
+  background-color: rgba(0, 0, 0, 0.5);
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: 10050;
-  backdrop-filter: blur(2px);
 }
 
 .jddm-bulk-card{
@@ -1500,4 +1506,134 @@ body {
 }
 .link:hover {
   opacity: 0.9;
+}
+
+.custom-toast {
+  position: fixed;
+  top: 14px;
+  right: 18px;
+  left: auto;
+  z-index: 99999;
+
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+
+  background: #ffffff;
+  border: 1px solid #E5E7EB;
+  border-radius: 12px;
+
+  padding: 10px 12px;
+  box-shadow: 0 10px 20px rgba(0,0,0,0.08);
+}
+
+.custom-toast-spinner {
+  width: 18px;
+  height: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  color: #3950E0;
+  animation: toastSpin 1s linear infinite;
+}
+
+@keyframes toastSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.custom-toast-text {
+  font-size: 13px;
+  font-weight: 500;
+  color: #3950E0;
+  white-space: nowrap;
+}
+
+.custom-toast-close {
+  margin-left: 6px;
+
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  color: #9CA3AF;
+  cursor: pointer;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.custom-toast-close:hover {
+  background: #F3F4F6;
+  color: #6B7280;
+}
+
+@keyframes toastSlideInRight {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.custom-toast.toast-enter {
+  animation: toastSlideInRight 180ms ease-out;
+}
+
+@keyframes toastSlideInRight {
+  from { opacity: 0; transform: translateX(16px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes toastSlideOutRight {
+  from { opacity: 1; transform: translateX(0); }
+  to   { opacity: 0; transform: translateX(16px); }
+}
+
+.custom-toast.toast-enter {
+  animation: toastSlideInRight 180ms ease-out;
+}
+
+.custom-toast.toast-exit {
+  animation: toastSlideOutRight 180ms ease-in;
+}
+
+.jd-loading-state {
+  padding: 80px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  flex: 1;
+}
+
+.jd-loading-spinner {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  border: 3px solid #eeeeee;
+  border-top-color: #111827;
+  animation: jd-spin 0.8s linear infinite;
+}
+
+@keyframes jd-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.jd-loading-text {
+  font-size: 13px;
+  color: #6b7280;
+  font-weight: 400;
 }

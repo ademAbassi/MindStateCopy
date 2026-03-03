@@ -1,11 +1,13 @@
 # ai/src/generic_agents/api/routes/conversations.py
+from uuid import uuid4
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 from sqlalchemy import text
 
 from ai.src.data.db import get_db
-from ai.src.generic_agents.db.models import Conversation
+from ai.src.generic_agents.db.models import Conversation, GenericAgentHistory
 from ai.src.generic_agents.services.agent import get_chat_history
+from ai.src.generic_agents.services import file_service
 from ai.src.generic_agents.utils.logger import log
 
 router = APIRouter(prefix="/conversations", tags=["Conversations"])
@@ -19,40 +21,71 @@ def get_conversation_messages(
 ):
     """
     Get all messages from a conversation using SQLChatMessageHistory.
-    
     Returns messages from the generic_agent_history table.
+
+    Access rules:
+    - Owner (user_id matches): full access.
+    - Non-owner + is_shared=True: read-only access.
+    - Non-owner + is_shared=False: 403.
     """
     try:
-        log.info(f"[CONVERSATIONS] Getting messages for conversation: {conversation_id}")
+        log.info(f"[CONVERSATIONS] User {user_id} requesting messages for conversation: {conversation_id}")
         
-        # 1. Get conversation to verify ownership
+        # 1. Get conversation
         conversation = db.get(Conversation, conversation_id)
         if not conversation:
             raise HTTPException(status_code=404, detail="Conversation not found")
         
-        # 2. Verify ownership
-        if conversation.user_id != user_id:
-            raise HTTPException(status_code=403, detail="Unauthorized access to conversation")
+        # 2. Access control
+        is_owner = conversation.user_id == user_id
+        if not is_owner:
+            if not conversation.is_shared:
+                log.info(f"[CONVERSATIONS] Access denied for user {user_id} to private conversation: {conversation_id}")
+                raise HTTPException(status_code=403, detail="Unauthorized access to conversation")
+            log.info(f"[CONVERSATIONS] Shared read-only access granted to user {user_id} for conversation: {conversation_id}")
+        else:
+            log.info(f"[CONVERSATIONS] Owner access granted to user {user_id} for conversation: {conversation_id}")
+        read_only = not is_owner
         
         # 3. Get messages from SQLChatMessageHistory
         chat_history = get_chat_history(conversation_id)
         messages = chat_history.messages
         
-        # 4. Format messages for response
+        # 4. Format messages for response (exclude system messages from UI)
         formatted_messages = []
         for msg in messages:
-            formatted_messages.append({
+            # Skip system messages - they're for agent context only, not for display
+            if msg.type == "system":
+                continue
+            
+            # Build message object
+            msg_obj = {
                 "role": msg.type,  # "human" or "ai"
                 "content": msg.content,
-            })
+            }
+            
+            # Add file metadata if present (backward compatible)
+            if hasattr(msg, "additional_kwargs") and msg.additional_kwargs.get("file"):
+                msg_obj["file"] = msg.additional_kwargs["file"]
+            
+            formatted_messages.append(msg_obj)
         
-        log.info(f"[CONVERSATIONS] Retrieved {len(formatted_messages)} messages")
+        log.info(f"[CONVERSATIONS] Retrieved {len(formatted_messages)} messages (read_only={read_only})")
         
         return {
             "conversation_id": conversation_id,
             "messages": formatted_messages,
             "count": len(formatted_messages),
             "agent_id": conversation.agent_id,
+            "title": conversation.title,
+            "enable_workspace_files": conversation.enable_workspace_files,
+            "enable_github_mcp": conversation.enable_github_mcp,
+            "enable_outlook_mcp": conversation.enable_outlook_mcp,
+            "enable_teams_mcp": conversation.enable_teams_mcp,
+            "enable_sharepoint_mcp": conversation.enable_sharepoint_mcp,
+            "github_repo_url": conversation.github_repo_url,
+            "is_shared": conversation.is_shared,
+            "read_only": read_only,
         }
         
     except HTTPException:
@@ -72,9 +105,10 @@ def delete_conversation(
     Delete a conversation and all its messages.
     
     Removes:
+    - OpenAI files (from conversation.openai_file_ids)
+    - OpenAI vector store (conversation.vector_store_id)
     - All messages from generic_agent_history table
     - Conversation record
-    - Note: Vector store files remain (cleanup could be added)
     """
     try:
         log.info(f"[CONVERSATIONS] Deleting conversation: {conversation_id}")
@@ -88,7 +122,27 @@ def delete_conversation(
         if conversation.user_id != user_id:
             raise HTTPException(status_code=403, detail="Unauthorized access to conversation")
         
-        # 3. Delete messages from generic_agent_history
+        # 3. Cleanup OpenAI resources (best-effort, don't block delete on failure)
+        try:
+            # Delete OpenAI files
+            for file_id in (conversation.openai_file_ids or []):
+                try:
+                    file_service.delete_file(file_id)
+                    log.info(f"[CONVERSATIONS] Deleted OpenAI file: {file_id}")
+                except Exception as e:
+                    log.info(f"[CONVERSATIONS] Failed to delete OpenAI file {file_id}: {e}")
+            
+            # Delete vector store
+            if conversation.vector_store_id:
+                try:
+                    file_service.delete_vector_store(conversation.vector_store_id)
+                    log.info(f"[CONVERSATIONS] Deleted vector store: {conversation.vector_store_id}")
+                except Exception as e:
+                    log.info(f"[CONVERSATIONS] Failed to delete vector store: {e}")
+        except Exception as e:
+            log.info(f"[CONVERSATIONS] OpenAI cleanup failed: {e}")
+        
+        # 4. Delete messages from generic_agent_history
         # SQLChatMessageHistory doesn't have a delete method, so we use raw SQL
         delete_messages_query = text(
             "DELETE FROM generic_agent_history WHERE session_id = :session_id"
@@ -97,7 +151,7 @@ def delete_conversation(
         messages_deleted = result.rowcount
         log.info(f"[CONVERSATIONS] Deleted {messages_deleted} messages from history")
         
-        # 4. Delete conversation record
+        # 5. Delete conversation record
         db.delete(conversation)
         db.commit()
         
@@ -150,8 +204,11 @@ def list_conversations(
             chat_history = get_chat_history(conv.id)
             messages = chat_history.messages
             last = None
-            if messages:
-                last_msg = messages[-1]
+            
+            # Get last non-system message for preview (skip system messages)
+            non_system_msgs = [m for m in messages if m.type != "system"]
+            if non_system_msgs:
+                last_msg = non_system_msgs[-1]
                 last = {
                     "role": last_msg.type,
                     "content": last_msg.content,
@@ -162,9 +219,14 @@ def list_conversations(
                 "agent_id": conv.agent_id,
                 "workspace_id": conv.workspace_id,
                 "enable_workspace_files": conv.enable_workspace_files,
+                "enable_github_mcp": conv.enable_github_mcp,
+                "enable_outlook_mcp": conv.enable_outlook_mcp,
+                "enable_teams_mcp": conv.enable_teams_mcp,
+                "enable_sharepoint_mcp": conv.enable_sharepoint_mcp,
+                "github_repo_url": conv.github_repo_url,
                 "created_at": conv.created_at.isoformat() if conv.created_at else None,
                 "updated_at": conv.updated_at.isoformat() if conv.updated_at else None,
-                "last": last_msg.content,
+                "last": last["content"] if last else None,
             })
        
         log.info(f"[CONVERSATIONS] Retrieved {len(formatted_conversations)} conversations")
@@ -179,3 +241,190 @@ def list_conversations(
     except Exception as e:
         log.info(f"[CONVERSATIONS] Failed to list conversations: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Failed to list conversations: {str(e)}")
+
+
+@router.put("/{conversation_id}/settings")
+async def update_conversation_settings(
+    conversation_id: str,
+    user_id: str = Query(...),
+    enable_github_mcp: bool = Query(None),
+    enable_outlook_mcp: bool = Query(None),
+    enable_teams_mcp: bool = Query(None),
+    enable_sharepoint_mcp: bool = Query(None),
+    github_repo_url: str = Query(None),
+    db: Session = Depends(get_db),
+):
+    """
+    Update MCP settings for a conversation.
+
+    Features:
+    - Update any combination of MCP flags
+    - Requires conversation ownership
+    - Returns updated conversation object
+    """
+    try:
+        log.info(f"[CONVERSATIONS] Updating conversation settings: {conversation_id}")
+
+        # 1. Get existing conversation
+        conversation = db.get(Conversation, conversation_id)
+        if not conversation:
+            raise HTTPException(status_code=404, detail="Conversation not found")
+
+        # 2. Verify ownership
+        if conversation.user_id != user_id:
+            raise HTTPException(status_code=403, detail="Unauthorized access to conversation")
+
+        # 3. Update only provided settings
+        if enable_github_mcp is not None:
+            conversation.enable_github_mcp = enable_github_mcp
+        if enable_outlook_mcp is not None:
+            conversation.enable_outlook_mcp = enable_outlook_mcp
+        if enable_teams_mcp is not None:
+            conversation.enable_teams_mcp = enable_teams_mcp
+        if enable_sharepoint_mcp is not None:
+            conversation.enable_sharepoint_mcp = enable_sharepoint_mcp
+        if github_repo_url is not None:
+            conversation.github_repo_url = github_repo_url
+
+        db.commit()
+        db.refresh(conversation)
+        log.info(f"[CONVERSATIONS] Updated conversation settings: {conversation_id}")
+
+        return {
+            "conversation_id": conversation.id,
+            "enable_github_mcp": conversation.enable_github_mcp,
+            "enable_outlook_mcp": conversation.enable_outlook_mcp,
+            "enable_teams_mcp": conversation.enable_teams_mcp,
+            "enable_sharepoint_mcp": conversation.enable_sharepoint_mcp,
+            "github_repo_url": conversation.github_repo_url,
+        }
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        log.error(f"[CONVERSATIONS] Failed to update conversation settings: {str(e)}")
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"Settings update failed: {str(e)}")
+
+
+@router.put("/{conversation_id}/share")
+def share_conversation(
+    conversation_id: str,
+    user_id: str = Query(...),
+    is_shared: bool = Query(...),
+    db: Session = Depends(get_db)
+):
+    """
+    Toggle sharing for a conversation.
+    Only the owner can share/unshare.
+    When is_shared=True, any authenticated user with the conversation ID can view and fork it.
+    """
+    try:
+        log.info(f"[CONVERSATIONS] User {user_id} toggling share status for conversation: {conversation_id} -> is_shared={is_shared}")
+
+        conversation = db.get(Conversation, conversation_id)
+        if not conversation:
+            raise HTTPException(status_code=404, detail="Conversation not found")
+
+        if conversation.user_id != user_id:
+            raise HTTPException(status_code=403, detail="Only the owner can share this conversation")
+
+        conversation.is_shared = is_shared
+        db.commit()
+        db.refresh(conversation)
+
+        log.info(f"[CONVERSATIONS] Conversation share status updated: {conversation_id} is_shared={is_shared}")
+        return {
+            "conversation_id": conversation.id,
+            "is_shared": conversation.is_shared,
+        }
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        log.error(f"[CONVERSATIONS] Failed to update share status: {str(e)}")
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"Share update failed: {str(e)}")
+
+
+@router.post("/{conversation_id}/fork")
+def fork_conversation(
+    conversation_id: str,
+    user_id: str = Query(...),
+    workspace_id: str = Query(None),
+    db: Session = Depends(get_db)
+):
+    """
+    Fork a shared conversation into the caller's own workspace.
+
+    - Source conversation must have is_shared=True.
+    - Copies all chat messages (generic_agent_history rows) to a new session.
+    - The forked conversation starts with no files (vector_store_id=None).
+    - Returns the new conversation_id.
+    """
+    try:
+        log.info(f"[CONVERSATIONS] User {user_id} forking conversation: {conversation_id}")
+
+        # 1. Fetch source conversation
+        source = db.get(Conversation, conversation_id)
+        if not source:
+            raise HTTPException(status_code=404, detail="Conversation not found")
+
+        # 2. Only shared conversations can be forked
+        if not source.is_shared:
+            raise HTTPException(status_code=403, detail="This conversation is not shared and cannot be forked")
+
+        # 3. Generate a new conversation ID
+        new_conv_id = str(uuid4())
+
+        # 4. Create the forked Conversation record
+        forked_conv = Conversation(
+            id=new_conv_id,
+            user_id=user_id,
+            client_id=source.client_id,
+            workspace_id=workspace_id or source.workspace_id,
+            agent_id=source.agent_id,
+            title=f"{source.title or 'Conversation'} (fork)" if source.title else "Forked Conversation",
+            # Files are NOT carried over — start fresh
+            vector_store_id=None,
+            openai_file_ids=[],
+            # MCP settings copied from source
+            enable_workspace_files=source.enable_workspace_files,
+            enable_github_mcp=source.enable_github_mcp,
+            enable_outlook_mcp=source.enable_outlook_mcp,
+            enable_teams_mcp=source.enable_teams_mcp,
+            enable_sharepoint_mcp=source.enable_sharepoint_mcp,
+            github_repo_url=source.github_repo_url,
+            # Not shared by default
+            is_shared=False,
+        )
+        db.add(forked_conv)
+        db.flush()  # Ensure forked_conv is persisted before inserting messages
+
+        # 5. Bulk-copy all history rows to the new session_id
+        copy_messages_query = text("""
+            INSERT INTO generic_agent_history (session_id, message, created_at, updated_at)
+            SELECT :new_id, message, created_at, updated_at
+            FROM generic_agent_history
+            WHERE session_id = :source_id
+            ORDER BY id ASC
+        """)
+        result = db.execute(copy_messages_query, {"new_id": new_conv_id, "source_id": conversation_id})
+        messages_copied = result.rowcount
+        log.info(f"[CONVERSATIONS] Copied {messages_copied} messages to forked conversation: {new_conv_id}")
+
+        db.commit()
+
+        log.info(f"[CONVERSATIONS] Fork complete: {conversation_id} (owner: {source.user_id}) -> {new_conv_id} (owner: {user_id})")
+        return {
+            "new_conversation_id": new_conv_id,
+            "title": forked_conv.title,
+            "messages_copied": messages_copied,
+        }
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        log.error(f"[CONVERSATIONS] Failed to fork conversation: {str(e)}")
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"Fork failed: {str(e)}")

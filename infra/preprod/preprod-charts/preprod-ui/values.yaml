@@ -1,12 +1,12 @@
 replicaCount: 1
 
 image:
-  repository: docker-ui.preprodmindstate.cloud/mindstate-ui/ui
-  tag: latest
+  repository: ghcr.io/mindstateai/ui-preprod
+  tag: preprod
   pullPolicy: Always
 
 imagePullSecrets:
-  - name: nexus-docker-creds
+  - name: ghcr-creds
 
 secrets:
   env:

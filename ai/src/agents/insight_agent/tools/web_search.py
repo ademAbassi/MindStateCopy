@@ -1,10 +1,14 @@
 # ai/src/agents/insight_agent/tools/web_search.py
+from dotenv import load_dotenv
 from langchain.tools import tool
 from langchain_tavily import TavilySearch
 
-from ..agent.llm_client import streaming_llm
+from ..agent.llm_client import tools_llm
 from ..agent.prompts import DATA_EXTRACTION_PROMPT
 from ..utils.logger import log
+import os
+load_dotenv()
+TAVILY_API_KEY = os.getenv("TAVILY_API_KEY_INSIGHT_AGENT")
 
 
 @tool
@@ -13,9 +17,10 @@ def web_search(query: str) -> str:
     Performs a web search and returns a dense list of numeric facts.
     ALWAYS robust to Tavily return formats.
     """
-    log.info(f"Executing web search for query: {query}")
+    log.info(f"[WEB_SEARCH_TOOL] Executing web search for query: {query}")
     
     tavily = TavilySearch(
+        api_key=TAVILY_API_KEY,
         search_depth="advanced",
         include_raw_content=True,
         max_results=5,
@@ -24,7 +29,7 @@ def web_search(query: str) -> str:
     try:
         response = tavily.invoke({"query": query})
     except Exception as e:
-        log.error(f"Web search failed: {e}")
+        log.error(f"[WEB_SEARCH_TOOL] Web search failed: {e}")
         return f"Search failed: {e}"
 
     # Normalize Tavily output
@@ -52,11 +57,11 @@ def web_search(query: str) -> str:
                 raw_text += f"\n--- SOURCE: {url} ---\n{content[:4000]}\n"
 
     if not raw_text.strip():
-        log.warning("No usable web content found")
+        log.warning("[WEB_SEARCH_TOOL] No usable web content found")
         return "No usable web content found."
 
     # LLM extraction (numeric facts only)
     extraction_prompt = DATA_EXTRACTION_PROMPT.format(query=query, web_data=raw_text)
     
-    log.debug(f"Extracting data from {len(raw_text)} characters of web content")
-    return streaming_llm.invoke(extraction_prompt).content
+    log.debug(f"[WEB_SEARCH_TOOL] Extracting data from {len(raw_text)} characters of web content")
+    return tools_llm.invoke(extraction_prompt).content

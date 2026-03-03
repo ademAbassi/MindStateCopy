@@ -84,6 +84,7 @@ export interface HistoryResponse {
     conversation_id: string;
     messages: Message[];
     count: number;
+    charts?: ChartData[];  // All charts generated in this conversation
 }
 
 export interface SessionInfo {
@@ -92,6 +93,18 @@ export interface SessionInfo {
     preview: string;
     lastActivity: string;
     messageCount: number;
+}
+
+export interface RagDocInfo {
+    filename: string;
+    size_kb: number;
+}
+
+export interface RagUploadResponse {
+    status: string;
+    filename: string;
+    chunks_created: number;
+    message: string;
 }
 
 // ---------------------------------------------
@@ -146,7 +159,9 @@ class FinanceAgentService {
     // Start new conversation (with optional file)
     async startSession(
         initialMessage: string,
-        file?: File
+        file?: File,
+        streaming?: boolean,
+        onStreamChunk?: (chunk: string) => void
     ): Promise<StartSessionResponse> {
         const formData = new FormData();
         if (file) {
@@ -154,12 +169,54 @@ class FinanceAgentService {
         }
         formData.append('user_id', this.getUserId());
         formData.append('message', initialMessage);
+        formData.append('streaming', String(streaming ?? false));
 
         try {
-            const response = await apiClient.post(`${API_BASE}/chat`, formData);
-            return response.data;
+            if (streaming && onStreamChunk) {
+                const baseURL = apiClient.defaults.baseURL || "";
+                const headers: HeadersInit = {};
+                const token = getAuthToken();
+
+                if (token) {
+                    headers["Authorization"] = `Bearer ${token}`;
+                }
+
+                const response = await fetch(`${baseURL}${API_BASE}/chat`, {
+                    method: "POST",
+                    body: formData,
+                    headers,
+                });
+
+                if (!response.ok) {
+                    throw new Error(`Streaming failed: ${response.status}`);
+                }
+
+                const conversationId = response.headers.get("X-Conversation-Id") || "";
+                const reader = response.body?.getReader();
+                if (!reader) throw new Error("No response body");
+
+                const decoder = new TextDecoder();
+                let fullResponse = "";
+
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+
+                    const text = decoder.decode(value, { stream: true });
+                    if (text) {
+                        fullResponse += text;
+                        onStreamChunk(text);
+                    }
+                }
+
+                return { response: fullResponse, conversation_id: conversationId, file_received: false };
+            } else {
+                const response = await apiClient.post(`${API_BASE}/chat`, formData);
+                return response.data;
+            }
         } catch (error: any) {
-            throw new Error(error.response?.data?.detail || 'Erreur lors de la création de la session');
+            console.error('[FINANCE] Start session error:', error);
+            throw new Error(error.response?.data?.detail || error.message || 'Erreur lors de la création de la session');
         }
     }
 
@@ -167,20 +224,64 @@ class FinanceAgentService {
     async sendMessage(
         userQuery: string,
         conversationId: string,
-        file?: File
+        file?: File,
+        streaming?: boolean,
+        onStreamChunk?: (chunk: string) => void
     ): Promise<ChatResponse> {
         const formData = new FormData();
         formData.append('message', userQuery);
+        formData.append('user_id', this.getUserId());
+        formData.append('streaming', String(streaming ?? false));
 
         if (file) {
             formData.append('file', file);
         }
 
         try {
-            const response = await apiClient.post(`${API_BASE}/chat/${conversationId}`, formData);
-            return response.data;
+            if (streaming && onStreamChunk) {
+                const baseURL = apiClient.defaults.baseURL || "";
+                const headers: HeadersInit = {};
+                const token = getAuthToken();
+
+                if (token) {
+                    headers["Authorization"] = `Bearer ${token}`;
+                }
+
+                const response = await fetch(`${baseURL}${API_BASE}/chat/${conversationId}`, {
+                    method: "POST",
+                    body: formData,
+                    headers,
+                });
+
+                if (!response.ok) {
+                    throw new Error(`Streaming failed: ${response.status}`);
+                }
+
+                const reader = response.body?.getReader();
+                if (!reader) throw new Error("No response body");
+
+                const decoder = new TextDecoder();
+                let fullResponse = "";
+
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+
+                    const text = decoder.decode(value, { stream: true });
+                    if (text) {
+                        fullResponse += text;
+                        onStreamChunk(text);
+                    }
+                }
+
+                return { response: fullResponse, conversation_id: conversationId };
+            } else {
+                const response = await apiClient.post(`${API_BASE}/chat/${conversationId}`, formData);
+                return response.data;
+            }
         } catch (error: any) {
-            throw new Error(error.response?.data?.detail || 'Erreur lors de l\'envoi du message');
+            console.error('[FINANCE] Send message error:', error);
+            throw new Error(error.response?.data?.detail || error.message || 'Erreur lors de l\'envoi du message');
         }
     }
 
@@ -252,6 +353,41 @@ class FinanceAgentService {
     async saveSession(session: any): Promise<void> {
         // Backend handles persistence. This is a stub to satisfy the UI interface.
         return;
+    }
+
+    // ── RAG Document Management ─────────────────────────────────────────
+
+    /** Upload a PDF document for RAG ingestion */
+    async uploadRagDocument(file: File): Promise<RagUploadResponse> {
+        const formData = new FormData();
+        formData.append('file', file);
+
+        try {
+            const response = await apiClient.post(`${API_BASE}/rag/docs`, formData);
+            return response.data;
+        } catch (error: any) {
+            throw new Error(error.response?.data?.detail || 'Error uploading document');
+        }
+    }
+
+    /** List all RAG documents */
+    async listRagDocuments(): Promise<RagDocInfo[]> {
+        try {
+            const response = await apiClient.get(`${API_BASE}/rag/docs`);
+            return response.data;
+        } catch (error: any) {
+            console.error('Error listing RAG documents:', error);
+            return [];
+        }
+    }
+
+    /** Delete a RAG document */
+    async deleteRagDocument(filename: string): Promise<void> {
+        try {
+            await apiClient.delete(`${API_BASE}/rag/docs/${encodeURIComponent(filename)}`);
+        } catch (error: any) {
+            throw new Error(error.response?.data?.detail || 'Error deleting document');
+        }
     }
 }
 

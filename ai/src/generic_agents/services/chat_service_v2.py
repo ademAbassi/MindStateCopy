@@ -1,16 +1,27 @@
 # ai/src/generic_agents/services/chat_service_v2.py
-from typing import List
+import base64
+import os
+from typing import List, Optional
 from fastapi import UploadFile
 from sqlalchemy.orm import Session
-from langchain_core.messages import SystemMessage, BaseMessage
+from langchain_core.messages import SystemMessage, BaseMessage, HumanMessage
+
 
 from ..db.models import Conversation
+from ..prompt import BasePrompts
 from ..services import file_service
 from ..services.agent import create_generic_agent, get_chat_history
 from ..services.summarizer import LIVE_BUFFER_SIZE
 from ..utils.logger import log
 
-from ai.src.platform_core.db.models import Agent
+
+IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".gif"}
+
+
+def is_image_file(filename: str) -> bool:
+    """Check if a file is an image based on its extension."""
+    ext = os.path.splitext(filename)[1].lower()
+    return ext in IMAGE_EXTENSIONS
 
 
 def build_agent_context(
@@ -57,7 +68,7 @@ async def handle_file_upload_to_conversation(
     file: UploadFile,
     conversation_id: str,
     db: Session
-) -> None:
+) -> dict:
     """
     Handle file upload and add to conversation vector store.
 
@@ -65,12 +76,29 @@ async def handle_file_upload_to_conversation(
         file: Uploaded file from request
         conversation_id: ID of the conversation
         db: Database session
+        
+    Returns:
+        File metadata dict for attaching to user message
     """
     log.info(f"[CHAT_SERVICE] Processing file upload: {file.filename}")
     
     # Read file content
     await file.seek(0)
     file_content = await file.read()
+    
+    # ── Image → base64 for vision (skip vector store) ──────────────
+    if is_image_file(file.filename):
+        ext = os.path.splitext(file.filename)[1].lower()
+        mime = f"image/{ext.lstrip('.')}"
+        log.info(f"[CHAT_SERVICE] Image detected ({file.filename}), encoding as base64 for vision")
+        b64 = base64.b64encode(file_content).decode("utf-8")
+        return {
+            "filename": file.filename,
+            "size": len(file_content),
+            "content_type": mime,
+            "is_image": True,
+            "image_base64": b64,
+        }
     
     # Upload to OpenAI
     openai_file_id = file_service.upload_file_bytes_to_openai(
@@ -93,6 +121,14 @@ async def handle_file_upload_to_conversation(
     chat_history.add_message(system_message)
     
     log.info(f"[CHAT_SERVICE] File uploaded and added to conversation vector store")
+    
+    # Return file metadata for attaching to user message
+    return {
+        "filename": file.filename,
+        "size": len(file_content),
+        "content_type": file.content_type,
+        "openai_file_id": openai_file_id,
+    }
 
 
 def handle_workspace_toggle_sync(
@@ -121,8 +157,8 @@ def handle_workspace_toggle_sync(
     db.commit()
 
 
-def create_agent_instance(
-    agent: Agent,
+async def create_agent_instance(
+    agent,
     model: str,
     conversation_id: str,
     enable_web_search: bool,
@@ -132,26 +168,22 @@ def create_agent_instance(
 ):
     """
     Create LangChain agent instance with configured tools.
-    
-    Args:
-        agent: Agent database object
-        model: LLM model name
-        conversation_id: ID of the conversation
-        enable_web_search: Enable web search tool
-        enable_code_interpreter: Enable code interpreter tool
-        db: Database session
-        streaming: Enable token streaming
-        
-    Returns:
-        Configured LangChain agent instance
     """
     # Get correct vector store for agent
     vector_store_id = file_service.get_agent_vector_store(conversation_id, db)
     enable_file_search = vector_store_id is not None
     
-    log.info(f"[CHAT_SERVICE] Creating agent with tools - Web:{enable_web_search}, Code:{enable_code_interpreter}, Files:{enable_file_search}, Streaming:{streaming}")
+    # Get conversation to check settings
+    conversation = db.get(Conversation, conversation_id)
+    enable_github_mcp = conversation.enable_github_mcp if conversation else False
+    enable_outlook_mcp = conversation.enable_outlook_mcp if conversation else False
+    enable_teams_mcp = conversation.enable_teams_mcp if conversation else False
+    enable_sharepoint_mcp = conversation.enable_sharepoint_mcp if conversation else False
+    github_repo_url = conversation.github_repo_url if conversation else None
     
-    agent_instance = create_generic_agent(
+    log.info(f"[CHAT_SERVICE] Creating agent with tools - Web:{enable_web_search}, Code:{enable_code_interpreter}, Files:{enable_file_search}, GitHub_MCP:{enable_github_mcp}, Outlook_MCP:{enable_outlook_mcp}, Teams_MCP:{enable_teams_mcp}, SharePoint_MCP:{enable_sharepoint_mcp}, Streaming:{streaming}")
+
+    agent_instance = await create_generic_agent(
         model=model,
         temperature=float(agent.temperature),
         base_prompt=agent.base_prompt,
@@ -159,6 +191,12 @@ def create_agent_instance(
         enable_code_interpreter=enable_code_interpreter,
         enable_file_search=enable_file_search,
         vector_store_id=vector_store_id,
+        enable_github_mcp=enable_github_mcp,
+        enable_outlook_mcp=enable_outlook_mcp,
+        enable_teams_mcp=enable_teams_mcp,
+        enable_sharepoint_mcp=enable_sharepoint_mcp,
+        github_repo_url=github_repo_url,
+        conversation_id=conversation_id,
         streaming=streaming,
     )
     
@@ -169,7 +207,8 @@ def run_agent_with_history(
     agent_instance,
     conversation_id: str,
     message: str,
-    db: Session
+    db: Session,
+    file_metadata: Optional[dict] = None,
 ) -> str:
     """
     Run agent with sliding window context and save response.
@@ -180,14 +219,49 @@ def run_agent_with_history(
     # Get chat history
     chat_history = get_chat_history(conversation_id)
     
-    # Add user message
-    chat_history.add_user_message(message)
+    # Default prompt for image-only uploads
+    image_prompt = message if message.strip() else BasePrompts.only_img_input()
+    
+    # Add user message to DB history
+    if file_metadata and file_metadata.get("is_image"):
+        # Save text-only placeholder (no base64 in DB!)
+        placeholder = f'{message}' if message.strip() else f'[Attached image: {file_metadata["filename"]}]'
+        chat_history.add_message(HumanMessage(
+            content=placeholder,
+            additional_kwargs={"file": {
+                "filename": file_metadata["filename"],
+                "content_type": file_metadata["content_type"],
+                "is_image": True,
+            }}
+        ))
+    elif file_metadata:
+        human_msg = HumanMessage(
+            content=message,
+            additional_kwargs={"file": file_metadata}
+        )
+        chat_history.add_message(human_msg)
+    else:
+        chat_history.add_user_message(message)
     
     # Build sliding window context: [Summary] + [Last N Messages]
     context = build_agent_context(conversation_id, db)
     
+    # Inject multimodal image into live context (replaces text placeholder)
+    if file_metadata and file_metadata.get("is_image"):
+        mime = file_metadata["content_type"]
+        b64 = file_metadata["image_base64"]
+        context[-1] = HumanMessage(
+            content=[
+                {"type": "text", "text": image_prompt},
+                {
+                    "type": "image_url",
+                    "image_url": {"url": f"data:{mime};base64,{b64}"},
+                },
+            ]
+        )
+    
     # Run agent with windowed context (not full history)
-    log.info(f"[CHAT_SERVICE] Running agent with message: {message[:50]}...")
+    log.info(f"[CHAT_SERVICE] Running agent with message: {(message or '[image-only]')[:50]}...")
     result = agent_instance.invoke({"messages": context})
     
     # Extract AI response
@@ -203,7 +277,8 @@ async def stream_agent_response(
     agent_instance,
     conversation_id: str,
     message: str,
-    db: Session
+    db: Session,
+    file_metadata: Optional[dict] = None,
 ):
     """
     Async generator that streams agent response tokens.
@@ -213,13 +288,48 @@ async def stream_agent_response(
     # Get chat history
     chat_history = get_chat_history(conversation_id)
     
-    # Add user message BEFORE streaming
-    chat_history.add_user_message(message)
+    # Default prompt for image-only uploads
+    image_prompt = message if message.strip() else "Analyze this image."
+    
+    # Add user message to DB history BEFORE streaming
+    if file_metadata and file_metadata.get("is_image"):
+        # Save text-only placeholder (no base64 in DB!)
+        placeholder = f'{message}' if message.strip() else f'[Attached image: {file_metadata["filename"]}]'
+        chat_history.add_message(HumanMessage(
+            content=placeholder,
+            additional_kwargs={"file": {
+                "filename": file_metadata["filename"],
+                "content_type": file_metadata["content_type"],
+                "is_image": True,
+            }}
+        ))
+    elif file_metadata:
+        human_msg = HumanMessage(
+            content=message,
+            additional_kwargs={"file": file_metadata}
+        )
+        chat_history.add_message(human_msg)
+    else:
+        chat_history.add_user_message(message)
     
     # Build sliding window context: [Summary] + [Last N Messages]
     context = build_agent_context(conversation_id, db)
     
-    log.info(f"[CHAT_SERVICE] Streaming agent response for message: {message[:50]}...")
+    # Inject multimodal image into live context (replaces text placeholder)
+    if file_metadata and file_metadata.get("is_image"):
+        mime = file_metadata["content_type"]
+        b64 = file_metadata["image_base64"]
+        context[-1] = HumanMessage(
+            content=[
+                {"type": "text", "text": image_prompt},
+                {
+                    "type": "image_url",
+                    "image_url": {"url": f"data:{mime};base64,{b64}"},
+                },
+            ]
+        )
+    
+    log.info(f"[CHAT_SERVICE] Streaming agent response for message: {(message or '[image-only]')[:50]}...")
 
     # Accumulate full response for DB save
     full_response = ""
@@ -229,12 +339,23 @@ async def stream_agent_response(
         {"messages": context},
         version="v2"
     ):
-        # Look for LLM stream events with token content
         if event["event"] == "on_chat_model_stream":
             chunk = event["data"].get("chunk")
             if chunk and hasattr(chunk, "content") and chunk.content:
-                full_response += chunk.content
-                yield chunk.content
+                # Handle both string (OpenAI) and list (Claude/Anthropic) content types
+                content = chunk.content
+                if isinstance(content, list):
+                    # Claude returns content blocks as list, extract text from each
+                    text_content = "".join(
+                        block.get("text", "") if isinstance(block, dict) else str(block)
+                        for block in content
+                    )
+                else:
+                    text_content = content
+                
+                if text_content:
+                    full_response += text_content
+                    yield text_content
     
     # Save AI response to history AFTER streaming completes
     if full_response:

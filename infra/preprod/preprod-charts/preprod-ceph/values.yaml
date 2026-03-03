@@ -1,0 +1,48 @@
+# Ceph RGW Configuration
+image:
+  repository: quay.io/ceph/demo
+  tag: latest
+  pullPolicy: IfNotPresent
+
+# Ceph demo environment variables
+ceph:
+  demoUser: mindstate
+  demoAccessKey: admindstate
+  demoSecretKey: admin@MindState_2025
+  demoBucket: mindstate
+  # Set to true to run init job that configures pools
+  runInitJob: false
+
+# Storage - DISABLED for demo container (uses emptyDir)
+# Enable only if you need data persistence AND can ensure PVC cleanup
+persistence:
+  enabled: false
+  etc:
+    size: 1Gi
+    storageClass: ""
+  var:
+    size: 50Gi
+    storageClass: ""
+
+# Service configuration
+service:
+  type: ClusterIP
+  s3Port: 8080
+  dashboardPort: 5000
+
+# Dashboard
+dashboard:
+  enabled: true
+  host: ceph.preprodmindstate.cloud
+
+# Resources
+resources:
+  limits:
+    cpu: "2"
+    memory: 4Gi
+  requests:
+    cpu: "500m"
+    memory: 1Gi
+
+# Namespace
+namespace: mindstate-preprod

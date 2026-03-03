@@ -77,26 +77,19 @@ def generate_swot(query: str) -> str:
         elif line.startswith("-") and current_section:
             sections[current_section].append(line[1:].strip())
 
-    # 4. Fallback if a quadrant is empty
+    # 4. Programmatic fallback for empty blocks + Limit to 5 bullets
+    fallbacks = {
+        "Strengths": "Available public sources do not provide sufficient evidence of a distinctive internal strength.",
+        "Weaknesses": "Based on available sources, no specific internal limitations can be reliably identified.",
+        "Opportunities": "Publicly available market information does not indicate a concrete opportunity at this time.",
+        "Threats": "Based on available public sources, no specific external risk can be substantiated."
+    }
+
     for k in sections:
         if not sections[k]:
-            sections[k] = ["No verifiable data found."] * 5
+            sections[k] = [fallbacks[k]]
         else:
             sections[k] = sections[k][:5]
-
-    # Enforce minimum bullets per quadrant
-    for k in sections:
-        if len(sections[k]) < 2:
-            base = (
-                sections[k][0]
-                if sections[k]
-                else "Limited publicly disclosed data creates strategic uncertainty"
-            )
-            while len(sections[k]) < 2:
-                sections[k].append(
-                    f"{base} (impact amplified by limited transparency)"
-                )
-        sections[k] = sections[k][:5]
 
     # 5. Load HTML template
     template_file = os.path.join(TEMPLATES_DIR, "swot.html")

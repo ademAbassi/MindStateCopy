@@ -2,15 +2,21 @@
    LAYOUT - SIDEBAR RESPONSIVE STYLES
    ================================================ */
 
+/* Debug
+* {
+  outline: 1px solid red;
+}
+*/
+
 .layout-content-wrapper {
-  margin-left: 108px; /* Default collapsed state (80px + 16px left + 12px gap) */
-  transition: margin-left 0.3s ease;
+  margin-left: 25px;
+  transition: margin-left 0.35s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 /* When sidebar is expanded */
 .sidebar:not(.collapsed) ~ * .layout-content-wrapper,
 body:has(.sidebar:not(.collapsed)) .layout-content-wrapper {
-  margin-left: 292px; /* Expanded state (264px + 16px left + 12px gap) */
+  margin-left: 25px;
 }
 
 /* Mobile - No sidebar margin (sidebar hidden by default) */

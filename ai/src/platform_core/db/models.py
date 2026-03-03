@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import Optional
 from uuid import uuid4
 from pydantic import BaseModel, EmailStr
-from sqlalchemy import JSON, Boolean, Column, DateTime, Float, Integer, String, Text, UniqueConstraint, ForeignKey
+from sqlalchemy import JSON, Boolean, Column, DateTime, Float, Integer, String, Text, UniqueConstraint, ForeignKey, text
 
 from ai.src.data.base import Base
 
@@ -49,12 +49,14 @@ class UserModel(Base, TimestampMixin):
     )
 
     # 🔐 ABAC / Usage control
-    requests = Column(Integer, nullable=True, default=0)
+    requests = Column(Integer, nullable=False, default=0)
+    requests_limit = Column(Integer, nullable=False, default=1000, server_default=text("1000"))
 
-    # 🔧 Cost model
-    costs = Column(Integer, nullable=True, default=0)
+    # 💰 Cost model (DOUBLE PRECISION)
+    costs = Column(Float, nullable=False, default=0.0)
+    costs_limit = Column(Float, nullable=False, default=5.0, server_default=text("5.0"))
 
-      # 🔒 FINAL FK RULES
+    # 🔒 FINAL FK RULES
     default_workspace_id = Column(
         String,
         ForeignKey(
@@ -98,8 +100,8 @@ class Workspace(Base, TimestampMixin):
     )
 
 
-class OpenAIUsage(Base, TimestampMixin):
-    __tablename__ = "openai_usage"
+class LlmUsage(Base, TimestampMixin):
+    __tablename__ = "llm_usage"
 
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(String, index=True, nullable=False)
@@ -140,6 +142,7 @@ class UserProfileModel(Base, TimestampMixin):
     default_workspace_id = Column(String)
     default_agent_id = Column(String)
     default_model = Column(String)
+    prefer_original_language = Column(Boolean, default=True)
 
 
 class UserCreate(BaseModel):
@@ -152,6 +155,7 @@ class UserCreate(BaseModel):
     phone: Optional[str] = None
     prompt: Optional[str] = None
     selected_agent: Optional[str] = None
+    prefer_original_language: bool | None = True
 
 
 class MessageRequest(BaseModel):

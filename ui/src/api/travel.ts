@@ -76,13 +76,7 @@ export const clientService = {
         return data;
     },
 
-    create: async (payload: {
-        first_name: string;
-        last_name: string;
-        phone?: string;
-        email?: string;
-        user_id: string | null;
-    }) => {
+    create: async (payload: Partial<Client>) => {
         const { data } = await apiClient.post(
             `${API_BASE}/clients`,
             payload

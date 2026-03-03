@@ -22,13 +22,18 @@ router = APIRouter(prefix="/agents", tags=["Agents Chat"])
 async def start_chat(
     agent_id: str,
     user_id: str = Form(...),
-    message: str = Form(...),
+    message: str = Form(""),
     model: str = Form(...),
     workspace_id: Optional[str] = Form(None),
     file: Optional[UploadFile] = File(None),
     enable_web_search: Optional[bool] = Form(False),
     enable_code_interpreter: Optional[bool] = Form(False),
     enable_workspace_files: Optional[bool] = Form(False),
+    enable_github_mcp: Optional[bool] = Form(False),
+    github_repo_url: Optional[str] = Form(None),
+    enable_outlook_mcp: Optional[bool] = Form(False),
+    enable_teams_mcp: Optional[bool] = Form(False),
+    enable_sharepoint_mcp: Optional[bool] = Form(False),
     streaming: Optional[bool] = Form(True),
     background_tasks: BackgroundTasks = None,
     db: Session = Depends(get_db),
@@ -52,7 +57,7 @@ async def start_chat(
         log.info(f"[CHAT] Using workspace: {workspace.id}")
         
         # 2. Ensure agent exists
-        agent = agent_service.ensure_agent(db, agent_id, workspace.id, user_id, message)
+        agent = agent_service.ensure_agent(db, agent_id, workspace.id, user_id)
         log.info(f"[CHAT] Using agent: {agent.id}")
         
         # 3. Create new conversation
@@ -63,6 +68,11 @@ async def start_chat(
             agent_id=str(agent.id),
             title=generate_conversation_title(message),
             enable_workspace_files=enable_workspace_files,
+            enable_github_mcp=enable_github_mcp,
+            enable_outlook_mcp=enable_outlook_mcp,
+            enable_teams_mcp=enable_teams_mcp,
+            enable_sharepoint_mcp=enable_sharepoint_mcp,
+            github_repo_url=github_repo_url,
         )
         db.add(conversation)
         db.commit()
@@ -70,8 +80,9 @@ async def start_chat(
         log.info(f"[CHAT] Created conversation: {conversation.id}")
         
         # 4. Handle file upload (if provided)
+        file_metadata = None
         if file:
-            await chat_service_v2.handle_file_upload_to_conversation(
+            file_metadata = await chat_service_v2.handle_file_upload_to_conversation(
                 file=file,
                 conversation_id=conversation.id,
                 db=db
@@ -86,7 +97,7 @@ async def start_chat(
             )
         
         # 6. Create LangChain agent
-        agent_instance = chat_service_v2.create_agent_instance(
+        agent_instance = await chat_service_v2.create_agent_instance(
             agent=agent,
             model=model,
             conversation_id=conversation.id,
@@ -104,7 +115,8 @@ async def start_chat(
                     agent_instance=agent_instance,
                     conversation_id=conversation.id,
                     message=message,
-                    db=db
+                    db=db,
+                    file_metadata=file_metadata,
                 ),
                 media_type="text/plain",
                 headers={"X-Conversation-Id": conversation.id}
@@ -114,7 +126,8 @@ async def start_chat(
                 agent_instance=agent_instance,
                 conversation_id=conversation.id,
                 message=message,
-                db=db
+                db=db,
+                file_metadata=file_metadata,
             )
             
             log.info(f"[CHAT] Conversation completed successfully")
@@ -139,15 +152,19 @@ async def start_chat(
 
 @router.post("/{agent_id}/chat/{conversation_id}")
 async def continue_chat(
-    agent_id: str,
     conversation_id: str,
     user_id: str = Form(...),
-    message: str = Form(...),
+    message: str = Form(""),
     model: str = Form(...),
     file: Optional[UploadFile] = File(None),
     enable_web_search: Optional[bool] = Form(False),
     enable_code_interpreter: Optional[bool] = Form(False),
     enable_workspace_files: Optional[bool] = Form(False),
+    enable_github_mcp: Optional[bool] = Form(False),
+    github_repo_url: Optional[str] = Form(None),
+    enable_outlook_mcp: Optional[bool] = Form(False),
+    enable_teams_mcp: Optional[bool] = Form(False),
+    enable_sharepoint_mcp: Optional[bool] = Form(False),
     streaming: Optional[bool] = Form(True),
     background_tasks: BackgroundTasks = None,
     db: Session = Depends(get_db),
@@ -173,14 +190,25 @@ async def continue_chat(
         if conversation.user_id != user_id:
             raise HTTPException(status_code=403, detail="Unauthorized access to conversation")
         
+        # Update flags if changed
+        conversation.enable_github_mcp = enable_github_mcp
+        if github_repo_url is not None:
+            conversation.github_repo_url = github_repo_url
+        conversation.enable_outlook_mcp = enable_outlook_mcp
+        conversation.enable_teams_mcp = enable_teams_mcp
+        conversation.enable_sharepoint_mcp = enable_sharepoint_mcp
+        db.commit()
+        db.refresh(conversation)
+        
         # 3. Get agent from conversation (ignore path agent_id - backend handles it)
         agent = db.get(Agent, int(conversation.agent_id))
         if not agent:
             raise HTTPException(status_code=404, detail="Agent not found")
         
         # 4. Handle file upload (if provided)
+        file_metadata = None
         if file:
-            await chat_service_v2.handle_file_upload_to_conversation(
+            file_metadata = await chat_service_v2.handle_file_upload_to_conversation(
                 file=file,
                 conversation_id=conversation.id,
                 db=db
@@ -194,7 +222,7 @@ async def continue_chat(
         )
         
         # 6. Create LangChain agent
-        agent_instance = chat_service_v2.create_agent_instance(
+        agent_instance = await chat_service_v2.create_agent_instance(
             agent=agent,
             model=model,
             conversation_id=conversation.id,
@@ -212,7 +240,8 @@ async def continue_chat(
                     agent_instance=agent_instance,
                     conversation_id=conversation.id,
                     message=message,
-                    db=db
+                    db=db,
+                    file_metadata=file_metadata,
                 ),
                 media_type="text/plain",
                 headers={"X-Conversation-Id": conversation.id}
@@ -222,7 +251,8 @@ async def continue_chat(
                 agent_instance=agent_instance,
                 conversation_id=conversation.id,
                 message=message,
-                db=db
+                db=db,
+                file_metadata=file_metadata,
             )
 
             log.info(f"[CHAT] Conversation continued successfully")
@@ -245,3 +275,5 @@ async def continue_chat(
         log.info(f"[CHAT] Failed to continue conversation: {str(e)}")
         db.rollback()
         raise HTTPException(status_code=500, detail=f"Chat failed: {str(e)}")
+
+

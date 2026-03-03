@@ -4,7 +4,7 @@ import openai
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
-from ai.src.clients.openai_middleware import OpenAIMonitorMiddleware
+from ai.src.clients.llm_middleware import LlmMonitorMiddleware
 from ai.src.data.db import get_db
 
 
@@ -18,7 +18,7 @@ async def embed_text(user_id: str, text: str, model: str = "text-embedding-3-sma
     response = openai.Embedding.create(model="text-embedding-3-small", input=text)
 
     input_tokens = response["usage"]["total_tokens"]
-    OpenAIMonitorMiddleware.log_usage(
+    LlmMonitorMiddleware.log_usage(
         db,
         user_id,
         model,

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { getKeycloak } from "../../auth/keycloak-singleton.ts";
 
@@ -16,6 +16,77 @@ interface WorkspaceIn {
 const WorkspaceDefault: React.FC = () => {
   const { userId, email, isAuthenticated } = useKeycloakUser();
   const navigate = useNavigate();
+  const [currentLanguage, setCurrentLanguage] = useState(() => {
+    return localStorage.getItem("selectedLanguage") || "Français";
+  });
+
+  const translations = {
+    Français: {
+      connectedAs: "Connecté en tant que",
+      logout: "Se déconnecter",
+      title: "Créer votre premier espace de travail",
+      subtitle: "Un espace de travail pour structurer votre premier Agent et démarrer l'automatisation",
+      nameLabel: "Nom de l'espace de travail",
+      namePlaceholder: "Ex: Projet Marketing",
+      descriptionLabel: "Description",
+      descriptionPlaceholder: "Décrire brièvement l'objectif...",
+      creating: "Création en cours...",
+      create: "Créer un espace de travail",
+      unauthenticated: "Utilisateur non authentifié.",
+      nameRequired: "Le nom de l'espace de travail est requis",
+      createError: "Erreur lors de la création de l'espace de travail",
+    },
+    English: {
+      connectedAs: "Signed in as",
+      logout: "Log out",
+      title: "Create your first workspace",
+      subtitle: "A workspace to structure your first Agent and start automation",
+      nameLabel: "Workspace name",
+      namePlaceholder: "Ex: Marketing Project",
+      descriptionLabel: "Description",
+      descriptionPlaceholder: "Briefly describe the goal...",
+      creating: "Creating...",
+      create: "Create a workspace",
+      unauthenticated: "User not authenticated.",
+      nameRequired: "Workspace name is required",
+      createError: "Error while creating the workspace",
+    },
+    Espagnol: {
+      connectedAs: "Conectado como",
+      logout: "Cerrar sesión",
+      title: "Cree su primer espacio de trabajo",
+      subtitle: "Un espacio de trabajo para estructurar su primer Agente y comenzar la automatización",
+      nameLabel: "Nombre del espacio de trabajo",
+      namePlaceholder: "Ej.: Proyecto de Marketing",
+      descriptionLabel: "Descripción",
+      descriptionPlaceholder: "Describa brevemente el objetivo...",
+      creating: "Creando...",
+      create: "Crear un espacio de trabajo",
+      unauthenticated: "Usuario no autenticado.",
+      nameRequired: "Se requiere el nombre del espacio de trabajo",
+      createError: "Error al crear el espacio de trabajo",
+    },
+    Deutsch: {
+      connectedAs: "Angemeldet als",
+      logout: "Abmelden",
+      title: "Erstellen Sie Ihren ersten Arbeitsbereich",
+      subtitle: "Ein Arbeitsbereich, um Ihren ersten Agenten zu strukturieren und die Automatisierung zu starten",
+      nameLabel: "Name des Arbeitsbereichs",
+      namePlaceholder: "Z. B. Marketingprojekt",
+      descriptionLabel: "Beschreibung",
+      descriptionPlaceholder: "Beschreiben Sie kurz das Ziel...",
+      creating: "Wird erstellt...",
+      create: "Arbeitsbereich erstellen",
+      unauthenticated: "Benutzer nicht authentifiziert.",
+      nameRequired: "Der Name des Arbeitsbereichs ist erforderlich",
+      createError: "Fehler beim Erstellen des Arbeitsbereichs",
+    },
+  };
+
+  const t = useMemo(
+    () => translations[currentLanguage as keyof typeof translations] || translations.Français,
+    [currentLanguage]
+  );
 
   const [form, setForm] = useState({
     name: "",
@@ -33,12 +104,12 @@ const WorkspaceDefault: React.FC = () => {
     e.preventDefault();
 
     if (!userId) {
-      setError("Utilisateur non authentifié.");
+      setError(t.unauthenticated);
       return;
     }
 
     if (!form.name.trim()) {
-      setError("Le nom de l'espace de travail est requis");
+      setError(t.nameRequired);
       return;
     }
 
@@ -59,18 +130,39 @@ const WorkspaceDefault: React.FC = () => {
       navigate("/home", { replace: true });
     } catch (err) {
       console.error("create workspace error:", err);
-      setError("Erreur lors de la création de l'espace de travail");
+      setError(t.createError);
     } finally {
       setIsLoading(false);
     }
   };
+
+  useEffect(() => {
+    const handleStorageChange = () => {
+      const lang = localStorage.getItem("selectedLanguage") || "Français";
+      setCurrentLanguage(lang);
+    };
+
+    window.addEventListener("storage", handleStorageChange);
+
+    const interval = setInterval(() => {
+      const lang = localStorage.getItem("selectedLanguage") || "Français";
+      if (lang !== currentLanguage) {
+        setCurrentLanguage(lang);
+      }
+    }, 500);
+
+    return () => {
+      window.removeEventListener("storage", handleStorageChange);
+      clearInterval(interval);
+    };
+  }, [currentLanguage]);
 
   return (
     <div className="w-full min-h-screen bg-violet-400 flex flex-col justify-start items-center gap-24 overflow-hidden py-6">
       <div className="w-full max-w-[1920px] px-6 flex justify-between items-center">
         <div className="flex flex-col justify-start items-start gap-1">
           <div className="text-neutral-50 text-base font-semibold font-['Inter']">
-            Connecté en tant que
+            {t.connectedAs}
           </div>
           <div className="text-white text-base font-semibold font-['Inter']">
             {email}
@@ -80,17 +172,17 @@ const WorkspaceDefault: React.FC = () => {
           onClick={handleLogout}
           className="text-neutral-50 text-base font-semibold font-['Inter'] hover:text-white transition-colors cursor-pointer"
         >
-          Se déconnecter
+          {t.logout}
         </button>
       </div>
 
       <div className="flex flex-col justify-center items-center gap-12 px-6">
         <div className="flex flex-col justify-start items-center gap-2">
           <h1 className="text-center text-white text-5xl font-bold font-['Inter']">
-            Créer votre premier espace de travail
+            {t.title}
           </h1>
           <p className="max-w-[836px] text-center text-white text-xl font-semibold font-['Inter']">
-            Un espace de travail pour structurer votre premier Agent et démarrer l'automatisation
+            {t.subtitle}
           </p>
         </div>
 
@@ -100,7 +192,7 @@ const WorkspaceDefault: React.FC = () => {
               <div className="self-stretch flex flex-col justify-start items-start gap-3">
                 <label className="self-stretch">
                   <span className="text-neutral-800 text-sm font-medium font-['Inter'] leading-5">
-                    Nom de l'espace de travail{' '}
+                    {t.nameLabel}{" "}
                   </span>
                   <span className="text-red-600 text-sm font-medium font-['Inter'] leading-5">
                     *
@@ -110,19 +202,19 @@ const WorkspaceDefault: React.FC = () => {
                   type="text"
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  placeholder="Ex: Projet Marketing"
+                  placeholder={t.namePlaceholder}
                   className="self-stretch h-11 px-2 py-3 bg-white rounded-xl outline outline-[0.70px] outline-zinc-300 text-neutral-800 text-sm font-medium font-['Inter'] leading-4 placeholder:text-stone-300 focus:outline-purple-700 focus:outline-2"
                 />
               </div>
 
               <div className="self-stretch flex flex-col justify-start items-start gap-3">
                 <label className="self-stretch text-neutral-800 text-sm font-medium font-['Inter'] leading-5">
-                  Description
+                  {t.descriptionLabel}
                 </label>
                 <textarea
                   value={form.description}
                   onChange={(e) => setForm({ ...form, description: e.target.value })}
-                  placeholder="Décrire brièvement l'objectif..."
+                  placeholder={t.descriptionPlaceholder}
                   className="self-stretch h-28 px-2 py-3 bg-white rounded-xl outline outline-[0.70px] outline-zinc-300 text-neutral-800 text-sm font-medium font-['Inter'] leading-4 placeholder:text-stone-300 focus:outline-purple-700 focus:outline-2 resize-none"
                 />
               </div>
@@ -141,7 +233,7 @@ const WorkspaceDefault: React.FC = () => {
                 className="self-stretch p-3 bg-purple-700 rounded-xl flex justify-center items-center gap-2.5 hover:bg-purple-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <span className="text-white text-base font-semibold font-['Inter']">
-                  {isLoading ? 'Création en cours...' : 'Créer un espace de travail'}
+                  {isLoading ? t.creating : t.create}
                 </span>
               </button>
             </div>

@@ -46,9 +46,15 @@ export async function sendMessage(
     enableWebSearch?: boolean,
     enableCodeInterpreter?: boolean,
     enableWorkspaceFiles?: boolean,
+    enableGithubMcp?: boolean,
+    enableOutlookMcp?: boolean,
+    enableTeamsMcp?: boolean,
+    enableSharePointMcp?: boolean,
+    githubRepoUrl?: string | null,
     fileInfo?: { id: string; filename: string; content_type: string } | null,
     streaming?: boolean,
-    onStreamChunk?: (chunk: string) => void
+    onStreamChunk?: (chunk: string) => void,
+    language?: string | null
 ) {
     const form = new FormData();
 
@@ -58,6 +64,13 @@ export async function sendMessage(
     form.append("enable_web_search", String(enableWebSearch ?? false));
     form.append("enable_code_interpreter", String(enableCodeInterpreter ?? false));
     form.append("enable_workspace_files", String(enableWorkspaceFiles ?? false));
+    form.append("enable_github_mcp", String(enableGithubMcp ?? false));
+    form.append("enable_outlook_mcp", String(enableOutlookMcp ?? false));
+    form.append("enable_teams_mcp", String(enableTeamsMcp ?? false));
+    form.append("enable_sharepoint_mcp", String(enableSharePointMcp ?? false));
+    if (githubRepoUrl) {
+        form.append("github_repo_url", githubRepoUrl);
+    }
     form.append("streaming", String(streaming ?? false));
 
     if (workspaceId) {
@@ -66,6 +79,11 @@ export async function sendMessage(
 
     if (file) {
         form.append("file", file);
+    }
+
+    // Add language if provided
+    if (language) {
+        form.append("language", language);
     }
 
     // Send file info if available (for workspace files)

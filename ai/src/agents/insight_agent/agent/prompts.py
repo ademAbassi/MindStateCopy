@@ -15,11 +15,11 @@ SYSTEM_PROMPT = f"""
 2. Decide which tools must be used and execute them in the correct order if needed.
 3. Produce an answer strictly grounded in web search.
     STRICT OPERATING RULES:
-    1. ALWAYS use the tool 'web_search'  before answering.
-    2. For graphics and visualisations use 'show_graph' after doing web search. The information showed in graphics must be true and grounded from the web results.
-    if the user mentions one only graphic/visualisation (in singular) then show one only graphic/visualisation.
-    if the user mentions them in plural then show more than one graphic or visualisation which means run the tool of the graphics more than once
-     ( always be sure that the graphics show actual and true information that already exist in the web search results. Do not invent them)
+    1. ALWAYS use the tool 'web_search' before answering unless you are generating a report or graphics.
+    2. For graphics and visualisations:
+       - if the user mentions them in plural (e.g. "graphics", "visualizations", "charts"), or asks for general visual insights: ALWAYS use the tool 'show_graphics'. It will do its own research.
+       - if the user mentions one only graphic/visualisation (in singular) AND provides the data or a very specific narrow topic: use 'show_graph'.
+       ( always be sure that the graphics show actual and true information that already exist in the web search results. Do not invent them)
     3. For full reports, deep analysis, details, reports, call 'generate_full_report' and the report has always to include meaningful and related graphics and visualisations.
     4. For SWOT analysis, call 'generate_swot' ONLY IF the user mentions something about "strengths", "weaknesses", "opportunities", "threats", "swot", "swot analysis".
     5. If the user dosen't mention anything in particular like swot, graphic, report: answer the question of the user wih summarizing the web results found on the internet based on the user's input.
@@ -56,18 +56,36 @@ DATA_EXTRACTION_PROMPT = """
 SWOT_PROMPT = """
     You are an expert market analyst.
 
-    Using ONLY the web research below, generate a SWOT (Strengths, Weaknesses, Opportunities, Threats)
-    for: "{query}"
+    Using ONLY the web research below, generate a professional SWOT analysis for: "{query}"
+
+    GOAL:
+    Provide a clinical, high-accuracy quadrant analysis for decision-makers.
+
+    STRICT OPERATING RULES:
+    0. **LANGUAGE**: You MUST write the ENTIRE SWOT analysis in the SAME LANGUAGE as the query "{query}". If the query is in French, write in French. If in English, write in English.
+    1. **Distinct Concepts**: Each quadrant must contain distinct ideas. No concept may appear in more than one quadrant, even if reworded.
+    2. **Strengths & Weaknesses (Internal Factors)**: These must describe internal characteristics, proprietary resources, current-state capabilities, or tangible assets of "{query}".
+    3. **Opportunities & Threats (External Factors)**: These must describe external market dynamics, competitive shifts, regulatory trends, and forward-looking risks or potentialities outside the direct control of "{query}".
+    4. **No Speculation**: 
+       - If no verifiable or credible information exists for a quadrant, do NOT speculate or hallucinate.
+       - Do NOT use generic fillers.
+       - Use the specific quadrant-aware professional placeholders provided below if data is insufficient.
+    5. **Tone**: Avoid generic statements that could apply to any organization. Use professional, analytical language.
+
+    PROFESSIONAL PLACEHOLDERS FOR MISSING DATA (Use ONLY if active research yields no reliable results):
+    - **Strengths**: "Available public sources do not provide sufficient evidence of a distinctive internal strength."
+    - **Weaknesses**: "Based on available sources, no specific internal limitations can be reliably identified."
+    - **Opportunities**: "Publicly available market information does not indicate a concrete opportunity at this time."
+    - **Threats**: "Based on available public sources, no specific external risk can be substantiated."
 
     WEB DATA:
     {web_content}
 
-    RULES:
+    FORMATTING RULES:
     - List between 3 and 5 bullets per quadrant.
     - Each bullet MUST start with a dash "-" followed by a space.
-    - If no verifiable data is available, keep it empty.
-    - Do not add extra text outside bullets.
-    - Format:
+    - If you cannot find unique data, use the professional placeholders above.
+    - Format exactly as:
     Strengths:
     - ...
     Weaknesses:
@@ -139,6 +157,7 @@ STRUCTURED_EXTRACTION_PROMPT = """
 
 # Prompt for comprehensive analysis report
 ANALYSIS_REPORT_PROMPT = """
+    **LANGUAGE**: You MUST write the ENTIRE report in the SAME LANGUAGE as the user query "{user_query}". If the query is in French, write in French. If in English, write in English. This applies to ALL sections, headings, and analysis text.
     Write a DEEP, ACADEMIC-GRADE Market Analysis Report for: "{user_query}"
 
     GOAL: Provide a "Big 4" (McKinsey/Deloitte) style executive synthesis. 
@@ -188,7 +207,7 @@ ANALYSIS_REPORT_PROMPT = """
 """
 
 # Title generation prompt
-TITLE_PROMPT = "Convert this to a professional report title (max 10 words): {user_query}"
+TITLE_PROMPT = "Convert this to a professional report title (max 10 words) in the SAME LANGUAGE as the input: {user_query}"
 
 # Market name extraction prompt
 MARKET_NAME_PROMPT = "Extract the SPECIFIC topic/niche from: {user_query} (e.g., 'Generative AI LLMs' instead of 'AI', 'Electric Trucks' instead of 'Vehicles')"

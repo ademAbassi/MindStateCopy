@@ -1,0 +1,893 @@
+/* Root */
+.atb-root {
+  margin: 0 auto;
+  width: 100%;
+  background: #fff;
+  padding: 16px 12px;
+  color: #111827;
+  box-sizing: border-box;
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+/* Title */
+.atb-title {
+  margin-bottom: 8px;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+/* =========================
+   Spacing (missing)
+   ========================= */
+.atb-mt1 { margin-top: 4px; }
+.atb-mt2 { margin-top: 8px; }
+.atb-mt3 { margin-top: 12px; }
+
+.atb-mb2 { margin-bottom: 8px; }
+
+.atb-pad2 { padding: 8px; }
+
+/* Existing (kept) */
+.atb-mt { margin-top: 12px; } /* (optionnel, tu peux le garder si tu l’utilises ailleurs) */
+.atb-gap2 { gap: 8px; }
+
+/* =========================
+   Grid
+   ========================= */
+.atb-grid12 {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+}
+
+/* (optionnel, si tu l’utilises encore) */
+.atb-headerGrid {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid #d1d5db;
+}
+
+.atb-col-3 { grid-column: span 3; }
+.atb-col-4 { grid-column: span 4; }
+.atb-col-5 { grid-column: span 5; } /* ✅ missing */
+.atb-col-6 { grid-column: span 6; }
+.atb-col-8 { grid-column: span 8; }
+.atb-col-12 { grid-column: span 12; }
+
+/* =========================
+   Borders (missing)
+   ========================= */
+.atb-border { border: 1px solid #d1d5db; }
+
+.atb-borderT { border-top: 1px solid #d1d5db; }
+.atb-borderR { border-right: 1px solid #d1d5db; }
+.atb-borderB { border-bottom: 1px solid #d1d5db; }
+
+.atb-borderX {
+  border-left: 1px solid #d1d5db;
+  border-right: 1px solid #d1d5db;
+}
+
+/* Header labels */
+.atb-headerLabel {
+  margin-bottom: 4px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* Cells */
+.atb-cell {
+  border: 1px solid #d1d5db;
+  padding: 6px 8px;
+  box-sizing: border-box;
+}
+
+/* =========================
+   Rows / widths (missing)
+   ========================= */
+.atb-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.atb-inlineRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.atb-w60 { width: 60%; }
+.atb-w65 { width: 65%; }  /* ✅ missing */
+.atb-w70 { width: 70%; }  /* ✅ missing */
+.atb-w260 { width: 260px; } /* ✅ missing */
+
+/* Labels */
+.atb-label {
+  font-size: 12px;
+  line-height: 1.2;
+}
+.atb-required { color: #dc2626; }
+.atb-footnote { margin-left: 2px; font-size: 10px; color: #dc2626; }
+
+/* =========================
+   Text helpers (missing)
+   ========================= */
+.atb-text12 { font-size: 12px; }
+.atb-text11 { font-size: 11px; }
+
+.atb-leading { line-height: 1.45; }
+.atb-bold { font-weight: 700; }
+
+.atb-muted { color: #9ca3af; }
+
+/* Inputs */
+.atb-input, .atb-select {
+  height: 32px;
+  width: 100%;
+  border: 1px solid #d1d5db;
+  padding: 0 8px;
+  font-size: 11px;
+  outline: none;
+  border-radius: 0;
+  box-sizing: border-box;
+  background: #fff;
+}
+.atb-input:focus, .atb-select:focus { border-color: #4b5563; }
+.atb-inputDisabled { background: #f3f4f6; color: #6b7280; }
+
+/* Sections */
+.atb-section {
+  border: 1px solid #d1d5db;
+  background: #e5e7eb;
+  padding: 6px 8px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.atb-subSection {
+  padding: 6px 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #b91c1c;
+}
+
+/* =========================
+   Table header/td (missing)
+   ========================= */
+.atb-th {
+  padding: 6px 8px;
+  font-size: 12px;
+  font-weight: 700;
+  background: #ffffff;
+}
+
+.atb-td {
+  padding: 8px 8px;
+  font-size: 12px;
+  background: #ffffff;
+}
+
+/* =========================
+   Section row (missing)
+   ========================= */
+.atb-sectionRow {
+  border-bottom: 1px solid #d1d5db;
+  background: #e5e7eb;
+  padding: 6px 8px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* Radios / checkboxes */
+.atb-radioRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+}
+.atb-radioLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.atb-radio { width: 14px; height: 14px; }
+
+.atb-checkLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+.atb-check { width: 14px; height: 14px; }
+
+/* ✅ missing */
+.atb-wrap { flex-wrap: wrap; }
+
+/* =========================
+   Services + notes (missing)
+   ========================= */
+.atb-services {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  padding: 8px;
+}
+
+.atb-noteSmall {
+  padding: 0 8px 8px 8px;
+  font-size: 11px;
+  color: #374151;
+}
+
+.atb-noteLine {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+/* =========================
+   Signature row (missing)
+   ========================= */
+.atb-signRow {
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* Réservé à la banque */
+.atb-bankReservedBody {
+  padding: 8px;
+  font-size: 12px;
+}
+
+.atb-bankNumbersRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.atb-bankNumbersLabel {
+  min-width: 180px;
+  padding-top: 4px;
+}
+
+.atb-bankNumbersGrid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(3, max-content);
+  gap: 12px;
+}
+
+.atb-bankAccountBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.atb-bankAccountRow {
+  display: flex;
+}
+
+.atb-bankAccountCell {
+  display: block;
+  width: 34px;
+  height: 22px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid #111827;
+  border-left: 0;
+  box-sizing: border-box;
+  text-align: center;
+  font-size: 12px;
+  line-height: 22px;
+  background: #fff;
+  outline: none;
+}
+
+.atb-bankAccountRow .atb-bankAccountCell:first-child {
+  border-left: 1px solid #111827;
+}
+
+.atb-bankAccountCell:focus {
+  background: #f9fafb;
+}
+
+.atb-bankAccountCellExport {
+  display: block;
+  padding: 0;
+  overflow: hidden;
+}
+
+.atb-bankAccountCellSvg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.atb-bankApprovalTitle {
+  margin-top: 12px;
+  color: #b91c1c;
+  font-weight: 700;
+}
+
+.atb-bankSignatures {
+  margin-top: 8px;
+  width: 72%;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.atb-bankSignRow{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  margin-top:8px;
+}
+.atb-bankSignLabel{ min-width:220px; }
+.atb-bankSignInput{ flex:1; max-width:260px; }
+
+.atb-bankSignLabel,
+.atb-bankSignValue {
+  min-height: 18px;
+}
+
+@media (max-width: 980px) {
+  .atb-bankNumbersRow {
+    flex-direction: column;
+  }
+
+  .atb-bankNumbersGrid {
+    width: 100%;
+    grid-template-columns: 1fr;
+  }
+
+  .atb-bankSignatures {
+    grid-template-columns: 1fr;
+    row-gap: 10px;
+  }
+}
+/* Actions */
+.atb-actions {
+  margin-top: 16px;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.atb-btn {
+  cursor: pointer;
+  border: 1px solid #374151;
+  background: #fff;
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.atb-btn:hover { background: #f9fafb; }
+.atb-btnPrimary {
+  border-color: #7a0019;
+  background: #7a0019;
+  color: #fff;
+}
+.atb-btnPrimary:hover { background: #640015; }
+
+.atb-btnOcr {
+  border-color: #1d4ed8;
+  background: #1d4ed8;
+  color: #fff;
+}
+.atb-btnOcr:hover { background: #1e40af; }
+.atb-btnOcr:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.atb-ocrMsg {
+  margin-top: 8px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 4px;
+}
+.atb-ocrSuccess {
+  background: #dcfce7;
+  color: #166534;
+  border: 1px solid #86efac;
+}
+.atb-ocrError {
+  background: #fef2f2;
+  color: #991b1b;
+  border: 1px solid #fca5a5;
+}
+
+.atb-hidden { display: none !important; }
+
+.atb-exportPdfLayout {
+  box-sizing: border-box;
+}
+
+/* Export PDF only: keep bank grids aligned and slightly reduce input text size */
+.atb-exportPdfLayout .atb-bankNumbersRow {
+  flex-direction: row;
+  align-items: flex-start;
+}
+
+.atb-exportPdfLayout .atb-bankNumbersGrid {
+  width: auto;
+  grid-template-columns: repeat(3, max-content);
+}
+
+.atb-exportPdfLayout .atb-bankSignatures {
+  grid-template-columns: 1fr 150px;
+  row-gap: 20px;
+}
+
+.atb-exportPdfLayout .atb-input,
+.atb-exportPdfLayout .atb-select,
+.atb-exportPdfLayout .atb-bankAccountCell {
+  font-size: 11px;
+}
+
+/* ===== A4 screen preview (optionnel mais conseillé) ===== */
+.atb-a4 {
+  width: 210mm;
+  margin: 0 auto;
+  background: #fff;
+}
+
+/* IMPORTANT: évite des crops par overflow */
+.atb-root {
+  overflow: visible;
+}
+
+/* ===== Print / PDF ===== */
+@page {
+  size: A4;
+  margin: 8mm;
+}
+
+@media print {
+  html, body {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+  }
+
+  .atb-noPrint { display: none !important; }
+
+  /* le formulaire exactement largeur A4 */
+  .atb-a4 {
+    width: 210mm !important;
+    margin: 0 !important;
+  }
+
+  /* évite que les barres/sections se coupent au milieu */
+  .atb-section,
+  .atb-subSection,
+  .atb-cell,
+  .atb-border,
+  .atb-borderX {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}
+
+.atb-bankSignRow{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  margin-top:8px;
+}
+.atb-bankSignLabel{
+  min-width:220px;
+}
+.atb-bankSignInput{
+  flex:1;
+  max-width:260px;
+}
+
+.atb-signFields{
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+
+.atb-signLieu{
+  width:180px;
+  border:none;
+  border-bottom:1px dotted #111827;
+  outline:none;
+  font-size:11px;
+  padding:2px 4px;
+}
+
+.atb-signText{
+  font-size:11px;
+}
+
+.atb-signDate{
+  width:150px;
+  border:none;
+  border-bottom:1px dotted #111827;
+  outline:none;
+  font-size:11px;
+  padding:2px 4px;
+  background:transparent;
+}
+
+.atb-signPad { display: flex; gap: 10px; align-items: center; }
+.atb-signCanvas { border: 1px solid #e5e7eb; border-radius: 6px; background: #fff; touch-action: none; }
+
+.atb-signCanvas{
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  background: #fff;
+  touch-action: none; /* important pour pointer events sur mobile */
+}
+.atb-signPad{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  margin-top:6px;
+}
+
+.atb-bankSignRowWithSig{
+  display: flex;
+  align-items: center;      /* ✅ tout sur la même ligne */
+  gap: 14px;
+  flex-wrap: wrap;          /* ✅ si écran petit, ça wrap proprement */
+}
+
+.atb-bankSignSigCol{
+  flex: 1;                 /* prend l’espace restant */
+  min-width: 280px;        /* évite que ça s’écrase */
+}
+
+.atb-bankSignSigTitle{
+  margin-bottom: 6px;
+  font-size: 11px;
+}
+
+/* Optionnel: rendre le canvas plus "inline" */
+.atb-bankSignSigCol .atb-signPad{
+  margin-top: 0;
+}
+
+.atb-bankSignSigCol .atb-signCanvas{
+  width: 100%;
+  max-width: 420px;
+  height: 70px;
+}
+
+.atb-bankSignLabel{ min-width: 220px; }
+.atb-bankSignInput{ width: 260px; }
+
+.atb-bankSignSigInline{
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 360px;
+}
+
+.atb-bankSignSigText{
+  font-weight: 700;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+/* ✅ IMPORTANT: neutraliser le margin-top de ton pad */
+.atb-bankSignSigInline .atb-signPad{
+  margin-top: 0 !important;
+}
+
+/* canvas dimension stable */
+.atb-bankSignSigInline .atb-signCanvas{
+  width: 360px;
+  height: 70px;
+}
+
+/* =========================
+   RESPONSIVE PATCH (add at end)
+   ========================= */
+
+/* 1) Empêche les débordements horizontaux sur mobile */
+.atb-root,
+.atb-a4 {
+  max-width: 100%;
+}
+
+.atb-a4 {
+  width: 100%;
+}
+
+/* 2) Grid: on mobile -> 1 colonne */
+@media (max-width: 768px) {
+  .atb-grid12,
+  .atb-headerGrid {
+    grid-template-columns: 1fr;
+  }
+
+  /* Toutes tes colonnes -> full width */
+  .atb-col-3,
+  .atb-col-4,
+  .atb-col-5,
+  .atb-col-6,
+  .atb-col-8,
+  .atb-col-12 {
+    grid-column: span 1;
+  }
+
+  /* Table-like blocks: padding un peu réduit */
+  .atb-cell,
+  .atb-th,
+  .atb-td {
+    padding: 6px;
+  }
+}
+
+/* 3) Flex rows: sur mobile -> colonne */
+@media (max-width: 768px) {
+  .atb-row,
+  .atb-inlineRow,
+  .atb-signRow,
+  .atb-signFields,
+  .atb-bankNumbersRow,
+  .atb-bankSignRow,
+  .atb-bankSignRowWithSig,
+  .atb-bankSignSigInline {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  /* Retire les min-width qui cassent */
+  .atb-bankNumbersLabel,
+  .atb-bankSignLabel {
+    min-width: 0 !important;
+    width: 100%;
+  }
+
+  /* Les inputs prennent toute la largeur */
+  .atb-bankSignInput,
+  .atb-w260 {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  /* Les helpers w60/w65/w70 -> 100% */
+  .atb-w60,
+  .atb-w65,
+  .atb-w70 {
+    width: 100% !important;
+  }
+}
+
+/* 4) Grid banque: 3 colonnes desktop, 1 colonne mobile */
+.atb-bankNumbersGrid {
+  grid-template-columns: repeat(3, max-content);
+}
+
+@media (max-width: 980px) {
+  .atb-bankNumbersGrid {
+    grid-template-columns: 1fr;
+  }
+
+  /* Le bloc signatures (tu avais 72%) -> full */
+  .atb-bankSignatures {
+    width: 100% !important;
+  }
+}
+
+/* 5) Canvas signature: largeur fluide */
+.atb-signCanvas {
+  width: 100%;
+  max-width: 420px; /* desktop comfort */
+}
+
+@media (max-width: 768px) {
+  .atb-bankSignSigCol {
+    min-width: 0 !important;
+  }
+
+  .atb-bankSignSigInline .atb-signCanvas {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+}
+
+/* 6) Print: on garde ton A4 strict */
+@media print {
+  .atb-a4 {
+    width: 210mm !important;
+  }
+}
+
+/* =========================================================
+   FULL RESPONSIVE OVERRIDE (COLLER TOUT EN BAS DU CSS)
+   Objectif: 100% responsive écran, A4 uniquement en print
+   ========================================================= */
+
+/* 0) Base: pas de débordements */
+.atb-root,
+.atb-a4 {
+  width: 100%;
+  max-width: 100%;
+}
+
+.atb-root * {
+  box-sizing: border-box;
+  max-width: 100%;
+}
+
+html, body {
+  overflow-x: hidden;
+}
+
+/* 1) Toutes les "rows" flex doivent pouvoir wrap */
+.atb-row,
+.atb-inlineRow,
+.atb-services,
+.atb-signRow,
+.atb-signFields,
+.atb-bankNumbersRow,
+.atb-bankSignRow,
+.atb-bankSignRowWithSig,
+.atb-bankSignSigInline,
+.atb-noteLine,
+.atb-actions {
+  flex-wrap: wrap;
+}
+
+/* 2) Neutraliser les largeurs fixes qui cassent le responsive */
+.atb-w260,
+.atb-bankSignInput,
+.atb-bankSignSigInline .atb-signCanvas {
+  width: 100% !important;
+  max-width: 100% !important;
+}
+
+.atb-w60,
+.atb-w65,
+.atb-w70,
+.atb-bankSignatures {
+  width: 100% !important;
+}
+
+/* Min-width dangereux -> on les neutralise (desktop restera propre via flex) */
+.atb-bankNumbersLabel,
+.atb-bankSignLabel {
+  min-width: 0 !important;
+}
+
+/* 3) Grid: rendre le 12-col responsive automatiquement */
+.atb-grid12,
+.atb-headerGrid {
+  gap: 8px;
+}
+
+/* Breakpoints: lg / md / sm */
+@media (max-width: 1024px) {
+  /* Sur tablette: réduire le nombre de colonnes si besoin */
+  .atb-grid12,
+  .atb-headerGrid {
+    grid-template-columns: repeat(6, 1fr);
+  }
+
+  /* Colonnes -> mieux réparties */
+  .atb-col-3 { grid-column: span 3; }
+  .atb-col-4 { grid-column: span 3; }
+  .atb-col-5 { grid-column: span 6; }
+  .atb-col-6 { grid-column: span 6; }
+  .atb-col-8 { grid-column: span 6; }
+  .atb-col-12 { grid-column: span 6; }
+}
+
+@media (max-width: 768px) {
+  /* Mobile: 1 colonne partout */
+  .atb-grid12,
+  .atb-headerGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .atb-col-3,
+  .atb-col-4,
+  .atb-col-5,
+  .atb-col-6,
+  .atb-col-8,
+  .atb-col-12 {
+    grid-column: span 1;
+  }
+
+  /* Toutes les rows -> colonne */
+  .atb-row,
+  .atb-inlineRow,
+  .atb-signRow,
+  .atb-signFields,
+  .atb-bankNumbersRow,
+  .atb-bankSignRow,
+  .atb-bankSignRowWithSig,
+  .atb-bankSignSigInline,
+  .atb-noteLine {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  /* Inputs/selects: confort tactile */
+  .atb-input,
+  .atb-select {
+    height: 40px;
+    font-size: 14px;
+  }
+
+  .atb-label,
+  .atb-headerLabel,
+  .atb-th,
+  .atb-td {
+    font-size: 13px;
+  }
+}
+
+/* 4) Banque: grille chiffres adaptative */
+.atb-bankNumbersGrid {
+  width: 100%;
+  grid-template-columns: repeat(3, max-content);
+  gap: 12px;
+}
+
+@media (max-width: 980px) {
+  .atb-bankNumbersGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* 5) Signature canvas: fluide */
+.atb-signCanvas {
+  width: 100%;
+  height: 70px;
+}
+
+/* 6) Images/SVG éventuels: jamais dépasser */
+img, svg, canvas {
+  max-width: 100%;
+}
+
+/* 7) Print/PDF: garder A4 strict (ton layout PDF reste stable) */
+@page { size: A4; margin: 8mm; }
+
+@media print {
+  html, body { overflow: visible !important; }
+
+  .atb-a4 {
+    width: 210mm !important;
+    max-width: none !important;
+    margin: 0 !important;
+  }
+
+  /* on évite que les overrides “mobile” modifient le print */
+  .atb-grid12,
+  .atb-headerGrid {
+    grid-template-columns: repeat(12, 1fr) !important;
+  }
+
+  .atb-col-3 { grid-column: span 3 !important; }
+  .atb-col-4 { grid-column: span 4 !important; }
+  .atb-col-5 { grid-column: span 5 !important; }
+  .atb-col-6 { grid-column: span 6 !important; }
+  .atb-col-8 { grid-column: span 8 !important; }
+  .atb-col-12 { grid-column: span 12 !important; }
+
+  .atb-bankNumbersRow { flex-direction: row !important; }
+  .atb-bankNumbersGrid { grid-template-columns: repeat(3, max-content) !important; width: auto !important; }
+
+  .atb-bankSignatures { width: 72% !important; }
+  .atb-bankSignInput { max-width: 260px !important; width: auto !important; }
+
+  .atb-bankSignSigInline .atb-signCanvas {
+    width: 360px !important;
+    max-width: none !important;
+  }
+}

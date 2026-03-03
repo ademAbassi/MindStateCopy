@@ -51,7 +51,7 @@ export default function Dashboard() {
 
   return (
     <div>
-        <div className="flex flex-col w-full min-h-screen bg-white">
+        <div className="flex flex-col w-full min-h-screen">
             {view === "chat" ? (
                 <ChatInterface
                     agentId={selectedAgent}
