@@ -1,4 +1,4 @@
-import React, {useCallback, useEffect, useState} from "react";
+import React, {useCallback, useEffect, useRef, useState} from "react";
 import {Link, useLocation, useNavigate} from "react-router-dom";
 import {Plus} from "lucide-react";
 import keycloak from "../auth/keycloak";
@@ -25,6 +25,21 @@ const Sidebar: React.FC = () => {
     const [showProfileDropdown, setShowProfileDropdown] = useState(false);
     const [showLanguageDropdown, setShowLanguageDropdown] = useState(false);
     const [selectedLanguage, setSelectedLanguage] = useState<string>("Français");
+
+    // ref for profile section to compute dropdown fixed position
+    const profileSectionRef = useRef<HTMLDivElement>(null);
+
+    // compute fixed position for profile dropdown
+    const getDropdownPosition = (): React.CSSProperties => {
+        if (!profileSectionRef.current) return {};
+        const rect = profileSectionRef.current.getBoundingClientRect();
+        return {
+            position: 'fixed',
+            top: rect.top,
+            left: rect.right + 8,
+            zIndex: 9999,
+        };
+    };
 
     // profile image shown in sidebar (from backend when available)
     const [profileImage, setProfileImage] = useState<string | null>(null);
@@ -149,6 +164,17 @@ const Sidebar: React.FC = () => {
         setShowProfileDropdown(!showProfileDropdown);
         setShowLanguageDropdown(false);
     };
+
+    // Tooltip state for collapsed sidebar
+    const [tooltip, setTooltip] = useState<{text: string; top: number; left: number} | null>(null);
+
+    const handleTooltipEnter = (e: React.MouseEvent, text: string) => {
+        if (!isCollapsed) return;
+        const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+        setTooltip({ text, top: rect.top + rect.height / 2, left: rect.right + 12 });
+    };
+
+    const handleTooltipLeave = () => setTooltip(null);
 
     const handleLanguageClick = (e: React.MouseEvent) => {
         e.preventDefault();
@@ -281,12 +307,12 @@ const Sidebar: React.FC = () => {
                 <div className={`sidebar-logo-container ${isCollapsed ? "collapsed" : ""}`}>
                     {isCollapsed ? (
                         <div
-                            className="px-4 py-3 bg-white rounded-2xl outline outline-1 outline-zinc-100 inline-flex justify-center items-center cursor-pointer"
+                            className="bg-white rounded-2xl outline outline-1 outline-zinc-100 flex justify-center items-center cursor-pointer p-2 w-full"
                             onClick={() => window.open("https://www.mindstate.tech/", "_blank")}>
                             <img
                                 src={lastFavImage}
                                 alt="MindState AI"
-                                className="w-12 h-12 object-contain"
+                                className="w-10 h-10 object-contain"
                             />
                         </div>
                     ) : (
@@ -308,7 +334,7 @@ const Sidebar: React.FC = () => {
                 </div>
                 <div className="sidebar-main-content">
                     {/* Profil avec dropdown */}
-                    <div className="profile-section">
+                    <div className="profile-section" ref={profileSectionRef}>
                         <div
                             className="user-profile-container"
                             onClick={handleProfileClick}
@@ -332,7 +358,7 @@ const Sidebar: React.FC = () => {
 
                         {/* Dropdown Profil et Paramètres → AFFICHÉ DANS LES DEUX CAS */}
                         {showProfileDropdown && (
-                            <div className="profile-dropdown">
+                            <div className="profile-dropdown" style={getDropdownPosition()}>
                                 <div className="profile-dropdown-container">
                                     <div className="dropdown-content">
                                         <div
@@ -471,7 +497,8 @@ const Sidebar: React.FC = () => {
                         <Link
                             to="/home"
                             className={`sidebar-link ${isActive("/home") ? "active" : ""}`}
-                            data-tooltip={isCollapsed ? translatedText.dashboard : undefined}
+                            onMouseEnter={(e) => handleTooltipEnter(e, translatedText.dashboard)}
+                            onMouseLeave={handleTooltipLeave}
                             style={
                                 !isCollapsed
                                     ? {
@@ -489,8 +516,8 @@ const Sidebar: React.FC = () => {
                                     : undefined
                             }
                         >
-                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
-                                 fill="none">
+                               <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
+                                   fill="none" className="nav-icon">
                                 <g clipPath="url(#clip0_766_1557)">
                                     <path d="M5 12H3L12 3L21 12H19" stroke="#7A1ECB" strokeWidth="1.5"
                                           strokeLinecap="round" strokeLinejoin="round"/>
@@ -513,9 +540,9 @@ const Sidebar: React.FC = () => {
                         </Link>
 
                         {/* Les autres liens restent inchangés */}
-                        <Link to="/convers" className={`sidebar-link ${isActive("/convers") ? "active" : ""}`} data-tooltip={isCollapsed ? translatedText.conversations : undefined}>
-                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
-                                 fill="none">
+                        <Link to="/convers" className={`sidebar-link ${isActive("/convers") ? "active" : ""}`} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.conversations)} onMouseLeave={handleTooltipLeave}>
+                               <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
+                                   fill="none" className="nav-icon">
                                 <g clipPath="url(#clip0_766_1110)">
                                     <path d="M7 10H17" stroke="#454545" strokeWidth="1.5" strokeLinecap="round"
                                           strokeLinejoin="round"/>
@@ -537,7 +564,7 @@ const Sidebar: React.FC = () => {
 
                         {/* CHANGÉ : Market Analysis au lieu de Insight Agent */}
                         <Link to="/market-analysis"
-                              className={`sidebar-link ${isActive("/market-analysis") ? "active" : ""}`} data-tooltip={isCollapsed ? translatedText.marketAnalysis : undefined}>
+                              className={`sidebar-link ${isActive("/market-analysis") ? "active" : ""}`} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.marketAnalysis)} onMouseLeave={handleTooltipLeave}>
                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
                                  fill="none" className="nav-icon">
                                 <path
@@ -558,7 +585,7 @@ const Sidebar: React.FC = () => {
                             <span>{translatedText.marketAnalysis}</span>
                         </Link>
 
-                        <Link to="/workspaces" className={`sidebar-link ${isActive("/workspaces") ? "active" : ""}`} data-tooltip={isCollapsed ? translatedText.workspaces : undefined}>
+                        <Link to="/workspaces" className={`sidebar-link ${isActive("/workspaces") ? "active" : ""}`} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.workspaces)} onMouseLeave={handleTooltipLeave}>
                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
                                  fill="none" className="nav-icon">
                                 <g clipPath="url(#clip0_82_1737)">
@@ -576,7 +603,7 @@ const Sidebar: React.FC = () => {
                             <span>{translatedText.workspaces}</span>
                         </Link>
 
-                        <Link to="/agents" className={`sidebar-link ${isActive("/agents") ? "active" : ""}`} data-tooltip={isCollapsed ? translatedText.agents : undefined}>
+                        <Link to="/agents" className={`sidebar-link ${isActive("/agents") ? "active" : ""}`} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.agents)} onMouseLeave={handleTooltipLeave}>
                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
                                  fill="none" className="nav-icon">
                                 <g clipPath="url(#clip0_82_1747)">
@@ -614,7 +641,7 @@ const Sidebar: React.FC = () => {
                             <span>{translatedText.agents}</span>
                         </Link>
 
-                        <Link to="/translate" className={`sidebar-link ${isActive("/translate") ? "active" : ""}`} data-tooltip={isCollapsed ? translatedText.translator : undefined}>
+                        <Link to="/translate" className={`sidebar-link ${isActive("/translate") ? "active" : ""}`} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.translator)} onMouseLeave={handleTooltipLeave}>
                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
                                  fill="none" className="nav-icon">
                                 <g clipPath="url(#clip0_82_1757)">
@@ -645,7 +672,7 @@ const Sidebar: React.FC = () => {
                         </Link>
 
                         {canSeeAdmin && (
-                            <Link to="/admin" className={`sidebar-link ${isActive("/admin") ? "active" : ""}`} data-tooltip={isCollapsed ? translatedText.admin : undefined}>
+                            <Link to="/admin" className={`sidebar-link ${isActive("/admin") ? "active" : ""}`} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.admin)} onMouseLeave={handleTooltipLeave}>
                                 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
                                      fill="none" className="nav-icon">
                                     <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"
@@ -658,7 +685,7 @@ const Sidebar: React.FC = () => {
 
                         {isSuperAdmin && (
                             <Link to="/superadmin"
-                                  className={`sidebar-link ${isActive("/superadmin") ? "active" : ""}`}  data-tooltip={isCollapsed ? translatedText.superAdmin : undefined}>
+                                  className={`sidebar-link ${isActive("/superadmin") ? "active" : ""}`} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.superAdmin)} onMouseLeave={handleTooltipLeave}>
                                 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
                                      fill="none" className="nav-icon">
                                     <path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5z" stroke="currentColor"
@@ -669,8 +696,12 @@ const Sidebar: React.FC = () => {
                         )}
 
                         {/* Bouton de collapse */}
-                        {!isMobile && (
-                            <div className="sidebar-collapse-toggle" onClick={() => setIsCollapsed(!isCollapsed)}>
+                    </nav>
+                </div>
+
+                {/* Collapse toggle — outside scrollable area so always visible */}
+                {!isMobile && (
+                    <div className="sidebar-collapse-toggle" onClick={() => setIsCollapsed(!isCollapsed)}>
                                 <svg
                                     xmlns="http://www.w3.org/2000/svg"
                                     width="24"
@@ -691,10 +722,31 @@ const Sidebar: React.FC = () => {
                                         </clipPath>
                                     </defs>
                                 </svg>
-                            </div>
-                        )}
-                    </nav>
-                </div>
+                    </div>
+                )}
+
+                {/* Fixed tooltip for collapsed sidebar */}
+                {tooltip && (
+                    <div style={{
+                        position: 'fixed',
+                        top: tooltip.top,
+                        left: tooltip.left,
+                        transform: 'translateY(-50%)',
+                        background: '#fff',
+                        color: '#7A1ECB',
+                        fontSize: '13px',
+                        fontWeight: 500,
+                        padding: '6px 12px',
+                        borderRadius: '8px',
+                        border: '1px solid #F0F0F0',
+                        boxShadow: '0px 4px 12px rgba(0, 0, 0, 0.08)',
+                        whiteSpace: 'nowrap' as const,
+                        zIndex: 9999,
+                        pointerEvents: 'none' as const,
+                    }}>
+                        {tooltip.text}
+                    </div>
+                )}
             </aside>
         </>
     );

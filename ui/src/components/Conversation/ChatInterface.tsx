@@ -13,7 +13,8 @@ import toast from "react-hot-toast";
 import { IconX } from "@tabler/icons-react";
 import { FaCheck, FaCopy, FaDownload, FaStop, FaTimes } from "react-icons/fa";
 import { createAgent, getAgentsByUser, sendMessage } from "../../api/agents";
-import { deleteConversation, getConversationMessages, updateConversationMcpSettings } from "../../api/conversations";
+import { useRealtimeVoice } from "../../hooks/useRealtimeVoice";
+import { deleteConversation, forkConversation, getConversationMessages, shareConversation, updateConversationMcpSettings } from "../../api/conversations";
 import { getLLMs, getUserEffectiveDefault, setDefaultLLM } from "../../api/llms";
 import { getUser } from "../../api/users";
 import { useKeycloakUser } from "../../auth/KeycloakProvider";
@@ -855,56 +856,7 @@ const getModelIcon = (llm: LLM) => {
     return { node: <OpenAIIcon />, color: "#6B7280" };
 };
 
-// Speech Recognition Types
-interface SpeechRecognitionEvent extends Event {
-    results: SpeechRecognitionResultList;
-    resultIndex: number;
-}
 
-interface SpeechRecognitionResultList {
-    length: number;
-
-    item(index: number): SpeechRecognitionResult;
-
-    [index: number]: SpeechRecognitionResult;
-}
-
-interface SpeechRecognitionResult {
-    isFinal: boolean;
-    length: number;
-
-    item(index: number): SpeechRecognitionAlternative;
-
-    [index: number]: SpeechRecognitionAlternative;
-}
-
-interface SpeechRecognitionAlternative {
-    transcript: string;
-    confidence: number;
-}
-
-interface SpeechRecognition extends EventTarget {
-    continuous: boolean;
-    interimResults: boolean;
-    lang: string;
-    onresult: ((event: SpeechRecognitionEvent) => void) | null;
-    onerror: ((event: Event) => void) | null;
-    onend: (() => void) | null;
-    onstart: (() => void) | null;
-
-    start(): void;
-
-    stop(): void;
-
-    abort(): void;
-}
-
-declare global {
-    interface Window {
-        SpeechRecognition: new () => SpeechRecognition;
-        webkitSpeechRecognition: new () => SpeechRecognition;
-    }
-}
 
 interface ChatInterfaceProps {
     agentId?: number | string | null,
@@ -1572,31 +1524,7 @@ const ChartRenderer: React.FC<{ type: string; data: any[] }> = ({ type, data }) 
     );
 };
 
-const VoiceVisualizer: React.FC<{ isRecording: boolean; audioLevel: number }> = ({ isRecording, audioLevel }) => {
-    const bars = 5;
 
-    return (
-        <div className="flex items-center justify-center gap-1.5 h-16 px-5">
-            {Array.from({ length: bars }).map((_, i) => {
-                const baseHeight = isRecording ? 20 + (audioLevel * 30) : 8;
-                const randomOffset = isRecording ? Math.sin(Date.now() / 200 + i) * 10 : 0;
-                const height = Math.max(8, Math.min(50, baseHeight + randomOffset));
-
-                return (
-                    <div
-                        key={i}
-                        className="voice-bar"
-                        style={{
-                            height: `${height}px`,
-                            animationDelay: `${i * 0.1}s`,
-                            opacity: isRecording ? 1 : 0.3,
-                        }}
-                    />
-                );
-            })}
-        </div>
-    );
-};
 
 // File Attachment Card Component
 interface FileAttachmentCardProps {
@@ -1936,23 +1864,32 @@ export default function ChatInterface({
     const [selectedAgent, setSelectedAgent] = useState<string | null>(
         initialAgentId ? String(initialAgentId) : null
     );
-    const [isRecording, setIsRecording] = useState(false);
-    const [speechText, setSpeechText] = useState("");
-    const [interimText, setInterimText] = useState("");
-    const [audioLevel, setAudioLevel] = useState(0);
-    const [speechSupported, setSpeechSupported] = useState(true);
     const [isAgentModalOpen, setIsAgentModalOpen] = useState(false);
     const [hasUserSelectedLLM, setHasUserSelectedLLM] = useState(false);
-    // Add these refs
-    const recognitionRef = useRef<SpeechRecognition | null>(null);
-    const audioContextRef = useRef<AudioContext | null>(null);
-    const analyserRef = useRef<AnalyserNode | null>(null);
-    const mediaStreamRef = useRef<MediaStream | null>(null);
-    const animationFrameRef = useRef<number | null>(null);
+
     const [llms, setLlms] = useState<LLM[]>([]);
     const [selectedLLM, setSelectedLLM] = useState<string | null>(initialModelId || "gpt-4o-mini");
 
     const [messages, setMessages] = useState<Message[]>([]);
+
+    // Realtime Voice Chat hook
+    const {
+        isVoiceActive,
+        userTranscript,
+        aiTranscript,
+        isAiSpeaking,
+        startVoice,
+        stopVoice,
+    } = useRealtimeVoice({
+        onVoiceMessage: (role, text) => {
+            setMessages((prev) => [...prev, { from: role, text }]);
+        },
+        onConversationCreated: (convId) => {
+            if (onConversationCreated) {
+                onConversationCreated(convId);
+            }
+        }
+    });
     const [input, setInput] = useState("");
     const [isSending, setIsSending] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -2093,14 +2030,13 @@ export default function ChatInterface({
     const [conversationAgentMap, setConversationAgentMap] = useState<Record<string, string>>({});
     const [conversationTitle, setConversationTitle] = useState(t.conversationSubjectDefault);
 
+    // Sharing / forking state
+    const [isReadOnly, setIsReadOnly] = useState(false);
+    const [isShared, setIsShared] = useState(false);
+    const [isShareModalOpen, setIsShareModalOpen] = useState(false);
+    const [isForking, setIsForking] = useState(false);
+
     const lastPromptRef = useRef<string>("");
-    // Check speech recognition support
-    useEffect(() => {
-        const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
-        if (!SpeechRecognitionAPI) {
-            setSpeechSupported(false);
-        }
-    }, []);
     const handleDeleteConversation = async () => {
         if (!activeConversationId || !userId) return;
 
@@ -2120,188 +2056,6 @@ export default function ChatInterface({
             console.error("Erreur suppression conversation:", err);
             setError(err?.message || t.deleteConversationError);
         }
-    };
-    // Cleanup on unmount
-    useEffect(() => {
-        return () => {
-            if (recognitionRef.current) {
-                recognitionRef.current.abort();
-            }
-            if (mediaStreamRef.current) {
-                mediaStreamRef.current.getTracks().forEach(track => track.stop());
-            }
-            if (audioContextRef.current) {
-                audioContextRef.current.close();
-            }
-            if (animationFrameRef.current) {
-                cancelAnimationFrame(animationFrameRef.current);
-            }
-        };
-    }, []);
-
-    // Audio level analyzer for visualizer
-    const startAudioAnalyzer = async () => {
-        try {
-            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-            mediaStreamRef.current = stream;
-
-            audioContextRef.current = new AudioContext();
-            analyserRef.current = audioContextRef.current.createAnalyser();
-            const source = audioContextRef.current.createMediaStreamSource(stream);
-            source.connect(analyserRef.current);
-
-            analyserRef.current.fftSize = 256;
-            const bufferLength = analyserRef.current.frequencyBinCount;
-            const dataArray = new Uint8Array(bufferLength);
-
-            const updateLevel = () => {
-                if (!analyserRef.current || !isRecording) return;
-
-                analyserRef.current.getByteFrequencyData(dataArray);
-                const average = dataArray.reduce((a, b) => a + b) / bufferLength;
-                setAudioLevel(average / 255);
-
-                animationFrameRef.current = requestAnimationFrame(updateLevel);
-            };
-
-            updateLevel();
-        } catch (err) {
-            console.error("Error accessing microphone for visualization:", err);
-        }
-    };
-
-    const stopAudioAnalyzer = () => {
-        if (animationFrameRef.current) {
-            cancelAnimationFrame(animationFrameRef.current);
-        }
-        if (mediaStreamRef.current) {
-            mediaStreamRef.current.getTracks().forEach(track => track.stop());
-        }
-        if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
-            audioContextRef.current.close();
-        }
-        setAudioLevel(0);
-    };
-
-    const startRecording = () => {
-        const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
-        if (!SpeechRecognitionAPI) {
-            setError("La reconnaissance vocale n'est pas supportée par votre navigateur.");
-            return;
-        }
-
-        const recognition = new SpeechRecognitionAPI();
-        recognition.continuous = true;
-        recognition.interimResults = true;
-        recognition.lang = 'fr-FR';
-
-        recognition.onstart = () => {
-            setIsRecording(true);
-            setSpeechText("");
-            setInterimText("");
-            startAudioAnalyzer();
-        };
-
-        recognition.onresult = (event: SpeechRecognitionEvent) => {
-            let finalTranscript = "";
-            let interimTranscript = "";
-
-            for (let i = event.resultIndex; i < event.results.length; i++) {
-                const transcript = event.results[i][0].transcript;
-                if (event.results[i].isFinal) {
-                    finalTranscript += transcript;
-                } else {
-                    interimTranscript += transcript;
-                }
-            }
-
-            if (finalTranscript) {
-                setSpeechText(prev => prev + finalTranscript);
-            }
-            setInterimText(interimTranscript);
-        };
-
-        let isRetrying = false;
-        let retryCount = 0;
-        const maxRetries = 2;
-
-        recognition.onerror = (event: any) => {
-            console.error("Speech recognition error:", event.error);
-
-            if (event.error === 'network' && retryCount < maxRetries) {
-                retryCount++;
-                isRetrying = true;
-                console.log(`Retrying speech recognition due to network error (attempt ${retryCount})...`);
-                setTimeout(() => {
-                    if (isRecording) { // Only retry if the user hasn't cancelled
-                        try {
-                            recognition.start();
-                            isRetrying = false;
-                        } catch (e) {
-                            console.error("Retry failed:", e);
-                            isRetrying = false;
-                            stopRecording();
-                            setError(t.speechConnectionError);
-                        }
-                    }
-                }, 1000);
-                return;
-            }
-
-            if (event.error === 'not-allowed') {
-                setError("L'accès au microphone a été refusé. Veuillez autoriser l'accès.");
-            } else if (event.error === 'network') {
-                setError(t.speechNetworkError);
-            } else if (event.error !== 'aborted') {
-                setError(t.speechRecognitionError.replace("{error}", event.error));
-            }
-            stopRecording();
-        };
-
-        recognition.onend = () => {
-            if (isRecording && !isRetrying && recognitionRef.current) {
-                try {
-                    recognition.start();
-                } catch (e) {
-                    console.error("Restart failed:", e);
-                    stopRecording();
-                }
-            }
-        };
-
-        recognitionRef.current = recognition;
-
-        try {
-            recognition.start();
-        } catch (err) {
-            setError(t.speechStartError);
-        }
-    };
-
-    const stopRecording = () => {
-        setIsRecording(false);
-        if (recognitionRef.current) {
-            recognitionRef.current.abort();
-            recognitionRef.current = null;
-        }
-        stopAudioAnalyzer();
-    };
-
-    const confirmSpeechText = () => {
-        const finalText = (speechText + interimText).trim();
-        if (finalText) {
-            setInput(prev => prev + (prev ? " " : "") + finalText);
-        }
-        stopRecording();
-        setSpeechText("");
-        setInterimText("");
-        inputRef.current?.focus();
-    };
-
-    const cancelSpeechRecording = () => {
-        stopRecording();
-        setSpeechText("");
-        setInterimText("");
     };
 
     // Handle GitHub code analysis
@@ -2500,6 +2254,10 @@ export default function ChatInterface({
                 });
 
                 setMessages(mapped);
+
+                // Read-only / sharing flags
+                setIsReadOnly(data.read_only === true);
+                setIsShared(data.is_shared === true);
 
                 // Restore conversation settings
                 if (data.enable_workspace_files !== undefined) setEnableWorkspaceFiles(data.enable_workspace_files);
@@ -3460,8 +3218,108 @@ export default function ChatInterface({
                                     )}
                                 </div>
                             </div>
+                            {/* Share button (owner only) + Read-Only badge (viewer) */}
+                            {activeConversationId && (
+                                isReadOnly ? (
+                                    <div style={{
+                                        display: 'flex', alignItems: 'center', gap: 6,
+                                        padding: '4px 10px', borderRadius: 20,
+                                        background: '#FFF7ED', border: '1px solid #FED7AA',
+                                        color: '#C2410C', fontSize: 12, fontWeight: 600,
+                                    }}>
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                                            <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                                            <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                                        </svg>
+                                        Read-Only
+                                    </div>
+                                ) : (
+                                    <button
+                                        onClick={() => setIsShareModalOpen(true)}
+                                        title={isShared ? "Manage sharing" : "Share conversation"}
+                                        style={{
+                                            display: 'flex', alignItems: 'center', gap: 6,
+                                            padding: '5px 12px', borderRadius: 20, cursor: 'pointer',
+                                            border: isShared ? '1px solid #7C3AED' : '1px solid #D9D9D9',
+                                            background: isShared ? '#F5F3FF' : '#FAFAFA',
+                                            color: isShared ? '#7C3AED' : '#595959',
+                                            fontSize: 12, fontWeight: 600,
+                                        }}
+                                    >
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                            <circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" />
+                                            <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+                                            <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+                                        </svg>
+                                        {isShared ? 'Shared' : 'Share'}
+                                    </button>
+                                )
+                            )}
                         </div>
                     ) : null}
+
+                    {/* Share Modal */}
+                    {isShareModalOpen && activeConversationId && createPortal(
+                        <div
+                            style={{ position: 'fixed', inset: 0, zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.4)' }}
+                            onClick={() => setIsShareModalOpen(false)}
+                        >
+                            <div
+                                style={{ width: 420, padding: '24px', background: '#fff', borderRadius: 16, border: '1px solid #D9D9D9', boxShadow: '0 8px 32px rgba(0,0,0,0.12)' }}
+                                onClick={e => e.stopPropagation()}
+                            >
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
+                                    <span style={{ fontSize: 18, fontWeight: 700, color: '#262626' }}>Share Conversation</span>
+                                    <button onClick={() => setIsShareModalOpen(false)} style={{ background: 'none', border: 'none', cursor: 'pointer' }}>
+                                        <IconX stroke={1.5} style={{ color: '#A3A3A3' }} />
+                                    </button>
+                                </div>
+                                <p style={{ fontSize: 13, color: '#737373', marginBottom: 20 }}>
+                                    {isShared
+                                        ? 'Anyone on the platform with this link can view and fork this conversation.'
+                                        : 'Enable sharing so others can view and fork this conversation.'}
+                                </p>
+                                {isShared && (
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 14px', background: '#F5F3FF', border: '1px solid #DDD6FE', borderRadius: 10, marginBottom: 20 }}>
+                                        <span style={{ flex: 1, fontSize: 12, color: '#5B21B6', wordBreak: 'break-all' }}>
+                                            {window.location.origin}/chat/{activeConversationId}
+                                        </span>
+                                        <button
+                                            onClick={() => { navigator.clipboard.writeText(`${window.location.origin}/chat/${activeConversationId}`); }}
+                                            style={{ background: '#7C3AED', color: '#fff', border: 'none', borderRadius: 8, padding: '5px 10px', fontSize: 12, cursor: 'pointer', whiteSpace: 'nowrap' }}
+                                        >
+                                            Copy Link
+                                        </button>
+                                    </div>
+                                )}
+                                <div style={{ display: 'flex', gap: 10 }}>
+                                    <button
+                                        onClick={async () => {
+                                            if (!userId) return;
+                                            const next = !isShared;
+                                            await shareConversation(activeConversationId, userId, next);
+                                            setIsShared(next);
+                                        }}
+                                        style={{
+                                            flex: 1, padding: '10px', borderRadius: 10, border: 'none', cursor: 'pointer',
+                                            background: isShared ? '#FEE2E2' : '#7C3AED',
+                                            color: isShared ? '#DC2626' : '#fff',
+                                            fontWeight: 600, fontSize: 14,
+                                        }}
+                                    >
+                                        {isShared ? 'Disable Sharing' : 'Enable Sharing'}
+                                    </button>
+                                    <button
+                                        onClick={() => setIsShareModalOpen(false)}
+                                        style={{ flex: 1, padding: '10px', borderRadius: 10, border: '1px solid #D9D9D9', background: '#FAFAFA', cursor: 'pointer', fontWeight: 600, fontSize: 14, color: '#595959' }}
+                                    >
+                                        Close
+                                    </button>
+                                </div>
+                            </div>
+                        </div>,
+                        document.body
+                    )}
 
                     {/* Messages Area */}
                     <div className="messages-wrapper-modern">
@@ -3742,54 +3600,64 @@ export default function ChatInterface({
                                 </div>
                             )}
 
-                            {/* Speech Recording Overlay */}
-                            {isRecording && (
-                                <div className="speech-recording-overlay">
-                                    <div className="speech-recording-container">
-                                        {/* Header */}
-                                        <div className="speech-recording-header">
-                                            <div className="speech-recording-indicator">
-                                                <span className="recording-dot"></span>
-                                                <span className="recording-text">Enregistrement en cours...</span>
-                                            </div>
-                                        </div>
 
-                                        {/* Visualizer */}
-                                        <VoiceVisualizer isRecording={isRecording} audioLevel={audioLevel} />
 
-                                        {/* Text Preview */}
-                                        <div className="speech-text-preview">
-                                            {speechText || interimText ? (
-                                                <>
-                                                    <span className="speech-final-text">{speechText}</span>
-                                                    <span className="speech-interim-text">{interimText}</span>
-                                                </>
-                                            ) : (
-                                                <span className="speech-placeholder">{t.speechPlaceholder}</span>
-                                            )}
-                                        </div>
-
-                                        {/* Action Buttons */}
-                                        <div className="speech-actions">
-                                            <button
-                                                className="speech-cancel-btn"
-                                                onClick={cancelSpeechRecording}
-                                                type="button"
-                                            >
-                                                <FaTimes />
-                                                <span>Annuler</span>
-                                            </button>
-                                            <button
-                                                className="speech-confirm-btn"
-                                                onClick={confirmSpeechText}
-                                                type="button"
-                                                disabled={!speechText && !interimText}
-                                            >
-                                                <FaCheck />
-                                                <span>Confirmer</span>
-                                            </button>
-                                        </div>
+                            {/* Live Voice Transcript */}
+                            {isVoiceActive && (userTranscript || aiTranscript) && (
+                                <div className="voice-transcript-container">
+                                    <div className="voice-transcript-label">
+                                        <span className="voice-transcript-dot" />
+                                        <span>Live Voice</span>
                                     </div>
+                                    {userTranscript && (
+                                        <div className="voice-transcript-text user">
+                                            🎤 {userTranscript}
+                                        </div>
+                                    )}
+                                    {aiTranscript && (
+                                        <div className="voice-transcript-text ai">
+                                            🤖 {aiTranscript}
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+
+                            {/* Fork Banner — shown in read-only mode */}
+                            {isReadOnly && activeConversationId && (
+                                <div style={{
+                                    margin: '0 0 12px 0', padding: '14px 18px',
+                                    background: 'linear-gradient(135deg, #F5F3FF 0%, #EDE9FE 100%)',
+                                    border: '1px solid #C4B5FD', borderRadius: 14,
+                                    display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12,
+                                }}>
+                                    <div>
+                                        <div style={{ fontSize: 13, fontWeight: 700, color: '#5B21B6' }}>👁 Read-Only Mode</div>
+                                        <div style={{ fontSize: 12, color: '#7C3AED', marginTop: 2 }}>Fork this conversation to continue the chat in your own workspace.</div>
+                                    </div>
+                                    <button
+                                        id="fork-conversation-btn"
+                                        disabled={isForking}
+                                        onClick={async () => {
+                                            if (!userId || !activeConversationId) return;
+                                            setIsForking(true);
+                                            try {
+                                                const result = await forkConversation(activeConversationId, userId, effectiveWorkspaceId || undefined);
+                                                setIsForking(false);
+                                                onConversationCreated?.(result.new_conversation_id);
+                                            } catch (err) {
+                                                console.error('Fork failed:', err);
+                                                setIsForking(false);
+                                            }
+                                        }}
+                                        style={{
+                                            padding: '8px 16px', borderRadius: 10, border: 'none', cursor: isForking ? 'not-allowed' : 'pointer',
+                                            background: isForking ? '#C4B5FD' : '#7C3AED', color: '#fff',
+                                            fontSize: 13, fontWeight: 700, whiteSpace: 'nowrap', flexShrink: 0,
+                                            opacity: isForking ? 0.7 : 1,
+                                        }}
+                                    >
+                                        {isForking ? 'Forking...' : '⑂ Fork Conversation'}
+                                    </button>
                                 </div>
                             )}
 
@@ -3841,16 +3709,18 @@ export default function ChatInterface({
                                 <textarea
                                     ref={inputRef}
                                     placeholder={
-                                        selectedAgent
-                                            ? t.inputPlaceholderWithAgent
-                                            : t.inputPlaceholderNoAgent
+                                        isReadOnly
+                                            ? 'This conversation is read-only. Fork it to continue.'
+                                            : selectedAgent
+                                                ? t.inputPlaceholderWithAgent
+                                                : t.inputPlaceholderNoAgent
                                     }
                                     value={input}
                                     onChange={handleInputChange}
                                     onKeyDown={handleInputKeyDown}
                                     onInput={handleTextareaInput}
                                     className="message-input-new"
-                                    disabled={isSending || isRecording}
+                                    disabled={isSending || isReadOnly}
                                     rows={1}
                                 />
                             </div>
@@ -4019,19 +3889,45 @@ export default function ChatInterface({
                                     )}
                                 </div>
 
-                                {/* Right Controls: Microphone + Send */}
+                                {/* Right Controls: Voice + Send */}
                                 <div className="input-right-controls">
-                                    {speechSupported && (
-                                        <button
-                                            className={`microphone-btn-new ${isRecording ? 'recording' : ''}`}
-                                            onClick={isRecording ? stopRecording : startRecording}
-                                            disabled={isSending}
-                                            type="button"
-                                            title={isRecording ? t.stopRecordingTitle : t.startRecordingTitle}
-                                        >
-                                            {isRecording ? <FaStop /> : <MicrophoneIcon />}
-                                        </button>
-                                    )}
+                                    <button
+                                        className={`microphone-btn-new ${isVoiceActive ? 'recording' : ''}`}
+                                        onClick={() => {
+                                            if (isVoiceActive) {
+                                                stopVoice();
+                                            } else if (selectedAgent && userId) {
+                                                startVoice(
+                                                    String(selectedAgent),
+                                                    userId,
+                                                    effectiveWorkspaceId || undefined,
+                                                    conversationId || null,
+                                                    {
+                                                        enable_web_search: webSearchEnabled,
+                                                        enable_code_interpreter: codeIntegratorEnabled,
+                                                        enable_workspace_files: enableWorkspaceFiles,
+                                                    }
+                                                );
+                                            } else if (userId) {
+                                                startVoice(
+                                                    "1",
+                                                    userId,
+                                                    effectiveWorkspaceId || undefined,
+                                                    conversationId || null,
+                                                    {
+                                                        enable_web_search: webSearchEnabled,
+                                                        enable_code_interpreter: codeIntegratorEnabled,
+                                                        enable_workspace_files: enableWorkspaceFiles,
+                                                    }
+                                                );
+                                            }
+                                        }}
+                                        disabled={isSending}
+                                        type="button"
+                                        title={isVoiceActive ? 'Stop voice chat' : 'Start voice chat'}
+                                    >
+                                        {isVoiceActive ? <FaStop /> : <MicrophoneIcon />}
+                                    </button>
                                     <button
                                         type="button"
                                         onClick={() => handleSend()}
