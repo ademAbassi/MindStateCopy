@@ -44,6 +44,9 @@ class Conversation(Base, TimestampMixin):
     # Toggle: Enable SharePoint MCP server (advanced SharePoint tools)
     enable_sharepoint_mcp = Column(Boolean, default=False)
 
+    # Sharing: whether any authenticated user with the link can view/fork this conversation
+    is_shared = Column(Boolean, default=False, nullable=False)
+
     # Target repository for GitHub actions
     github_repo_url = Column(String, nullable=True)
 
