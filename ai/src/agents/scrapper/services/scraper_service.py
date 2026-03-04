@@ -40,7 +40,7 @@ def scrape_listing(page_url: str = TUNEPS_LISTING_URL) -> List[Dict]:
         headless=True,
         network_idle=True,
         wait_selector=SELECTORS["table"],
-        timeout=30,
+        timeout=30000,
     )
 
     rows = response.css(SELECTORS["rows"])
@@ -82,7 +82,7 @@ def scrape_all_pages() -> List[Dict]:
             headless=True,
             network_idle=True,
             wait_selector=SELECTORS["table"],
-            timeout=30,
+            timeout=30000,
         )
 
         rows = response.css(SELECTORS["rows"])
@@ -133,7 +133,7 @@ def scrape_detail(detail_url: str) -> Dict:
             detail_url,
             headless=True,
             network_idle=True,
-            timeout=30,
+            timeout=30000,
         )
 
         # Extract all visible text content as key-value pairs
