@@ -6,11 +6,14 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from ai.src.data.db import get_db
+
 from ...db.models import RawTender, NormalizedTender
 from ...services.scraper_service import scrape_and_persist
 from ...services.normalization_service import normalize_and_persist_all
+from ...scheduler import get_scheduler_status, toggle_scheduler
 from ...utils.logger import log
-from ..schemas.tender import TenderSummary, TenderDetail, TenderListResponse, ScrapeResponse, NormalizeResponse, StatsResponse
+from ..schemas.tender import (TenderSummary, TenderDetail, TenderListResponse, ScrapeResponse, NormalizeResponse,
+                              StatsResponse, SchedulerStatusResponse, SchedulerToggleResponse)
 
 
 router = APIRouter(tags=["Tenders"])
@@ -163,4 +166,23 @@ def get_stats(db: Session = Depends(get_db)):
         by_category=by_category,
         by_sector=by_sector,
         by_region=by_region,
+    )
+
+
+# ─── Scheduler ───────────────────────────────────────────────────
+
+@router.get("/scheduler/status", response_model=SchedulerStatusResponse)
+def scheduler_status():
+    """Check scheduler state (enabled, interval, next run)."""
+    status = get_scheduler_status()
+    return SchedulerStatusResponse(**status)
+
+
+@router.post("/scheduler/toggle", response_model=SchedulerToggleResponse)
+def scheduler_toggle(enable: bool = True):
+    """Enable or disable the scheduled scraping."""
+    toggle_scheduler(enable)
+    return SchedulerToggleResponse(
+        status="success",
+        enabled=enable,
     )
