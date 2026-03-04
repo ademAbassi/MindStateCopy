@@ -1860,12 +1860,12 @@ const OCRScannerPage: React.FC = () => {
                                 : selectedBank === "atb"
                                   ? "/atb.png" :
                                   selectedBank === "zitouna"
-                                    ? "/zitouna.png"
+                                    ? "/zitouna_bank_logo.jpg"
                                     :
                                   selectedBank === 'mare' ? '/mare2.png' : '/bank-generic.png'
                           }
                           alt={selectedBank}
-                          className="w-full h-full object-contain"
+                          className={`w-full h-full object-contain ${selectedBank === "zitouna" ? "scale-125" : ""}`}
                         />
                       </div>
                       <div>
