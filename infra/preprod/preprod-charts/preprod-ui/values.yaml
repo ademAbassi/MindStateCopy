@@ -36,3 +36,7 @@ probes:
     failureThreshold: 3
     timeoutSeconds: 3
 
+# Nginx Ingress — disabled when using Envoy Gateway (preprod-api-gateway)
+ingress:
+  enabled: false
+
