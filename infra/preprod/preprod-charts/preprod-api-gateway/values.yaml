@@ -15,6 +15,9 @@ hosts:
   keycloak: keycloak.preprodmindstate.cloud
   s3: s3.preprodmindstate.cloud
   minio: minio.preprodmindstate.cloud
+  nexus: nexus.preprodmindstate.cloud
+  dockerAi: docker-ai.preprodmindstate.cloud
+  dockerUi: docker-ui.preprodmindstate.cloud
 
 # ── TLS Secrets (managed by cert-manager) ────────────────────
 tls:
@@ -26,6 +29,12 @@ tls:
     secretName: keycloak-tls-secret
   minio:
     secretName: minio-tls-secret
+  nexus:
+    secretName: nexus-tls
+  dockerAi:
+    secretName: docker-ai-tls
+  dockerUi:
+    secretName: docker-ui-tls
 
 # ── Backend Services ─────────────────────────────────────────
 services:

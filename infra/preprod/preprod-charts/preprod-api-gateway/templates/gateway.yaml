@@ -115,3 +115,43 @@ spec:
       allowedRoutes:
         namespaces:
           from: Same
+
+    # ── nexus.preprodmindstate.cloud ──────────────────────────
+    - name: https-nexus
+      hostname: {{ .Values.hosts.nexus }}
+      port: 443
+      protocol: HTTPS
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: {{ .Values.tls.nexus.secretName }}
+      allowedRoutes:
+        namespaces:
+          from: Same
+
+    # ── docker-ai.preprodmindstate.cloud ──────────────────────
+    - name: https-docker-ai
+      hostname: {{ .Values.hosts.dockerAi }}
+      port: 443
+      protocol: HTTPS
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: {{ .Values.tls.dockerAi.secretName }}
+      allowedRoutes:
+        namespaces:
+          from: Same
+
+    # ── docker-ui.preprodmindstate.cloud ──────────────────────
+    - name: https-docker-ui
+      hostname: {{ .Values.hosts.dockerUi }}
+      port: 443
+      protocol: HTTPS
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: {{ .Values.tls.dockerUi.secretName }}
+      allowedRoutes:
+        namespaces:
+          from: Same
+
