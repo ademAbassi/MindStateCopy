@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState, useRef, ChangeEvent, forwardRef, useImperativeHandle } from "react";
 import grokIcon from "/icons/grok.png";
 import claudeIcon from "/icons/claude.png";
-import openaiIcon from "/icons/openai.png";
+import openaiIcon from "/favicon.svg";
 import { createPortal } from "react-dom";
 import { useParams, useNavigate } from "react-router-dom";
 import { useKeycloakUser } from "../../auth/KeycloakProvider";

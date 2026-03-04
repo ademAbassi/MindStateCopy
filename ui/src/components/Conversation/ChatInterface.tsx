@@ -1,7 +1,7 @@
 import React, { ChangeEvent, JSX, KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState, } from "react";
 import grokIcon from "/icons/grok.png";
 import claudeIcon from "/icons/claude.png";
-import openaiIcon from "/icons/openai.png";
+import openaiIcon from "/favicon.svg";
 import teamsIcon from "/icons/teams.png";
 import githubIcon from "/icons/github.png";
 import slackIcon from "/icons/slack.png";

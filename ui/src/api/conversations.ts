@@ -2,6 +2,28 @@ import axios from "axios";
 
 import { apiClient } from "./client/apiClient";
 
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function getWithRetry<T>(
+    url: string,
+    config: any,
+    retries: number = 1,
+    retryDelayMs: number = 250,
+): Promise<T> {
+    try {
+        const response = await apiClient.get(url, config);
+        return response.data as T;
+    } catch (err) {
+        const isNetworkError = axios.isAxiosError(err) && !err.response && err.code === "ERR_NETWORK";
+        if (!isNetworkError || retries <= 0) {
+            throw err;
+        }
+
+        await sleep(retryDelayMs);
+        return getWithRetry<T>(url, config, retries - 1, retryDelayMs * 2);
+    }
+}
+
 export async function listConversations(
     userId: string,
     limit: number = 20,
@@ -11,15 +33,13 @@ export async function listConversations(
     if (workspaceId) {
         params.workspace_id = workspaceId;
     }
-    const response = await apiClient.get("/conversations", { params });
-    return response.data;
+    return getWithRetry("/conversations", { params });
 }
 
 export async function getConversationMessages(conversationId: string, userId: string) {
-    const response = await apiClient.get(`/conversations/${conversationId}/messages`, {
+    return getWithRetry(`/conversations/${conversationId}/messages`, {
         params: { user_id: userId },
     });
-    return response.data;
 }
 
 export async function updateConversationMcpSettings(

@@ -14,7 +14,7 @@ import toast from "react-hot-toast";
 import { IconX } from "@tabler/icons-react";
 import "../Conversation/ChatInterface.css";
 import claudeIcon from "/icons/claude.png";
-import openaiIcon from "/icons/openai.png";
+import openaiIcon from "/favicon.svg";
 import grokIcon from "/icons/grok.png";
 import teamsIcon from "/icons/teams.png";
 import githubIcon from "/icons/github.png";

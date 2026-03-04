@@ -3,7 +3,7 @@ import ReactDOM from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import App from "./App";
 import { KeycloakProvider } from "./auth/KeycloakProvider";
-import { initKeycloak, login } from "./auth/keycloak-mobile";   // ← new import
+import { initKeycloak, refreshAccessToken } from "./auth/keycloak-mobile";
 import "../index.css";
 import "leaflet/dist/leaflet.css";
 import { Crypto } from '@peculiar/webcrypto';
@@ -28,12 +28,23 @@ const queryClient = new QueryClient();
 
 const rootElement = document.getElementById("root") as HTMLElement;
 
+if (typeof window !== "undefined" && (window as any).__TAURI_INTERNALS__) {
+  import("@tauri-apps/plugin-log")
+    .then(({ attachConsole }) => attachConsole())
+    .catch((err) => {
+      console.warn("Failed to attach Tauri console logger:", err);
+    });
+}
+
 initKeycloak()
   .then(async (kc) => {
     console.log("🔑 Keycloak initialized. Authenticated:", kc.authenticated);
 
     setInterval(() => {
-      kc.updateToken(30).catch(() => {});
+      if (!kc.authenticated) return;
+      refreshAccessToken().catch((err) => {
+        console.error("Token refresh failed:", err);
+      });
     }, 60000);
 
     console.log("Rendering React root now");

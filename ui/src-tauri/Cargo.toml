@@ -1,0 +1,23 @@
+[package]
+name = "mindstate_desktop"
+version = "0.1.0"
+description = "Mindstate desktop client"
+authors = ["Mindstate"]
+edition = "2021"
+
+[lib]
+name = "mindstate_ui_desktop"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-shell = "2"
+tauri-plugin-deep-link = "2"
+tauri-plugin-single-instance = "2"
+tauri-plugin-log = "2"
+log = "0.4"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

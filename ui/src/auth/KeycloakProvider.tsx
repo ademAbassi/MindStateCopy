@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useContext, useEffect, useRef, useState } from "react";
 import { getKeycloak } from "./keycloak-singleton.ts";  // ← new import
 import { login } from "./keycloak-mobile";
 import { apiClient } from "../api/client/apiClient";
@@ -31,6 +31,7 @@ export const KeycloakProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [email, setEmail] = useState<string | null>(null);
   const [roles, setRoles] = useState<string[]>([]);
   const [isAuthenticated, setAuthenticated] = useState(false);
+  const onboardedUsersRef = useRef<Set<string>>(new Set());
 
   const updateUserInfo = () => {
     console.log(
@@ -52,13 +53,17 @@ export const KeycloakProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setToken(keycloak.token || null);
 
     const parsed = keycloak.tokenParsed || {};
-    setUserId(parsed.sub || parsed.user_id || null);
+    const parsedUserId = parsed.sub || parsed.user_id || null;
+    setUserId(parsedUserId);
     setEmail(parsed.email || null);
     setRoles(parsed.realm_access?.roles || []);
 
-    apiClient.post("/users/onboard").catch((err) => {
-      console.error("onboard error:", err?.response?.data ?? err);
-    });
+    if (parsedUserId && !onboardedUsersRef.current.has(parsedUserId)) {
+      onboardedUsersRef.current.add(parsedUserId);
+      apiClient.post("/users/onboard").catch((err) => {
+        console.error("onboard error:", err?.response?.data ?? err);
+      });
+    }
   };
 
   useEffect(() => {
