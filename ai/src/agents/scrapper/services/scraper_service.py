@@ -14,7 +14,7 @@ from ai.src.agents.scrapper.utils.logger import log
 # ─── Configuration ────────────────────────────────────────────────
 TUNEPS_BASE_URL = "https://www.tuneps.tn"
 TUNEPS_LISTING_URL = f"{TUNEPS_BASE_URL}/portail/offres"
-PAGE_TIMEOUT = 30000  # 30 seconds
+PAGE_TIMEOUT = 60000  # 60 seconds
 
 # CSS selectors — will be refined after first live test
 SELECTORS = {
@@ -71,8 +71,8 @@ def scrape_with_details() -> List[Dict]:
 
         # Navigate to listing
         log.info(f"[SCRAPER_SERVICE] Navigating to {TUNEPS_LISTING_URL}")
-        page.goto(TUNEPS_LISTING_URL, wait_until="networkidle")
-        page.wait_for_selector(SELECTORS["table"])
+        page.goto(TUNEPS_LISTING_URL, wait_until="domcontentloaded")
+        page.wait_for_selector(SELECTORS["table"], timeout=PAGE_TIMEOUT)
 
         page_num = 1
         while True:
@@ -135,7 +135,7 @@ def _click_and_extract_detail(page: Page, pw_rows, row_index: int) -> Dict:
 
     # Wait for navigation or new content to load
     try:
-        page.wait_for_load_state("networkidle", timeout=15000)
+        page.wait_for_load_state("domcontentloaded", timeout=15000)
         # Wait a bit more for Angular to render
         page.wait_for_timeout(2000)
     except PwTimeout:
@@ -177,15 +177,15 @@ def _click_and_extract_detail(page: Page, pw_rows, row_index: int) -> Dict:
 
     # Navigate back to listing
     if url_changed:
-        page.go_back(wait_until="networkidle")
+        page.go_back(wait_until="domcontentloaded")
         try:
             page.wait_for_selector(SELECTORS["table"], timeout=15000)
             page.wait_for_timeout(1000)  # let Angular stabilize
         except PwTimeout:
             # Fallback: navigate directly to listing
             log.warning(f"[SCRAPER_SERVICE] go_back failed, navigating to listing directly")
-            page.goto(TUNEPS_LISTING_URL, wait_until="networkidle")
-            page.wait_for_selector(SELECTORS["table"])
+            page.goto(TUNEPS_LISTING_URL, wait_until="domcontentloaded")
+            page.wait_for_selector(SELECTORS["table"], timeout=PAGE_TIMEOUT)
     else:
         # If URL didn't change, detail might be a modal — press Escape or click back
         page.keyboard.press("Escape")
@@ -200,7 +200,7 @@ def _go_to_next_page(page: Page) -> bool:
         next_btn = page.query_selector(SELECTORS["next_page"])
         if next_btn and next_btn.is_enabled():
             next_btn.click()
-            page.wait_for_load_state("networkidle", timeout=15000)
+            page.wait_for_load_state("domcontentloaded", timeout=15000)
             page.wait_for_timeout(1000)
             return True
     except Exception as e:
