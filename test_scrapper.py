@@ -6,7 +6,7 @@ Usage:
     python test_scrapper.py --test all
     python test_scrapper.py --test parse_json
     python test_scrapper.py --test scrape_listing
-    python test_scrapper.py --test scrape_detail
+    python test_scrapper.py --test scrape_with_details
     python test_scrapper.py --test scrape_and_persist
     python test_scrapper.py --test call_llm
     python test_scrapper.py --test normalize_single
@@ -101,7 +101,7 @@ def test_scrape_listing():
             print(f"  Date:      {t.get('pub_date', 'MISSING')}")
             print(f"  Subject:   {t.get('subject', 'MISSING')[:80]}")
             print(f"  Deadline:  {t.get('deadline', 'MISSING')}")
-            print(f"  Detail URL:{t.get('detail_url', 'MISSING')}")
+            print(f"  Master ID:{t.get('master_id', 'MISSING')}")
 
         if len(tenders) > 3:
             print(f"\n  ... and {len(tenders) - 3} more tenders")
@@ -112,49 +112,43 @@ def test_scrape_listing():
         _fail(name, e)
 
 
-# ─── Test 3: scrape_detail ───────────────────────────────────────
+# ─── Test 3: scrape_with_details (click-based) ──────────────────
 
-def test_scrape_detail():
-    """Test scraping a single detail page (requires internet + scrapling)."""
-    from ai.src.agents.scrapper.services.scraper_service import scrape_listing, scrape_detail
+def test_scrape_with_details():
+    """Test click-based detail scraping using Playwright (requires internet)."""
+    from ai.src.agents.scrapper.services.scraper_service import scrape_with_details
 
-    name = "scrape_detail"
+    name = "scrape_with_details"
     try:
-        # First get a listing to find a detail URL
-        tenders = scrape_listing()
-        detail_url = None
-        for t in tenders:
-            if t.get("detail_url"):
-                detail_url = t["detail_url"]
-                break
-
-        if not detail_url:
-            _fail(name, "No detail URL found in listing — can't test detail scrape")
-            return
-
-        print(f"\n  Scraping detail page: {detail_url}")
-        detail = scrape_detail(detail_url)
+        tenders = scrape_with_details()
 
         print(f"\n{'='*60}")
-        print(f"  Detail page results:")
+        print(f"  Scraped {len(tenders)} tenders with details")
         print(f"{'='*60}")
 
-        if "error" in detail:
-            _fail(name, f"Detail scrape returned error: {detail['error']}")
+        if not tenders:
+            _fail(name, "No tenders found")
             return
 
-        fields = detail.get("fields", {})
-        print(f"  Extracted {len(fields)} key-value fields:")
-        for k, v in list(fields.items())[:10]:
-            print(f"    {k}: {v[:80] if v else 'empty'}")
+        # Print first 2 tenders with detail info
+        for i, t in enumerate(tenders[:2]):
+            print(f"\n  --- Tender {i+1} ---")
+            print(f"  N° A.O:    {t.get('tender_number', 'MISSING')}")
+            print(f"  Buyer:     {t.get('buyer', 'MISSING')[:60]}")
+            print(f"  Subject:   {t.get('subject', 'MISSING')[:80]}")
 
-        if len(fields) > 10:
-            print(f"    ... and {len(fields) - 10} more fields")
+            detail = t.get('detail_data', {})
+            fields = detail.get('fields', {}) if isinstance(detail, dict) else {}
+            print(f"  Detail fields: {len(fields)}")
+            for k, v in list(fields.items())[:5]:
+                print(f"    {k}: {str(v)[:80]}")
+            if len(fields) > 5:
+                print(f"    ... and {len(fields) - 5} more")
 
-        has_text = bool(detail.get("full_text", "").strip())
-        print(f"  Full text extracted: {'Yes' if has_text else 'No'}")
+            detail_url = detail.get('detail_url') if isinstance(detail, dict) else None
+            print(f"  Detail URL: {detail_url or 'same page (modal)'}")
 
-        _pass(name, f"{len(fields)} fields extracted")
+        _pass(name, f"{len(tenders)} tenders with details")
 
     except Exception as e:
         _fail(name, e)
@@ -322,7 +316,7 @@ def test_date_parsing():
 TESTS = {
     "parse_json": test_parse_json,
     "scrape_listing": test_scrape_listing,
-    "scrape_detail": test_scrape_detail,
+    "scrape_with_details": test_scrape_with_details,
     "scrape_and_persist": test_scrape_and_persist,
     "call_llm": test_call_llm,
     "normalize_single": test_normalize_single,
@@ -335,7 +329,7 @@ TEST_ORDER = [
     "parse_json",
     "date_parsing",
     "scrape_listing",
-    "scrape_detail",
+    "scrape_with_details",
     "call_llm",
     "scrape_and_persist",
     "normalize_single",
