@@ -62,6 +62,10 @@ markdown = "*"
 websockets = "*"
 scrapling = "*"
 apscheduler = "*"
+curl-cffi = "*"
+playwright = "*"
+browserforge = "*"
+msgspec = "*"
 
 [dev-packages]
 pytest = "*"
