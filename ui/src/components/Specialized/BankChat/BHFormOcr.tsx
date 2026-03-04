@@ -84,6 +84,15 @@ const validateForm = (data: BankBhFormData, customerType: CustomerType) => {
 
   return newErrors;
 };
+
+const getTodayCompactDate = (): string => {
+  const today = new Date();
+  const dd = String(today.getDate()).padStart(2, "0");
+  const mm = String(today.getMonth() + 1).padStart(2, "0");
+  const yyyy = String(today.getFullYear());
+  return `${dd}${mm}${yyyy}`;
+};
+
 const getInitialFormData = (): BankBhFormData => ({
   customerType: "natural",
   nameOrCompanyName: "",
@@ -109,7 +118,7 @@ const getInitialFormData = (): BankBhFormData => ({
   email: "",
   mobilePhone: "",
   accountNumber: "",
-  openingDate: "",
+  openingDate: getTodayCompactDate(),
   currency: "TND",
   signatureManagement: 0,
   mandatoryName: undefined,
@@ -130,17 +139,28 @@ const getInitialFormData = (): BankBhFormData => ({
 
 const OCR_MONTHS: Record<string, string> = {
   janvier: "01",
+  janv: "01",
   fevrier: "02",
+  fevr: "02",
+  fev: "02",
+  "fév": "02",
   mars: "03",
   avril: "04",
+  avr: "04",
   mai: "05",
   juin: "06",
   juillet: "07",
+  juil: "07",
   aout: "08",
+  "août": "08",
   septembre: "09",
+  sept: "09",
   octobre: "10",
+  oct: "10",
   novembre: "11",
+  nov: "11",
   decembre: "12",
+  dec: "12",
   "جانفي": "01",
   "يناير": "01",
   "فيفري": "02",
@@ -179,7 +199,10 @@ const normalizeMonthToken = (value: string): string =>
 
 const toISODate = (value: string): string => {
   if (!value) return "";
-  const clean = value.replace(/\s+/g, " ").trim();
+  const clean = value
+    .replace(/تونس في|في تونس/gi, "")
+    .replace(/\s+/g, " ")
+    .trim();
   if (/^\d{4}-\d{2}-\d{2}$/.test(clean)) return clean;
 
   const slash = clean.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
@@ -192,10 +215,27 @@ const toISODate = (value: string): string => {
     return `${dashOrDot[3]}-${dashOrDot[2].padStart(2, "0")}-${dashOrDot[1].padStart(2, "0")}`;
   }
 
+  const yearFirst = clean.match(/^(\d{4})[\/.-](\d{1,2})[\/.-](\d{1,2})$/);
+  if (yearFirst) {
+    return `${yearFirst[1]}-${yearFirst[2].padStart(2, "0")}-${yearFirst[3].padStart(2, "0")}`;
+  }
+
   const monthWord = clean.match(/^(\d{1,2})\s+([^\s\d]+)\s+(\d{4})/u);
   if (monthWord) {
     const month = OCR_MONTHS[normalizeMonthToken(monthWord[2])];
     if (month) return `${monthWord[3]}-${month}-${monthWord[1].padStart(2, "0")}`;
+  }
+
+  const dayYearWord = clean.match(/^(\d{1,2})\s+(\d{4})\s+([^\s\d]+)/u);
+  if (dayYearWord) {
+    const month = OCR_MONTHS[normalizeMonthToken(dayYearWord[3])];
+    if (month) return `${dayYearWord[2]}-${month}-${dayYearWord[1].padStart(2, "0")}`;
+  }
+
+  const wordDayYear = clean.match(/^([^\s\d]+)\s+(\d{1,2})\s+(\d{4})/u);
+  if (wordDayYear) {
+    const month = OCR_MONTHS[normalizeMonthToken(wordDayYear[1])];
+    if (month) return `${wordDayYear[3]}-${month}-${wordDayYear[2].padStart(2, "0")}`;
   }
 
   return "";
@@ -303,6 +343,10 @@ export const BHFormOcr: React.FC<BHFormOcrProps> = ({
       setFormData((prev) => ({
         ...prev,
         ...next,
+        openingDate:
+          typeof next.openingDate === "string" && next.openingDate.trim()
+            ? next.openingDate
+            : prev.openingDate,
       }));
     }
     // Only re-merge when the user toggles language
@@ -791,88 +835,88 @@ export const BHFormOcr: React.FC<BHFormOcrProps> = ({
         personNatural: c(573, 813, 25, 11),
 
         accountNumber: [
-          c(144, 743, 11, 13),
-          c(154, 743, 11, 12),
-          c(165, 744, 11, 9),
-          c(177, 743, 11, 11),
-          c(187, 743, 11, 11),
-          c(199, 743, 10, 10),
-          c(208, 743, 11, 10),
-          c(221, 743, 12, 11),
-          c(232, 743, 11, 11),
-          c(242, 744, 11, 10),
-          c(252, 744, 10, 10),
-          c(262, 743, 12, 10),
-          c(277, 743, 13, 11),
+          c(144, 742, 11, 12),
+          c(154, 742, 11, 12),
+          c(164, 742, 11, 12),
+          c(177, 742, 11, 12),
+          c(187, 742, 11, 12),
+          c(197, 742, 10, 12),
+          c(207, 742, 11, 12),
+          c(221, 742, 12, 12),
+          c(231, 742, 11, 12),
+          c(241, 742, 11, 12),
+          c(251, 742, 10, 12),
+          c(261, 742, 12, 12),
+          c(277, 742, 13, 12),
         ],
         openingDate: [
-          c(148, 702, 14, 13),
-          c(160, 702, 13, 11),
-          c(171, 701, 11, 12),
-          c(179, 702, 11, 14),
-          c(188, 702, 15, 14),
-          c(200, 702, 11, 17),
-          c(209, 701, 15, 18),
-          c(218, 701, 16, 20),
+          c(149, 700, 14, 13),
+          c(159, 701, 13, 11),
+          c(170.5, 701, 11, 12),
+          c(180, 700, 11, 14),
+          c(188, 700, 15, 14),
+          c(200, 700, 11, 14),
+          c(209, 700, 15, 14),
+          c(218, 700, 16, 14),
         ],
         taxId: [
-          c(144, 671, 11, 17),
-          c(154, 672, 13, 15),
-          c(164, 671, 13, 16),
-          c(175, 672, 12, 13),
-          c(187, 672, 11, 14),
-          c(195, 671, 13, 14),
-          c(206, 671, 11, 14),
-          c(215, 672, 13, 13),
-          c(227, 672, 12, 12),
+          c(144, 671, 11, 11),
+          c(154, 671, 13, 11),
+          c(164, 671, 13, 11),
+          c(175, 671, 12, 11),
+          c(187, 671, 11, 11),
+          c(195, 671, 13, 11),
+          c(206, 671, 11, 11),
+          c(215, 671, 13, 11),
+          c(227, 671, 12, 11),
           c(237, 671, 11, 11),
-          c(247, 673, 11, 11),
+          c(247, 671, 11, 11),
         ],
-        currency: [c(150, 648, 11, 10), c(160, 648, 12, 9), c(170, 648, 11, 11)],
+        currency: [c(150, 648, 11, 10), c(160, 648, 12, 9), c(170, 648, 11, 9)],
 
         idNumber: [
-          c(466, 755, 11, 14),
-          c(476, 755, 12, 12),
+          c(466, 755, 11, 11),
+          c(476, 755, 12, 11),
           c(488, 755, 10, 11),
-          c(495, 754, 14, 15),
-          c(507, 755, 11, 15),
-          c(517, 755, 12, 14),
-          c(527, 755, 11, 14),
-          c(537, 756, 13, 13),
+          c(495, 755, 14, 11),
+          c(507, 755, 11, 11),
+          c(517, 755, 12, 11),
+          c(527, 755, 11, 11),
+          c(537, 755, 13, 11),
         ],
         idType: c(505, 735, 65, 15),
         idIssueDate: [
-          c(467, 720, 12, 11),
-          c(478, 719, 11, 14),
+          c(467, 717, 12, 13),
+          c(478, 717, 11, 13),
           c(497, 717, 13, 13),
-          c(509, 717, 11, 14),
-          c(526, 718, 12, 13),
-          c(536, 717, 12, 15),
-          c(545, 717, 12, 15),
-          c(556, 717, 11, 14),
+          c(509, 717, 11, 13),
+          c(526, 717, 12, 13),
+          c(536, 717, 12, 13),
+          c(545, 717, 12, 13),
+          c(556, 717, 11, 13),
         ],
         rne: [
           c(460, 669, 11, 12),
-          c(470, 670, 11, 12),
-          c(481, 670, 11, 12),
+          c(470, 669, 11, 12),
+          c(481, 669, 11, 12),
           c(491, 669, 11, 12),
           c(500, 669, 14, 12),
-          c(513, 670, 10, 13),
-          c(520, 668, 15, 16),
-          c(533, 668, 12, 18),
-          c(542, 669, 11, 17),
-          c(551, 669, 13, 17),
-          c(563, 669, 14, 18),
+          c(513, 669, 10, 12),
+          c(520, 669, 15, 12),
+          c(533, 669, 12, 12),
+          c(542, 669, 11, 12),
+          c(551, 669, 13, 12),
+          c(563, 669, 14, 12),
         ],
         customsCode: [
-          c(466, 647, 12, 14),
-          c(475, 647, 14, 15),
-          c(487, 646, 14, 16),
-          c(496, 645, 13, 17),
-          c(506, 648, 14, 14),
-          c(518, 646, 11, 17),
-          c(526, 647, 14, 17),
-          c(538, 648, 11, 12),
+          c(466, 645, 12, 14),
+          c(475, 645, 14, 14),
+          c(487, 645, 14, 14),
+          c(496, 645, 13, 14),
+          c(506, 645, 14, 14),
+          c(518, 645, 11, 14),
+          c(526, 645, 14, 14),
+          c(538, 645, 11, 14),
         ],
 
         beneficiaryName: c(250, 578, 209, 17),
@@ -884,44 +928,44 @@ export const BHFormOcr: React.FC<BHFormOcrProps> = ({
         beneficiarySector: c(179, 487, 83, 11),
         beneficiaryBirthDate: [
           c(484, 484, 13, 12),
-          c(496, 485, 12, 11),
+          c(496, 484, 12, 12),
           c(506, 484, 10, 12),
-          c(513, 483, 14, 14),
-          c(524, 485, 14, 14),
-          c(536, 483, 11, 14),
-          c(545, 484, 11, 14),
-          c(556, 483, 12, 14),
+          c(513, 484, 14, 12),
+          c(524, 484, 14, 12),
+          c(536, 484, 11, 12),
+          c(545, 484, 11, 12),
+          c(556, 484, 12, 12),
         ],
 
         address: c(215, 454, 213, 11),
         cityDistrict: c(154, 426, 167, 12),
         postalCode: [
-          c(466, 425, 13, 16),
-          c(476, 425, 12, 18),
-          c(487, 425, 11, 17),
-          c(496, 425, 12, 17),
-          c(507, 425, 11, 16),
+          c(466, 422, 13, 16),
+          c(476, 422, 12, 16),
+          c(487, 422, 11, 16),
+          c(496, 422, 12, 16),
+          c(507, 422, 11, 16),
         ],
         city: c(168, 401, 163, 15),
         governorate: c(496, 401, 68, 14),
         sigle: c(223, 380, 243, 8),
         phone: [
-          c(141, 344, 14, 16),
-          c(154, 343, 11, 16),
-          c(163, 343, 12, 17),
-          c(174, 344, 11, 15),
-          c(184, 343, 13, 14),
-          c(193, 343, 13, 14),
-          c(205, 343, 11, 14),
-          c(214, 343, 12, 14),
+          c(141, 342, 14, 14),
+          c(154, 342, 11, 14),
+          c(163, 342, 12, 14),
+          c(174, 342, 11, 14),
+          c(184, 342, 13, 14),
+          c(193, 342, 13, 14),
+          c(205, 342, 11, 14),
+          c(214, 342, 12, 14),
         ],
         mobile: [
           c(325, 343, 11, 12),
-          c(334, 343, 13, 11),
-          c(346, 343, 12, 13),
-          c(354, 343, 14, 14),
-          c(365, 343, 12, 13),
-          c(377, 343, 9, 11),
+          c(334, 343, 13, 12),
+          c(345, 343, 12, 12),
+          c(354, 343, 14, 12),
+          c(365, 343, 12, 12),
+          c(377, 343, 9, 12),
           c(385, 343, 11, 12),
           c(395, 343, 14, 12),
         ],
@@ -950,21 +994,21 @@ export const BHFormOcr: React.FC<BHFormOcrProps> = ({
         bctAuthorization: [
           c(153, 87, 13, 11),
           c(165, 87, 11, 11),
-          c(175, 88, 12, 9),
+          c(175, 87, 12, 11),
           c(185, 87, 12, 11),
-          c(196, 87, 11, 13),
+          c(196, 87, 11, 11),
           c(205, 87, 14, 11),
-          c(215, 85, 15, 14),
+          c(215, 87, 15, 11),
         ],
         footerDate: [
-          c(469, 86, 12, 11),
-          c(478, 85, 12, 13),
-          c(496, 85, 11, 13),
-          c(505, 85, 13, 12),
-          c(524, 86, 14, 13),
-          c(534, 85, 13, 12),
-          c(545, 86, 13, 14),
-          c(556, 85, 12, 14),
+          c(468, 86, 12, 11),
+          c(478, 86, 12, 11),
+          c(496, 86, 11, 11),
+          c(505, 86, 13, 11),
+          c(524, 86, 14, 11),
+          c(534, 86, 13, 11),
+          c(545, 86, 13, 11),
+          c(556, 86, 12, 11),
         ],
       };
 
@@ -1078,8 +1122,8 @@ export const BHFormOcr: React.FC<BHFormOcrProps> = ({
       };
 
       const PDF_NUDGE = {
-        text: { x: 0, y: -0.5 },
-        boxes: { x: 0, y: -0.3 },
+        text: { x: 0, y: 0 },
+        boxes: { x: 0, y: 0 },
         marks: { x: 0, y: 0 },
       };
       const INK = rgb(0, 0, 0);
@@ -1182,7 +1226,7 @@ export const BHFormOcr: React.FC<BHFormOcrProps> = ({
         value: string | undefined,
         coord: Coord,
         sizeBase = 9,
-        centered = false,
+        centered = true,
       ) => {
         const page = getPage(coord);
         drawCenteredTextInCoord({
@@ -1275,6 +1319,73 @@ export const BHFormOcr: React.FC<BHFormOcrProps> = ({
         return `${raw.slice(0, 2)}/${raw.slice(2, 4)}/${raw.slice(4)}`;
       };
 
+      const formatSlashFromAnyDate = (value: string | undefined) => {
+        if (!value) return "";
+        const iso = toISODate(value);
+        if (!iso) return "";
+        const parts = iso.split("-");
+        if (parts.length !== 3) return "";
+        return `${parts[2]}/${parts[1]}/${parts[0]}`;
+      };
+
+      const normalizeBirthPlace = (value: string | undefined) =>
+        (value || "").replace(/\s+/g, " ").trim();
+
+      const extractDateAndPlaceFromText = (rawValue: string | undefined) => {
+        const source = normalizeBirthPlace(rawValue);
+        if (!source) return { date: "", place: "" };
+
+        const datePatterns = [
+          /\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}/u,
+          /\d{4}[\/.-]\d{1,2}[\/.-]\d{1,2}/u,
+          /\d{1,2}\s+[^\s\d]+\s+\d{2,4}/u,
+          /\d{1,2}\s+\d{2,4}\s+[^\s\d]+/u,
+          /[^\s\d]+\s+\d{1,2}\s+\d{2,4}/u,
+        ];
+
+        for (const pattern of datePatterns) {
+          const found = source.match(pattern);
+          if (!found) continue;
+          const date = formatSlashFromAnyDate(found[0]);
+          if (!date) continue;
+          const place = source
+            .replace(found[0], " ")
+            .replace(/^[,;:./\-\s]+|[,;:./\-\s]+$/g, "")
+            .replace(/\s+/g, " ")
+            .trim();
+          return { date, place };
+        }
+
+        return { date: "", place: source };
+      };
+
+      const truncateToWidth = (
+        value: string,
+        maxWidth: number,
+        size: number,
+        forceVisible = false,
+      ) => {
+        const text = value.trim();
+        if (!text) return "";
+        if (maxWidth <= 0) return "";
+        if (textFont.widthOfTextAtSize(text, size) <= maxWidth) return text;
+
+        const ellipsis = "...";
+        const ellipsisW = textFont.widthOfTextAtSize(ellipsis, size);
+        if (ellipsisW > maxWidth) {
+          return forceVisible ? "." : "";
+        }
+
+        let out = text;
+        while (out.length > 1) {
+          const candidate = `${out.slice(0, -1).trim()}${ellipsis}`;
+          if (textFont.widthOfTextAtSize(candidate, size) <= maxWidth) return candidate;
+          out = out.slice(0, -1);
+        }
+
+        return forceVisible ? ellipsis : "";
+      };
+
       // Keep numeric dates left-to-right when mixed with Arabic text.
       // LRM + LRE/PDF are more consistently respected in PDF viewers.
       const asLtr = (value: string) =>
@@ -1294,8 +1405,19 @@ export const BHFormOcr: React.FC<BHFormOcrProps> = ({
 
       const drawLeftBirthDatePlace = () => {
         const coord = coords.leftBirthDatePlace;
-        const dateText = formatDateSlash(formData.dateOfBirth);
-        const placeText = (formData.placeOfBirth || "").trim();
+        const typedPlace = normalizeBirthPlace(formData.placeOfBirth);
+        const extracted = extractDateAndPlaceFromText(typedPlace);
+
+        const dateText =
+          formatDateSlash(formData.dateOfBirth) ||
+          extracted.date ||
+          formatSlashFromAnyDate(scannedData?.dateNaissance);
+
+        const placeText =
+          extracted.place ||
+          (extracted.date ? "" : typedPlace) ||
+          normalizeBirthPlace(scannedData?.lieuNaissance);
+
         if (!dateText && !placeText) return;
 
         // Hard fix for Arabic + digits bidi inversion: draw date and place separately.
@@ -1303,10 +1425,14 @@ export const BHFormOcr: React.FC<BHFormOcrProps> = ({
           const page = getPage(coord);
           let size = 8;
           const maxWidth = Math.max(0, coord.width - 2);
+          let placeToDraw = placeText;
+
           while (size > 5) {
             const dateW = textFont.widthOfTextAtSize(dateText, size);
-            const placeW = placeText ? textFont.widthOfTextAtSize(placeText, size) : 0;
-            const totalW = dateW + (placeText ? 3 : 0) + placeW;
+            const availableForPlace = Math.max(0, maxWidth - dateW - (placeText ? 3 : 0));
+            placeToDraw = truncateToWidth(placeText, availableForPlace, size, true);
+            const placeW = placeToDraw ? textFont.widthOfTextAtSize(placeToDraw, size) : 0;
+            const totalW = dateW + (placeToDraw ? 3 : 0) + placeW;
             if (totalW <= maxWidth) break;
             size -= 0.5;
           }
@@ -1317,9 +1443,9 @@ export const BHFormOcr: React.FC<BHFormOcrProps> = ({
           const xStart = coord.x + 1 + PDF_NUDGE.text.x;
           page.drawText(dateText, { x: xStart, y, size, font: textFont, color: INK });
 
-          if (placeText) {
+          if (placeToDraw) {
             const dateW = textFont.widthOfTextAtSize(dateText, size);
-            page.drawText(placeText, {
+            page.drawText(placeToDraw, {
               x: xStart + dateW + 3,
               y,
               size,
@@ -1330,7 +1456,23 @@ export const BHFormOcr: React.FC<BHFormOcrProps> = ({
           return;
         }
 
-        const combined = [asLtr(dateText), placeText].filter(Boolean).join(" ").trim();
+        let size = 8;
+        let placeToDraw = placeText;
+        const maxWidth = Math.max(0, coord.width - 2);
+        while (size > 5) {
+          if (!dateText) {
+            placeToDraw = truncateToWidth(placeText, maxWidth, size, false);
+            break;
+          }
+          const dateW = textFont.widthOfTextAtSize(dateText, size);
+          const availableForPlace = Math.max(0, maxWidth - dateW - (placeText ? 3 : 0));
+          placeToDraw = truncateToWidth(placeText, availableForPlace, size, true);
+          const placeW = placeToDraw ? textFont.widthOfTextAtSize(placeToDraw, size) : 0;
+          if (dateW + (placeToDraw ? 3 : 0) + placeW <= maxWidth) break;
+          size -= 0.5;
+        }
+
+        const combined = [asLtr(dateText), placeToDraw].filter(Boolean).join(" ").trim();
         drawTextAt(combined, coord, 8);
       };
 
@@ -1449,6 +1591,21 @@ export const BHFormOcr: React.FC<BHFormOcrProps> = ({
     }
   };
 
+  const signatureBirthDateDisplay = (() => {
+    const raw = formatDateRaw(formData.dateOfBirth);
+    if (raw.length === 8) {
+      return `${raw.slice(0, 2)}/${raw.slice(2, 4)}/${raw.slice(4)}`;
+    }
+
+    const scannedIso = toISODate(scannedData?.dateNaissance || "");
+    if (scannedIso) {
+      const [year, month, day] = scannedIso.split("-");
+      if (year && month && day) return `${day}/${month}/${year}`;
+    }
+
+    return "";
+  })();
+
   const handleOCRUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -1483,8 +1640,7 @@ export const BHFormOcr: React.FC<BHFormOcrProps> = ({
 
   /* ── Shared styles ── */
   const inp = (f?: keyof BankBhFormData) =>
-    `w-full bg-transparent border-b border-dotted border-gray-400 px-1 py-1 text-sm focus:outline-none focus:border-[#003B7E] transition ${
-      f && errors[f] ? "border-red-500! border-solid" : ""
+    `w-full bg-transparent border-b border-dotted border-gray-400 px-1 py-1 text-sm focus:outline-none focus:border-[#003B7E] transition ${f && errors[f] ? "border-red-500! border-solid" : ""
     }`;
   const sel = () =>
     "w-full bg-transparent border-b border-dotted border-gray-400 px-0 py-1 text-sm focus:outline-none focus:border-[#003B7E] transition";
@@ -1522,8 +1678,8 @@ export const BHFormOcr: React.FC<BHFormOcrProps> = ({
             accept=".jpg,.jpeg,.png,.bmp,.tiff,.heic,.pdf,image/*"
             onChange={handleOCRUpload}
           />
-          
-          
+
+
         </div>
 
         {/* Language toggle (not printed) */}
@@ -1537,11 +1693,10 @@ export const BHFormOcr: React.FC<BHFormOcrProps> = ({
               type="button"
               onClick={() => setDataLanguage("french")}
               disabled={!translations?.french && dataLanguage !== "french"}
-              className={`px-3 py-1 text-xs font-medium transition-colors ${
-                dataLanguage === "french"
-                  ? "bg-[#003B7E] text-white"
-                  : "bg-white text-gray-700 hover:bg-gray-100"
-              } ${!translations?.french ? "opacity-50 cursor-not-allowed" : ""}`}
+              className={`px-3 py-1 text-xs font-medium transition-colors ${dataLanguage === "french"
+                ? "bg-[#003B7E] text-white"
+                : "bg-white text-gray-700 hover:bg-gray-100"
+                } ${!translations?.french ? "opacity-50 cursor-not-allowed" : ""}`}
             >
               Français
             </button>
@@ -1549,11 +1704,10 @@ export const BHFormOcr: React.FC<BHFormOcrProps> = ({
               type="button"
               onClick={() => setDataLanguage("arabic")}
               disabled={!translations?.arabic && dataLanguage !== "arabic"}
-              className={`px-3 py-1 text-xs font-medium border-l border-gray-300 transition-colors ${
-                dataLanguage === "arabic"
-                  ? "bg-[#003B7E] text-white"
-                  : "bg-white text-gray-700 hover:bg-gray-100"
-              } ${!translations?.arabic ? "opacity-50 cursor-not-allowed" : ""}`}
+              className={`px-3 py-1 text-xs font-medium border-l border-gray-300 transition-colors ${dataLanguage === "arabic"
+                ? "bg-[#003B7E] text-white"
+                : "bg-white text-gray-700 hover:bg-gray-100"
+                } ${!translations?.arabic ? "opacity-50 cursor-not-allowed" : ""}`}
             >
               عربي
             </button>
@@ -2061,14 +2215,24 @@ export const BHFormOcr: React.FC<BHFormOcrProps> = ({
                   lbl="Date et lieu de naissance"
                   lblAr="تاريخ ومكان الولادة"
                 >
-                  <input
-                    type="text"
-                    value={formData.placeOfBirth}
-                    onChange={(e) =>
-                      handleInputChange("placeOfBirth", e.target.value)
-                    }
-                    className={inp()}
-                  />
+                  <div className="grid grid-cols-2 gap-2">
+                    <input
+                      type="text"
+                      value={signatureBirthDateDisplay}
+                      readOnly
+                      className={inp()}
+                      placeholder="JJ/MM/AAAA"
+                    />
+                    <input
+                      type="text"
+                      value={formData.placeOfBirth}
+                      onChange={(e) =>
+                        handleInputChange("placeOfBirth", e.target.value)
+                      }
+                      className={inp()}
+                      placeholder="Lieu de naissance"
+                    />
+                  </div>
                 </Row>
                 <Row lbl="Pièce d'identité N°" lblAr="وثيقة تعريف عدد">
                   <input
