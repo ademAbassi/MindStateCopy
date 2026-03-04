@@ -1755,7 +1755,7 @@ const OCRScannerPage: React.FC = () => {
                           setSelectedBank("atb");
                           if (showForm) setShowForm(true);
                         }}
-                        className={`group transition-all hover:scale-105 focus:outline-none ${selectedBank === "atb"
+                        className={`hidden group transition-all hover:scale-105 focus:outline-none ${selectedBank === "atb"
                           ? "ring-2 ring-purple-500 ring-offset-2"
                           : ""
                           }`}
