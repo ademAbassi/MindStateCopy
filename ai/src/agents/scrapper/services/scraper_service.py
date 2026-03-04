@@ -55,7 +55,7 @@ def scrape_listing(page_url: str = TUNEPS_LISTING_URL) -> List[Dict]:
             "subject": _extract_text(row, SELECTORS["subject"]),
             "deadline": _extract_text(row, SELECTORS["deadline"]),
             "detail_url": _extract_href(row, SELECTORS["detail_link"]),
-            "row_html": row.html,
+            "row_html": row.html_content,
         }
 
         if tender["tender_number"]:
@@ -96,7 +96,7 @@ def scrape_all_pages() -> List[Dict]:
                 "subject": _extract_text(row, SELECTORS["subject"]),
                 "deadline": _extract_text(row, SELECTORS["deadline"]),
                 "detail_url": _extract_href(row, SELECTORS["detail_link"]),
-                "row_html": row.html,
+                "row_html": row.html_content,
             }
             if tender["tender_number"]:
                 all_tenders.append(tender)
@@ -138,7 +138,7 @@ def scrape_detail(detail_url: str) -> Dict:
 
         # Extract all visible text content as key-value pairs
         detail_data = {
-            "full_html": response.html,
+            "full_html": response.html_content,
             "full_text": response.text,
         }
 
