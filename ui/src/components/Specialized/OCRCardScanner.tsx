@@ -1693,7 +1693,7 @@ const OCRScannerPage: React.FC = () => {
                           setSelectedBank("stb");
                           if (showForm) setShowForm(true);
                         }}
-                        className={`group transition-all hover:scale-105 focus:outline-none ${selectedBank === "stb"
+                        className={`hidden group transition-all hover:scale-105 focus:outline-none ${selectedBank === "stb"
                           ? "ring-2 ring-blue-500 ring-offset-2"
                           : ""
                           }`}
@@ -1714,7 +1714,7 @@ const OCRScannerPage: React.FC = () => {
                           setSelectedBank("comar");
                           if (showForm) setShowForm(true);
                         }}
-                        className={`group transition-all hover:scale-105 focus:outline-none ${selectedBank === "comar"
+                        className={`hidden group transition-all hover:scale-105 focus:outline-none ${selectedBank === "comar"
                             ? "ring-2 ring-red-500 ring-offset-2"
                             : ""
                           }`}
@@ -1779,7 +1779,7 @@ const OCRScannerPage: React.FC = () => {
                             setShowForm(true);
                           }
                         }}
-                        className={`group transition-all hover:scale-105 focus:outline-none ${selectedBank === 'mare' ? 'ring-2 ring-cyan-500 ring-offset-2' : ''
+                        className={`hidden group transition-all hover:scale-105 focus:outline-none ${selectedBank === 'mare' ? 'ring-2 ring-cyan-500 ring-offset-2' : ''
                           }`}
                         title="MARÉ - Assurance Assistance au Voyage"
                       >
