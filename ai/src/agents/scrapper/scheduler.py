@@ -16,19 +16,19 @@ _enabled = True
 
 def _run_pipeline():
     """Execute the full scrape + normalize pipeline."""
-    log.info("Scheduled scrape pipeline starting...")
+    log.info(f"[SCHEDULER] Scheduled scrape pipeline starting...")
     db = SessionLocal()
     try:
         # Step 1: Scrape
         scrape_result = scrape_and_persist(db)
-        log.info(f"Scrape result: {scrape_result}")
+        log.info(f"[SCHEDULER] Scrape result: {scrape_result}")
 
         # Step 2: Normalize
         normalize_result = normalize_and_persist_all(db)
-        log.info(f"Normalize result: {normalize_result}")
+        log.info(f"[SCHEDULER] Normalize result: {normalize_result}")
 
     except Exception as e:
-        log.error(f"Scheduled pipeline failed: {e}")
+        log.error(f"[SCHEDULER] Scheduled pipeline failed: {e}")
     finally:
         db.close()
 
@@ -37,7 +37,7 @@ def start_scheduler():
     """Start the scheduler with the configured interval."""
     global _enabled
     if not _enabled:
-        log.info("Scheduler is disabled, skipping start")
+        log.info(f"[SCHEDULER] Scheduler is disabled, skipping start")
         return
 
     scheduler.add_job(
@@ -48,14 +48,14 @@ def start_scheduler():
         replace_existing=True,
     )
     scheduler.start()
-    log.info(f"Scheduler started — interval: every {SCRAPE_INTERVAL_HOURS}h")
+    log.info(f"[SCHEDULER] Scheduler started — interval: every {SCRAPE_INTERVAL_HOURS}h")
 
 
 def stop_scheduler():
     """Stop the scheduler."""
     if scheduler.running:
         scheduler.shutdown(wait=False)
-        log.info("Scheduler stopped")
+        log.info(f"[SCHEDULER] Scheduler stopped")
 
 
 def toggle_scheduler(enable: bool):
@@ -65,10 +65,10 @@ def toggle_scheduler(enable: bool):
     if enable:
         if not scheduler.running:
             start_scheduler()
-        log.info("Scheduler enabled")
+        log.info(f"[SCHEDULER] Scheduler enabled")
     else:
         stop_scheduler()
-        log.info("Scheduler disabled")
+        log.info(f"[SCHEDULER] Scheduler disabled")
 
 
 def get_scheduler_status() -> dict:

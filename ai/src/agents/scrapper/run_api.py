@@ -24,7 +24,7 @@ def create_app():
 
 """ Usage: python -m ai.src.agents.scrapper.run_api """
 if __name__ == "__main__":
-    log.info("🚀 Starting TUNEPS Scrapper API server...")
+    log.info(f"[RUN_API] 🚀 Starting TUNEPS Scrapper API server...")
     app = create_app()
     uvicorn.run(
         app,

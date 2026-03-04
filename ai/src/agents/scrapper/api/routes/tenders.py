@@ -24,7 +24,7 @@ router = APIRouter(tags=["Tenders"])
 @router.post("/scrape/trigger", response_model=ScrapeResponse)
 def trigger_scrape(db: Session = Depends(get_db)):
     """Manually trigger a scrape of the TUNEPS portal."""
-    log.info("Manual scrape triggered via API")
+    log.info(f"[TENDERS] Manual scrape triggered via API")
     try:
         result = scrape_and_persist(db)
         return ScrapeResponse(
@@ -34,14 +34,14 @@ def trigger_scrape(db: Session = Depends(get_db)):
             skipped=result["skipped"],
         )
     except Exception as e:
-        log.error(f"Scrape failed: {e}")
+        log.error(f"[TENDERS] Scrape failed: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 
 @router.post("/scrape/normalize", response_model=NormalizeResponse)
 def trigger_normalization(db: Session = Depends(get_db)):
     """Trigger LLM normalization on all un-normalized raw tenders."""
-    log.info("Normalization triggered via API")
+    log.info(f"[TENDERS] Normalization triggered via API")
     try:
         result = normalize_and_persist_all(db)
         return NormalizeResponse(
@@ -51,7 +51,7 @@ def trigger_normalization(db: Session = Depends(get_db)):
             failed=result["failed"],
         )
     except Exception as e:
-        log.error(f"Normalization failed: {e}")
+        log.error(f"[TENDERS] Normalization failed: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 

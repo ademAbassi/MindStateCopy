@@ -19,7 +19,7 @@ ENDPOINT = "https://api.openai.com/v1/chat/completions"
 def call_llm(prompt: str, temperature: float = 0.0) -> str:
     """Call OpenAI API with the given prompt using direct HTTP request."""
     try:
-        log.info(f"Calling LLM with model: {MODEL_NAME}")
+        log.info(f"[LLM_SERVICE] Calling LLM with model: {MODEL_NAME}")
 
         payload = {
             "model": MODEL_NAME,
@@ -40,14 +40,14 @@ def call_llm(prompt: str, temperature: float = 0.0) -> str:
 
         usage = response_data["usage"]
         log.info(
-            f"LLM call successful - Input: {usage['prompt_tokens']} tokens, "
+            f"[LLM_SERVICE] LLM call successful - Input: {usage['prompt_tokens']} tokens, "
             f"Output: {usage['completion_tokens']} tokens"
         )
 
         return content
 
     except Exception as e:
-        log.error(f"LLM API call failed: {e}")
+        log.error(f"[LLM_SERVICE] LLM API call failed: {e}")
         raise
 
 
@@ -57,11 +57,11 @@ def call_llm_json(prompt: str, temperature: float = 0.0) -> Dict[Any, Any]:
 
     try:
         parsed = parse_json_response(raw_response)
-        log.info("JSON response parsed successfully")
+        log.info(f"[LLM_SERVICE] JSON response parsed successfully")
         return parsed
     except json.JSONDecodeError as e:
-        log.error(f"Failed to parse JSON response: {e}")
-        log.error(f"Raw response: {raw_response[:500]}...")
+        log.error(f"[LLM_SERVICE] Failed to parse JSON response: {e}")
+        log.error(f"[LLM_SERVICE] Raw response: {raw_response[:500]}...")
         raise
 
 

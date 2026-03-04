@@ -69,10 +69,10 @@ def normalize_and_persist_all(db: Session) -> Dict:
     3. Mark raw_tender as normalized
     Returns summary stats.
     """
-    log.info("Starting normalization pipeline...")
+    log.info(f"[NORMALIZATION_SERVICE] Starting normalization pipeline...")
 
     pending = db.query(RawTender).filter(RawTender.is_normalized == False).all()
-    log.info(f"Found {len(pending)} tenders pending normalization")
+    log.info(f"[NORMALIZATION_SERVICE] Found {len(pending)} tenders pending normalization")
 
     if not pending:
         return {"total_pending": 0, "normalized": 0, "failed": 0}
@@ -82,18 +82,18 @@ def normalize_and_persist_all(db: Session) -> Dict:
 
     for raw_tender in pending:
         try:
-            log.info(f"Normalizing tender: {raw_tender.tender_number}")
+            log.info(f"[NORMALIZATION_SERVICE] Normalizing tender: {raw_tender.tender_number}")
             data = normalize_tender(raw_tender)
             persist_normalized(db, raw_tender, data)
             normalized_count += 1
 
         except Exception as e:
-            log.error(f"Failed to normalize tender {raw_tender.tender_number}: {e}")
+            log.error(f"[NORMALIZATION_SERVICE] Failed to normalize tender {raw_tender.tender_number}: {e}")
             failed_count += 1
             continue
 
     db.commit()
-    log.info(f"Normalization complete. Normalized: {normalized_count}, Failed: {failed_count}")
+    log.info(f"[NORMALIZATION_SERVICE] Normalization complete. Normalized: {normalized_count}, Failed: {failed_count}")
 
     return {
         "total_pending": len(pending),
@@ -110,7 +110,7 @@ def _parse_date(date_str: str) -> date | None:
     try:
         return datetime.strptime(date_str, "%Y-%m-%d").date()
     except (ValueError, TypeError):
-        log.warning(f"Could not parse date: {date_str}")
+        log.warning(f"[NORMALIZATION_SERVICE] Could not parse date: {date_str}")
         return None
 
 
@@ -125,7 +125,7 @@ def _parse_datetime(dt_str: str) -> datetime | None:
                 return datetime.strptime(dt_str, fmt).replace(tzinfo=timezone.utc)
             except ValueError:
                 continue
-        log.warning(f"Could not parse datetime: {dt_str}")
+        log.warning(f"[NORMALIZATION_SERVICE] Could not parse datetime: {dt_str}")
         return None
     except TypeError:
         return None

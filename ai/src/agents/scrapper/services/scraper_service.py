@@ -33,7 +33,7 @@ def scrape_listing(page_url: str = TUNEPS_LISTING_URL) -> List[Dict]:
     Fetch the TUNEPS listing page and extract all tender rows.
     Returns a list of dicts with raw listing data.
     """
-    log.info(f"Scraping listing page: {page_url}")
+    log.info(f"[SCRAPER_SERVICE] Scraping listing page: {page_url}")
 
     response = DynamicFetcher.fetch(
         page_url,
@@ -44,7 +44,7 @@ def scrape_listing(page_url: str = TUNEPS_LISTING_URL) -> List[Dict]:
     )
 
     rows = response.css(SELECTORS["rows"])
-    log.info(f"Found {len(rows)} rows on listing page")
+    log.info(f"[SCRAPER_SERVICE] Found {len(rows)} rows on listing page")
 
     tenders = []
     for row in rows:
@@ -61,7 +61,7 @@ def scrape_listing(page_url: str = TUNEPS_LISTING_URL) -> List[Dict]:
         if tender["tender_number"]:
             tenders.append(tender)
         else:
-            log.warning("Skipped row with empty tender number")
+            log.warning(f"[SCRAPER_SERVICE] Skipped row with empty tender number")
 
     return tenders
 
@@ -76,7 +76,7 @@ def scrape_all_pages() -> List[Dict]:
     page_num = 1
 
     while page_url:
-        log.info(f"Scraping page {page_num}...")
+        log.info(f"[SCRAPER_SERVICE] Scraping page {page_num}...")
         response = DynamicFetcher.fetch(
             page_url,
             headless=True,
@@ -86,7 +86,7 @@ def scrape_all_pages() -> List[Dict]:
         )
 
         rows = response.css(SELECTORS["rows"])
-        log.info(f"Page {page_num}: found {len(rows)} rows")
+        log.info(f"[SCRAPER_SERVICE] Page {page_num}: found {len(rows)} rows")
 
         for row in rows:
             tender = {
@@ -116,7 +116,7 @@ def scrape_all_pages() -> List[Dict]:
 
         page_num += 1
 
-    log.info(f"Total tenders scraped across all pages: {len(all_tenders)}")
+    log.info(f"[SCRAPER_SERVICE] Total tenders scraped across all pages: {len(all_tenders)}")
     return all_tenders
 
 
@@ -126,7 +126,7 @@ def scrape_detail(detail_url: str) -> Dict:
     Fetch a single tender's detail page and extract all available fields.
     Returns a dict of detail data.
     """
-    log.info(f"Scraping detail page: {detail_url}")
+    log.info(f"[SCRAPER_SERVICE] Scraping detail page: {detail_url}")
 
     try:
         response = DynamicFetcher.fetch(
@@ -155,12 +155,12 @@ def scrape_detail(detail_url: str) -> Dict:
                 fields[key] = val
 
         detail_data["fields"] = fields
-        log.info(f"Extracted {len(fields)} fields from detail page")
+        log.info(f"[SCRAPER_SERVICE] Extracted {len(fields)} fields from detail page")
 
         return detail_data
 
     except Exception as e:
-        log.error(f"Failed to scrape detail page {detail_url}: {e}")
+        log.error(f"[SCRAPER_SERVICE] Failed to scrape detail page {detail_url}: {e}")
         return {"error": str(e)}
 
 
@@ -174,13 +174,13 @@ def scrape_and_persist(db: Session) -> Dict:
     4. Persist to raw_tenders table
     Returns summary stats.
     """
-    log.info("Starting full scrape pipeline...")
+    log.info(f"[SCRAPER_SERVICE] Starting full scrape pipeline...")
 
     # Step 1: Scrape all listing pages
     tenders = scrape_all_pages()
 
     if not tenders:
-        log.warning("No tenders found on listing pages")
+        log.warning(f"[SCRAPER_SERVICE] No tenders found on listing pages")
         return {"total_scraped": 0, "new": 0, "skipped": 0}
 
     # Step 2: Dedup — get existing tender numbers
@@ -188,11 +188,11 @@ def scrape_and_persist(db: Session) -> Dict:
         row[0] for row in
         db.query(RawTender.tender_number).all()
     )
-    log.info(f"Existing tenders in DB: {len(existing_numbers)}")
+    log.info(f"[SCRAPER_SERVICE] Existing tenders in DB: {len(existing_numbers)}")
 
     new_tenders = [t for t in tenders if t["tender_number"] not in existing_numbers]
     skipped = len(tenders) - len(new_tenders)
-    log.info(f"New tenders: {len(new_tenders)}, Skipped (already exist): {skipped}")
+    log.info(f"[SCRAPER_SERVICE] New tenders: {len(new_tenders)}, Skipped (already exist): {skipped}")
 
     # Step 3 & 4: Scrape detail pages and persist
     persisted = 0
@@ -225,11 +225,11 @@ def scrape_and_persist(db: Session) -> Dict:
             persisted += 1
 
         except Exception as e:
-            log.error(f"Failed to process tender {tender['tender_number']}: {e}")
+            log.error(f"[SCRAPER_SERVICE] Failed to process tender {tender['tender_number']}: {e}")
             continue
 
     db.commit()
-    log.info(f"Persisted {persisted} new tenders to raw_tenders")
+    log.info(f"[SCRAPER_SERVICE] Persisted {persisted} new tenders to raw_tenders")
 
     return {
         "total_scraped": len(tenders),
