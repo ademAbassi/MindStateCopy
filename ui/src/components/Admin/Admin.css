@@ -192,23 +192,6 @@ select.admin-input {
   overflow: hidden;
 }
 
-.stat-card::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 4px;
-  background: linear-gradient(180deg, #7A1ECB 0%, #a855f7 100%);
-  border-radius: 4px 0 0 4px;
-  opacity: 0;
-  transition: opacity 0.2s;
-}
-
-.stat-card:hover::before {
-  opacity: 1;
-}
-
 /* ── Wave emoji hand ── */
 .wave-emoji {
   display: inline-block;
