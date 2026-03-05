@@ -1,0 +1,188 @@
+# ai/src/agents/scrapper/api/routes/tenders.py
+from typing import Optional
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy import func
+from sqlalchemy.orm import Session
+
+from ai.src.data.db import get_db
+
+from ...db.models import RawTender, NormalizedTender
+from ...services.scraper_service import scrape_and_persist
+from ...services.normalization_service import normalize_and_persist_all
+from ...scheduler import get_scheduler_status, toggle_scheduler
+from ...utils.logger import log
+from ..schemas.tender import (TenderSummary, TenderDetail, TenderListResponse, ScrapeResponse, NormalizeResponse,
+                              StatsResponse, SchedulerStatusResponse, SchedulerToggleResponse)
+
+
+router = APIRouter(tags=["Tenders"])
+
+
+# ─── Scrape & Normalize Actions ──────────────────────────────────
+
+@router.post("/scrape/trigger", response_model=ScrapeResponse)
+def trigger_scrape(db: Session = Depends(get_db)):
+    """Manually trigger a scrape of the TUNEPS portal."""
+    log.info(f"[TENDERS] Manual scrape triggered via API")
+    try:
+        result = scrape_and_persist(db)
+        return ScrapeResponse(
+            status="success",
+            total_scraped=result["total_scraped"],
+            new=result["new"],
+            skipped=result["skipped"],
+        )
+    except Exception as e:
+        log.error(f"[TENDERS] Scrape failed: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/scrape/normalize", response_model=NormalizeResponse)
+def trigger_normalization(db: Session = Depends(get_db)):
+    """Trigger LLM normalization on all un-normalized raw tenders."""
+    log.info(f"[TENDERS] Normalization triggered via API")
+    try:
+        result = normalize_and_persist_all(db)
+        return NormalizeResponse(
+            status="success",
+            total_pending=result["total_pending"],
+            normalized=result["normalized"],
+            failed=result["failed"],
+        )
+    except Exception as e:
+        log.error(f"[TENDERS] Normalization failed: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+# ─── Tender CRUD ─────────────────────────────────────────────────
+
+@router.get("/tenders", response_model=TenderListResponse)
+def list_tenders(
+    page: int = Query(1, ge=1),
+    page_size: int = Query(20, ge=1, le=100),
+    category: Optional[str] = None,
+    sector: Optional[str] = None,
+    region: Optional[str] = None,
+    language: Optional[str] = None,
+    db: Session = Depends(get_db),
+):
+    """List normalized tenders with optional filters and pagination."""
+    query = db.query(NormalizedTender)
+
+    # Apply filters
+    if category:
+        query = query.filter(NormalizedTender.category == category)
+    if sector:
+        query = query.filter(NormalizedTender.sector == sector)
+    if region:
+        query = query.filter(NormalizedTender.region == region)
+    if language:
+        query = query.filter(NormalizedTender.language == language)
+
+    total = query.count()
+    tenders = (
+        query
+        .order_by(NormalizedTender.publication_date.desc())
+        .offset((page - 1) * page_size)
+        .limit(page_size)
+        .all()
+    )
+
+    return TenderListResponse(
+        tenders=[TenderSummary.model_validate(t) for t in tenders],
+        total=total,
+        page=page,
+        page_size=page_size,
+    )
+
+
+@router.get("/tenders/{tender_id}", response_model=TenderDetail)
+def get_tender(tender_id: int, db: Session = Depends(get_db)):
+    """Get a single tender with both raw and normalized data."""
+    normalized = db.query(NormalizedTender).filter(NormalizedTender.id == tender_id).first()
+    if not normalized:
+        raise HTTPException(status_code=404, detail="Tender not found")
+
+    raw = db.query(RawTender).filter(RawTender.id == normalized.raw_tender_id).first()
+
+    return TenderDetail(
+        id=normalized.id,
+        tender_number=normalized.tender_number,
+        buyer=normalized.buyer,
+        publication_date=normalized.publication_date,
+        subject=normalized.subject,
+        submission_deadline=normalized.submission_deadline,
+        category=normalized.category,
+        sector=normalized.sector,
+        region=normalized.region,
+        estimated_budget=normalized.estimated_budget,
+        keywords=normalized.keywords,
+        summary_fr=normalized.summary_fr,
+        summary_ar=normalized.summary_ar,
+        language=normalized.language,
+        detail_fields=normalized.detail_fields,
+        normalized_at=normalized.normalized_at,
+        llm_model=normalized.llm_model,
+        raw_json=raw.raw_json if raw else None,
+        detail_json=raw.detail_json if raw else None,
+        scraped_at=raw.scraped_at if raw else None,
+    )
+
+
+# ─── Stats ───────────────────────────────────────────────────────
+
+@router.get("/tenders/stats", response_model=StatsResponse)
+def get_stats(db: Session = Depends(get_db)):
+    """Get aggregate stats for tenders."""
+    total_raw = db.query(RawTender).count()
+    total_normalized = db.query(NormalizedTender).count()
+    pending = db.query(RawTender).filter(RawTender.is_normalized == False).count()
+
+    # Group by counts
+    by_category = dict(
+        db.query(NormalizedTender.category, func.count())
+        .filter(NormalizedTender.category.isnot(None))
+        .group_by(NormalizedTender.category)
+        .all()
+    )
+    by_sector = dict(
+        db.query(NormalizedTender.sector, func.count())
+        .filter(NormalizedTender.sector.isnot(None))
+        .group_by(NormalizedTender.sector)
+        .all()
+    )
+    by_region = dict(
+        db.query(NormalizedTender.region, func.count())
+        .filter(NormalizedTender.region.isnot(None))
+        .group_by(NormalizedTender.region)
+        .all()
+    )
+
+    return StatsResponse(
+        total_raw=total_raw,
+        total_normalized=total_normalized,
+        pending_normalization=pending,
+        by_category=by_category,
+        by_sector=by_sector,
+        by_region=by_region,
+    )
+
+
+# ─── Scheduler ───────────────────────────────────────────────────
+
+@router.get("/scheduler/status", response_model=SchedulerStatusResponse)
+def scheduler_status():
+    """Check scheduler state (enabled, interval, next run)."""
+    status = get_scheduler_status()
+    return SchedulerStatusResponse(**status)
+
+
+@router.post("/scheduler/toggle", response_model=SchedulerToggleResponse)
+def scheduler_toggle(enable: bool = True):
+    """Enable or disable the scheduled scraping."""
+    toggle_scheduler(enable)
+    return SchedulerToggleResponse(
+        status="success",
+        enabled=enable,
+    )
