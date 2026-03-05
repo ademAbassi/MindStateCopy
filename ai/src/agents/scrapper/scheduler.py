@@ -1,5 +1,5 @@
 # ai/src/agents/scrapper/scheduler.py
-from apscheduler.schedulers.asyncio import AsyncIOScheduler
+from apscheduler.schedulers.background import BackgroundScheduler
 
 from .services.scraper_service import scrape_and_persist
 from .services.normalization_service import normalize_and_persist_all
@@ -10,7 +10,7 @@ from ai.src.data.db import SessionLocal
 
 SCRAPE_INTERVAL_HOURS = float("6")
 
-scheduler = AsyncIOScheduler()
+scheduler = BackgroundScheduler()
 _enabled = True
 
 

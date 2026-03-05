@@ -16,12 +16,12 @@ from ..schemas.tender import (TenderSummary, TenderDetail, TenderListResponse, S
                               StatsResponse, SchedulerStatusResponse, SchedulerToggleResponse)
 
 
-router = APIRouter(tags=["Tenders"])
+router = APIRouter(prefix="/api/scrapper", tags=["Tenders"])
 
 
 # ─── Scrape & Normalize Actions ──────────────────────────────────
 
-@router.post("/scrape/trigger", response_model=ScrapeResponse)
+@router.post("/trigger", response_model=ScrapeResponse)
 def trigger_scrape(db: Session = Depends(get_db)):
     """Manually trigger a scrape of the TUNEPS portal."""
     log.info(f"[TENDERS] Manual scrape triggered via API")
@@ -38,7 +38,7 @@ def trigger_scrape(db: Session = Depends(get_db)):
         raise HTTPException(status_code=500, detail=str(e))
 
 
-@router.post("/scrape/normalize", response_model=NormalizeResponse)
+@router.post("/normalize", response_model=NormalizeResponse)
 def trigger_normalization(db: Session = Depends(get_db)):
     """Trigger LLM normalization on all un-normalized raw tenders."""
     log.info(f"[TENDERS] Normalization triggered via API")
@@ -97,40 +97,7 @@ def list_tenders(
     )
 
 
-@router.get("/tenders/{tender_id}", response_model=TenderDetail)
-def get_tender(tender_id: int, db: Session = Depends(get_db)):
-    """Get a single tender with both raw and normalized data."""
-    normalized = db.query(NormalizedTender).filter(NormalizedTender.id == tender_id).first()
-    if not normalized:
-        raise HTTPException(status_code=404, detail="Tender not found")
-
-    raw = db.query(RawTender).filter(RawTender.id == normalized.raw_tender_id).first()
-
-    return TenderDetail(
-        id=normalized.id,
-        tender_number=normalized.tender_number,
-        buyer=normalized.buyer,
-        publication_date=normalized.publication_date,
-        subject=normalized.subject,
-        submission_deadline=normalized.submission_deadline,
-        category=normalized.category,
-        sector=normalized.sector,
-        region=normalized.region,
-        estimated_budget=normalized.estimated_budget,
-        keywords=normalized.keywords,
-        summary_fr=normalized.summary_fr,
-        summary_ar=normalized.summary_ar,
-        language=normalized.language,
-        detail_fields=normalized.detail_fields,
-        normalized_at=normalized.normalized_at,
-        llm_model=normalized.llm_model,
-        raw_json=raw.raw_json if raw else None,
-        detail_json=raw.detail_json if raw else None,
-        scraped_at=raw.scraped_at if raw else None,
-    )
-
-
-# ─── Stats ───────────────────────────────────────────────────────
+# ─── Stats (must be before /{tender_id} to avoid route conflict) ─────────
 
 @router.get("/tenders/stats", response_model=StatsResponse)
 def get_stats(db: Session = Depends(get_db)):
@@ -166,6 +133,41 @@ def get_stats(db: Session = Depends(get_db)):
         by_category=by_category,
         by_sector=by_sector,
         by_region=by_region,
+    )
+
+
+# ─── Tender Detail ────────────────────────────────────────────────
+
+@router.get("/tenders/{tender_id}", response_model=TenderDetail)
+def get_tender(tender_id: int, db: Session = Depends(get_db)):
+    """Get a single tender with both raw and normalized data."""
+    normalized = db.query(NormalizedTender).filter(NormalizedTender.id == tender_id).first()
+    if not normalized:
+        raise HTTPException(status_code=404, detail="Tender not found")
+
+    raw = db.query(RawTender).filter(RawTender.id == normalized.raw_tender_id).first()
+
+    return TenderDetail(
+        id=normalized.id,
+        tender_number=normalized.tender_number,
+        buyer=normalized.buyer,
+        publication_date=normalized.publication_date,
+        subject=normalized.subject,
+        submission_deadline=normalized.submission_deadline,
+        category=normalized.category,
+        sector=normalized.sector,
+        region=normalized.region,
+        estimated_budget=normalized.estimated_budget,
+        keywords=normalized.keywords,
+        summary_fr=normalized.summary_fr,
+        summary_ar=normalized.summary_ar,
+        language=normalized.language,
+        detail_fields=normalized.detail_fields,
+        normalized_at=normalized.normalized_at,
+        llm_model=normalized.llm_model,
+        raw_json=raw.raw_json if raw else None,
+        detail_json=raw.detail_json if raw else None,
+        scraped_at=raw.scraped_at if raw else None,
     )
 
 
