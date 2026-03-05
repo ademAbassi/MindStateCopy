@@ -145,7 +145,7 @@ const CustomDropdown: React.FC<CustomDropdownProps> = ({
       </button>
 
       {open && (
-        <div className="custom-dropdown-menu absolute left-0 right-0 top-full mt-1 bg-white rounded-xl shadow-lg border border-gray-100 py-1 z-50 max-h-48 overflow-y-auto animate-dropdown-in">
+        <div className="custom-dropdown-menu absolute left-0 right-0 bottom-full mb-1 bg-white rounded-xl shadow-lg border border-gray-100 py-1 z-50 max-h-48 overflow-y-auto animate-dropdown-in">
           {options.map((opt) => (
             <button
               key={opt.value}
@@ -1261,18 +1261,18 @@ const AdminDashboard: React.FC = () => {
                 )}
 
                 {/* Actions */}
-                <div className="flex items-center justify-center gap-4 mt-2">
+                <div className="flex items-center gap-4 mt-2 w-full">
                   <button
                     type="button"
                     onClick={() => setShowForm(false)}
-                    className="px-6 py-2.5 rounded-full border border-gray-300 text-gray-600 font-medium hover:bg-gray-50 transition"
+                    className="flex-1 py-2.5 rounded-full border border-gray-300 text-gray-600 font-medium hover:bg-gray-50 transition text-center"
                   >
                     {t.cancel}
                   </button>
                   <button
                     type="submit"
                     disabled={creating}
-                    className="px-6 py-2.5 rounded-full text-white font-semibold shadow-md hover:shadow-lg hover:scale-[1.02] transition-all duration-200 disabled:opacity-60"
+                    className="flex-1 py-2.5 rounded-full text-white font-semibold shadow-md hover:shadow-lg hover:scale-[1.02] transition-all duration-200 disabled:opacity-60 text-center"
                     style={{ backgroundColor: PURPLE }}
                   >
                     {creating ? t.creating : t.createUser}
@@ -1404,7 +1404,7 @@ const AdminDashboard: React.FC = () => {
                   <p className="text-red-500 text-sm mt-1">❌ {error}</p>
                 )}
 
-                <div className="flex items-center justify-center gap-4 mt-2">
+                <div className="flex items-center gap-4 mt-2 w-full">
                   <button
                     type="button"
                     onClick={() => {
@@ -1418,14 +1418,14 @@ const AdminDashboard: React.FC = () => {
                         role: "user",
                       });
                     }}
-                    className="px-6 py-2.5 rounded-full border border-gray-300 text-gray-600 font-medium hover:bg-gray-50 transition"
+                    className="flex-1 py-2.5 rounded-full border border-gray-300 text-gray-600 font-medium hover:bg-gray-50 transition text-center"
                   >
                     {t.cancel}
                   </button>
                   <button
                     type="submit"
                     disabled={editing}
-                    className="px-6 py-2.5 rounded-full text-white font-semibold shadow-md hover:shadow-lg hover:scale-[1.02] transition-all duration-200 disabled:opacity-60"
+                    className="flex-1 py-2.5 rounded-full text-white font-semibold shadow-md hover:shadow-lg hover:scale-[1.02] transition-all duration-200 disabled:opacity-60 text-center"
                     style={{ backgroundColor: PURPLE }}
                   >
                     {editing ? t.updating : t.updateUser}
