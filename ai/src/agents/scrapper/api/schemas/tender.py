@@ -95,7 +95,7 @@ class StatsResponse(BaseModel):
 class SchedulerStatusResponse(BaseModel):
     """Scheduler state info."""
     enabled: bool
-    interval_hours: float
+    interval: str
     next_run: Optional[str] = None
 
 

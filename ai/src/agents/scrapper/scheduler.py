@@ -1,5 +1,6 @@
 # ai/src/agents/scrapper/scheduler.py
-from apscheduler.schedulers.asyncio import AsyncIOScheduler
+import os
+from apscheduler.schedulers.background import BackgroundScheduler
 
 from .services.scraper_service import scrape_and_persist
 from .services.normalization_service import normalize_and_persist_all
@@ -8,9 +9,19 @@ from .utils.logger import log
 from ai.src.data.db import SessionLocal
 
 
-SCRAPE_INTERVAL_HOURS = float("6")
+# Interval config — SCRAPE_INTERVAL_MINUTES takes priority (for testing).
+# Falls back to SCRAPE_INTERVAL_HOURS (production default: 6h).
+_INTERVAL_MINUTES = os.getenv("SCRAPE_INTERVAL_MINUTES")
+_INTERVAL_HOURS   = float(os.getenv("SCRAPE_INTERVAL_HOURS"))
 
-scheduler = AsyncIOScheduler()
+if _INTERVAL_MINUTES:
+    _job_kwargs    = {"minutes": float(_INTERVAL_MINUTES)}
+    _interval_label = f"every {_INTERVAL_MINUTES}min"
+else:
+    _job_kwargs    = {"hours": _INTERVAL_HOURS}
+    _interval_label = f"every {_INTERVAL_HOURS}h"
+
+scheduler = BackgroundScheduler()
 _enabled = True
 
 
@@ -43,12 +54,12 @@ def start_scheduler():
     scheduler.add_job(
         _run_pipeline,
         "interval",
-        hours=SCRAPE_INTERVAL_HOURS,
+        **_job_kwargs,
         id="tuneps_scrape",
         replace_existing=True,
     )
     scheduler.start()
-    log.info(f"[SCHEDULER] Scheduler started — interval: every {SCRAPE_INTERVAL_HOURS}h")
+    log.info(f"[SCHEDULER] Scheduler started — interval: {_interval_label}")
 
 
 def stop_scheduler():
@@ -81,6 +92,6 @@ def get_scheduler_status() -> dict:
 
     return {
         "enabled": _enabled,
-        "interval_hours": SCRAPE_INTERVAL_HOURS,
+        "interval": _interval_label,
         "next_run": next_run,
     }
