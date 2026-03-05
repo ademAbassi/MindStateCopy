@@ -45,6 +45,7 @@ def serialize_user(record: UserModel, db_session: Session) -> dict:
         "phone": record.phone,
         "role": record.role,
         "status": record.status,
+        "created_at": record.created_at.isoformat() if record.created_at else None,
         "last_connection": record.last_connection.isoformat() if record.last_connection else None,
         "default_workspace_id": record.default_workspace_id,
         "profile_image": record.profile_image,  # filename

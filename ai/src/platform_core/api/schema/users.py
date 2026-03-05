@@ -26,6 +26,7 @@ class UserOut(BaseModel):
     prompt: str | None = None
     selected_agent: str | None = None
     status: str | None = None
+    created_at: datetime | None = None
     last_connection: datetime | None = None
     prefer_original_language: bool | None = None
 
