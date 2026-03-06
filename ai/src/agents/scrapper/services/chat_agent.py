@@ -25,7 +25,7 @@ def create_tender_agent(streaming: bool = False):
     # 1. Setup LLM
     llm = ChatOpenAI(
         model="gpt-4o",
-        api_key=os.getenv("OPENAI_API_KEY_SCRAPPER"),
+        api_key=os.getenv("OPENAI_API_KEY_SCRAPPER_CHAT_AGENT"),
         temperature=0,
         streaming=streaming,
     )
