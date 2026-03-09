@@ -1,9 +1,13 @@
 # src/agents/bank_chat/rag/ingest.py
+import os
+import voyageai
+from dotenv import load_dotenv
 from pathlib import Path
 
 from langchain_community.document_loaders import PyPDFLoader
-from langchain_text_splitters import TokenTextSplitter
+from langchain_text_splitters import TokenTextSplitter, RecursiveCharacterTextSplitter
 
+from ..config import BANK_CHAT_EMBEDDING_DIM
 from ..utils.logger import log
 from ..utils.embeddings import get_embedding_model
 
@@ -12,10 +16,33 @@ from ai.src.clients.vector.qdrant_storage import insert_vectors
 
 CHUNK_SIZE = 800
 CHUNK_OVERLAP = 200
-EMBEDDING_BATCH_SIZE = 32
 
 # Get the provider-agnostic embedding model
 embeddings = get_embedding_model()
+
+
+def _get_splitter():
+    """
+    Returns the appropriate text splitter based on the embedding provider.
+    - voyageai: RecursiveCharacterTextSplitter with Voyage AI token counting
+    - openai: TokenTextSplitter with cl100k_base encoding
+    """
+    load_dotenv()
+    provider = os.getenv("EMBEDDING_PROVIDER").lower()
+
+    if provider == "voyageai":
+        vo = voyageai.Client()
+        return RecursiveCharacterTextSplitter(
+            chunk_size=CHUNK_SIZE,
+            chunk_overlap=CHUNK_OVERLAP,
+            length_function=lambda text: vo.count_tokens([text], model="voyage-4-lite"),
+        )
+    else:
+        return TokenTextSplitter(
+            chunk_size=CHUNK_SIZE,
+            chunk_overlap=CHUNK_OVERLAP,
+            encoding_name="cl100k_base",
+        )
 
 
 def ingest_pdf(file_path: Path, filename: str = None):
@@ -34,18 +61,13 @@ def ingest_pdf(file_path: Path, filename: str = None):
     loader = PyPDFLoader(str(file_path))
     docs = loader.load()
 
-    splitter = TokenTextSplitter(
-        chunk_size=CHUNK_SIZE,
-        chunk_overlap=CHUNK_OVERLAP,
-        encoding_name="cl100k_base",
-    )
+    splitter = _get_splitter()
     chunks = splitter.split_documents(docs)
     log.info(f"[INGEST_RAG_DOCS] Split into {len(chunks)} chunks")
 
     texts = [c.page_content for c in chunks]
 
     # Get embeddings using the LangChain abstracted model
-    # (embed_documents automatically handles batching beneath the interface)
     vectors = embeddings.embed_documents(texts)
 
     # Build payloads with source as the original filename
@@ -59,6 +81,6 @@ def ingest_pdf(file_path: Path, filename: str = None):
             }
         )
 
-    # Store in Qdrant
-    insert_vectors(vectors, payloads)
+    # Store in Qdrant (pass local dimension for collection creation)
+    insert_vectors(vectors, payloads, dimension=BANK_CHAT_EMBEDDING_DIM)
     log.info(f"[INGEST_RAG_DOCS] Successfully ingested {source_name} into Qdrant")

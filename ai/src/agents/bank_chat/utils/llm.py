@@ -12,6 +12,7 @@ load_dotenv()
 
 ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY_BANK_CHAT")
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY_BANK_CHAT")
+provider = os.getenv("LLM_PROVIDER").lower()
 
 
 def get_chat_model(streaming: bool = False) -> BaseChatModel:
@@ -19,8 +20,6 @@ def get_chat_model(streaming: bool = False) -> BaseChatModel:
     Returns a provider-agnostic chat model.
     Switch provider via LLM_PROVIDER env var: "anthropic" (default) or "openai".
     """
-    provider = os.getenv("LLM_PROVIDER", "anthropic").lower()
-
     if provider == "anthropic":
         return ChatAnthropic(
             model="claude-sonnet-4-6",
