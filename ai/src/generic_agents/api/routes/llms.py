@@ -18,6 +18,8 @@ AVAILABLE_MODELS = [
     "gpt-5",
     "gpt-5.1",
     "gpt-5.2",
+    "gpt-5.4",
+    "gpt-5.4-pro",
     # Anthropic Claude Models
     "claude-sonnet-4-5",
     "claude-opus-4-6",
