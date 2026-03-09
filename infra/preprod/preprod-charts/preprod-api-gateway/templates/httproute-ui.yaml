@@ -31,6 +31,12 @@ spec:
         - path:
             type: PathPrefix
             value: /ai/
+      filters:
+        - type: RequestHeaderModifier
+          requestHeaderModifier:
+            set:
+              - name: X-Forwarded-Proto
+                value: https
       backendRefs:
         - name: {{ .Values.services.ai.name }}
           port: {{ .Values.services.ai.port }}
