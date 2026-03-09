@@ -20,3 +20,6 @@ MINIO_BANK_CHAT_FILES_PREFIX = "bank_chat_files/"  # Prefix for conversation fil
 # Temporary directory for processing PDFs downloaded from MinIO
 TEMP_DIR = PROJECT_ROOT / "temp"
 TEMP_DIR.mkdir(parents=True, exist_ok=True)
+
+# Embedding dimension for the bank_chat agent (Voyage AI voyage-4-lite = 1024)
+BANK_CHAT_EMBEDDING_DIM = 1024
