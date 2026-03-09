@@ -66,6 +66,8 @@ curl-cffi = "*"
 playwright = "*"
 browserforge = "*"
 msgspec = "*"
+voyageai = "*"
+langchain-voyageai = "*"
 
 [dev-packages]
 pytest = "*"
@@ -75,7 +77,7 @@ mypy = "*"
 
 [requires]
 python_version = "3.14"
-python_full_version = "3.14.0"
+python_full_version = "3.14"
 
 [scripts]
 ai = "uvicorn ai.src.main:app --host localhost --port 8000 --reload"
