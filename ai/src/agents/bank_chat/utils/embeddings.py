@@ -3,15 +3,32 @@ import os
 
 from dotenv import load_dotenv
 
+import voyageai
 from langchain_core.embeddings import Embeddings
 from langchain_openai import OpenAIEmbeddings
-from langchain_voyageai import VoyageAIEmbeddings
 
 
 load_dotenv()
 
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY_BANK_CHAT")
-VOYAGE_API_KEY = os.getenv("VOYAGE_API_KEY")
+VOYAGE_API_KEY = os.getenv("VOYAGE_AI_API_KEY_BANK_AGENT")
+
+
+class CustomVoyageAIEmbeddings(Embeddings):
+    """Custom wrapper to bypass langchain-voyageai version conflicts."""
+    def __init__(self, api_key: str, model: str):
+        self.client = voyageai.Client(api_key=api_key)
+        self.model = model
+
+    def embed_documents(self, texts: list[str]) -> list[list[float]]:
+        # Voyage AI handles batching automatically up to 72 texts / 320k tokens per call
+        # We can implement explicit batching here if needed later.
+        response = self.client.embed(texts, model=self.model, input_type="document")
+        return response.embeddings
+
+    def embed_query(self, text: str) -> list[float]:
+        response = self.client.embed([text], model=self.model, input_type="query")
+        return response.embeddings[0]
 
 
 def get_embedding_model() -> Embeddings:
@@ -22,8 +39,8 @@ def get_embedding_model() -> Embeddings:
     provider = os.getenv("EMBEDDING_PROVIDER", "voyageai").lower()
 
     if provider == "voyageai":
-        return VoyageAIEmbeddings(
-            voyage_api_key=VOYAGE_API_KEY,
+        return CustomVoyageAIEmbeddings(
+            api_key=VOYAGE_API_KEY,
             model="voyage-4-lite",
         )
     elif provider == "openai":
