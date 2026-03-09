@@ -1,12 +1,13 @@
 # ai/src/agents/bank_chat/services/agent.py
+import os
 from typing import Any
+from dotenv import load_dotenv
 
 from langchain_community.chat_message_histories import SQLChatMessageHistory
 from langchain_core.messages import BaseMessage
 from langchain.agents import create_agent
 from langchain_openai import ChatOpenAI
 
-from ..config import OPENAI_API_KEY
 from ..prompt import SYSTEM_PROMPT
 from ..tools.email_tool import email_tool
 from ..tools.rag_tool import rag_tool
@@ -14,6 +15,10 @@ from ..tools.docx_edit import apply_doc_edits_tool
 from ..utils.logger import log
 
 from ai.src.data.db import engine
+
+load_dotenv()
+
+OPENAI_API_KEY = os.getenv("OPENAI_API_KEY_BANK_CHAT")
 
 
 def create_bank_agent(streaming: bool = False):
