@@ -1,45 +1,21 @@
 # src/agents/bank_chat/rag/ingest.py
-from dotenv import load_dotenv
-from langchain_community.document_loaders import PyPDFLoader
-from langchain_text_splitters import TokenTextSplitter
-from openai import OpenAI
-import os
 from pathlib import Path
 
+from langchain_community.document_loaders import PyPDFLoader
+from langchain_text_splitters import TokenTextSplitter
+
 from ..utils.logger import log
+from ..utils.embeddings import get_embedding_model
+
 from ai.src.clients.vector.qdrant_storage import insert_vectors
 
 
-load_dotenv()
-
-OPENAI_API_KEY = os.getenv("OPENAI_API_KEY_BANK_CHAT")
-EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "text-embedding-3-small")
 CHUNK_SIZE = 800
 CHUNK_OVERLAP = 200
 EMBEDDING_BATCH_SIZE = 32
 
-client = OpenAI(api_key=OPENAI_API_KEY)
-
-
-def embed_texts(texts: list[str]) -> list[list[float]]:
-    """
-    Embed a batch of texts using the new OpenAI client.
-    Returns a list of embedding vectors (list[float]).
-    """
-    vectors: list[list[float]] = []
-
-    for i in range(0, len(texts), EMBEDDING_BATCH_SIZE):
-        batch = texts[i : i + EMBEDDING_BATCH_SIZE]
-
-        response = client.embeddings.create(
-            model=EMBEDDING_MODEL,
-            input=batch,
-        )
-
-        for item in response.data:
-            vectors.append(item.embedding)
-
-    return vectors
+# Get the provider-agnostic embedding model
+embeddings = get_embedding_model()
 
 
 def ingest_pdf(file_path: Path, filename: str = None):
@@ -68,8 +44,9 @@ def ingest_pdf(file_path: Path, filename: str = None):
 
     texts = [c.page_content for c in chunks]
 
-    # Get OpenAI embeddings
-    vectors = embed_texts(texts)
+    # Get embeddings using the LangChain abstracted model
+    # (embed_documents automatically handles batching beneath the interface)
+    vectors = embeddings.embed_documents(texts)
 
     # Build payloads with source as the original filename
     payloads = []
