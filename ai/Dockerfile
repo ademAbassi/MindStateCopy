@@ -67,6 +67,11 @@ RUN pip install --no-cache-dir pipenv
 RUN PIPENV_PIPFILE=/app/Pipfile pipenv install --deploy --system
 
 # -----------------------------
+# Playwright browser for Scrapling
+# -----------------------------
+RUN playwright install --with-deps chromium
+
+# -----------------------------
 # Expose API
 # -----------------------------
 EXPOSE 8000

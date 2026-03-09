@@ -14,7 +14,7 @@ import { IconX } from "@tabler/icons-react";
 import { FaCheck, FaCopy, FaDownload, FaStop, FaTimes } from "react-icons/fa";
 import { createAgent, getAgentsByUser, sendMessage } from "../../api/agents";
 import { useRealtimeVoice } from "../../hooks/useRealtimeVoice";
-import { deleteConversation, getConversationMessages, updateConversationMcpSettings } from "../../api/conversations";
+import { deleteConversation, forkConversation, getConversationMessages, shareConversation, updateConversationMcpSettings } from "../../api/conversations";
 import { getLLMs, getUserEffectiveDefault, setDefaultLLM } from "../../api/llms";
 import { getUser } from "../../api/users";
 import { useKeycloakUser } from "../../auth/KeycloakProvider";
@@ -2030,6 +2030,12 @@ export default function ChatInterface({
     const [conversationAgentMap, setConversationAgentMap] = useState<Record<string, string>>({});
     const [conversationTitle, setConversationTitle] = useState(t.conversationSubjectDefault);
 
+    // Sharing / forking state
+    const [isReadOnly, setIsReadOnly] = useState(false);
+    const [isShared, setIsShared] = useState(false);
+    const [isShareModalOpen, setIsShareModalOpen] = useState(false);
+    const [isForking, setIsForking] = useState(false);
+
     const lastPromptRef = useRef<string>("");
     const handleDeleteConversation = async () => {
         if (!activeConversationId || !userId) return;
@@ -2248,6 +2254,10 @@ export default function ChatInterface({
                 });
 
                 setMessages(mapped);
+
+                // Read-only / sharing flags
+                setIsReadOnly(data.read_only === true);
+                setIsShared(data.is_shared === true);
 
                 // Restore conversation settings
                 if (data.enable_workspace_files !== undefined) setEnableWorkspaceFiles(data.enable_workspace_files);
@@ -3208,8 +3218,108 @@ export default function ChatInterface({
                                     )}
                                 </div>
                             </div>
+                            {/* Share button (owner only) + Read-Only badge (viewer) */}
+                            {activeConversationId && (
+                                isReadOnly ? (
+                                    <div style={{
+                                        display: 'flex', alignItems: 'center', gap: 6,
+                                        padding: '4px 10px', borderRadius: 20,
+                                        background: '#FFF7ED', border: '1px solid #FED7AA',
+                                        color: '#C2410C', fontSize: 12, fontWeight: 600,
+                                    }}>
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                                            <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                                            <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                                        </svg>
+                                        Read-Only
+                                    </div>
+                                ) : (
+                                    <button
+                                        onClick={() => setIsShareModalOpen(true)}
+                                        title={isShared ? "Manage sharing" : "Share conversation"}
+                                        style={{
+                                            display: 'flex', alignItems: 'center', gap: 6,
+                                            padding: '5px 12px', borderRadius: 20, cursor: 'pointer',
+                                            border: isShared ? '1px solid #7C3AED' : '1px solid #D9D9D9',
+                                            background: isShared ? '#F5F3FF' : '#FAFAFA',
+                                            color: isShared ? '#7C3AED' : '#595959',
+                                            fontSize: 12, fontWeight: 600,
+                                        }}
+                                    >
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                            <circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" />
+                                            <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+                                            <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+                                        </svg>
+                                        {isShared ? 'Shared' : 'Share'}
+                                    </button>
+                                )
+                            )}
                         </div>
                     ) : null}
+
+                    {/* Share Modal */}
+                    {isShareModalOpen && activeConversationId && createPortal(
+                        <div
+                            style={{ position: 'fixed', inset: 0, zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.4)' }}
+                            onClick={() => setIsShareModalOpen(false)}
+                        >
+                            <div
+                                style={{ width: 420, padding: '24px', background: '#fff', borderRadius: 16, border: '1px solid #D9D9D9', boxShadow: '0 8px 32px rgba(0,0,0,0.12)' }}
+                                onClick={e => e.stopPropagation()}
+                            >
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
+                                    <span style={{ fontSize: 18, fontWeight: 700, color: '#262626' }}>Share Conversation</span>
+                                    <button onClick={() => setIsShareModalOpen(false)} style={{ background: 'none', border: 'none', cursor: 'pointer' }}>
+                                        <IconX stroke={1.5} style={{ color: '#A3A3A3' }} />
+                                    </button>
+                                </div>
+                                <p style={{ fontSize: 13, color: '#737373', marginBottom: 20 }}>
+                                    {isShared
+                                        ? 'Anyone on the platform with this link can view and fork this conversation.'
+                                        : 'Enable sharing so others can view and fork this conversation.'}
+                                </p>
+                                {isShared && (
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 14px', background: '#F5F3FF', border: '1px solid #DDD6FE', borderRadius: 10, marginBottom: 20 }}>
+                                        <span style={{ flex: 1, fontSize: 12, color: '#5B21B6', wordBreak: 'break-all' }}>
+                                            {window.location.origin}/chat/{activeConversationId}
+                                        </span>
+                                        <button
+                                            onClick={() => { navigator.clipboard.writeText(`${window.location.origin}/chat/${activeConversationId}`); }}
+                                            style={{ background: '#7C3AED', color: '#fff', border: 'none', borderRadius: 8, padding: '5px 10px', fontSize: 12, cursor: 'pointer', whiteSpace: 'nowrap' }}
+                                        >
+                                            Copy Link
+                                        </button>
+                                    </div>
+                                )}
+                                <div style={{ display: 'flex', gap: 10 }}>
+                                    <button
+                                        onClick={async () => {
+                                            if (!userId) return;
+                                            const next = !isShared;
+                                            await shareConversation(activeConversationId, userId, next);
+                                            setIsShared(next);
+                                        }}
+                                        style={{
+                                            flex: 1, padding: '10px', borderRadius: 10, border: 'none', cursor: 'pointer',
+                                            background: isShared ? '#FEE2E2' : '#7C3AED',
+                                            color: isShared ? '#DC2626' : '#fff',
+                                            fontWeight: 600, fontSize: 14,
+                                        }}
+                                    >
+                                        {isShared ? 'Disable Sharing' : 'Enable Sharing'}
+                                    </button>
+                                    <button
+                                        onClick={() => setIsShareModalOpen(false)}
+                                        style={{ flex: 1, padding: '10px', borderRadius: 10, border: '1px solid #D9D9D9', background: '#FAFAFA', cursor: 'pointer', fontWeight: 600, fontSize: 14, color: '#595959' }}
+                                    >
+                                        Close
+                                    </button>
+                                </div>
+                            </div>
+                        </div>,
+                        document.body
+                    )}
 
                     {/* Messages Area */}
                     <div className="messages-wrapper-modern">
@@ -3512,6 +3622,45 @@ export default function ChatInterface({
                                 </div>
                             )}
 
+                            {/* Fork Banner — shown in read-only mode */}
+                            {isReadOnly && activeConversationId && (
+                                <div style={{
+                                    margin: '0 0 12px 0', padding: '14px 18px',
+                                    background: 'linear-gradient(135deg, #F5F3FF 0%, #EDE9FE 100%)',
+                                    border: '1px solid #C4B5FD', borderRadius: 14,
+                                    display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12,
+                                }}>
+                                    <div>
+                                        <div style={{ fontSize: 13, fontWeight: 700, color: '#5B21B6' }}>👁 Read-Only Mode</div>
+                                        <div style={{ fontSize: 12, color: '#7C3AED', marginTop: 2 }}>Fork this conversation to continue the chat in your own workspace.</div>
+                                    </div>
+                                    <button
+                                        id="fork-conversation-btn"
+                                        disabled={isForking}
+                                        onClick={async () => {
+                                            if (!userId || !activeConversationId) return;
+                                            setIsForking(true);
+                                            try {
+                                                const result = await forkConversation(activeConversationId, userId, effectiveWorkspaceId || undefined);
+                                                setIsForking(false);
+                                                onConversationCreated?.(result.new_conversation_id);
+                                            } catch (err) {
+                                                console.error('Fork failed:', err);
+                                                setIsForking(false);
+                                            }
+                                        }}
+                                        style={{
+                                            padding: '8px 16px', borderRadius: 10, border: 'none', cursor: isForking ? 'not-allowed' : 'pointer',
+                                            background: isForking ? '#C4B5FD' : '#7C3AED', color: '#fff',
+                                            fontSize: 13, fontWeight: 700, whiteSpace: 'nowrap', flexShrink: 0,
+                                            opacity: isForking ? 0.7 : 1,
+                                        }}
+                                    >
+                                        {isForking ? 'Forking...' : '⑂ Fork Conversation'}
+                                    </button>
+                                </div>
+                            )}
+
                             {/* Textarea / Input area */}
                             <div className="input-textarea-wrapper">
                                 {/* @Mention Dropdown */}
@@ -3560,16 +3709,18 @@ export default function ChatInterface({
                                 <textarea
                                     ref={inputRef}
                                     placeholder={
-                                        selectedAgent
-                                            ? t.inputPlaceholderWithAgent
-                                            : t.inputPlaceholderNoAgent
+                                        isReadOnly
+                                            ? 'This conversation is read-only. Fork it to continue.'
+                                            : selectedAgent
+                                                ? t.inputPlaceholderWithAgent
+                                                : t.inputPlaceholderNoAgent
                                     }
                                     value={input}
                                     onChange={handleInputChange}
                                     onKeyDown={handleInputKeyDown}
                                     onInput={handleTextareaInput}
                                     className="message-input-new"
-                                    disabled={isSending}
+                                    disabled={isSending || isReadOnly}
                                     rows={1}
                                 />
                             </div>
