@@ -508,7 +508,7 @@ If any code still generates internal `minio.mindstate-preprod.svc.cluster.local:
 
 ### Q: What about the mixed-content JavaScript hack?
 
-Removed. The Gateway enforces HTTPS redirect at the edge (HTTPRoute `http-to-https-redirect`), so all traffic is HTTPS. The `X-Forwarded-Proto: https` header is set by Envoy automatically, so backend-generated URLs will be HTTPS.
+Removed. The Gateway enforces HTTPS redirect at the edge (HTTPRoute `http-to-https-redirect`), so all traffic is HTTPS. However, `X-Forwarded-Proto: https` is **NOT** set by Envoy automatically — it must be added as a `RequestHeaderModifier` filter on HTTPRoute rules that proxy to backends which generate redirects. See [Error #10](#error-10-mixed-content--fastapi-trailing-slash-redirect-uses-http) for details. Additionally, uvicorn must be configured to trust this header via `FORWARDED_ALLOW_IPS=*`.
 
 ### Q: My cert-manager certificates aren't being picked up
 
@@ -863,3 +863,113 @@ kubectl rollout restart deployment ui-preprod -n mindstate-preprod
 | 6 | `bdfb39df` | Add Hetzner LB annotations via EnvoyProxy |
 | 7 | `b97ab90c` | Remove inline HTTPRoute timeouts (use BackendTrafficPolicy) |
 | 8 | `68e174f5` | Restore nginx `/ai/` proxy_pass (DNS still on nginx-ingress) |
+| 9 | `9c96df7b` | Add `X-Forwarded-Proto: https` filter to AI HTTPRoute |
+| 10 | `d137f088` | Add `FORWARDED_ALLOW_IPS=*` env var to AI deployment |
+
+---
+
+### Error #10: Mixed Content — FastAPI Trailing-Slash Redirect Uses `http://`
+
+**Commits:** `9c96df7b`, `d137f088`  
+**Symptom:** Browser console shows mixed content errors blocking `/ai/conversations` requests:
+```
+Mixed Content: The page at 'https://ai.preprodmindstate.cloud/' was loaded over HTTPS,
+but requested an insecure XMLHttpRequest endpoint
+'http://ai.preprodmindstate.cloud/ai/conversations/?user_id=...&limit=100&workspace_id=...'
+This request has been blocked; the content must be served over HTTPS.
+```
+
+The browser Network tab shows a `307 Temporary Redirect` with:
+```
+location: http://ai.preprodmindstate.cloud/ai/conversations/?user_id=...
+```
+
+Other API calls (`/users`, `/llms`, `/workspaces`) work fine — only endpoints with a trailing-slash mismatch are affected.
+
+**Cause:** Two factors combine to produce this bug:
+
+1. **FastAPI trailing-slash redirect:** The backend route is defined as `@router.get("/")` on a router with `prefix="/conversations"`, making the canonical path `/ai/conversations/` (with trailing slash). The frontend calls `/ai/conversations` (no trailing slash). FastAPI auto-redirects with a **307** to add the trailing slash.
+
+2. **Envoy terminates TLS:** The Gateway terminates TLS and forwards plain HTTP to the AI backend on port 8000. FastAPI sees `http://` as the request scheme and generates the redirect `Location` header with `http://` instead of `https://`. The browser blocks this as mixed content.
+
+**Why other endpoints are not affected:** Routes like `/users/{userId}`, `/workspaces/default`, `/llms` match exactly without any trailing-slash mismatch, so FastAPI never issues a redirect.
+
+**How to diagnose:**
+
+```bash
+# 1. Check browser DevTools Network tab — filter for the failing endpoint
+#    Look for 307 status code and Location header starting with http://
+
+# 2. Verify the redirect from inside the cluster (will show 401 if auth middleware
+#    blocks before redirect, but confirms the route exists):
+kubectl exec -it <ai-pod> -n mindstate-preprod -- \
+  curl -v 'http://localhost:8000/ai/conversations?user_id=test' 2>&1 | head -20
+
+# 3. Verify VITE_AI_URL is correctly baked as https:// in the UI JS bundle:
+kubectl exec -it <ui-pod> -n mindstate-preprod -- \
+  sh -c "grep -o 'http[s]*://[a-zA-Z0-9.]*preprodmindstate[a-zA-Z./]*' /usr/share/nginx/html/assets/*.js"
+
+# 4. Check if X-Forwarded-Proto filter is applied on the HTTPRoute:
+kubectl get httproute ui-route -n mindstate-preprod -o yaml | grep -A8 filters
+```
+
+**Solution (two parts, both required):**
+
+**Part 1 — HTTPRoute filter (infra):** Add a `RequestHeaderModifier` filter to the AI backend rule in `httproute-ui.yaml` so Envoy passes `X-Forwarded-Proto: https` to FastAPI:
+
+```yaml
+# infra/preprod/preprod-charts/preprod-api-gateway/templates/httproute-ui.yaml
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /ai/
+      filters:
+        - type: RequestHeaderModifier
+          requestHeaderModifier:
+            set:
+              - name: X-Forwarded-Proto
+                value: https
+      backendRefs:
+        - name: ai-preprod
+          port: 8000
+```
+
+Apply:
+```bash
+helm template preprod-api-gateway infra/preprod/preprod-charts/preprod-api-gateway \
+  | kubectl apply -f -
+```
+
+**Part 2 — Uvicorn env var (infra):** By default, uvicorn only trusts proxy headers from `127.0.0.1`. Since Envoy sends traffic from a different pod IP, uvicorn ignores the `X-Forwarded-Proto` header. Add the `FORWARDED_ALLOW_IPS` environment variable to the AI deployment:
+
+```yaml
+# infra/preprod/preprod-charts/preprod-ai/templates/deployment.yaml
+          env:
+            - name: FORWARDED_ALLOW_IPS
+              value: "*"
+```
+
+Apply:
+```bash
+helm template preprod-ai infra/preprod/preprod-charts/preprod-ai -n mindstate-preprod \
+  | kubectl apply -f -
+kubectl rollout status deployment/ai-preprod -n mindstate-preprod
+```
+
+Verify:
+```bash
+# Confirm env var is set
+kubectl exec -it $(kubectl get pod -n mindstate-preprod -l app=ai-preprod -o name) \
+  -n mindstate-preprod -- env | grep FORWARDED
+# Expected: FORWARDED_ALLOW_IPS=*
+
+# Confirm filter is applied
+kubectl get httproute ui-route -n mindstate-preprod -o yaml | grep -A8 filters
+# Expected: X-Forwarded-Proto: https
+```
+
+**Long-term fix (dev team):** To prevent this class of bug entirely, the dev team should also apply these code changes:
+
+1. `ai/src/main.py` — Add `redirect_slashes=False` to the `FastAPI()` constructor to disable automatic trailing-slash redirects
+2. `ai/Dockerfile` — Add `--proxy-headers --forwarded-allow-ips='*'` to the uvicorn command so the env var is no longer needed
+3. Change `@router.get("/")` to `@router.get("")` in route definitions that use bare `"/"` (e.g., `conversations.py`, `agents.py`, `clients.py`, `usage.py`, `embed.py`)
