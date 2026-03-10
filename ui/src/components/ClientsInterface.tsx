@@ -784,14 +784,14 @@ const ClientsInterface: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="hidden min-w-[110px] md:block">
+                  {/* <div className="hidden min-w-[110px] md:block">
                     <div className="text-xs font-medium text-slate-400">
                       {t.projects}
                     </div>
                     <div className="mt-1 text-[22px] font-medium text-[#18243D]">
                       {client.projects ?? 0}
                     </div>
-                  </div>
+                  </div> */}
 
                   <div className="hidden min-w-[140px] md:block">
                     <div className="text-xs font-medium text-slate-400">
@@ -799,6 +799,15 @@ const ClientsInterface: React.FC = () => {
                     </div>
                     <div className="mt-1 text-[22px] font-medium text-[#18243D]">
                       {client.users ?? 0}
+                    </div>
+                  </div>
+                  
+                  <div className="hidden min-w-[110px] md:block">
+                    <div className="text-xs font-medium text-slate-400">
+                      Admins
+                    </div>
+                    <div className="mt-1 text-[22px] font-medium text-[#18243D]">
+                      {client.admins ?? 0}
                     </div>
                   </div>
 

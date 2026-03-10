@@ -111,4 +111,5 @@ export interface Client {
     projects?: number;
     users?: number;
     agents?: number;
+    admins?: number;
 }
