@@ -21,6 +21,7 @@ import {
   updateClient,
 } from "../api/clients";
 import { listWorkspaces } from "../api/workspaces";
+import { useNavigate } from "react-router-dom";
 
 const PAGE_SIZE = 7;
 
@@ -86,6 +87,7 @@ const getProviderLogo = (provider: string) => {
 
 const ClientsInterface: React.FC = () => {
   const { isAuthenticated, userId } = useKeycloakUser();
+  const navigate = useNavigate();
 
   const [availableLLMs, setAvailableLLMs] = useState<LLM[]>([]);
   const [defaultModel, setDefaultModel] = useState<string>("");
@@ -470,6 +472,14 @@ const ClientsInterface: React.FC = () => {
     }
   };
 
+  const openClientAdminDashboard = (client: ClientApiType) => {
+    const params = new URLSearchParams({
+      client_id: client.id,
+      client_name: client.name,
+    });
+    navigate(`/admin?${params.toString()}`);
+  };
+
   const getInitials = (name: string) => {
     const parts = name.trim().split(/\s+/).slice(0, 2);
     return parts.map((p) => p[0]?.toUpperCase()).join("") || "CL";
@@ -743,7 +753,16 @@ const ClientsInterface: React.FC = () => {
             return (
               <div
                 key={client.id}
-                className="group flex min-h-[64px] items-center rounded-[16px] bg-white px-4 py-4 shadow-[0_6px_18px_rgba(15,23,42,0.04)] ring-1 ring-black/[0.03]"
+                className="group flex min-h-[64px] cursor-pointer items-center rounded-[16px] bg-white px-4 py-4 shadow-[0_6px_18px_rgba(15,23,42,0.04)] ring-1 ring-black/[0.03] transition hover:bg-slate-50"
+                onClick={() => openClientAdminDashboard(client)}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    openClientAdminDashboard(client);
+                  }
+                }}
               >
                 <div className="flex min-w-0 flex-1 items-center gap-4">
                   <div
@@ -765,14 +784,14 @@ const ClientsInterface: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="hidden min-w-[110px] md:block">
+                  {/* <div className="hidden min-w-[110px] md:block">
                     <div className="text-xs font-medium text-slate-400">
                       {t.projects}
                     </div>
                     <div className="mt-1 text-[22px] font-medium text-[#18243D]">
                       {client.projects ?? 0}
                     </div>
-                  </div>
+                  </div> */}
 
                   <div className="hidden min-w-[140px] md:block">
                     <div className="text-xs font-medium text-slate-400">
@@ -780,6 +799,15 @@ const ClientsInterface: React.FC = () => {
                     </div>
                     <div className="mt-1 text-[22px] font-medium text-[#18243D]">
                       {client.users ?? 0}
+                    </div>
+                  </div>
+                  
+                  <div className="hidden min-w-[110px] md:block">
+                    <div className="text-xs font-medium text-slate-400">
+                      Admins
+                    </div>
+                    <div className="mt-1 text-[22px] font-medium text-[#18243D]">
+                      {client.admins ?? 0}
                     </div>
                   </div>
 
@@ -793,7 +821,10 @@ const ClientsInterface: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="relative ml-4 shrink-0">
+                <div
+                  className="relative ml-4 shrink-0"
+                  onClick={(e) => e.stopPropagation()}
+                >
                   <button
                     type="button"
                     onClick={() =>

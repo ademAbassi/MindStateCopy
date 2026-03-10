@@ -12,6 +12,7 @@ from .agents.legal_agent.api.routes import legal_agent_v2
 from .agents.govflow.api.router import router as govflow_router
 from .agents.govflow_langchain.api.router import router as govflow_langchain_router
 from .agents.scrapper.api.routes.tenders import router as scrapper_router
+from .agents.scrapper.api.routes.chat import router as scrapper_chat_router
 from .agents.scrapper.scheduler import start_scheduler, stop_scheduler
 from .agents.smart_docs.api.routes.documents import router as documents_router
 from .agents.qa_automation.v1.api.routes.qa_routes import router as qa_router
@@ -160,6 +161,8 @@ log.info("Insurance Agent initialized")
 # scrapper agent
 api_router.include_router(scrapper_router)
 log.info("Scrapper Job API initialized")
+api_router.include_router(scrapper_chat_router)
+log.info("Scrapper Chat Agent API initialized")
 
 
 app.include_router(api_router)
