@@ -29,7 +29,6 @@ export default function ConfigForm({
         description: "",
         basePrompt: "",
         temperature: 0.7,
-        clientId: "mindstate",
         workspaceId: ""
     });
 

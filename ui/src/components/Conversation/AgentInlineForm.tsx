@@ -23,7 +23,6 @@ export default function AgentInlineForm({ onCreated }: { onCreated: (id: string)
         description: "",
         basePrompt: "",
         temperature: 0.7,
-        clientId: "mindstate",
         workspaceId: "",
     });
 
@@ -213,15 +212,6 @@ export default function AgentInlineForm({ onCreated }: { onCreated: (id: string)
                     value={agent.basePrompt}
                     onChange={handleChange}
                     className="w-full bg-[color:var(--gray-light)] rounded-2xl p-3 h-28 shadow-sm"
-                    required
-                />
-
-                <input
-                    name="clientId"
-                    placeholder={t.clientIdPlaceholder}
-                    value={agent.clientId}
-                    onChange={handleChange}
-                    className="w-full bg-[color:var(--gray-light)] rounded-2xl p-3 shadow-sm"
                     required
                 />
 
