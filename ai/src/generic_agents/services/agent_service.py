@@ -1,7 +1,8 @@
 # ai/src/generic_agents/services/agent_service.py
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
 
-from ai.src.platform_core.db.models import Agent
+from ai.src.platform_core.db.models import Agent, Client
 from ai.src.generic_agents.prompt import BasePrompts
 from ai.src.generic_agents.utils.logger import log
 
@@ -37,6 +38,22 @@ def ensure_agent(
     
     # 3. Default doesn't exist → create it ONCE for this workspace
     log.info(f"[AGENT_SERVICE] Creating default agent for workspace: {workspace_id}")
+    
+    # Ensure Mindstate client exists
+    client = db.query(Client).filter(Client.name == "Mindstate").first()
+    if not client:
+        try:
+            client = Client(
+                name="Mindstate",
+                prompt="#7A1ECB"
+            )
+            db.add(client)
+            db.commit()
+            db.refresh(client)
+        except IntegrityError:
+            db.rollback()
+            client = db.query(Client).filter(Client.name == "Mindstate").first()
+            
     default_agent = Agent(
         name="Default Agent",
         description="Workspace default assistant",
@@ -44,7 +61,7 @@ def ensure_agent(
         temperature=0.7,
         workspace_id=workspace_id,
         user_id=user_id,
-        client_id="mindstate",
+        client_id=client.id if client else None,
     )
     db.add(default_agent)
     db.flush()
