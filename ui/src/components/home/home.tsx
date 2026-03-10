@@ -3195,11 +3195,11 @@ const Dashboard: React.FC = () => {
             </div>
 
             <div>
-             
+              {/* Icon Rocket de lucide-react avec fond violet comme dans AgentsList */}
               <div style={{
                 width: 40,
                 height: 40,
-                background: "#822FD2",   que dans AgentsList
+                background: "#822FD2",  // Même couleur violet que dans AgentsList
                 borderRadius: 20,
                 display: "flex",
                 alignItems: "center",
