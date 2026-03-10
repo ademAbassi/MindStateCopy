@@ -46,7 +46,7 @@ const homeTranslations = {
     createAgentBtn: "Commencer",
     bankAgent: "Gérer vos flux bancaires",
     bankAgentDesc: "Analyser vos flux bancaires et simuler vos emprunts via une assistance intelligente.",
-    bankAgentLabel: "Agent Financier",
+    bankAgentLabel: "Agent Bancaire",
     recruiterAgent: "Matcher vos opportunités et talents",
     recruiterAgentDesc: "Analyser les CV et les descriptions des offres pour assurer une adéquation précise...",
     recruiterAgentLabel: "Recruteur RH",
