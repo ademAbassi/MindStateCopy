@@ -21,7 +21,7 @@
         <div class="login-card">
             <div class="card-title">
                 <h1>Se connecter</h1>
-                <p class="subtitle">AGENTIC AI PLATFORM</p>
+                <p class="subtitle">The Agentic AI Platform</p>
             </div>
             
             <#if message?has_content && (message.type != 'warning' || !isAppInitiatedAction??)>
