@@ -1,13 +1,19 @@
 # ai/src/agents/bank_chat/services/graph_mail_service.py
+import os
 import requests
 import json
-from ..config import (
-    MICROSOFT_TENANT_ID,
-    MICROSOFT_CLIENT_ID,
-    MICROSOFT_CLIENT_SECRET,
-    SENDER_EMAIL,
-)
+
+from dotenv import load_dotenv
+
 from ..utils.logger import log
+
+load_dotenv()
+
+# Microsoft Graph Config
+MICROSOFT_TENANT_ID = os.getenv("MICROSOFT_TENANT_ID")
+MICROSOFT_CLIENT_ID = os.getenv("MICROSOFT_CLIENT_ID")
+MICROSOFT_CLIENT_SECRET = os.getenv("MICROSOFT_CLIENT_SECRET")
+SENDER_EMAIL = os.getenv("SENDER_EMAIL")
 
 
 def get_graph_token():
