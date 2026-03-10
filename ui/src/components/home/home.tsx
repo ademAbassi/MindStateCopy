@@ -20,6 +20,7 @@ import slackIcon from "/icons/slack.png";
 import outlookIcon from "/icons/outlook.png";
 import sharepointIcon from "/icons/sharepoint.png";
 import { FileIcon } from "@untitledui/file-icons";
+import { Rocket } from "lucide-react";
 
 // ─── Translations ────────────────────────────────────────────────────────────
 
@@ -3146,25 +3147,133 @@ const Dashboard: React.FC = () => {
           <button onClick={() => navigate("/agents")} style={{ background: "none", border: "none", color: "#7A1ECB", fontSize: 14, fontWeight: 600, cursor: "pointer" }}>{t.seeAll}</button>
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 16 }}>
-
           {/* Create Agent */}
+
           <div
-            onClick={() => setIsAgentModalOpen(true)}
-            style={{ height: 220, background: "#F8F0FF", border: "2px solid #E0C0FF", borderRadius: 16, padding: 16, display: "flex", flexDirection: "column", justifyContent: "space-between", cursor: "pointer", transition: "all 0.2s ease", boxSizing: "border-box" }}
-            onMouseEnter={e => { e.currentTarget.style.boxShadow = "0 6px 20px rgba(122,30,203,0.18)"; e.currentTarget.style.transform = "translateY(-2px)"; }}
-            onMouseLeave={e => { e.currentTarget.style.boxShadow = "none"; e.currentTarget.style.transform = "none"; }}
+              onClick={() => setIsAgentModalOpen(true)}
+              style={{
+                height: 220,
+                background: "#F8F0FF",
+                border: "2px solid #E0C0FF",
+                borderRadius: 16,
+                padding: 16,
+                display: "flex",
+                flexDirection: "column",
+                justifyContent: "space-between",
+                cursor: "pointer",
+                transition: "all 0.2s ease",
+                boxSizing: "border-box",
+                position: "relative",
+              }}
+              onMouseEnter={e => {
+                e.currentTarget.style.boxShadow = "0 6px 20px rgba(122,30,203,0.18)";
+                e.currentTarget.style.transform = "translateY(-2px)";
+              }}
+              onMouseLeave={e => {
+                e.currentTarget.style.boxShadow = "none";
+                e.currentTarget.style.transform = "none";
+              }}
           >
-            <div>
-              <div style={{ width: 40, height: 40, background: "#7A1ECB", borderRadius: 20, display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 10 }}>
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="white" strokeWidth="2.5" strokeLinecap="round" /></svg>
-              </div>
-              <div style={{ fontWeight: 600, fontSize: 14, color: "#1A1A1A", marginBottom: 6, lineHeight: 1.3 }}>{t.createAgent}</div>
-              <div style={{ fontSize: 11, color: "#595959", lineHeight: 1.4, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" } as React.CSSProperties}>{t.createAgentDesc}</div>
+            {/* Flèche en haut à droite qui apparaît au survol */}
+            <div style={{
+              position: "absolute",
+              top: 12,
+              right: 12,
+              width: 32,
+              height: 32,
+              background: "rgba(255,255,255,0.2)",
+              borderRadius: "50%",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              opacity: 0,
+              transition: "opacity 0.3s ease",
+            }} className="create-card-arrow">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7A1ECB" strokeWidth="2">
+                <path d="M7 17L17 7M17 7H7M17 7V17" strokeLinecap="round" strokeLinejoin="round"/>
+              </svg>
             </div>
-            <button onClick={e => { e.stopPropagation(); setIsAgentModalOpen(true); }} style={{ alignSelf: "flex-start", padding: "6px 14px", background: "white", border: "1px solid #D9D9D9", borderRadius: 10, fontSize: 12, fontWeight: 600, color: "#7A1ECB", cursor: "pointer" }}>
-              ↗ {t.createAgentBtn}
+
+            <div>
+              {/* Icon Rocket de lucide-react avec fond violet comme dans AgentsList */}
+              <div style={{
+                width: 40,
+                height: 40,
+                background: "#822FD2",  // Même couleur violet que dans AgentsList
+                borderRadius: 20,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                marginBottom: 10
+              }}>
+                <Rocket size={24} color="white" />
+              </div>
+
+              {/* Titre */}
+              <div style={{
+                fontWeight: 600,
+                fontSize: 14,
+                color: "#1A1A1A",
+                marginBottom: 6,
+                lineHeight: 1.3
+              }}>
+                {t.createAgent}
+              </div>
+
+              {/* Description */}
+              <div style={{
+                fontSize: 11,
+                color: "#595959",
+                lineHeight: 1.4,
+                display: "-webkit-box",
+                WebkitLineClamp: 2,
+                WebkitBoxOrient: "vertical",
+                overflow: "hidden"
+              } as React.CSSProperties}>
+                {t.createAgentDesc}
+              </div>
+            </div>
+
+            {/* Bouton "Créer" */}
+            <button
+                onClick={e => {
+                  e.stopPropagation();
+                  setIsAgentModalOpen(true);
+                }}
+                style={{
+                  alignSelf: "flex-start",
+                  padding: "6px 14px",
+                  background: "white",
+                  border: "1px solid #D9D9D9",
+                  borderRadius: 10,
+                  fontSize: 12,
+                  fontWeight: 600,
+                  color: "#822FD2",  // Même couleur violet
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 4,
+                }}
+                onMouseEnter={e => {
+                  e.currentTarget.style.background = "#F5F5F5";
+                }}
+                onMouseLeave={e => {
+                  e.currentTarget.style.background = "white";
+                }}
+            >
+              {t.createAgentBtn} →
             </button>
           </div>
+
+          {/* Style pour la flèche */}
+          <style>{`
+  .create-card-arrow {
+    opacity: 0;
+  }
+  .agent-card-create:hover .create-card-arrow {
+    opacity: 1;
+  }
+`}</style>
 
           {/* Bank Agent */}
           <div
