@@ -1,6 +1,6 @@
 # ai/src/agents/scrapper/services/chat_service.py
 from fastapi import HTTPException, Depends
-from langchain_core.messages import HumanMessage
+
 from sqlalchemy.orm import Session
 from sqlalchemy import text
 
@@ -88,22 +88,23 @@ def run_agent_with_history(
     
     # Get chat history from database
     chat_history = get_chat_history(conversation_id)
-    
+
     # Load previous messages and add current
     previous_messages = chat_history.messages
-    current_user_message = HumanMessage(content=message)
-    all_messages = previous_messages + [current_user_message]
-    log.info(f"[CHAT_SERVICE] Invoking agent with {len(all_messages)} messages")
+    log.info(f"[CHAT_SERVICE] Invoking agent with {len(previous_messages)} previous messages")
     
-    # Create fresh agent and run
+    # create_sql_agent is a Chain: expects {"input": ..., "chat_history": [...]}
     agent = create_tender_agent(streaming=False)
-    result = agent.invoke({"messages": all_messages})
+    result = agent.invoke({
+        "input": message,
+        "chat_history": previous_messages,
+    })
     
-    # Extract AI response
-    ai_message = result["messages"][-1].content if result.get("messages") else "No response"
+    # Chain output is in result["output"]
+    ai_message = result.get("output", "No response")
     log.info(f"[CHAT_SERVICE] Agent completed, response length: {len(ai_message)} chars")
     
-    # Save to history
+    # Persist to history
     chat_history.add_user_message(message)
     chat_history.add_ai_message(ai_message)
     log.info(f"[CHAT_SERVICE] Saved messages to history")
@@ -126,13 +127,11 @@ async def stream_agent_response(
     
     # Load previous messages and add current
     previous_messages = chat_history.messages
-    current_user_message = HumanMessage(content=message)
-    all_messages = previous_messages + [current_user_message]
     
     # Save user message before streaming
     chat_history.add_user_message(message)
     
-    # Create streaming agent
+    # create_sql_agent is a Chain: expects {"input": ..., "chat_history": [...]}
     agent = create_tender_agent(streaming=True)
     
     # Accumulate full response for DB save
@@ -140,7 +139,7 @@ async def stream_agent_response(
     
     # Stream tokens using astream_events
     async for event in agent.astream_events(
-        {"messages": all_messages},
+        {"input": message, "chat_history": previous_messages},
         version="v2"
     ):
         if event["event"] == "on_chat_model_stream":
