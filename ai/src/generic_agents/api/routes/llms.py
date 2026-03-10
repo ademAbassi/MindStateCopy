@@ -22,7 +22,7 @@ AVAILABLE_MODELS = [
     "gpt-5.4-pro",
     # Anthropic Claude Models
     "claude-sonnet-4-5",
-    #"claude-opus-4-6",
+    "claude-opus-4-6",
     "claude-haiku-4-5-20251001",
     # xAI Grok Models
     "grok-4-1-fast-reasoning",
