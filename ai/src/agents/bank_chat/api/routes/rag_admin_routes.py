@@ -22,6 +22,7 @@ def list_documents():
         pdfs = list_pdfs_in_minio()
         return [DocInfo(filename=pdf["filename"], size_kb=pdf["size_kb"]) for pdf in pdfs]
     except Exception as e:
+        log.exception(f"[RAG_ADMIN] Error listing documents: {e}")
         raise HTTPException(status_code=500, detail=f"Error listing documents: {str(e)}")
 
 
@@ -52,6 +53,7 @@ async def upload_document(file: UploadFile = File(...)):
         return {"status": "success", "filename": file.filename}
     
     except Exception as e:
+        log.exception(f"[RAG_ADMIN] Error uploading document: {e}")
         raise HTTPException(status_code=500, detail=f"Error uploading document: {str(e)}")
     
     finally:
@@ -89,4 +91,5 @@ def delete_document(filename: str):
     except HTTPException:
         raise
     except Exception as e:
+        log.exception(f"[RAG_ADMIN] Error deleting document: {e}")
         raise HTTPException(status_code=500, detail=f"Error deleting document: {str(e)}")
