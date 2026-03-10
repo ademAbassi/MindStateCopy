@@ -21,7 +21,7 @@
         <div class="login-card">
             <div class="card-title">
                 <h1>Bienvenue !</h1>
-                <p class="subtitle">Accédez à votre espace IA.</p>
+                <p class="subtitle">Accédez à votre espace IA</p>
             </div>
             
             <#if message?has_content && (message.type != 'warning' || !isAppInitiatedAction??)>
