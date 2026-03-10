@@ -29,6 +29,7 @@ import {
 } from "lucide-react";
 import keycloak from "../../auth/keycloak";
 import { KeycloakTokenParsed } from "keycloak-js";
+import { useLocation } from "react-router-dom";
 
 const PURPLE = "#7A1ECB";
 const ROWS_PER_PAGE = 10;
@@ -190,6 +191,7 @@ const CustomDropdown: React.FC<CustomDropdownProps> = ({
    AdminDashboard
    ──────────────────────────────────────────────────────── */
 const AdminDashboard: React.FC = () => {
+  const location = useLocation();
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(false);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
@@ -447,6 +449,16 @@ const AdminDashboard: React.FC = () => {
     translations[currentLanguage as keyof typeof translations] ||
     translations.Français;
 
+  const selectedClientId = useMemo(() => {
+    const params = new URLSearchParams(location.search);
+    return (params.get("client_id") || "").trim();
+  }, [location.search]);
+
+  const selectedClientName = useMemo(() => {
+    const params = new URLSearchParams(location.search);
+    return (params.get("client_name") || "").trim();
+  }, [location.search]);
+
   // === Derived stats ===
   const totalUsers = users.length;
   const roleUserCount = users.filter(
@@ -561,14 +573,14 @@ const AdminDashboard: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    fetchUsers();
-  }, []);
+    fetchUsers(selectedClientId || undefined);
+  }, [selectedClientId]);
 
-  const fetchUsers = async () => {
+  const fetchUsers = async (clientId?: string) => {
     setLoading(true);
     setError(null);
     try {
-      const data = await listUsers();
+      const data = await listUsers(clientId);
       console.log("Fetched users:", data);
       setUsers(data || []);
     } catch (err: any) {
@@ -584,7 +596,7 @@ const AdminDashboard: React.FC = () => {
     }
     try {
       await deleteUser(userId);
-      await fetchUsers();
+      await fetchUsers(selectedClientId || undefined);
     } catch (err: any) {
       alert(t.deleteError);
     }
@@ -628,7 +640,7 @@ const AdminDashboard: React.FC = () => {
         userId,
         status === "active" ? "inactive" : "active"
       );
-      await fetchUsers();
+      await fetchUsers(selectedClientId || undefined);
     } catch {
       alert("Erreur lors de la mise à jour du statut");
     }
@@ -654,7 +666,7 @@ const AdminDashboard: React.FC = () => {
         setCreating(false);
         return;
       }
-
+      console.log("Creating user with data:", form, "and client_id:", selectedClientId);
       await provisionUser({
         first_name: form.first_name,
         last_name: form.last_name,
@@ -662,6 +674,7 @@ const AdminDashboard: React.FC = () => {
         phone: form.phone,
         password: form.password,
         role: form.role,
+        client_id: selectedClientId || undefined,
       });
 
       setForm({
@@ -674,7 +687,7 @@ const AdminDashboard: React.FC = () => {
       });
 
       setShowForm(false);
-      await fetchUsers();
+      await fetchUsers(selectedClientId || undefined);
     } catch (err: any) {
       setError(err.message || "Échec de la création de l'utilisateur.");
     } finally {
@@ -720,7 +733,7 @@ const AdminDashboard: React.FC = () => {
       });
 
       setShowEditForm(false);
-      await fetchUsers();
+      await fetchUsers(selectedClientId || undefined);
     } catch (err: any) {
       setError(err.message || "Échec de la mise à jour de l'utilisateur.");
     } finally {
@@ -826,13 +839,20 @@ const AdminDashboard: React.FC = () => {
     <div className="admin-dashboard-root min-h-screen bg-[#f4f2ff]/40 px-3 sm:px-6 py-6 sm:py-8 lg:px-10">
       {/* ── Header ── */}
       <div className="flex items-center justify-between mb-8">
-        <h1 className="text-2xl font-bold text-gray-900">
-          {t.hello}{" "}
-          <span role="img" aria-label="wave">
-            👋
-          </span>
-          ,
-        </h1>
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900">
+            {t.hello}{" "}
+            <span role="img" aria-label="wave">
+              👋
+            </span>
+            ,
+          </h1>
+          {selectedClientId && (
+            <p className="mt-1 text-sm font-medium text-gray-600">
+              Client: <span className="text-gray-900">{selectedClientName || selectedClientId}</span>
+            </p>
+          )}
+        </div>
         <button
           onClick={() => {
             setError(null);
