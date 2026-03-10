@@ -31,7 +31,7 @@ def _get_splitter():
     provider = os.getenv("EMBEDDING_PROVIDER").lower()
 
     if provider == "voyageai":
-        vo = voyageai.Client()
+        vo = voyageai.Client(api_key=os.getenv("VOYAGE_AI_API_KEY_BANK_AGENT"))
         return RecursiveCharacterTextSplitter(
             chunk_size=CHUNK_SIZE,
             chunk_overlap=CHUNK_OVERLAP,

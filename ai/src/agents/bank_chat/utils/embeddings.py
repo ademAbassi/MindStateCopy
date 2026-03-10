@@ -16,8 +16,8 @@ VOYAGE_API_KEY = os.getenv("VOYAGE_AI_API_KEY_BANK_AGENT")
 
 class CustomVoyageAIEmbeddings(Embeddings):
     """Custom wrapper to bypass langchain-voyageai version conflicts."""
-    def __init__(self, api_key: str, model: str):
-        self.client = voyageai.Client(api_key=api_key)
+    def __init__(self, model: str):
+        self.client = voyageai.Client(api_key=VOYAGE_API_KEY)
         self.model = model
 
     def embed_documents(self, texts: list[str]) -> list[list[float]]:
@@ -40,7 +40,6 @@ def get_embedding_model() -> Embeddings:
 
     if provider == "voyageai":
         return CustomVoyageAIEmbeddings(
-            api_key=VOYAGE_API_KEY,
             model="voyage-4-lite",
         )
     elif provider == "openai":
