@@ -121,12 +121,15 @@ def list_agents_by_user(
 
 @router.post("/", response_model=None)
 def create_agent(agent: AgentConfig, db: Session = Depends(get_db)):
+    user = db.query(UserModel).filter(UserModel.id == agent.user_id).first()
+    selected_client_id = user.client_id if user else None
+
     db_agent = Agent(
         name=agent.name,
         description=agent.description,
         base_prompt=agent.base_prompt,
         temperature=agent.temperature,
-        client_id=agent.client_id,
+        client_id=selected_client_id,
         workspace_id=agent.workspace_id,
         user_id=agent.user_id,
     )
