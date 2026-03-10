@@ -353,7 +353,8 @@
 }
 
 .message-row-assistant-modern .message-bubble-modern {
-    width: 100%;
+    width: fit-content;
+    max-width: 100%;
 }
 
 /* ========== Message Bubbles ========== */
