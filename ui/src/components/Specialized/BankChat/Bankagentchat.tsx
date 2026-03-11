@@ -1653,7 +1653,7 @@ const BankAgentChat: React.FC = () => {
 
         .bank-conversations-container {
             display: flex;
-            height: 100vh;
+            height: 100dvh;
             background: #FCFCFC;
             padding: 16px;
             gap: 8px;
@@ -1865,7 +1865,7 @@ const BankAgentChat: React.FC = () => {
         .bank-main-container {
             overflow: hidden;
             max-width: 100%;
-            height: 100vh;
+            height: 100dvh;
         }
 
         .bank-message-wrapper {

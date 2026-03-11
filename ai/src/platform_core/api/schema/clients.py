@@ -36,6 +36,10 @@ class ClientOut(BaseModel):
     name: str
     prompt: str
     selected_workspace_id: str | None
+    users: int | None = 0
+    agents: int | None = 0
+    admins: int | None = 0
+    projects: int | None = 0
 
     class Config:
         orm_mode = True

@@ -10,7 +10,7 @@ from sqlalchemy import text
 
 from ...services.agent import empty_str_to_none
 from ...services.bank_chat_service import (create_conversation, get_conversation, list_conversations,
-                                           delete_conversation, run_agent_with_history, stream_agent_response, stream_agent_response_wrapper)
+                                           delete_conversation, run_agent_with_history, stream_agent_response_wrapper)
 from ...services.chat_service import build_chat_response
 from ...services.history_service import get_session_history
 from ...tools.docx_edit import set_tool_context, clear_tool_context

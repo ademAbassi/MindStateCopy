@@ -1,45 +1,48 @@
 # src/agents/bank_chat/rag/ingest.py
-from dotenv import load_dotenv
-from langchain_community.document_loaders import PyPDFLoader
-from langchain_text_splitters import TokenTextSplitter
-from openai import OpenAI
 import os
+import voyageai
+from dotenv import load_dotenv
 from pathlib import Path
 
+from langchain_community.document_loaders import PyPDFLoader
+from langchain_text_splitters import TokenTextSplitter, RecursiveCharacterTextSplitter
+
+from ..config import BANK_CHAT_EMBEDDING_DIM
 from ..utils.logger import log
+from ..utils.embeddings import get_embedding_model
+
 from ai.src.clients.vector.qdrant_storage import insert_vectors
 
 
-load_dotenv()
-
-OPENAI_API_KEY = os.getenv("OPENAI_API_KEY_BANK_CHAT")
-EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "text-embedding-3-small")
 CHUNK_SIZE = 800
 CHUNK_OVERLAP = 200
-EMBEDDING_BATCH_SIZE = 32
 
-client = OpenAI(api_key=OPENAI_API_KEY)
+# Get the provider-agnostic embedding model
+embeddings = get_embedding_model()
 
 
-def embed_texts(texts: list[str]) -> list[list[float]]:
+def _get_splitter():
     """
-    Embed a batch of texts using the new OpenAI client.
-    Returns a list of embedding vectors (list[float]).
+    Returns the appropriate text splitter based on the embedding provider.
+    - voyageai: RecursiveCharacterTextSplitter with Voyage AI token counting
+    - openai: TokenTextSplitter with cl100k_base encoding
     """
-    vectors: list[list[float]] = []
+    load_dotenv()
+    provider = os.getenv("EMBEDDING_PROVIDER").lower()
 
-    for i in range(0, len(texts), EMBEDDING_BATCH_SIZE):
-        batch = texts[i : i + EMBEDDING_BATCH_SIZE]
-
-        response = client.embeddings.create(
-            model=EMBEDDING_MODEL,
-            input=batch,
+    if provider == "voyageai":
+        vo = voyageai.Client(api_key=os.getenv("VOYAGE_AI_API_KEY_BANK_AGENT"))
+        return RecursiveCharacterTextSplitter(
+            chunk_size=CHUNK_SIZE,
+            chunk_overlap=CHUNK_OVERLAP,
+            length_function=lambda text: vo.count_tokens([text], model="voyage-4-lite"),
         )
-
-        for item in response.data:
-            vectors.append(item.embedding)
-
-    return vectors
+    else:
+        return TokenTextSplitter(
+            chunk_size=CHUNK_SIZE,
+            chunk_overlap=CHUNK_OVERLAP,
+            encoding_name="cl100k_base",
+        )
 
 
 def ingest_pdf(file_path: Path, filename: str = None):
@@ -58,18 +61,14 @@ def ingest_pdf(file_path: Path, filename: str = None):
     loader = PyPDFLoader(str(file_path))
     docs = loader.load()
 
-    splitter = TokenTextSplitter(
-        chunk_size=CHUNK_SIZE,
-        chunk_overlap=CHUNK_OVERLAP,
-        encoding_name="cl100k_base",
-    )
+    splitter = _get_splitter()
     chunks = splitter.split_documents(docs)
     log.info(f"[INGEST_RAG_DOCS] Split into {len(chunks)} chunks")
 
     texts = [c.page_content for c in chunks]
 
-    # Get OpenAI embeddings
-    vectors = embed_texts(texts)
+    # Get embeddings using the LangChain abstracted model
+    vectors = embeddings.embed_documents(texts)
 
     # Build payloads with source as the original filename
     payloads = []
@@ -82,6 +81,6 @@ def ingest_pdf(file_path: Path, filename: str = None):
             }
         )
 
-    # Store in Qdrant
-    insert_vectors(vectors, payloads)
+    # Store in Qdrant (pass local dimension for collection creation)
+    insert_vectors(vectors, payloads, dimension=BANK_CHAT_EMBEDDING_DIM)
     log.info(f"[INGEST_RAG_DOCS] Successfully ingested {source_name} into Qdrant")

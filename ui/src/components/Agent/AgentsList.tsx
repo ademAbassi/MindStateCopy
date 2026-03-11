@@ -34,7 +34,6 @@ const AgentsList: React.FC = () => {
         description: "",
         basePrompt: "",
         temperature: 0.7,
-        clientId: "mindstate",
         workspaceId: ""
     });
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -68,7 +67,8 @@ const AgentsList: React.FC = () => {
                 banqueAssurances: "Banque et Assurances",
                 gouvernance: "Gouvernance",
                 service: "Service",
-                support: "Support"
+                support: "Support",
+                veille: "Veille et Analyse" // NOUVELLE CATÉGORIE
             },
             Recruiter: "Recruteur",
             BankChat: "Agent Bancaire",
@@ -79,6 +79,7 @@ const AgentsList: React.FC = () => {
             LegalAgent: "Agent Légal",
             FinanceBot: "Agent Financier",
             GovFlow: "GovFlow",
+            Scrapper: "Agent Scrapper", // NOUVEAU
             legalDescription: "Analyser instantanément vos contrats, identifier les risques juridiques cachés et obtenir des conseils d'expert.",
             recruiterDescription: "Analyser les CV et les descriptions des offres pour assurer une adéquation précise entre les candidats et les postes.",
             financeDescription: "Analyser vos bilans complexes, suivre vos KPIs stratégiques et automatiser vos rapports d'audit et de risques en un clic.",
@@ -88,6 +89,7 @@ const AgentsList: React.FC = () => {
             bankChatDescription: "Analyser vos flux bancaires et simuler vos emprunts via une assistance intelligente.",
             insuranceChatDescription: "Gérer vos contrats d'assurance, obtenir des devis personnalisés et simuler vos garanties.",
             travelDescription: "Réserver vos transports et trouver les meilleurs logements pour vos clients en quelques clics.",
+            scrapperDescription: "Scraper et analyser automatiquement les appels d'offres publics, suivre les opportunités et recevoir des alertes personnalisées.", // NOUVEAU
             recruiterSubtitle: "Matcher vos opportunités et talents",
             qaTesterSubtitle: "Optimiser votre code et qualité",
             bankChatSubtitle: "Gérer vos flux bancaires",
@@ -97,6 +99,7 @@ const AgentsList: React.FC = () => {
             financeSubtitle: "Maîtriser votre performance financière",
             govFlowSubtitle: "Optimiser votre conformité fiscale",
             travelSubtitle: "Planifier vos déplacements et logements",
+            scrapperSubtitle: "Veille automatisée des appels d'offres", // NOUVEAU
 
             // Traductions pour le formulaire
             createTitle: "Créer un agent",
@@ -127,7 +130,7 @@ const AgentsList: React.FC = () => {
             updateError: "Error updating",
             loadError: "Unable to load dynamic agents.",
             noDescription: "No description available.",
-            searchPlaceholder: "Search for an agent (e.g: contract...)",
+            searchPlaceholder: "Search for an agent (e.g: contract, tender...)",
             createYourAgent: "Create your own AI agent",
             configureAssistant: "Configure a custom assistant tailored to your unique needs and your own databases.",
             createAgent: "Create an agent",
@@ -136,7 +139,8 @@ const AgentsList: React.FC = () => {
                 banqueAssurances: "Banking and Insurance",
                 gouvernance: "Governance",
                 service: "Service",
-                support: "Support"
+                support: "Support",
+                veille: "Monitoring and Analysis" // NEW CATEGORY
             },
             Recruiter: "Recruiter",
             BankChat: "Bank Agent",
@@ -147,6 +151,7 @@ const AgentsList: React.FC = () => {
             LegalAgent: "Legal Agent",
             FinanceBot: "Financial Agent",
             GovFlow: "GovFlow",
+            Scrapper: "Scrapper Agent", // NEW
             legalDescription: "Instantly analyze your contracts, identify hidden legal risks and get expert advice.",
             recruiterDescription: "Analyze CVs and job descriptions to ensure accurate matching between candidates and positions.",
             financeDescription: "Analyze your complex financial statements, track your strategic KPIs and automate your audit and risk reports with one click.",
@@ -156,6 +161,7 @@ const AgentsList: React.FC = () => {
             bankChatDescription: "Analyze your banking flows and simulate your loans with intelligent assistance.",
             insuranceChatDescription: "Manage your insurance contracts, get personalized quotes and simulate your coverage.",
             travelDescription: "Book your transport and find the best accommodation for your clients in a few clicks.",
+            scrapperDescription: "Automatically scrape and analyze public tenders, track opportunities and receive personalized alerts.", // NEW
             recruiterSubtitle: "Match opportunities and talents",
             qaTesterSubtitle: "Optimize your code and quality",
             bankChatSubtitle: "Manage your banking flows",
@@ -165,8 +171,9 @@ const AgentsList: React.FC = () => {
             financeSubtitle: "Master your financial performance",
             govFlowSubtitle: "Optimize your tax compliance",
             travelSubtitle: "Plan your travel and accommodation",
+            scrapperSubtitle: "Automated tender monitoring", // NEW
 
-            // Traductions pour le formulaire
+            // Form translations
             createTitle: "Create an agent",
             agentNameLabel: "Agent name",
             agentNamePlaceholder: "Enter the agent name",
@@ -195,7 +202,7 @@ const AgentsList: React.FC = () => {
             updateError: "Error al actualizar",
             loadError: "No se pueden cargar los agentes dinámicos.",
             noDescription: "No hay descripción disponible.",
-            searchPlaceholder: "Buscar un agente (ej: contrato...)",
+            searchPlaceholder: "Buscar un agente (ej: contrato, licitación...)",
             createYourAgent: "Crea tu propio agente IA",
             configureAssistant: "Configura un asistente personalizado adaptado a tus necesidades únicas y tus propias bases de datos.",
             createAgent: "Crear un agente",
@@ -204,7 +211,8 @@ const AgentsList: React.FC = () => {
                 banqueAssurances: "Banca y Seguros",
                 gouvernance: "Gobernanza",
                 service: "Servicio",
-                support: "Soporte"
+                support: "Soporte",
+                veille: "Monitoreo y Análisis"
             },
             Recruiter: "Reclutador",
             BankChat: "Agente Bancario",
@@ -215,6 +223,7 @@ const AgentsList: React.FC = () => {
             LegalAgent: "Agente Legal",
             FinanceBot: "Agente Financiero",
             GovFlow: "GovFlow",
+            Scrapper: "Agente Scrapper",
             legalDescription: "Analice instantáneamente sus contratos, identifique riesgos legales ocultos y obtenga asesoramiento experto.",
             recruiterDescription: "Analice CVs y descripciones de puestos para asegurar una coincidencia precisa entre candidatos y posiciones.",
             financeDescription: "Analice sus balances complejos, siga sus KPIs estratégicos y automatice sus informes de auditoría y riesgos con un clic.",
@@ -224,6 +233,7 @@ const AgentsList: React.FC = () => {
             bankChatDescription: "Analice sus flujos bancarios y simule sus préstamos con asistencia inteligente.",
             insuranceChatDescription: "Gestione sus contratos de seguro, obtenga presupuestos personalizados y simule sus coberturas.",
             travelDescription: "Reserve sus transportes y encuentre los mejores alojamientos para sus clientes en pocos clics.",
+            scrapperDescription: "Scrapear y analizar automáticamente licitaciones públicas, rastrear oportunidades y recibir alertas personalizadas.",
             recruiterSubtitle: "Emparejar oportunidades y talentos",
             qaTesterSubtitle: "Optimizar su código y calidad",
             bankChatSubtitle: "Gestionar sus flujos bancarios",
@@ -233,6 +243,7 @@ const AgentsList: React.FC = () => {
             financeSubtitle: "Dominar su rendimiento financiero",
             govFlowSubtitle: "Optimizar su cumplimiento fiscal",
             travelSubtitle: "Planificar sus viajes y alojamientos",
+            scrapperSubtitle: "Monitoreo automatizado de licitaciones",
 
             // Traductions pour le formulaire
             createTitle: "Crear un agente",
@@ -263,7 +274,7 @@ const AgentsList: React.FC = () => {
             updateError: "Fehler beim Aktualisieren",
             loadError: "Dynamische Agenten können nicht geladen werden.",
             noDescription: "Keine Beschreibung verfügbar.",
-            searchPlaceholder: "Agenten suchen (z.B: Vertrag...)",
+            searchPlaceholder: "Agenten suchen (z.B: Vertrag, Ausschreibung...)",
             createYourAgent: "Erstellen Sie Ihren eigenen KI-Agenten",
             configureAssistant: "Konfigurieren Sie einen maßgeschneiderten Assistenten, der auf Ihre individuellen Bedürfnisse und Ihre eigenen Datenbanken zugeschnitten ist.",
             createAgent: "Agent erstellen",
@@ -272,7 +283,8 @@ const AgentsList: React.FC = () => {
                 banqueAssurances: "Banken und Versicherungen",
                 gouvernance: "Governance",
                 service: "Service",
-                support: "Support"
+                support: "Support",
+                veille: "Überwachung und Analyse"
             },
             Recruiter: "Personalvermittler",
             BankChat: "Bankagent",
@@ -283,6 +295,7 @@ const AgentsList: React.FC = () => {
             LegalAgent: "Rechtsagent",
             FinanceBot: "Finanzagent",
             GovFlow: "GovFlow",
+            Scrapper: "Scrapper-Agent",
             legalDescription: "Analysieren Sie sofort Ihre Verträge, identifizieren Sie versteckte rechtliche Risiken und erhalten Sie Expertenrat.",
             recruiterDescription: "Analysieren Sie Lebensläufe und Stellenbeschreibungen, um eine genaue Übereinstimmung zwischen Kandidaten und Positionen sicherzustellen.",
             financeDescription: "Analysieren Sie Ihre komplexen Bilanzen, verfolgen Sie Ihre strategischen KPIs und automatisieren Sie Ihre Prüfungs- und Risikoberichte mit einem Klick.",
@@ -292,6 +305,7 @@ const AgentsList: React.FC = () => {
             bankChatDescription: "Analysieren Sie Ihre Bankbewegungen und simulieren Sie Ihre Kredite mit intelligenter Unterstützung.",
             insuranceChatDescription: "Verwalten Sie Ihre Versicherungsverträge, erhalten Sie personalisierte Angebote und simulieren Sie Ihre Deckungen.",
             travelDescription: "Buchen Sie Ihre Transportmittel und finden Sie die besten Unterkünfte für Ihre Kunden mit wenigen Klicks.",
+            scrapperDescription: "Automatisches Scrapen und Analysieren öffentlicher Ausschreibungen, Verfolgen von Chancen und Erhalten personalisierter Benachrichtigungen.",
             recruiterSubtitle: "Chancen und Talente zusammenbringen",
             qaTesterSubtitle: "Optimieren Sie Ihren Code und Ihre Qualität",
             bankChatSubtitle: "Verwalten Sie Ihre Bankbewegungen",
@@ -301,8 +315,9 @@ const AgentsList: React.FC = () => {
             financeSubtitle: "Meistern Sie Ihre finanzielle Leistung",
             govFlowSubtitle: "Optimieren Sie Ihre Steuerkonformität",
             travelSubtitle: "Planen Sie Ihre Reisen und Unterkünfte",
+            scrapperSubtitle: "Automatisierte Ausschreibungsüberwachung",
 
-            // Traductions pour le formulaire
+            // Form translations
             createTitle: "Agent erstellen",
             agentNameLabel: "Agentenname",
             agentNamePlaceholder: "Agentennamen eingeben",
@@ -380,7 +395,8 @@ const AgentsList: React.FC = () => {
         "Banque et Assurances": ["bankChat", "insuranceChat", "finance"],
         "Gouvernance": ["govFlow", "legal", "smartDocs"],
         "Service": ["recruiter", "travel"],
-        "Support": ["qaTester"]
+        "Support": ["qaTester"],
+        "Veille et Analyse": ["scrapper"] // NOUVELLE CATÉGORIE
     };
 
     const STATIC_AGENTS_BASE: Omit<AgentConfig, "name" | "description">[] = [
@@ -393,6 +409,7 @@ const AgentsList: React.FC = () => {
         { id: "static-finance", agentKey: "finance", basePrompt: "", temperature: 0 },
         { id: "static-govflow", agentKey: "govFlow", basePrompt: "", temperature: 0 },
         { id: "static-travel", agentKey: "travel", basePrompt: "", temperature: 0 },
+        { id: "static-scrapper", agentKey: "scrapper", basePrompt: "", temperature: 0 }, // NOUVEAU
     ];
 
     const translateAgent = (agent: AgentConfig): AgentConfig => {
@@ -415,6 +432,8 @@ const AgentsList: React.FC = () => {
                 return { ...agent, name: t.GovFlow, description: t.govFlowDescription };
             case "travel":
                 return { ...agent, name: t.Travel, description: t.travelDescription };
+            case "scrapper": // NOUVEAU
+                return { ...agent, name: t.Scrapper, description: t.scrapperDescription };
             default:
                 return agent;
         }
@@ -686,6 +705,18 @@ const AgentsList: React.FC = () => {
                     />
                 </svg>
             )
+        },
+        scrapper: { // NOUVEAU
+            iconBgColor: "bg-orange-100",
+            iconColor: "text-orange-600",
+            buttonBg: "bg-orange-50",
+            buttonHoverBg: "hover:bg-orange-100",
+            icon: (
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-orange-600">
+                    <circle cx="11" cy="11" r="8" />
+                    <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                </svg>
+            )
         }
     };
 
@@ -739,6 +770,9 @@ const AgentsList: React.FC = () => {
             case "travel":
                 navigate("/travel");
                 break;
+            case "scrapper": // NOUVEAU
+                navigate("/scrapper");
+                break;
             default:
                 navigate("/convers", { state: { agentId: agent.id, workspaceId: agent.workspaceId } });
         }
@@ -770,7 +804,6 @@ const AgentsList: React.FC = () => {
             description: updatedData.description,
             base_prompt: updatedData.basePrompt,
             temperature: updatedData.temperature,
-            client_id: updatedData.clientId,
             workspace_id: updatedData.workspaceId,
         };
         try {
@@ -811,7 +844,6 @@ const AgentsList: React.FC = () => {
                     description: "",
                     basePrompt: "",
                     temperature: 0.7,
-                    clientId: "mindstate",
                     workspaceId: workspaces.length > 0 ? workspaces[0].id : ""
                 });
             }
@@ -834,7 +866,6 @@ const AgentsList: React.FC = () => {
             description: "",
             basePrompt: "",
             temperature: 0.7,
-            clientId: "mindstate",
             workspaceId: workspaces.length > 0 ? workspaces[0].id : ""
         });
     };
@@ -883,6 +914,8 @@ const AgentsList: React.FC = () => {
                 return t.govFlowSubtitle;
             case "travel":
                 return t.travelSubtitle;
+            case "scrapper": // NOUVEAU
+                return t.scrapperSubtitle;
         }
     };
 
@@ -930,13 +963,14 @@ const AgentsList: React.FC = () => {
             </div>
 
             <div className="w-full flex flex-wrap items-center gap-4 sm:gap-6 overflow-x-auto pb-2">
-                {["Tout", "Banque et Assurances", "Gouvernance", "Service", "Support"].map((category) => {
+                {["Tout", "Banque et Assurances", "Gouvernance", "Service", "Support", "Veille et Analyse"].map((category) => {
                     let categoryName = category;
                     if (category === "Tout") categoryName = t.categories.tout;
                     else if (category === "Banque et Assurances") categoryName = t.categories.banqueAssurances;
                     else if (category === "Gouvernance") categoryName = t.categories.gouvernance;
                     else if (category === "Service") categoryName = t.categories.service;
                     else if (category === "Support") categoryName = t.categories.support;
+                    else if (category === "Veille et Analyse") categoryName = t.categories.veille;
 
                     return (
                         <button
@@ -1217,7 +1251,7 @@ const AgentsList: React.FC = () => {
                 .config-form-container {
                     width: 100%;
                     max-width: 440px;
-                    max-height: calc(100vh - 4rem);
+                    max-height: calc(100dvh - 4rem);
                     background: white;
                     border-radius: 16px;
                     box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05), 0 10px 15px rgba(0, 0, 0, 0.1);

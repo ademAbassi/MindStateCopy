@@ -40,6 +40,7 @@ import InsuranceAgentChat from "./components/Specialized/InsuranceAgent/Insuranc
 import Insurance from "./components/Specialized/InsuranceAgent/insurance";
 import InsightAgentChat from "./components/Specialized/Insight/InsightAgentChat";
 import OCRScannerPage from "./components/Specialized/OCRCardScanner";
+import ScrapperAgentInterface from "./components/Specialized/Scrapper/ScrapperAgentInterface";
 const PageTransition: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
@@ -137,6 +138,14 @@ const AnimatedRoutes: React.FC = () => {
                 </PageTransition>
               }
             />
+              <Route
+                  path="/scrapper"
+                  element={
+                      <PageTransition>
+                          <ScrapperAgentInterface />
+                      </PageTransition>
+                  }
+              />
             <Route
               path="/workspaces"
               element={
@@ -165,6 +174,16 @@ const AnimatedRoutes: React.FC = () => {
 
             <Route
               path="/convers"
+              element={
+                <PageTransition>
+                  <ConversationsInterface />
+                </PageTransition>
+              }
+            />
+
+            {/* Shared conversation deep-link: /chat/:conversationId */}
+            <Route
+              path="/chat/:conversationId"
               element={
                 <PageTransition>
                   <ConversationsInterface />

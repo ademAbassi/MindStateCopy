@@ -210,8 +210,17 @@ async def stream_agent_response(
         if event["event"] == "on_chat_model_stream":
             chunk = event["data"].get("chunk")
             if chunk and hasattr(chunk, "content") and chunk.content:
-                full_response += chunk.content
-                yield chunk.content
+                # Anthropic returns content as list of blocks, OpenAI as str
+                if isinstance(chunk.content, list):
+                    text = "".join(
+                        block.get("text", "") for block in chunk.content if isinstance(block, dict)
+                    )
+                else:
+                    text = chunk.content
+
+                if text:
+                    full_response += text
+                    yield text
     
     # Save AI response after streaming completes
     if full_response:

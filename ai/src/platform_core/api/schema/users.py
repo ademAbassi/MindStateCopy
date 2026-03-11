@@ -16,6 +16,7 @@ class AdminCreateUser(BaseModel):
     password: str
     role: str
     prefer_original_language: bool | None = True
+    client_id: str | None = None
 
 class UserOut(BaseModel):
     id: str
@@ -26,6 +27,7 @@ class UserOut(BaseModel):
     prompt: str | None = None
     selected_agent: str | None = None
     status: str | None = None
+    created_at: datetime | None = None
     last_connection: datetime | None = None
     prefer_original_language: bool | None = None
 

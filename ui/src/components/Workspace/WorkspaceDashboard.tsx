@@ -142,7 +142,7 @@ export default function WorkspaceDashboard() {
     };
 
     return (
-        <div style={{width: "100%", minHeight: "100vh"}}>
+        <div style={{width: "100%", minHeight: "100dvh"}}>
             {view === "dashboard" ? (
                 <>
                     <WorkspaceHeader
