@@ -1,4 +1,5 @@
 # ai/src/main.py
+from contextlib import asynccontextmanager
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, APIRouter
 from fastapi.middleware.cors import CORSMiddleware
@@ -12,6 +13,9 @@ from .agents.bank_chat.api.routes import rag_admin_routes, chat_routes
 from .agents.legal_agent.api.routes import legal_agent_v2
 from .agents.govflow.api.router import router as govflow_router
 from .agents.govflow_langchain.api.router import router as govflow_langchain_router
+from .agents.scrapper.api.routes.tenders import router as scrapper_router
+from .agents.scrapper.api.routes.chat import router as scrapper_chat_router
+from .agents.scrapper.scheduler import start_scheduler, stop_scheduler
 from .agents.smart_docs.api.routes.documents import router as documents_router
 from .agents.qa_automation.v1.api.routes.qa_routes import router as qa_router
 from .agents.qa_automation.v2.api.routes.qa_routes import router as qa_router_v2
@@ -36,7 +40,17 @@ from .utils.logger import log
 
 
 load_dotenv()
-app = FastAPI(title="MindState AI FastAPI LLM Engine")
+
+
+@asynccontextmanager
+async def lifespan(app):
+    """Start scheduler on app startup, stop on shutdown."""
+    start_scheduler()
+    yield
+    stop_scheduler()
+
+
+app = FastAPI(title="MindState AI FastAPI LLM Engine", lifespan=lifespan)
 
 
 auth_router = APIRouter()
@@ -161,6 +175,12 @@ log.info("Travel Agent initialized")
 # insurance agent
 api_router.include_router(insurance_router)
 log.info("Insurance Agent initialized")
+
+# scrapper agent
+api_router.include_router(scrapper_router)
+log.info("Scrapper Job API initialized")
+api_router.include_router(scrapper_chat_router)
+log.info("Scrapper Chat Agent API initialized")
 
 
 app.include_router(api_router)

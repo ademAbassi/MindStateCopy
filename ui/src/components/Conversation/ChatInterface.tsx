@@ -418,7 +418,6 @@ const AgentModal: React.FC<AgentModalProps> = ({
         description: "",
         basePrompt: "",
         temperature: 0.7,
-        clientId: "mindstate",
         workspaceId,
     });
     const [isSubmitting, setIsSubmitting] = useState(false);

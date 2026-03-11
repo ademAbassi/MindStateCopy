@@ -18,7 +18,6 @@ export interface AgentConfig {
     description: string;
     basePrompt: string;
     temperature: number;
-    clientId?: string;
     workspaceId?: string;
     agentKey?:
     | "recruiter"
@@ -47,6 +46,7 @@ export interface User {
     locale?: string;
     default_workspace_id?: string;
     profile_image_url?: string;
+    created_at?: string;
 }
 
 export interface Client {
@@ -110,4 +110,5 @@ export interface Client {
     projects?: number;
     users?: number;
     agents?: number;
+    admins?: number;
 }

@@ -34,7 +34,6 @@ const AgentsList: React.FC = () => {
         description: "",
         basePrompt: "",
         temperature: 0.7,
-        clientId: "mindstate",
         workspaceId: ""
     });
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -770,7 +769,6 @@ const AgentsList: React.FC = () => {
             description: updatedData.description,
             base_prompt: updatedData.basePrompt,
             temperature: updatedData.temperature,
-            client_id: updatedData.clientId,
             workspace_id: updatedData.workspaceId,
         };
         try {
@@ -811,7 +809,6 @@ const AgentsList: React.FC = () => {
                     description: "",
                     basePrompt: "",
                     temperature: 0.7,
-                    clientId: "mindstate",
                     workspaceId: workspaces.length > 0 ? workspaces[0].id : ""
                 });
             }
@@ -834,7 +831,6 @@ const AgentsList: React.FC = () => {
             description: "",
             basePrompt: "",
             temperature: 0.7,
-            clientId: "mindstate",
             workspaceId: workspaces.length > 0 ? workspaces[0].id : ""
         });
     };

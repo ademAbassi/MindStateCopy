@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { apiClient } from "../../api/client/apiClient";
+import { getDefaultWorkspace } from "../../api/workspaces";
 import { useKeycloakUser } from "../../auth/KeycloakProvider";
 
 const RequireDefaultWorkspace: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -8,42 +8,96 @@ const RequireDefaultWorkspace: React.FC<{ children: React.ReactNode }> = ({ chil
   const navigate = useNavigate();
   const location = useLocation();
 
-  const checkedRef = useRef(false);
-  const [loading, setLoading] = useState(true);
+  const checkedUserRef = useRef<string | null>(null);
+  const forcedInitialRouteRef = useRef<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [hasDefaultWorkspace, setHasDefaultWorkspace] = useState<boolean | null>(null);
 
-  const isWorkspaceDefaultPage = location.pathname === "/workspacesDefault";
+  const normalizedPath = location.pathname.replace(/\/+$/, "") || "/";
+  const isWorkspaceDefaultPage = normalizedPath === "/workspacesDefault";
 
   useEffect(() => {
-    // If we're already on the default workspace page, we don't need to check anything.
-    if (isWorkspaceDefaultPage) return;
+    if (isAuthenticated && userId) return;
+    checkedUserRef.current = null;
+    forcedInitialRouteRef.current = null;
+    setHasDefaultWorkspace(null);
+    setLoading(false);
+  }, [isAuthenticated, userId]);
 
-    if (!isAuthenticated || !userId || checkedRef.current) return;
+  useEffect(() => {
+    if (!isAuthenticated || !userId) return;
 
-    checkedRef.current = true;
+    const shouldCheck =
+      checkedUserRef.current !== userId ||
+      (hasDefaultWorkspace === false && !isWorkspaceDefaultPage);
 
-    apiClient
-      .get(`/users/${userId}`)
-      .then((res) => {
-        const hasDefaultWorkspace = !!res.data?.default_workspace_id;
+    if (!shouldCheck) return;
 
-        if (!hasDefaultWorkspace) {
-          navigate("/workspacesDefault", { replace: true });
-        }
+    let isActive = true;
+    setLoading(true);
+
+    getDefaultWorkspace(userId)
+      .then((workspace) => {
+        if (!isActive) return;
+        setHasDefaultWorkspace(Boolean(workspace?.id));
+        checkedUserRef.current = userId;
       })
-      .catch(console.error)
+      .catch((err) => {
+        if (!isActive) return;
+        console.error("default workspace check failed:", err);
+        setHasDefaultWorkspace(false);
+        checkedUserRef.current = userId;
+      })
       .finally(() => {
+        if (!isActive) return;
         setLoading(false);
       });
-  }, [isAuthenticated, userId, isWorkspaceDefaultPage, navigate]);
 
-  // ✅ ALLOW the default workspace page to render ALWAYS
-  // We can skip loading state here because this page is static/form and doesn't depend on the check.
+    return () => {
+      isActive = false;
+    };
+  }, [isAuthenticated, userId, hasDefaultWorkspace, isWorkspaceDefaultPage]);
+
+  useEffect(() => {
+    if (!isAuthenticated || !userId || loading || hasDefaultWorkspace === null) return;
+
+    if (!hasDefaultWorkspace) {
+      forcedInitialRouteRef.current = userId;
+      if (!isWorkspaceDefaultPage) {
+        navigate("/workspacesDefault", { replace: true });
+      }
+      return;
+    }
+
+    if (isWorkspaceDefaultPage) {
+      navigate("/home", { replace: true });
+      return;
+    }
+
+    // Force a canonical first destination after each login/user switch.
+    if (forcedInitialRouteRef.current !== userId) {
+      forcedInitialRouteRef.current = userId;
+      if (normalizedPath !== "/home") {
+        navigate("/home", { replace: true });
+      }
+    }
+  }, [
+    isAuthenticated,
+    userId,
+    loading,
+    hasDefaultWorkspace,
+    isWorkspaceDefaultPage,
+    normalizedPath,
+    navigate,
+  ]);
+
+  // Always allow the setup page to render; redirect logic above will move users
+  // with an existing default workspace back to /home once the check completes.
   if (isWorkspaceDefaultPage) {
     return <>{children}</>;
   }
 
-  // ⛔ Block all other routes until check is done
-  if (!isAuthenticated || loading) {
+  if (!isAuthenticated || loading || hasDefaultWorkspace === null) {
     return null;
   }
 
