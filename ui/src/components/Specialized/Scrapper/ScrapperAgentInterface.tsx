@@ -1,0 +1,1184 @@
+import React, { useEffect, useRef, useState } from "react";
+import {
+    History,
+    Loader2,
+    Plus,
+    Send,
+    Trash2,
+    Play,
+    FileSearch,
+    X,
+    RefreshCw,
+    Settings,
+    CheckCircle,
+    AlertCircle,
+    LayoutDashboard,
+    Database,
+    BarChart3,
+    Calendar,
+    Building2,
+    Clock,
+    Tag,
+    Euro,
+    Globe,
+    Activity,
+    Search,
+    Filter
+} from "lucide-react";
+import { scrapperAgentService } from "../../../api/scrapper";
+import { useKeycloakUser } from "../../../auth/KeycloakProvider";
+import { getUser } from "../../../api/users";
+import "./ScrapperAgentInterface.css";
+
+// Types adaptés à la structure réelle de l'API
+interface Tender {
+    id: number;
+    tender_number: string;
+    buyer: string;
+    publication_date: string;
+    subject: string;
+    submission_deadline: string;
+    category: string;
+    sector: string;
+    region: string;
+    language: string;
+    normalized_at: string;
+    estimated_budget?: number;
+    keywords?: string[];
+    summary_fr?: string;
+    summary_ar?: string;
+}
+
+interface TendersResponse {
+    tenders: Tender[];
+    total: number;
+    page: number;
+    page_size: number;
+}
+
+interface TenderStats {
+    total_tenders: number;
+    by_source: Record<string, number>;
+    by_status: Record<string, number>;
+    by_category?: Record<string, number>;
+    by_sector?: Record<string, number>;
+    by_region?: Record<string, number>;
+}
+
+interface SchedulerStatus {
+    is_running: boolean;
+    last_run?: string;
+    next_run?: string;
+    total_runs: number;
+}
+
+interface Message {
+    role: "user" | "assistant";
+    content: string;
+}
+
+interface Conversation {
+    id: string;
+    title: string;
+    updated_at: string;
+}
+
+// Avatar pour l'assistant
+const ScrapperAgentAvatar = ({ large = false }: { large?: boolean }) => (
+    <div className={`scrapper-agent-avatar ${large ? "scrapper-avatar-large" : ""}`}
+         style={{
+             width: large ? 64 : 40,
+             height: large ? 64 : 40,
+             borderRadius: large ? 32 : 20,
+             background: '#7c3dc1',
+             display: 'flex',
+             alignItems: 'center',
+             justifyContent: 'center',
+             boxShadow: 'inset 4px 0 4px 0 rgb(0 0 0 / 0.25)'
+         }}>
+        <svg xmlns="http://www.w3.org/2000/svg" width={large ? 32 : 20} height={large ? 32 : 20} viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="11" cy="11" r="8" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+        </svg>    </div>
+);
+
+const ScrapperAgentInterface: React.FC = () => {
+    const { userId } = useKeycloakUser();
+
+    // États
+    const [userProfileImage, setUserProfileImage] = useState<string | null>(null);
+    const [messages, setMessages] = useState<Message[]>([
+        { role: "assistant", content: "👋 Bonjour ! Je suis votre assistant de veille des appels d'offres." }
+    ]);
+    const [input, setInput] = useState("");
+    const [conversationId, setConversationId] = useState<string | null>(null);
+    const [loading, setLoading] = useState(false);
+
+    const [conversations, setConversations] = useState<Conversation[]>([]);
+    const [activeTab, setActiveTab] = useState<'chat' | 'dashboard'>('chat');
+    const [showHistorySidebar, setShowHistorySidebar] = useState(false);
+
+    // Notifications
+    const [notification, setNotification] = useState<{ type: "success" | "error"; message: string } | null>(null);
+
+    // Données Dashboard
+    const [tenders, setTenders] = useState<Tender[]>([]);
+    const [tendersTotal, setTendersTotal] = useState<number>(0);
+    const [stats, setStats] = useState<TenderStats | null>(null);
+    const [schedulerStatus, setSchedulerStatus] = useState<SchedulerStatus | null>(null);
+
+    // Filtres
+    const [filters, setFilters] = useState({
+        sector: '',
+        region: '',
+        category: '',
+        search: ''
+    });
+    const [showFilters, setShowFilters] = useState(false);
+    const [availableSectors, setAvailableSectors] = useState<string[]>([]);
+    const [availableRegions, setAvailableRegions] = useState<string[]>([]);
+    const [availableCategories, setAvailableCategories] = useState<string[]>([]);
+
+    // Pagination
+    const [currentPage, setCurrentPage] = useState(1);
+    const [pageSize] = useState(20);
+
+    // Loading states
+    const [loadingScraping, setLoadingScraping] = useState(false);
+    const [loadingNormalize, setLoadingNormalize] = useState(false);
+    const [loadingScheduler, setLoadingScheduler] = useState(false);
+    const [loadingHistory, setLoadingHistory] = useState(false);
+    const [loadingTenders, setLoadingTenders] = useState(false);
+    const [loadingDashboard, setLoadingDashboard] = useState(false);
+    const [selectedTender, setSelectedTender] = useState<Tender | null>(null);
+    const [loadingTenderDetails, setLoadingTenderDetails] = useState(false);
+
+    const messagesEndRef = useRef<HTMLDivElement>(null);
+    const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+    // Notifications
+    const notify = (type: "success" | "error", message: string) => {
+        setNotification({ type, message });
+        setTimeout(() => setNotification(null), 5000);
+    };
+
+    const formatDate = (dateString?: string) => {
+        if (!dateString) return "Date inconnue";
+        try {
+            const date = new Date(dateString);
+            return date.toLocaleDateString('fr-FR', {
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric'
+            });
+        } catch {
+            return String(dateString);
+        }
+    };
+
+    const formatDateTime = (dateString?: string) => {
+        if (!dateString) return "Date inconnue";
+        try {
+            const date = new Date(dateString);
+            return date.toLocaleDateString('fr-FR', {
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        } catch {
+            return String(dateString);
+        }
+    };
+
+    const formatAmount = (amount?: number, currency: string = 'TND') => {
+        if (!amount) return null;
+        return `${amount.toLocaleString('fr-FR')} ${currency}`;
+    };
+
+    // Charger la photo de profil
+    useEffect(() => {
+        if (!userId) return;
+
+        const loadUserProfile = async () => {
+            try {
+                const userData = await getUser(userId);
+                if (userData.profile_image_url) {
+                    setUserProfileImage(userData.profile_image_url);
+                }
+            } catch (error) {
+                console.error("Erreur chargement photo profil:", error);
+            }
+        };
+
+        loadUserProfile();
+    }, [userId]);
+
+    // Conversations
+    const loadConversations = async () => {
+        if (!userId) return;
+        try {
+            const convs = await scrapperAgentService.getConversations(userId, 20);
+            setConversations(Array.isArray(convs) ? convs : []);
+        } catch (error) {
+            console.error("Erreur chargement conversations:", error);
+        }
+    };
+
+    const loadConversation = async (id: string) => {
+        if (!userId) return;
+        setLoadingHistory(true);
+        setShowHistorySidebar(false);
+
+        try {
+            const history = await scrapperAgentService.getConversationMessages(id, userId);
+            setMessages(Array.isArray(history) && history.length > 0 ? history : [
+                { role: "assistant", content: "Conversation vide" }
+            ]);
+            setConversationId(id);
+            setActiveTab('chat');
+        } catch (error) {
+            notify("error", "Erreur de chargement");
+        } finally {
+            setLoadingHistory(false);
+        }
+    };
+
+    const newConversation = () => {
+        setConversationId(null);
+        setMessages([{
+            role: "assistant",
+            content: "👋 Bonjour ! Je suis votre assistant de veille des appels d'offres."
+        }]);
+        setActiveTab('chat');
+    };
+
+    const deleteConversation = async (id: string, e: React.MouseEvent) => {
+        e.stopPropagation();
+        if (!userId || !window.confirm("Supprimer cette conversation ?")) return;
+
+        try {
+            await scrapperAgentService.deleteConversation(id, userId);
+            await loadConversations();
+            if (conversationId === id) newConversation();
+            notify("success", "Conversation supprimée");
+        } catch (error) {
+            notify("error", "Erreur lors de la suppression");
+        }
+    };
+
+    // Chat
+    const sendMessage = async () => {
+        if (!input.trim() || !userId || loading) return;
+
+        const msg = input.trim();
+        setInput("");
+        setLoading(true);
+        setActiveTab('chat');
+
+        setMessages(prev => [...prev,
+            { role: "user", content: msg },
+            { role: "assistant", content: "..." }
+        ]);
+
+        try {
+            let fullResponse = "";
+
+            const onChunk = (chunk: string) => {
+                fullResponse += chunk;
+                setMessages(prev => {
+                    const newMessages = [...prev];
+                    if (newMessages.length > 0) {
+                        newMessages[newMessages.length - 1].content = fullResponse;
+                    }
+                    return newMessages;
+                });
+            };
+
+            const res = conversationId
+                ? await scrapperAgentService.continueChat(userId, msg, conversationId, true, onChunk)
+                : await scrapperAgentService.startChat(userId, msg, true, onChunk);
+
+            if (!conversationId && res?.conversation_id) {
+                setConversationId(res.conversation_id);
+                loadConversations();
+            }
+        } catch (error) {
+            setMessages(prev => {
+                const newMessages = [...prev];
+                if (newMessages.length > 0) {
+                    newMessages[newMessages.length - 1].content = "❌ Erreur de connexion";
+                }
+                return newMessages;
+            });
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    // Scraping - POST /trigger
+    const handleScraping = async () => {
+        if (!userId || loadingScraping) return;
+
+        setLoadingScraping(true);
+        try {
+            const result = await scrapperAgentService.triggerScraping();
+            notify("success", result?.message || "Scraping lancé !");
+            setMessages(prev => [...prev,
+                { role: "assistant", content: `✅ ${result?.message || "Scraping lancé !"}` }
+            ]);
+            // Recharger les données du dashboard
+            loadDashboardData();
+        } catch (error: any) {
+            const errorMessage = error?.message || "Service indisponible";
+            notify("error", errorMessage);
+            setMessages(prev => [...prev,
+                { role: "assistant", content: `❌ ${errorMessage}` }
+            ]);
+        } finally {
+            setLoadingScraping(false);
+        }
+    };
+
+    // Normalize - POST /normalize
+    const handleNormalize = async () => {
+        if (!userId || loadingNormalize) return;
+
+        setLoadingNormalize(true);
+        try {
+            const result = await scrapperAgentService.normalizeData();
+            notify("success", result?.message || "Normalisation terminée !");
+            setMessages(prev => [...prev,
+                { role: "assistant", content: `✅ ${result?.message || "Normalisation terminée !"}` }
+            ]);
+            // Recharger les données du dashboard
+            loadDashboardData();
+        } catch (error: any) {
+            const errorMessage = error?.message || "Service indisponible";
+            notify("error", errorMessage);
+            setMessages(prev => [...prev,
+                { role: "assistant", content: `❌ ${errorMessage}` }
+            ]);
+        } finally {
+            setLoadingNormalize(false);
+        }
+    };
+
+    // Charger les détails d'un appel d'offres - GET /tenders/{id}
+    const loadTenderDetails = async (id: number) => {
+        if (!userId) return;
+
+        setLoadingTenderDetails(true);
+        try {
+            const tender = await scrapperAgentService.getTenderById(id);
+            setSelectedTender(tender);
+
+            // Afficher les détails dans une notification
+            const details = `
+📄 ${tender.subject}
+
+🏢 Acheteur: ${tender.buyer}
+📅 Publié: ${formatDate(tender.publication_date)}
+⏰ Deadline: ${formatDate(tender.submission_deadline)}
+📋 Catégorie: ${tender.category}
+🏭 Secteur: ${tender.sector}
+📍 Région: ${tender.region}
+🔢 N° AO: ${tender.tender_number}
+🌐 Langue: ${tender.language}
+${tender.estimated_budget ? `💰 Budget: ${formatAmount(tender.estimated_budget)}` : ''}
+${tender.summary_fr ? `\n📝 Résumé:\n${tender.summary_fr}` : ''}
+            `;
+
+            setMessages(prev => [...prev,
+                { role: "assistant", content: details }
+            ]);
+            setActiveTab('chat');
+
+        } catch (error) {
+            notify("error", "Erreur chargement des détails");
+        } finally {
+            setLoadingTenderDetails(false);
+        }
+    };
+
+    // Dashboard - Charger toutes les données
+    const loadDashboardData = async () => {
+        if (!userId) return;
+
+        setLoadingDashboard(true);
+        setLoadingTenders(true);
+
+        try {
+            // 1. GET /tenders - Charger les appels d'offres
+            console.log("📋 Chargement des appels d'offres...");
+            const params: any = {
+                limit: pageSize,
+                page: currentPage
+            };
+            if (filters.sector) params.sector = filters.sector;
+            if (filters.region) params.region = filters.region;
+            if (filters.category) params.category = filters.category;
+            if (filters.search) params.search = filters.search;
+
+            const response = await scrapperAgentService.getTenders(params);
+            console.log("✅ Appels d'offres reçus:", response);
+
+            // La réponse a la structure { tenders: [...], total, page, page_size }
+            if (response && typeof response === 'object') {
+                if (Array.isArray(response)) {
+                    // Si c'est un tableau direct
+                    setTenders(response);
+                    setTendersTotal(response.length);
+
+                    // Extraire les valeurs uniques pour les filtres
+                    const sectors = [...new Set(response.map(t => t.sector).filter(Boolean))];
+                    const regions = [...new Set(response.map(t => t.region).filter(Boolean))];
+                    const categories = [...new Set(response.map(t => t.category).filter(Boolean))];
+
+                    setAvailableSectors(sectors);
+                    setAvailableRegions(regions);
+                    setAvailableCategories(categories);
+
+                    // Créer des stats basées sur les données
+                    const bySector: Record<string, number> = {};
+                    const byRegion: Record<string, number> = {};
+                    const byCategory: Record<string, number> = {};
+
+                    response.forEach(t => {
+                        if (t.sector) bySector[t.sector] = (bySector[t.sector] || 0) + 1;
+                        if (t.region) byRegion[t.region] = (byRegion[t.region] || 0) + 1;
+                        if (t.category) byCategory[t.category] = (byCategory[t.category] || 0) + 1;
+                    });
+
+                    setStats({
+                        total_tenders: response.length,
+                        by_source: bySector,
+                        by_status: {},
+                        by_category: byCategory,
+                        by_sector: bySector,
+                        by_region: byRegion
+                    });
+
+                } else if ('tenders' in response && Array.isArray(response.tenders)) {
+                    // Structure avec { tenders: [...] }
+                    const tendersData = response.tenders;
+                    setTenders(tendersData);
+                    setTendersTotal(response.total || tendersData.length);
+
+                    // Extraire les valeurs uniques pour les filtres
+                    const sectors = [...new Set(tendersData.map(t => t.sector).filter(Boolean))];
+                    const regions = [...new Set(tendersData.map(t => t.region).filter(Boolean))];
+                    const categories = [...new Set(tendersData.map(t => t.category).filter(Boolean))];
+
+                    setAvailableSectors(sectors);
+                    setAvailableRegions(regions);
+                    setAvailableCategories(categories);
+
+                    // Créer des stats basées sur les données
+                    const bySector: Record<string, number> = {};
+                    const byRegion: Record<string, number> = {};
+                    const byCategory: Record<string, number> = {};
+
+                    tendersData.forEach(t => {
+                        if (t.sector) bySector[t.sector] = (bySector[t.sector] || 0) + 1;
+                        if (t.region) byRegion[t.region] = (byRegion[t.region] || 0) + 1;
+                        if (t.category) byCategory[t.category] = (byCategory[t.category] || 0) + 1;
+                    });
+
+                    setStats({
+                        total_tenders: response.total || tendersData.length,
+                        by_source: bySector,
+                        by_status: {},
+                        by_category: byCategory,
+                        by_sector: bySector,
+                        by_region: byRegion
+                    });
+                }
+            }
+            setLoadingTenders(false);
+
+            // 2. GET /scheduler/status - Charger le statut du scheduler
+            console.log("⏰ Chargement du statut scheduler...");
+            try {
+                const schedulerData = await scrapperAgentService.getSchedulerStatus();
+                console.log("✅ Statut scheduler reçu:", schedulerData);
+                setSchedulerStatus(schedulerData || { is_running: false, total_runs: 0 });
+            } catch (error) {
+                console.log("Scheduler non disponible");
+                setSchedulerStatus({ is_running: false, total_runs: 0 });
+            }
+
+        } catch (error) {
+            console.error("❌ Erreur chargement dashboard:", error);
+            notify("error", "Erreur chargement des données");
+            setTenders([]);
+        } finally {
+            setLoadingDashboard(false);
+            setLoadingTenders(false);
+        }
+    };
+
+    // Appliquer les filtres
+    const applyFilters = () => {
+        setCurrentPage(1);
+        loadDashboardData();
+    };
+
+    // Réinitialiser les filtres
+    const resetFilters = () => {
+        setFilters({
+            sector: '',
+            region: '',
+            category: '',
+            search: ''
+        });
+        setCurrentPage(1);
+        setTimeout(() => loadDashboardData(), 100);
+    };
+
+    // Scheduler
+    const checkSchedulerStatus = async () => {
+        if (!userId) return;
+        try {
+            const status = await scrapperAgentService.getSchedulerStatus();
+            setSchedulerStatus(status || { is_running: false, total_runs: 0 });
+        } catch (error) {
+            console.log("Scheduler non disponible");
+            setSchedulerStatus({ is_running: false, total_runs: 0 });
+        }
+    };
+
+    const toggleScheduler = async () => {
+        if (!userId || loadingScheduler) return;
+
+        setLoadingScheduler(true);
+        try {
+            // POST /scheduler/toggle
+            const status = await scrapperAgentService.toggleScheduler();
+            setSchedulerStatus(status);
+            notify("success", `Scheduler ${status.is_running ? 'activé' : 'désactivé'}`);
+        } catch (error: any) {
+            notify("error", "Action non disponible");
+        } finally {
+            setLoadingScheduler(false);
+        }
+    };
+
+    // Init
+    useEffect(() => {
+        if (!userId) return;
+        loadConversations();
+        checkSchedulerStatus();
+        loadDashboardData(); // Charger le dashboard au démarrage
+    }, [userId, currentPage]);
+
+    useEffect(() => {
+        messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    }, [messages, loading]);
+
+    // Rendu du Dashboard
+    const renderDashboard = () => {
+        if (loadingDashboard) {
+            return (
+                <div className="scrapper-loading-stage">
+                    <div className="scrapper-loading-inline">
+                        <Loader2 className="scrapper-spinner-glyph" />
+                        <span>Chargement du tableau de bord...</span>
+                    </div>
+                </div>
+            );
+        }
+
+        return (
+            <div className="scrapper-dashboard">
+                {/* En-tête du dashboard */}
+                <div className="scrapper-dashboard-header">
+                    <h2>
+                        <LayoutDashboard size={24} color="#2563eb" />
+                        Tableau de bord des appels d'offres
+                    </h2>
+                    <button
+                        className="scrapper-refresh-btn"
+                        onClick={loadDashboardData}
+                        disabled={loadingDashboard}
+                    >
+                        <RefreshCw size={16} className={loadingDashboard ? 'spin' : ''} />
+                        Rafraîchir
+                    </button>
+                </div>
+
+                {/* Filtres */}
+                <div className="scrapper-filters-section">
+                  
+
+                    {showFilters && (
+                        <div className="scrapper-filters-panel">
+                            <div className="scrapper-filter-row">
+                                <div className="scrapper-filter-group">
+                                    <label>Secteur</label>
+                                    <select
+                                        value={filters.sector}
+                                        onChange={(e) => setFilters({...filters, sector: e.target.value})}
+                                    >
+                                        <option value="">Tous les secteurs</option>
+                                        {availableSectors.map(s => (
+                                            <option key={s} value={s}>{s}</option>
+                                        ))}
+                                    </select>
+                                </div>
+
+                                <div className="scrapper-filter-group">
+                                    <label>Région</label>
+                                    <select
+                                        value={filters.region}
+                                        onChange={(e) => setFilters({...filters, region: e.target.value})}
+                                    >
+                                        <option value="">Toutes les régions</option>
+                                        {availableRegions.map(r => (
+                                            <option key={r} value={r}>{r}</option>
+                                        ))}
+                                    </select>
+                                </div>
+
+                                <div className="scrapper-filter-group">
+                                    <label>Catégorie</label>
+                                    <select
+                                        value={filters.category}
+                                        onChange={(e) => setFilters({...filters, category: e.target.value})}
+                                    >
+                                        <option value="">Toutes les catégories</option>
+                                        {availableCategories.map(c => (
+                                            <option key={c} value={c}>{c}</option>
+                                        ))}
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div className="scrapper-filter-row">
+                                <div className="scrapper-filter-group search">
+                                    <label>Recherche</label>
+                                    <input
+                                        type="text"
+                                        placeholder="Mot-clé..."
+                                        value={filters.search}
+                                        onChange={(e) => setFilters({...filters, search: e.target.value})}
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="scrapper-filter-actions">
+                                <button onClick={applyFilters} className="scrapper-btn-primary">
+                                    <Search size={14} />
+                                    Appliquer les filtres
+                                </button>
+                                <button onClick={resetFilters} className="scrapper-btn-secondary">
+                                    Réinitialiser
+                                </button>
+                            </div>
+                        </div>
+                    )}
+                </div>
+
+                {/* Statistiques générales */}
+                {stats && (
+                    <div className="scrapper-stats-cards">
+                        <div className="scrapper-stat-card blue">
+                            <Database size={24} />
+                            <div className="scrapper-stat-content">
+                                <span className="scrapper-stat-label">Total offres</span>
+                                <span className="scrapper-stat-value">{stats.total_tenders}</span>
+                            </div>
+                        </div>
+
+                        <div className="scrapper-stat-card green">
+                            <Building2 size={24} />
+                            <div className="scrapper-stat-content">
+                                <span className="scrapper-stat-label">Secteurs</span>
+                                <span className="scrapper-stat-value">{Object.keys(stats.by_sector || {}).length}</span>
+                            </div>
+                        </div>
+
+                        <div className="scrapper-stat-card purple">
+                            <Globe size={24} />
+                            <div className="scrapper-stat-content">
+                                <span className="scrapper-stat-label">Régions</span>
+                                <span className="scrapper-stat-value">{Object.keys(stats.by_region || {}).length}</span>
+                            </div>
+                        </div>
+
+
+                    </div>
+                )}
+
+                {/* Répartition par secteur */}
+                {stats && stats.by_sector && Object.keys(stats.by_sector).length > 0 && (
+                    <div className="scrapper-dashboard-section">
+                        <h3>
+                            <Building2 size={18} color="#2563eb" />
+                            Répartition par secteur
+                        </h3>
+                        <div className="scrapper-distribution-list">
+                            {Object.entries(stats.by_sector)
+                                .sort((a, b) => b[1] - a[1])
+                                .map(([sector, count]) => (
+                                    <div key={sector} className="scrapper-distribution-item">
+                                        <span className="scrapper-distribution-label">{sector}</span>
+                                        <div className="scrapper-distribution-bar-container">
+                                            <div
+                                                className="scrapper-distribution-bar"
+                                                style={{ width: `${(count / stats.total_tenders) * 100}%` }}
+                                            />
+                                        </div>
+                                        <span className="scrapper-distribution-count">{count}</span>
+                                    </div>
+                                ))}
+                        </div>
+                    </div>
+                )}
+
+                {/* Répartition par région */}
+                {stats && stats.by_region && Object.keys(stats.by_region).length > 0 && (
+                    <div className="scrapper-dashboard-section">
+                        <h3>
+                            <Globe size={18} color="#2563eb" />
+                            Répartition par région
+                        </h3>
+                        <div className="scrapper-distribution-list">
+                            {Object.entries(stats.by_region)
+                                .sort((a, b) => b[1] - a[1])
+                                .map(([region, count]) => (
+                                    <div key={region} className="scrapper-distribution-item">
+                                        <span className="scrapper-distribution-label">{region}</span>
+                                        <div className="scrapper-distribution-bar-container">
+                                            <div
+                                                className="scrapper-distribution-bar"
+                                                style={{ width: `${(count / stats.total_tenders) * 100}%` }}
+                                            />
+                                        </div>
+                                        <span className="scrapper-distribution-count">{count}</span>
+                                    </div>
+                                ))}
+                        </div>
+                    </div>
+                )}
+
+                {/* Liste des appels d'offres - STYLE SIMPLE ET LISIBLE */}
+                <div className="scrapper-dashboard-section">
+                    <h3>
+                        <Database size={18} color="#2563eb" />
+                        Appels d'offres ({tendersTotal})
+                    </h3>
+
+                    {loadingTenders ? (
+                        <div className="scrapper-loading-inline">
+                            <Loader2 className="scrapper-spinner-glyph" />
+                            <span>Chargement des offres...</span>
+                        </div>
+                    ) : (
+                        <>
+                            <div className="scrapper-tenders-table" style={{ overflowX: 'auto' }}>
+                                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
+                                    <thead>
+                                    <tr style={{ backgroundColor: '#f2f2f2', borderBottom: '2px solid #ddd' }}>
+                                        <th style={{ padding: '10px', textAlign: 'left', fontWeight: 'bold' }}>N° A.O</th>
+                                        <th style={{ padding: '10px', textAlign: 'left', fontWeight: 'bold' }}>Acheteur</th>
+                                        <th style={{ padding: '10px', textAlign: 'left', fontWeight: 'bold' }}>Date Publication</th>
+                                        <th style={{ padding: '10px', textAlign: 'left', fontWeight: 'bold' }}>Objet</th>
+                                        <th style={{ padding: '10px', textAlign: 'left', fontWeight: 'bold' }}>Deadline</th>
+                                        <th style={{ padding: '10px', textAlign: 'left', fontWeight: 'bold' }}>Catégorie</th>
+                                        <th style={{ padding: '10px', textAlign: 'left', fontWeight: 'bold' }}>Secteur</th>
+                                        <th style={{ padding: '10px', textAlign: 'left', fontWeight: 'bold' }}>Région</th>
+                                        <th style={{ padding: '10px', textAlign: 'left', fontWeight: 'bold' }}>Actions</th>
+                                    </tr>
+                                    </thead>
+                                    <tbody>
+                                    {tenders.map(tender => (
+                                        <tr key={tender.id} style={{ borderBottom: '1px solid #eee' }}>
+                                            <td style={{ padding: '10px' }}>{tender.tender_number}</td>
+                                            <td style={{ padding: '10px' }}>{tender.buyer}</td>
+                                            <td style={{ padding: '10px' }}>{formatDate(tender.publication_date)}</td>
+                                            <td style={{ padding: '10px', maxWidth: '300px' }}>
+                                                <div style={{
+                                                    whiteSpace: 'nowrap',
+                                                    overflow: 'hidden',
+                                                    textOverflow: 'ellipsis'
+                                                }}>
+                                                    {tender.subject}
+                                                </div>
+                                            </td>
+                                            <td style={{ padding: '10px' }}>{formatDate(tender.submission_deadline)}</td>
+                                            <td style={{ padding: '10px' }}>{tender.category}</td>
+                                            <td style={{ padding: '10px' }}>{tender.sector}</td>
+                                            <td style={{ padding: '10px' }}>{tender.region}</td>
+                                            <td style={{ padding: '10px' }}>
+                                                <button
+                                                    onClick={() => loadTenderDetails(tender.id)}
+                                                    disabled={loadingTenderDetails}
+                                                    style={{
+                                                        padding: '4px 8px',
+                                                        background: '#2563eb',
+                                                        color: 'white',
+                                                        border: 'none',
+                                                        borderRadius: '4px',
+                                                        fontSize: '12px',
+                                                        cursor: 'pointer'
+                                                    }}
+                                                >
+                                                    Détails
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            {tenders.length === 0 && (
+                                <div className="scrapper-empty-message">
+                                    Aucun appel d'offres trouvé. Lancez un scraping pour commencer.
+                                </div>
+                            )}
+
+                            {/* Pagination */}
+                            {tendersTotal > pageSize && (
+                                <div className="scrapper-pagination">
+                                    <button
+                                        onClick={() => setCurrentPage(p => Math.max(1, p-1))}
+                                        disabled={currentPage === 1}
+                                    >
+                                        Précédent
+                                    </button>
+                                    <span>Page {currentPage} sur {Math.ceil(tendersTotal / pageSize)}</span>
+                                    <button
+                                        onClick={() => setCurrentPage(p => p+1)}
+                                        disabled={currentPage >= Math.ceil(tendersTotal / pageSize)}
+                                    >
+                                        Suivant
+                                    </button>
+                                </div>
+                            )}
+                        </>
+                    )}
+                </div>
+            </div>
+        );
+    };
+
+    return (
+        <div className="scrapper-root-frame">
+            {/* Toast notifications */}
+            {notification && (
+                <div className={`scrapper-toast ${notification.type === "success" ? "scrapper-toast-success" : "scrapper-toast-error"}`}>
+                    {notification.type === "success" ? (
+                        <CheckCircle size={18} />
+                    ) : (
+                        <AlertCircle size={18} />
+                    )}
+                    <span>{notification.message}</span>
+                    <button onClick={() => setNotification(null)} className="scrapper-toast-close">
+                        <X size={16} />
+                    </button>
+                </div>
+            )}
+
+            <div className="scrapper-dialog-orbit">
+                {/* Drawer historique */}
+                <>
+                    <div
+                        className={`qa-drawer-dim ${showHistorySidebar ? "qa-state-open" : ""}`}
+                        onClick={() => setShowHistorySidebar(false)}
+                        aria-hidden={!showHistorySidebar}
+                    />
+
+                    <aside
+                        className={`qa-drawer-panel ${showHistorySidebar ? "qa-state-open" : ""}`}
+                        role="dialog"
+                        aria-modal="true"
+                        aria-hidden={!showHistorySidebar}
+                    >
+                        <div className="qa-drawer-panel-header">
+                            <h2 className="qa-drawer-panel-title">Historique</h2>
+                            <button
+                                type="button"
+                                className="qa-drawer-panel-close"
+                                onClick={() => setShowHistorySidebar(false)}
+                            >
+                                <X size={18} />
+                            </button>
+                        </div>
+
+                        <div className="qa-drawer-panel-body">
+                            <button type="button" className="qa-history-createbtn" onClick={newConversation}>
+                                <Plus size={18} />
+                                <span>Nouvelle conversation</span>
+                            </button>
+
+                            <div className="qa-history-list">
+                                {conversations.length === 0 ? (
+                                    <div className="qa-history-empty">
+                                        <div className="qa-history-emptytitle">Aucune conversation</div>
+                                    </div>
+                                ) : (
+                                    conversations.map((conv) => (
+                                        <div
+                                            key={conv.id}
+                                            className={`qa-history-entry ${conversationId === conv.id ? "qa-state-active" : ""}`}
+                                            onClick={() => loadConversation(conv.id)}
+                                            role="button"
+                                            tabIndex={0}
+                                        >
+                                            <span className="qa-history-entry-title">{conv.title || "Sans titre"}</span>
+                                            <button
+                                                type="button"
+                                                className="qa-history-entry-trash"
+                                                onClick={(e) => deleteConversation(conv.id, e)}
+                                                aria-label="Delete"
+                                            >
+                                                <Trash2 size={16} />
+                                            </button>
+                                        </div>
+                                    ))
+                                )}
+                            </div>
+                        </div>
+                    </aside>
+                </>
+
+                <div className="scrapper-shell-hub">
+                    <div className="scrapper-main-pane">
+                        {/* Header */}
+                        <div className="scrapper-topbar">
+                            <div className="scrapper-topbar-grid">
+                                <div className="scrapper-topbar-left">
+                                    <div className="scrapper-brand-title">Scrapper Agent</div>
+                                </div>
+
+                                <div className="scrapper-session-title">
+                                    {conversations.find(c => c.id === conversationId)?.title || "Nouvelle conversation"}
+                                </div>
+
+                                <div className="scrapper-topbar-actions">
+                                    <button
+                                        className="scrapper-topbar-iconbtn"
+                                        onClick={newConversation}
+                                        title="Nouvelle conversation"
+                                    >
+                                        <Plus size={22} color="#595959" />
+                                    </button>
+
+                                    <button
+                                        className="scrapper-topbar-iconbtn"
+                                        onClick={() => setShowHistorySidebar(true)}
+                                        title="Historique"
+                                    >
+                                        <History size={22} color="#595959" />
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Boutons d'action rapide */}
+                        <div className="scrapper-action-bar">
+                            <button
+                                className="scrapper-action-btn"
+                                onClick={handleScraping}
+                                disabled={loadingScraping}
+                            >
+                                {loadingScraping ? <Loader2 size={16} className="spin" /> : <Play size={16} />}
+                                <span>Scraping</span>
+                            </button>
+
+                            <button
+                                className="scrapper-action-btn"
+                                onClick={handleNormalize}
+                                disabled={loadingNormalize}
+                            >
+                                {loadingNormalize ? <Loader2 size={16} className="spin" /> : <RefreshCw size={16} />}
+                                <span>Normaliser</span>
+                            </button>
+
+                            <button
+                                className="scrapper-action-btn"
+                                onClick={toggleScheduler}
+                                disabled={loadingScheduler}
+                            >
+                                {loadingScheduler ? <Loader2 size={16} className="spin" /> : <Settings size={16} />}
+                                <span>Scheduler</span>
+                            </button>
+
+                            <button
+                                className={`scrapper-action-btn ${activeTab === 'dashboard' ? 'active' : ''}`}
+                                onClick={() => {
+                                    setActiveTab('dashboard');
+                                    loadDashboardData();
+                                }}
+                            >
+                                <LayoutDashboard size={16} />
+                                <span>Dashboard</span>
+                            </button>
+                        </div>
+
+                        {/* Tabs */}
+                        <div className="scrapper-tabs-container">
+                            <button
+                                className={`scrapper-tab ${activeTab === "chat" ? "active" : ""}`}
+                                onClick={() => setActiveTab("chat")}
+                            >
+                                <FileSearch size={16} />
+                                Chat
+                            </button>
+                            <button
+                                className={`scrapper-tab ${activeTab === "dashboard" ? "active" : ""}`}
+                                onClick={() => {
+                                    setActiveTab("dashboard");
+                                    loadDashboardData();
+                                }}
+                            >
+                                <LayoutDashboard size={16} />
+                                Dashboard
+                            </button>
+                        </div>
+
+                        {/* Zone de contenu */}
+                        <div className="scrapper-scroll-region">
+                            {loadingHistory ? (
+                                <div className="scrapper-loading-stage">
+                                    <div className="scrapper-loading-inline">
+                                        <Loader2 className="scrapper-spinner-glyph" />
+                                        <span>Chargement...</span>
+                                    </div>
+                                </div>
+                            ) : activeTab === 'chat' ? (
+                                <div className="scrapper-thread-stack">
+                                    {messages.map((msg, index) => {
+                                        const showTyping = loading && index === messages.length - 1 && msg.role === "assistant" && msg.content === "...";
+
+                                        return (
+                                            <div
+                                                key={index}
+                                                className={`scrapper-message-lane ${
+                                                    msg.role === "user" ? "scrapper-message-lane-user" : "scrapper-message-lane-assistant"
+                                                }`}
+                                            >
+                                                <div className="scrapper-message-payload">
+                                                    <div className={`scrapper-avatar-shell ${msg.role === "user" ? "scrapper-avatar-shell-user" : ""}`}>
+                                                        {msg.role === "user" ? (
+                                                            <div className="scrapper-avatar-initials scrapper-avatar-initials-user">
+                                                                {userProfileImage ? (
+                                                                    <img
+                                                                        src={userProfileImage}
+                                                                        alt="Profile"
+                                                                        style={{
+                                                                            width: '100%',
+                                                                            height: '100%',
+                                                                            borderRadius: '50%',
+                                                                            objectFit: 'cover'
+                                                                        }}
+                                                                    />
+                                                                ) : (
+                                                                    "U"
+                                                                )}
+                                                            </div>
+                                                        ) : (
+                                                            <ScrapperAgentAvatar />
+                                                        )}
+                                                    </div>
+
+                                                    <div className="scrapper-bubble-wrap">
+                                                        {msg.role === "user" ? (
+                                                            <div className="scrapper-bubble-user-wrap">
+                                                                <div className="scrapper-bubble-user">
+                                                                    <p className="scrapper-bubble-usertext" style={{ marginTop: '4px' }}>{msg.content}</p>
+                                                                </div>
+                                                            </div>
+                                                        ) : (
+                                                            <div className="scrapper-bubble-assistant-wrap">
+                                                                <div className="scrapper-markdown-core">
+                                                                    {showTyping ? (
+                                                                        <div className="scrapper-typing-shell">
+                                                                            <div className="scrapper-typing-dotrow">
+                                                                                <div className="scrapper-typing-dot" />
+                                                                                <div className="scrapper-typing-dot" />
+                                                                                <div className="scrapper-typing-dot" />
+                                                                            </div>
+                                                                            <span>Réflexion en cours...</span>
+                                                                        </div>
+                                                                    ) : (
+                                                                        <p style={{ whiteSpace: 'pre-wrap', marginTop: '4px' }}>{msg.content}</p>
+                                                                    )}
+                                                                </div>
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                    <div ref={messagesEndRef} />
+                                </div>
+                            ) : (
+                                renderDashboard()
+                            )}
+                        </div>
+
+                        {/* Input area - seulement pour le chat */}
+                        {activeTab === 'chat' && (
+                            <div className="scrapper-input-shell">
+                                <div className="scrapper-input-row">
+                                    <div className="scrapper-input-fieldwrap">
+                                        <textarea
+                                            ref={textareaRef}
+                                            value={input}
+                                            onChange={(e) => {
+                                                setInput(e.target.value);
+                                                if (textareaRef.current) {
+                                                    textareaRef.current.style.height = "auto";
+                                                    textareaRef.current.style.height = `${textareaRef.current.scrollHeight}px`;
+                                                }
+                                            }}
+                                            onKeyDown={(e) => {
+                                                if (e.key === "Enter" && !e.shiftKey) {
+                                                    e.preventDefault();
+                                                    sendMessage();
+                                                }
+                                            }}
+                                            placeholder="Votre message..."
+                                            className="scrapper-input-textarea"
+                                            rows={1}
+                                            disabled={loading}
+                                        />
+                                    </div>
+
+                                    <button
+                                        onClick={sendMessage}
+                                        disabled={loading || !input.trim()}
+                                        className="scrapper-send-orb"
+                                        title="Envoyer"
+                                    >
+                                        {loading ? (
+                                            <Loader2 className="scrapper-send-glyph scrapper-state-loading" />
+                                        ) : (
+                                            <svg className="scrapper-send-glyph" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+                                                <path
+                                                    d="M58.5 8.7 7.7 30.8c-2 .9-1.9 3.8.1 4.6l13.3 5.4c.7.3 1.5.2 2.1-.3L46 22.7c.8-.6 1.8.4 1.2 1.2L29.4 46.8c-.5.6-.6 1.4-.3 2.1l5.4 13.3c.8 2 3.7 2.1 4.6.1L61.3 11.5c.7-1.7-.9-3.4-2.8-2.8Z"
+                                                    fill="none"
+                                                    stroke="currentColor"
+                                                    strokeWidth="6"
+                                                    strokeLinejoin="round"
+                                                    strokeLinecap="round"
+                                                />
+                                            </svg>
+                                        )}
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+};
+
+export default ScrapperAgentInterface;
