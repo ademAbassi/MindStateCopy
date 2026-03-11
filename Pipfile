@@ -66,6 +66,8 @@ curl-cffi = "*"
 playwright = "*"
 browserforge = "*"
 msgspec = "*"
+voyageai = "*"
+tokenizers = "*"
 
 [dev-packages]
 pytest = "*"

@@ -1,7 +1,7 @@
 # ai/src/agents/finance_agent2/api/routes/chat_routes.py
 from typing import Annotated, Optional, List
 
-from fastapi import APIRouter, UploadFile, File, Form, Depends, Query, HTTPException
+from fastapi import APIRouter, UploadFile, File, Form, Depends, Query, HTTPException, Request
 from fastapi.responses import StreamingResponse, FileResponse
 from pydantic import BeforeValidator
 from pydantic.json_schema import SkipJsonSchema
@@ -56,6 +56,7 @@ def extract_charts_for_response(conversation_id: str) -> List[ChartData]:
 
 @router.post("/chat", response_model=ChatResponse)
 async def start_chat(
+    request: Request,
     user_id: str = Form(...),
     message: str = Form(...),
     file: Annotated[
@@ -77,7 +78,11 @@ async def start_chat(
     Supported file types: CSV, XLSX, XLS
     """
     log.info(f"[CHAT_ROUTES] Starting new conversation for user: {user_id}, Streaming: {streaming}")
-    
+
+    # Set BASE_URL dynamically from the real request host
+    import ai.src.agents.finance_agent_2.config as finance_config
+    finance_config.BASE_URL = f"{request.url.scheme}://{request.url.netloc}"
+
     # Create conversation
     conversation = create_conversation(user_id=user_id, title=message, db=db)
     
@@ -140,6 +145,7 @@ async def start_chat(
 @router.post("/chat/{conversation_id}", response_model=ChatResponse)
 async def continue_chat(
     conversation_id: str,
+    request: Request,
     message: str = Form(...),
     file: Annotated[
         UploadFile | SkipJsonSchema[None],
@@ -156,7 +162,11 @@ async def continue_chat(
     The new file will replace any previously uploaded file for analysis.
     """
     log.info(f"[CHAT_ROUTES] Continuing conversation: {conversation_id}, Streaming: {streaming}")
-    
+
+    # Set BASE_URL dynamically from the real request host
+    import ai.src.agents.finance_agent_2.config as finance_config
+    finance_config.BASE_URL = f"{request.url.scheme}://{request.url.netloc}"
+
     conversation = get_conversation(conversation_id=conversation_id, db=db)
     if not conversation:
         raise HTTPException(status_code=404, detail="Conversation not found")
@@ -384,5 +394,5 @@ async def get_report_file(conversation_id: str, filename: str):
     return FileResponse(
         report_path,
         media_type="application/pdf",
-        filename=filename,
+        headers={"Content-Disposition": f"inline; filename={filename}"},
     )

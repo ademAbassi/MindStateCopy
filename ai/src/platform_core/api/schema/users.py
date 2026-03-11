@@ -16,6 +16,7 @@ class AdminCreateUser(BaseModel):
     password: str
     role: str
     prefer_original_language: bool | None = True
+    client_id: str | None = None
 
 class UserOut(BaseModel):
     id: str

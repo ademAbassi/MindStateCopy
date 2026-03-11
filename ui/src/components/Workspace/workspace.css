@@ -117,7 +117,7 @@
 .create-workspace-overlay {
     position: fixed;
     inset: 0; /* top:0; right:0; bottom:0; left:0; */
-    height: 100vh; /* Full viewport height */
+    height: 100dvh; /* Full viewport height */
     background: rgba(26, 26, 46, 0.6);
     display: flex;
     align-items: flex-start; /* or center if you prefer vertically centered modal */

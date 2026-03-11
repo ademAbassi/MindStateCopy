@@ -36,7 +36,6 @@ class AgentConfig(BaseModel):
     description: str | None = None
     base_prompt: str = Field(alias="basePrompt")
     temperature: float = 0.7
-    client_id: str | None = Field(default=None, alias="clientId")
     workspace_id: str | None = Field(default=None, alias="workspaceId")
     user_id: str | None = Field(default=None, alias="userId")
 

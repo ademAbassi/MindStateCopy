@@ -29,7 +29,6 @@ export default function ConfigForm({
         description: "",
         basePrompt: "",
         temperature: 0.7,
-        clientId: "mindstate",
         workspaceId: ""
     });
 
@@ -322,7 +321,7 @@ export default function ConfigForm({
                 <style>{`
     .config-form-wrapper {
         width: 100%;
-        min-height: 100vh;
+        min-height: 100dvh;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -332,7 +331,7 @@ export default function ConfigForm({
     .config-form-container {
         width: 100%;
         max-width: 440px;
-        max-height: calc(100vh - 4rem);
+        max-height: calc(100dvh - 4rem);
         background: white;
         border-radius: 16px;
         box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05), 0 10px 15px rgba(0, 0, 0, 0.1);
@@ -565,7 +564,7 @@ export default function ConfigForm({
         }
 
         .config-form-container {
-            max-height: calc(100vh - 2rem);
+            max-height: calc(100dvh - 2rem);
         }
 
         .form-header {
@@ -589,7 +588,7 @@ export default function ConfigForm({
 
         .config-form-container {
             max-width: 100%;
-            max-height: calc(100vh - 1rem);
+            max-height: calc(100dvh - 1rem);
             border-radius: 12px;
         }
 
@@ -608,3 +607,4 @@ export default function ConfigForm({
         </div>
     );
 }
+
