@@ -1,5 +1,6 @@
 # ai/src/generic_agents/tools/web_search.py
 import os
+from urllib.parse import urlparse
 from langchain_core.tools import StructuredTool
 from pydantic import BaseModel, Field
 from tavily import TavilyClient
@@ -16,6 +17,22 @@ class WebSearchInput(BaseModel):
         default="basic",
         description="Search depth: 'basic' for quick results or 'advanced' for comprehensive search."
     )
+
+
+def _extract_site_name(url: str) -> str:
+    """Extract a clean, human-readable site name from a URL."""
+    try:
+        hostname = urlparse(url).hostname or ""
+        # Remove www. prefix
+        if hostname.startswith("www."):
+            hostname = hostname[4:]
+        # Capitalize nicely: "investing.com" -> "Investing.com"
+        parts = hostname.split(".")
+        if len(parts) >= 2:
+            return f"{parts[0].capitalize()}.{'.'.join(parts[1:])}"
+        return hostname.capitalize()
+    except Exception:
+        return "Source"
 
 
 def web_search_func(query: str, search_depth: str = "basic") -> str:
@@ -51,17 +68,26 @@ def web_search_func(query: str, search_depth: str = "basic") -> str:
         
         log.info(f"[WEB_SEARCH] Found {len(results)} results for query: '{query}'")
         
-        # Build formatted output
+        # Build formatted output with numbered references
         output_parts = [f"Search results for '{query}':\n"]
+        sources = []
         
         for idx, result in enumerate(results, 1):
             title = result.get("title", "Untitled")
             url = result.get("url", "")
             content = result.get("content", "No description available")
+            site_name = _extract_site_name(url)
             
-            output_parts.append(f"\n{idx}. **{title}**")
-            output_parts.append(f"   URL: {url}")
-            output_parts.append(f"   {content[:300]}...")  # Truncate long content
+            output_parts.append(f"\n[{idx}] {title} ({site_name})")
+            output_parts.append(f"    {url}")
+            output_parts.append(f"    {content[:300]}...")
+            
+            sources.append(f"[{idx}] {site_name} — {url}")
+
+        # Append clear SOURCES footer for easy LLM citation
+        output_parts.append("\n\n---")
+        output_parts.append("SOURCES (use these to cite inline):")
+        output_parts.extend(sources)
 
         log.info(f"[WEB_SEARCH] Successfully completed search for: '{query}'")
         return "\n".join(output_parts)
@@ -78,7 +104,7 @@ web_search_tool = StructuredTool.from_function(
         "Search the web for current, up-to-date information. "
         "Use this tool when you need to find recent news, facts, data, "
         "or information that may have changed since your knowledge cutoff. "
-        "Returns formatted search results with titles, URLs, and content snippets."
+        "Returns formatted search results with numbered references and source URLs."
     ),
     func=web_search_func,
     args_schema=WebSearchInput,
