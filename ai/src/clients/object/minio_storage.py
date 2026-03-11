@@ -5,14 +5,27 @@ from minio.credentials import StaticProvider
 from typing import List, Optional
 
 # --- Configuration from environment ---
-MINIO_URL = os.getenv("MINIO_URL")
+MINIO_URL = os.getenv("MINIO_URL")                          # external URL (for presigned URLs)
+MINIO_INTERNAL_URL = os.getenv("MINIO_INTERNAL_URL", "")     # internal k8s URL (for S3 operations)
 MINIO_ACCESS_KEY = os.getenv("MINIO_ACCESS_KEY")
 MINIO_SECRET_KEY = os.getenv("MINIO_SECRET_KEY")
 MINIO_BUCKET = os.getenv("MINIO_BUCKET")
 MINIO_SECURE = os.getenv("MINIO_SECURE", "false").lower() == "true"
+MINIO_INTERNAL_SECURE = os.getenv("MINIO_INTERNAL_SECURE", "false").lower() == "true"
 
-# --- Initialize MinIO client ---
+# --- Internal client: actual S3 operations (upload/download/delete) ---
+# Uses internal k8s DNS to avoid reverse proxy signature issues
+_internal_endpoint = MINIO_INTERNAL_URL if MINIO_INTERNAL_URL else MINIO_URL
+_internal_secure = MINIO_INTERNAL_SECURE if MINIO_INTERNAL_URL else MINIO_SECURE
+
 minio_client = Minio(
+    endpoint=_internal_endpoint,
+    credentials=StaticProvider(MINIO_ACCESS_KEY, MINIO_SECRET_KEY),
+    secure=_internal_secure,
+)
+
+# --- External client: presigned URLs only (browser-facing) ---
+minio_external_client = Minio(
     endpoint=MINIO_URL,
     credentials=StaticProvider(MINIO_ACCESS_KEY, MINIO_SECRET_KEY),
     secure=MINIO_SECURE,
@@ -66,13 +79,13 @@ def delete_file(object_name: str, bucket_name: str = MINIO_BUCKET):
 def get_presigned_url(object_name: str, expires=3600, bucket_name: str = MINIO_BUCKET) -> str:
     """
     Get a temporary presigned URL for accessing an object.
+    Uses external client so URLs are accessible from browser.
     """
-    #return minio_client.presigned_get_object(bucket_name, object_name, expires=expires)
     from datetime import timedelta
-    return minio_client.presigned_get_object(
+    return minio_external_client.presigned_get_object(
         bucket_name=bucket_name,
         object_name=object_name,
-        expires=timedelta(seconds=expires)   # <-- convert int to timedelta
+        expires=timedelta(seconds=expires)
     )
 
 def object_exists(object_name: str, bucket_name: str = MINIO_BUCKET) -> bool:
