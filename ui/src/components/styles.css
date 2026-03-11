@@ -835,7 +835,7 @@ footer {
     max-width: 1300px;
     margin: 43px auto;
     padding: 0 48px;
-    min-height: calc(100vh - 400px);
+    min-height: calc(100dvh - 400px);
 }
 
 .page-header {
@@ -1298,7 +1298,7 @@ html[dir="rtl"] nav a::after {
     width: 100%;
 
     /* This main container will scroll, header stays sticky above */
-    min-height: calc(100vh - 80px); /* adjust 80px to your header height if needed */
+    min-height: calc(100dvh - 80px); /* adjust 80px to your header height if needed */
     padding: 0;
 }
 

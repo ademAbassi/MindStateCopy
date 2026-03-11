@@ -10,14 +10,14 @@
 
 .smartdocs-root-frame {
     width: 100%;
-    height: 100vh;
+    height: 100dvh;
     overflow: hidden;
     font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
 }
 
 .smartdocs-dialog-orbit {
     display: flex;
-    height: 100vh;
+    height: 100dvh;
     background: #fcfcfc;
     padding: 16px;
     gap: 8px;

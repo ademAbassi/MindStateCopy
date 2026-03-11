@@ -10,13 +10,13 @@
 .qa-root-frame {
     overflow: hidden;
     max-width: 100%;
-    height: 100vh;
+    height: 100dvh;
     font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
 }
 
 .qa-dialog-orbit {
     display: flex;
-    height: 100vh;
+    height: 100dvh;
     background: #fcfcfc;
     padding: 16px;
     gap: 8px;

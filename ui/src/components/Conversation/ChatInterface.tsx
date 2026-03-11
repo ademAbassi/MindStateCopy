@@ -468,7 +468,8 @@ const AgentModal: React.FC<AgentModalProps> = ({
             <div
                 style={{
                     width: 420,
-                    maxHeight: "95vh",
+                    maxWidth: "100%",
+                    maxHeight: "calc(100dvh - 32px)",
                     overflowY: "auto",
                     padding: "20px 24px",
                     background: "#fff",
@@ -3263,11 +3264,11 @@ export default function ChatInterface({
                     {/* Share Modal */}
                     {isShareModalOpen && activeConversationId && createPortal(
                         <div
-                            style={{ position: 'fixed', inset: 0, zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.4)' }}
+                            style={{ position: 'fixed', inset: 0, zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.4)', padding: '16px', boxSizing: 'border-box', overflowY: 'auto' }}
                             onClick={() => setIsShareModalOpen(false)}
                         >
                             <div
-                                style={{ width: 420, padding: '24px', background: '#fff', borderRadius: 16, border: '1px solid #D9D9D9', boxShadow: '0 8px 32px rgba(0,0,0,0.12)' }}
+                                style={{ width: 'min(420px, 100%)', maxHeight: 'calc(100dvh - 32px)', overflowY: 'auto', padding: '24px', background: '#fff', borderRadius: 16, border: '1px solid #D9D9D9', boxShadow: '0 8px 32px rgba(0,0,0,0.12)' }}
                                 onClick={e => e.stopPropagation()}
                             >
                                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
@@ -4085,6 +4086,9 @@ export default function ChatInterface({
                     alignItems: 'center',
                     justifyContent: 'center',
                     zIndex: 10000,
+                    padding: '16px',
+                    boxSizing: 'border-box',
+                    overflowY: 'auto',
                 }}
                     onClick={() => setIsGitHubModalOpen(false)}
                 >
@@ -4095,7 +4099,9 @@ export default function ChatInterface({
                         maxWidth: '560px',
                         width: '90%',
                         boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
-                        overflow: 'hidden',
+                        maxHeight: 'calc(100dvh - 32px)',
+                        overflowX: 'hidden',
+                        overflowY: 'auto',
                     }}
                         onClick={(e) => e.stopPropagation()}
                     >
@@ -4476,6 +4482,9 @@ export default function ChatInterface({
                     alignItems: 'center',
                     justifyContent: 'center',
                     zIndex: 10000,
+                    padding: '16px',
+                    boxSizing: 'border-box',
+                    overflowY: 'auto',
                 }}
                     onClick={() => {
                         setIsSharePointModalOpen(false);
@@ -4488,6 +4497,8 @@ export default function ChatInterface({
                         padding: '24px',
                         width: '90%',
                         maxWidth: '500px',
+                        maxHeight: 'calc(100dvh - 32px)',
+                        overflowY: 'auto',
                         boxShadow: '0 4px 6px rgba(0, 0, 0, 0.1)',
                     }}
                         onClick={(e) => e.stopPropagation()}
@@ -4761,15 +4772,20 @@ export default function ChatInterface({
                     alignItems: 'center',
                     justifyContent: 'center',
                     zIndex: 9999,
+                    padding: '16px',
+                    boxSizing: 'border-box',
+                    overflowY: 'auto',
                 }}>
                     <div style={{
                         backgroundColor: 'white',
                         borderRadius: '12px',
                         padding: '28px',
-                        width: '100%',
+                        width: 'min(560px, 100%)',
                         maxWidth: '560px',
+                        maxHeight: 'calc(100dvh - 32px)',
+                        overflowY: 'auto',
                         boxShadow: '0 20px 60px rgba(0,0,0,0.2)',
-                        margin: '0 16px',
+                        margin: '0',
                     }}>
                         {/* Header */}
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px' }}>
@@ -5025,15 +5041,20 @@ export default function ChatInterface({
                         alignItems: 'center',
                         justifyContent: 'center',
                         zIndex: 9999,
+                        padding: '16px',
+                        boxSizing: 'border-box',
+                        overflowY: 'auto',
                     }}>
                         <div style={{
                             backgroundColor: 'white',
                             borderRadius: '12px',
                             padding: '28px',
-                            width: '100%',
+                            width: 'min(520px, 100%)',
                             maxWidth: '520px',
+                            maxHeight: 'calc(100dvh - 32px)',
+                            overflowY: 'auto',
                             boxShadow: '0 20px 60px rgba(0,0,0,0.2)',
-                            margin: '0 16px',
+                            margin: '0',
                         }}>
                             {/* Header */}
                             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px' }}>
@@ -5302,12 +5323,17 @@ export default function ChatInterface({
                         alignItems: 'center',
                         justifyContent: 'center',
                         zIndex: 9999,
+                        padding: '16px',
+                        boxSizing: 'border-box',
+                        overflowY: 'auto',
                     }}>
                         <div style={{
                             backgroundColor: 'white',
                             borderRadius: '12px',
                             width: '100%',
                             maxWidth: '500px',
+                            maxHeight: 'calc(100dvh - 32px)',
+                            overflowY: 'auto',
                             padding: '24px',
                             boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
                         }}>

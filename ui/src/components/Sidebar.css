@@ -677,7 +677,7 @@
         position: relative;
         width: 80px;
         min-width: 80px;
-        height: calc(100vh - 16px);
+        height: calc(100dvh - 16px);
         margin: 8px;
         padding: 8px 8px;
         border-radius: 16px;
