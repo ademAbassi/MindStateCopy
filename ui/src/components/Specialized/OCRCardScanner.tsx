@@ -116,6 +116,7 @@ type OCRTranslations = {
   bankStbName: string;
   bankBhName: string;
   bankAtbName: string;
+  bankZitounaName: string;
   bankGenericName: string;
   bankStbDescription: string;
   bankStandardDescription: string;
@@ -123,11 +124,13 @@ type OCRTranslations = {
   bankStbTitle: string;
   bankBhTitle: string;
   bankAtbTitle: string;
+  bankZitounaTitle: string;
   bankComarName: string;
   bankComarTitle: string;
   bankFormTitleStb: string;
   bankFormTitleBh: string;
   bankFormTitleAtb: string;
+  bankFormTitleZitouna: string;
   bankFormTitleComar: string;
   bankFormTitleGeneric: string;
   bankFormSubtitleStb: string;
@@ -230,6 +233,7 @@ const ocrTranslations: Record<string, OCRTranslations> = {
     bankStbName: "Société Tunisienne de Banque (STB)",
     bankBhName: "Banque de l'Habitat (BH)",
     bankAtbName: "Arab Tunisian Bank (ATB)",
+    bankZitounaName: "Banque Zitouna",
     bankGenericName: "Banque générique",
     bankStbDescription: "Formulaire spécifique STB avec champs optimisés",
     bankStandardDescription: "Formulaire standard",
@@ -237,9 +241,11 @@ const ocrTranslations: Record<string, OCRTranslations> = {
     bankStbTitle: "STB - Société Tunisienne de Banque",
     bankBhTitle: "BH - Banque de l'Habitat",
     bankAtbTitle: "ATB - Arab Tunisian Bank",
+    bankZitounaTitle: "Banque Zitouna",
     bankFormTitleStb: "FORMULAIRE STB",
     bankFormTitleBh: "FORMULAIRE BH",
     bankFormTitleAtb: "FORMULAIRE ATB",
+    bankFormTitleZitouna: "FORMULAIRE ZITOUNA",
     bankFormTitleGeneric: "FORMULAIRE GÉNÉRIQUE",
     bankFormSubtitleStb: "Formulaire spécifique Société Tunisienne de Banque",
     bankFormSubtitleStandard: "Formulaire standard",
@@ -343,6 +349,7 @@ const ocrTranslations: Record<string, OCRTranslations> = {
     bankStbName: "Société Tunisienne de Banque (STB)",
     bankBhName: "Banque de l'Habitat (BH)",
     bankAtbName: "Arab Tunisian Bank (ATB)",
+    bankZitounaName: "Banque Zitouna",
     bankGenericName: "Generic bank",
     bankStbDescription: "STB-specific form with optimized fields",
     bankStandardDescription: "Standard form",
@@ -350,11 +357,13 @@ const ocrTranslations: Record<string, OCRTranslations> = {
     bankStbTitle: "STB - Société Tunisienne de Banque",
     bankBhTitle: "BH - Banque de l'Habitat",
     bankAtbTitle: "ATB - Arab Tunisian Bank",
+    bankZitounaTitle: "Zitouna Bank",
     bankComarName: "Comar Assurances",
     bankComarTitle: "Comar - Automobile Insurance",
     bankFormTitleStb: "STB FORM",
     bankFormTitleBh: "BH FORM",
     bankFormTitleAtb: "ATB FORM",
+    bankFormTitleZitouna: "ZITOUNA FORM",
     bankFormTitleComar: "COMAR FORM",
     bankFormTitleGeneric: "GENERIC FORM",
     bankFormSubtitleStb: "STB-specific form",
@@ -458,6 +467,7 @@ const ocrTranslations: Record<string, OCRTranslations> = {
     bankStbName: "Société Tunisienne de Banque (STB)",
     bankBhName: "Banque de l'Habitat (BH)",
     bankAtbName: "Arab Tunisian Bank (ATB)",
+    bankZitounaName: "Banque Zitouna",
     bankGenericName: "Banco genérico",
     bankStbDescription: "Formulario específico de STB con campos optimizados",
     bankStandardDescription: "Formulario estándar",
@@ -465,11 +475,13 @@ const ocrTranslations: Record<string, OCRTranslations> = {
     bankStbTitle: "STB - Société Tunisienne de Banque",
     bankBhTitle: "BH - Banque de l'Habitat",
     bankAtbTitle: "ATB - Arab Tunisian Bank",
+    bankZitounaTitle: "Banco Zitouna",
     bankComarName: "Comar Assurances",
     bankComarTitle: "Comar - Seguro Automóvil",
     bankFormTitleStb: "FORMULARIO STB",
     bankFormTitleBh: "FORMULARIO BH",
     bankFormTitleAtb: "FORMULARIO ATB",
+    bankFormTitleZitouna: "FORMULARIO ZITOUNA",
     bankFormTitleComar: "FORMULARIO COMAR",
     bankFormTitleGeneric: "FORMULARIO GENÉRICO",
     bankFormSubtitleStb: "Formulario específico de STB",
@@ -573,6 +585,7 @@ const ocrTranslations: Record<string, OCRTranslations> = {
     bankStbName: "Société Tunisienne de Banque (STB)",
     bankBhName: "Banque de l'Habitat (BH)",
     bankAtbName: "Arab Tunisian Bank (ATB)",
+    bankZitounaName: "Banque Zitouna",
     bankGenericName: "Generische Bank",
     bankStbDescription: "STB‑spezifisches Formular mit optimierten Feldern",
     bankStandardDescription: "Standardformular",
@@ -580,11 +593,13 @@ const ocrTranslations: Record<string, OCRTranslations> = {
     bankStbTitle: "STB - Société Tunisienne de Banque",
     bankBhTitle: "BH - Banque de l'Habitat",
     bankAtbTitle: "ATB - Arab Tunisian Bank",
+    bankZitounaTitle: "Zitouna Bank",
     bankComarName: "Comar Assurances",
     bankComarTitle: "Comar - Kfz‑Versicherung",
     bankFormTitleStb: "STB‑FORMULAR",
     bankFormTitleBh: "BH‑FORMULAR",
     bankFormTitleAtb: "ATB‑FORMULAR",
+    bankFormTitleZitouna: "ZITOUNA‑FORMULAR",
     bankFormTitleComar: "COMAR‑FORMULAR",
     bankFormTitleGeneric: "GENERISCHES FORMULAR",
     bankFormSubtitleStb: "STB‑spezifisches Formular",
@@ -1751,11 +1766,31 @@ const OCRScannerPage: React.FC = () => {
                       </button>
                       <button
                         onClick={() => {
+                          localStorage.setItem("selectedBank", "zitouna");
+                          setSelectedBank("zitouna");
+                          if (showForm) setShowForm(true);
+                        }}
+                        className={`group transition-all hover:scale-105 focus:outline-none ${selectedBank === "zitouna"
+                          ? "ring-2 ring-amber-500 ring-offset-2"
+                          : ""
+                          }`}
+                        title={t.bankZitounaTitle}
+                      >
+                        <div className="w-16 h-16 bg-white rounded-xl flex items-center justify-center border border-gray-200 shadow-sm p-2 hover:shadow-lg transition-all">
+                          <img
+                            src="/zitouna_bank_logo.jpg"
+                            alt="Zitouna"
+                            className="w-full h-full object-contain scale-125"
+                          />
+                        </div>
+                      </button>
+                      <button
+                        onClick={() => {
                           localStorage.setItem("selectedBank", "atb");
                           setSelectedBank("atb");
                           if (showForm) setShowForm(true);
                         }}
-                        className={`group transition-all hover:scale-105 focus:outline-none ${selectedBank === "atb"
+                        className={`hidden group transition-all hover:scale-105 focus:outline-none ${selectedBank === "atb"
                           ? "ring-2 ring-purple-500 ring-offset-2"
                           : ""
                           }`}
@@ -1824,10 +1859,13 @@ const OCRScannerPage: React.FC = () => {
                                 ? "/BH_BANK.png"
                                 : selectedBank === "atb"
                                   ? "/atb.png" :
+                                  selectedBank === "zitouna"
+                                    ? "/zitouna_bank_logo.jpg"
+                                    :
                                   selectedBank === 'mare' ? '/mare2.png' : '/bank-generic.png'
                           }
                           alt={selectedBank}
-                          className="w-full h-full object-contain"
+                          className={`w-full h-full object-contain ${selectedBank === "zitouna" ? "scale-125" : ""}`}
                         />
                       </div>
                       <div>
@@ -1838,6 +1876,8 @@ const OCRScannerPage: React.FC = () => {
                               ? t.bankBhName
                               : selectedBank === "atb"
                                 ? t.bankAtbName
+                                : selectedBank === "zitouna"
+                                  ? t.bankZitounaName
                                 : selectedBank === 'mare' ? 'MARÉ - La Méditerranéenne d\'Assurances et de Réassurance' :
                                   t.bankGenericName}
                         </p>
@@ -1932,6 +1972,8 @@ const OCRScannerPage: React.FC = () => {
                                 ? "/BH_BANK.png"
                                 : selectedBank === "atb"
                                   ? "/atb.png"
+                                  : selectedBank === "zitouna"
+                                    ? "/zitouna.png"
                                   : selectedBank === "comar"
                                     ? "/comar.png"
                                     : selectedBank === "mare"
@@ -1950,6 +1992,8 @@ const OCRScannerPage: React.FC = () => {
                               ? t.bankFormTitleBh
                               : selectedBank === "atb"
                                 ? t.bankFormTitleAtb
+                                : selectedBank === "zitouna"
+                                  ? t.bankFormTitleZitouna
                                 : selectedBank === "comar"
                                   ? t.bankFormTitleComar
                                   : selectedBank === "mare"
@@ -1961,7 +2005,7 @@ const OCRScannerPage: React.FC = () => {
                             ? t.bankFormSubtitleStb
                             : selectedBank === "comar"
                               ? t.bankFormSubtitleComar
-                              : selectedBank === "bh" || selectedBank === "atb"
+                              : selectedBank === "bh" || selectedBank === "atb" || selectedBank === "zitouna"
                                 ? t.bankFormSubtitleStandard
                                 : selectedBank === "mare"
                                   ? "Formulaire d'assurance assistance au voyage"

@@ -320,3 +320,97 @@
   border-radius: 10px;
   font-size: 12px;
 }
+
+@media (max-width: 900px) {
+  .mcv-page {
+    padding: 14px 14px 28px;
+  }
+
+  .mcv-card {
+    padding: 18px;
+  }
+
+  .mcv-file-chip {
+    width: 100%;
+    max-width: none;
+  }
+
+  .mcv-file-chip-meta {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .mcv-file-chip-name {
+    max-width: 100%;
+  }
+
+  .mcv-controls-footer {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .mcv-slider-group {
+    width: 100%;
+    min-width: 0;
+    gap: 12px;
+  }
+
+  .mcv-slider-text {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .mcv-slider-stack {
+    max-width: none;
+  }
+
+  .mcv-analyze-btn {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .mcv-page {
+    padding: 10px 10px 22px;
+  }
+
+  .mcv-header {
+    align-items: flex-start;
+  }
+
+  .mcv-header h1 {
+    line-height: 1.35;
+  }
+
+  .mcv-card {
+    padding: 14px;
+  }
+
+  .mcv-upload-zone {
+    height: 120px;
+  }
+
+  .mcv-upload-empty-state {
+    width: 100%;
+    flex-direction: column;
+    gap: 8px;
+    text-align: center;
+    padding: 0 10px;
+  }
+
+  .mcv-upload-text {
+    align-items: center;
+  }
+
+  .mcv-slider-group {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .mcv-slider-stack {
+    width: 100%;
+    padding-top: 16px;
+  }
+}

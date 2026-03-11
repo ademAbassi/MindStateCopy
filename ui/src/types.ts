@@ -47,6 +47,7 @@ export interface User {
     locale?: string;
     default_workspace_id?: string;
     profile_image_url?: string;
+    created_at?: string;
 }
 
 export interface Client {
