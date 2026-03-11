@@ -864,8 +864,8 @@
 
 @media (max-width: 480px) {
     .conversation-history__sidebar {
-        width: 260px;
-        max-width: 85vw;
+        width: 20px;
+        max-width: 75vw;
     }
 
     .conversation-history__sidebar-header {
