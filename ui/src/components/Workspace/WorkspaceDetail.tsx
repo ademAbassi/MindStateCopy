@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState, useRef, ChangeEvent, forwardRef, useImperativeHandle } from "react";
 import grokIcon from "/icons/grok.png";
 import claudeIcon from "/icons/claude.png";
-import openaiIcon from "/favicon.svg";
+import openaiIcon from "/icons/openai.png";
 import { createPortal } from "react-dom";
 import { useParams, useNavigate } from "react-router-dom";
 import { useKeycloakUser } from "../../auth/KeycloakProvider";
@@ -41,7 +41,6 @@ interface Agent {
   description: string;
   basePrompt: string;
   temperature: number;
-  clientId: string;
   workspaceId: string;
 }
 
@@ -1612,7 +1611,6 @@ const AgentModal: React.FC<AgentModalProps> = ({
     description: "",
     basePrompt: "",
     temperature: 0.7,
-    clientId: "mindstate",
     workspaceId,
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -1627,7 +1625,6 @@ const AgentModal: React.FC<AgentModalProps> = ({
         description: editingAgent.description,
         basePrompt: editingAgent.basePrompt,
         temperature: editingAgent.temperature,
-        clientId: editingAgent.clientId,
         workspaceId: editingAgent.workspaceId,
       });
     } else {
@@ -1636,7 +1633,6 @@ const AgentModal: React.FC<AgentModalProps> = ({
         description: "",
         basePrompt: "",
         temperature: 0.7,
-        clientId: "mindstate",
         workspaceId,
       });
     }
@@ -1660,7 +1656,6 @@ const AgentModal: React.FC<AgentModalProps> = ({
           description: agent.description,
           basePrompt: agent.basePrompt,
           temperature: agent.temperature,
-          clientId: agent.clientId,
           workspaceId: agent.workspaceId,
         });
         toast.success(t.editAgentTitle);
