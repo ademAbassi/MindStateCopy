@@ -3175,7 +3175,44 @@ export default function ChatInterface({
                             <div className="header-center">
                                 <span className="header-conversation-subject">{conversationTitle}</span>
                             </div>
-                            <div className="header-right">
+                            <div className="header-right" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                {/* Share button (owner only) + Read-Only badge (viewer) */}
+                                {activeConversationId && (
+                                    isReadOnly ? (
+                                        <div style={{
+                                            display: 'flex', alignItems: 'center', gap: 6,
+                                            padding: '4px 10px', borderRadius: 20,
+                                            background: '#FFF7ED', border: '1px solid #FED7AA',
+                                            color: '#C2410C', fontSize: 12, fontWeight: 600,
+                                        }}>
+                                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                                                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                                                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                                            </svg>
+                                            Read-Only
+                                        </div>
+                                    ) : (
+                                        <button
+                                            onClick={() => setIsShareModalOpen(true)}
+                                            title={isShared ? "Manage sharing" : "Share conversation"}
+                                            style={{
+                                                display: 'flex', alignItems: 'center', gap: 6,
+                                                padding: '5px 12px', borderRadius: 20, cursor: 'pointer',
+                                                border: isShared ? '1px solid #7C3AED' : '1px solid #D9D9D9',
+                                                background: isShared ? '#F5F3FF' : '#FAFAFA',
+                                                color: isShared ? '#7C3AED' : '#595959',
+                                                fontSize: 12, fontWeight: 600,
+                                            }}
+                                        >
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                                <circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" />
+                                                <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+                                                <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+                                            </svg>
+                                            {isShared ? 'Shared' : 'Share'}
+                                        </button>
+                                    )
+                                )}
 
                                 {/* Menu trois points */}
                                 <div className="header-menu" ref={headerMenuRef}>
@@ -3217,43 +3254,6 @@ export default function ChatInterface({
                                     )}
                                 </div>
                             </div>
-                            {/* Share button (owner only) + Read-Only badge (viewer) */}
-                            {activeConversationId && (
-                                isReadOnly ? (
-                                    <div style={{
-                                        display: 'flex', alignItems: 'center', gap: 6,
-                                        padding: '4px 10px', borderRadius: 20,
-                                        background: '#FFF7ED', border: '1px solid #FED7AA',
-                                        color: '#C2410C', fontSize: 12, fontWeight: 600,
-                                    }}>
-                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                                            <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-                                            <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                                        </svg>
-                                        Read-Only
-                                    </div>
-                                ) : (
-                                    <button
-                                        onClick={() => setIsShareModalOpen(true)}
-                                        title={isShared ? "Manage sharing" : "Share conversation"}
-                                        style={{
-                                            display: 'flex', alignItems: 'center', gap: 6,
-                                            padding: '5px 12px', borderRadius: 20, cursor: 'pointer',
-                                            border: isShared ? '1px solid #7C3AED' : '1px solid #D9D9D9',
-                                            background: isShared ? '#F5F3FF' : '#FAFAFA',
-                                            color: isShared ? '#7C3AED' : '#595959',
-                                            fontSize: 12, fontWeight: 600,
-                                        }}
-                                    >
-                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                            <circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" />
-                                            <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
-                                            <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
-                                        </svg>
-                                        {isShared ? 'Shared' : 'Share'}
-                                    </button>
-                                )
-                            )}
                         </div>
                     ) : null}
 
