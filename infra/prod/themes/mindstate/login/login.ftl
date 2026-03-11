@@ -20,8 +20,8 @@
     <div class="login-container">
         <div class="login-card">
             <div class="card-title">
-                <h1>Se connecter</h1>
-                <p class="subtitle">AGENTIC AI PLATFORM</p>
+                <h1>Bienvenue !</h1>
+                <p class="subtitle">Accédez à votre espace IA</p>
             </div>
             
             <#if message?has_content && (message.type != 'warning' || !isAppInitiatedAction??)>

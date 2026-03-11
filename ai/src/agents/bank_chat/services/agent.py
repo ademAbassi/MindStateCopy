@@ -4,14 +4,13 @@ from typing import Any
 from langchain_community.chat_message_histories import SQLChatMessageHistory
 from langchain_core.messages import BaseMessage
 from langchain.agents import create_agent
-from langchain_openai import ChatOpenAI
 
-from ..config import OPENAI_API_KEY
 from ..prompt import SYSTEM_PROMPT
 from ..tools.email_tool import email_tool
 from ..tools.rag_tool import rag_tool
 from ..tools.docx_edit import apply_doc_edits_tool
 from ..utils.logger import log
+from ..utils.llm import get_chat_model
 
 from ai.src.data.db import engine
 
@@ -20,12 +19,7 @@ def create_bank_agent(streaming: bool = False):
     """ Create a fresh bank agent instance with all tools """
     log.info(f"[AGENT] Creating bank agent with LLM and tools, streaming={streaming}")
     
-    llm = ChatOpenAI(
-        model="gpt-4.1-mini",
-        api_key=OPENAI_API_KEY,
-        temperature=0,
-        streaming=streaming,
-    )
+    llm = get_chat_model(streaming=streaming)
 
     # Email + RAG + DOCX tools
     tools = [email_tool, rag_tool, apply_doc_edits_tool]

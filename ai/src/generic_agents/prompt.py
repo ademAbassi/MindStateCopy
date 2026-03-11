@@ -162,7 +162,20 @@ Your goal is to be maximally helpful, accurate, and concise. Respect the user's 
             "\n\n## Web Search Tool\n"
             "You have access to web search. Use it to answer questions about "
             "current events, recent developments, real-time information, or any "
-            "topic requiring up-to-date data."
+            "topic requiring up-to-date data.\n\n"
+            "**CITATION RULES (MANDATORY when using web search results):**\n"
+            "When you include information from web search results in your response, "
+            "you MUST cite the source inline using this exact markdown format:\n\n"
+            "  factual statement. [Source Name](url)\n\n"
+            "Example: Oil prices rose to $91.54 per barrel. "
+            "[Investing.com](https://investing.com/commodities/brent-oil)\n\n"
+            "Rules:\n"
+            "- ALWAYS cite after each key fact or claim drawn from search results\n"
+            "- Use the SHORT site name as link text (e.g. 'Reuters', 'Bloomberg', not the full URL)\n"
+            "- The URL in the link must be the real URL from the search results\n"
+            "- Place the citation right after the sentence it supports\n"
+            "- Do NOT group all sources at the bottom — cite inline where each fact appears\n"
+            "- If multiple facts come from the same source, cite it each time\n"
         )
     
     @staticmethod

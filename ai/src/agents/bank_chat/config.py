@@ -5,15 +5,6 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-# OpenAI Configuration
-OPENAI_API_KEY = os.getenv("OPENAI_API_KEY_BANK_CHAT")
-
-# Microsoft Graph Config
-MICROSOFT_TENANT_ID = os.getenv("MICROSOFT_TENANT_ID")
-MICROSOFT_CLIENT_ID = os.getenv("MICROSOFT_CLIENT_ID")
-MICROSOFT_CLIENT_SECRET = os.getenv("MICROSOFT_CLIENT_SECRET")
-SENDER_EMAIL = os.getenv("SENDER_EMAIL")
-
 # RAG (Qdrant) Configuration
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
@@ -29,3 +20,6 @@ MINIO_BANK_CHAT_FILES_PREFIX = "bank_chat_files/"  # Prefix for conversation fil
 # Temporary directory for processing PDFs downloaded from MinIO
 TEMP_DIR = PROJECT_ROOT / "temp"
 TEMP_DIR.mkdir(parents=True, exist_ok=True)
+
+# Embedding dimension for the bank_chat agent (Voyage AI voyage-4-lite = 1024)
+BANK_CHAT_EMBEDDING_DIM = 1024

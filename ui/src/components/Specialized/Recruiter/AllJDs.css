@@ -15,7 +15,7 @@ body {
 .all-cvs-test {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   background-color: #ffffff;
-  min-height: 100vh;
+  min-height: 100dvh;
   height: auto;
   padding: 15px 25px 10px 25px;
   overflow: visible;

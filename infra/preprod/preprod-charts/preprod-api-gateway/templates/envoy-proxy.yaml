@@ -1,0 +1,17 @@
+##############################################################################
+# EnvoyProxy – Customizes the Envoy data-plane Service
+#
+# Uses MetalLB to assign the node's public IP to the LoadBalancer Service.
+# MetalLB IPAddressPool "preprod-pool" must exist in metallb-system namespace.
+##############################################################################
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyProxy
+metadata:
+  name: hetzner-proxy-config
+  namespace: envoy-gateway-system
+spec:
+  provider:
+    type: Kubernetes
+    kubernetes:
+      envoyService:
+        type: LoadBalancer

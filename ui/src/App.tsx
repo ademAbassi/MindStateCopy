@@ -26,8 +26,7 @@ import QATester from "./components/Specialized/QATester/QATester";
 import BankAgentLayout from "./components/Specialized/BankChat/Bankagentlayout";
 import BankAgentChat from "./components/Specialized/BankChat/Bankagentchat";
 import BankAgentWorkspace from "./components/Specialized/BankChat/Bankagentworkspace";
-import { getKeycloak } from "./auth/keycloak-singleton.ts";
-const keycloak = getKeycloak();
+import keycloak from "./auth/keycloak";
 import Home from "./components/home/home";
 import WorkspaceDefault from "./components/Workspace/WorkspaceDefault";
 import RequireDefaultWorkspace from "./components/Workspace/RequireDefaultWorkspace";
@@ -40,28 +39,30 @@ import InsuranceAgentLayout from "./components/Specialized/InsuranceAgent/Insura
 import InsuranceAgentChat from "./components/Specialized/InsuranceAgent/InsuranceAgentChat";
 import Insurance from "./components/Specialized/InsuranceAgent/insurance";
 import InsightAgentChat from "./components/Specialized/Insight/InsightAgentChat";
-import { useKeycloakUser } from "./auth/KeycloakProvider";
 import OCRScannerPage from "./components/Specialized/OCRCardScanner";
-const PageTransition: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-    return (
-        <motion.div
-            className="page-transition-wrapper"
-            initial={{ opacity: 0, y: 16, scale: 0.985, filter: "blur(8px)" }}
-            animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
-            // make the exiting node non-selectable & non-interactive
-            exit={{
-                opacity: 0,
-                y: -10,
-                scale: 0.985,
-                filter: "blur(8px)",
-                pointerEvents: "none",
-                userSelect: "none",
-            }}
-            transition={{ duration: 0.18, ease: "easeOut" }}
-        >
-            {children}
-        </motion.div>
-    );
+import ScrapperAgentInterface from "./components/Specialized/Scrapper/ScrapperAgentInterface";
+const PageTransition: React.FC<{ children: React.ReactNode }> = ({
+  children,
+}) => {
+  return (
+    <motion.div
+      className="page-transition-wrapper"
+      initial={{ opacity: 0, y: 16, scale: 0.985, filter: "blur(8px)" }}
+      animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
+      // make the exiting node non-selectable & non-interactive
+      exit={{
+        opacity: 0,
+        y: -10,
+        scale: 0.985,
+        filter: "blur(8px)",
+        pointerEvents: "none",
+        userSelect: "none",
+      }}
+      transition={{ duration: 0.18, ease: "easeOut" }}
+    >
+      {children}
+    </motion.div>
+  );
 };
 
 const ProtectedRoute: React.FC<{
@@ -137,6 +138,14 @@ const AnimatedRoutes: React.FC = () => {
                 </PageTransition>
               }
             />
+              <Route
+                  path="/scrapper"
+                  element={
+                      <PageTransition>
+                          <ScrapperAgentInterface />
+                      </PageTransition>
+                  }
+              />
             <Route
               path="/workspaces"
               element={
@@ -373,53 +382,6 @@ const AnimatedRoutes: React.FC = () => {
 };
 
 function App() {
-  console.log("App component rendered");
-
-  const { isAuthenticated, login } = useKeycloakUser(); // assuming you expose login from context
-  console.log(
-    "[APP] Render at " + new Date().toISOString() +
-    " – isAuthenticated:", isAuthenticated
-  );
-  if (!isAuthenticated) {
-    console.log("[APP] Showing login screen (isAuthenticated=false)");
-    return (
-      <div 
-        style={{
-          height: "100vh",
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "center",
-          alignItems: "center",
-          background: "#f8f9fa",
-          padding: "20px",
-          textAlign: "center"
-        }}
-      >
-        <h1 style={{ fontSize: "2.5rem", marginBottom: "1rem" }}>
-          Welcome to Mindstate
-        </h1>
-        <p style={{ fontSize: "1.2rem", marginBottom: "2rem", maxWidth: "400px" }}>
-          You need to log in to access the application.
-        </p>
-        <button
-          onClick={() => login()} // ← this calls your mobile-safe login()
-          style={{
-            padding: "16px 40px",
-            fontSize: "1.2rem",
-            backgroundColor: "#4f46e5",
-            color: "white",
-            borderRadius: "8px",
-            border: "none",
-            cursor: "pointer"
-          }}
-        >
-          Login with Keycloak
-        </button>
-      </div>
-    );
-  }
-
-  console.log("[APP] Showing real app (isAuthenticated=true)");
   return (
     <Router>
       <RequireDefaultWorkspace>
