@@ -17,8 +17,9 @@ WHITELIST = [
     "/openapi.json",
     "/health",
     "/auth",
+    "/ai/api/finance-agent/v2/reports/",  # Finance report PDFs — public permanent links
 ]
-
+#open this links expire when you try to open it in browser it related to the signed url that we generate for the report and chart, these links are protected by signature and expiration time .
 SIGNED_URL_PATHS = [
     "/ai/insight/generated_report.pdf",
     "/ai/insight/generated_swot.html",
