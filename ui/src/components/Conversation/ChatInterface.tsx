@@ -1018,6 +1018,9 @@ const renderTextWithInterleavedCharts = (
                 <code className={className} {...props}>{children}</code>
             );
         },
+        a: ({ href, children, ...props }: any) => (
+            <a href={href} target="_blank" rel="noopener noreferrer" {...props}>{children}</a>
+        ),
     };
 
     jsonMatches.forEach((match, idx) => {
@@ -3453,6 +3456,9 @@ export default function ChatInterface({
                                                                                     className={className} {...props}>{children}</code>
                                                                             );
                                                                         },
+                                                                        a: ({ href, children, ...props }: any) => (
+                                                                            <a href={href} target="_blank" rel="noopener noreferrer" {...props}>{children}</a>
+                                                                        ),
                                                                     }}
                                                                 >
                                                                     {normalizeNewlines(msg.text)}
