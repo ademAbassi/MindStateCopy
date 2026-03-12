@@ -1136,7 +1136,7 @@ const getFileTypeLabel = (contentType: string, filename: string): string => {
 };
 
 // Custom theme with only RGB/HEX colors (PDF-safe)
-const pdfSafeTheme = {
+const pdfSafeTheme: { [key: string]: React.CSSProperties } = {
     'code[class*="language-"]': {
         color: '#d4d4d4',
         background: '#1e1e1e',
@@ -1149,7 +1149,7 @@ const pdfSafeTheme = {
         wordWrap: 'normal',
         lineHeight: '1.5',
         tabSize: '4',
-        hyphens: 'none',
+        hyphens: 'none' as const,
     },
     'pre[class*="language-"]': {
         color: '#d4d4d4',
@@ -1163,7 +1163,7 @@ const pdfSafeTheme = {
         wordWrap: 'normal',
         lineHeight: '1.5',
         tabSize: '4',
-        hyphens: 'none',
+        hyphens: 'none' as const,
         padding: '1em',
         margin: '0',
         overflow: 'auto',
@@ -2297,7 +2297,7 @@ export default function ChatInterface({
             setAgentLocked(false);
             return;
         }
-        const locked = conversationAgentMap[activeConversationId];
+        const locked = activeConversationId ? conversationAgentMap[activeConversationId] : undefined;
         if (locked) {
             setSelectedAgent(locked);
             setAgentLocked(true);
@@ -2443,7 +2443,8 @@ export default function ChatInterface({
         // Style the container
         (clone as HTMLElement).style.maxHeight = "none";
         (clone as HTMLElement).style.overflow = "visible";
-        (clone as HTMLElement).style.padding = "10px";
+        (clone as HTMLElement).style.padding = "16px 20px";
+        (clone as HTMLElement).style.boxSizing = "border-box";
         (clone as HTMLElement).style.background = "white";
 
         // Fix bubbles generally
@@ -2494,9 +2495,49 @@ export default function ChatInterface({
             el.style.overflowWrap = "anywhere";
             el.style.wordBreak = "break-word";
             el.style.hyphens = "auto";
-            el.style.pageBreakInside = "avoid";
+            el.style.pageBreakInside = "auto";
+            el.style.breakInside = "auto";
             el.style.height = "auto";
             el.style.maxHeight = "none";
+        });
+
+        // Keep inline source pills aligned with paragraph baseline in PDF output
+        clone.querySelectorAll('.message-assistant-modern .message-text-modern a[href^="http"]').forEach((link) => {
+            const el = link as HTMLElement;
+            // Use simple inline display — html2canvas misrenders inline-flex vertical alignment
+            el.style.display = "inline";
+            el.style.position = "static";
+            el.style.top = "auto";
+            el.style.verticalAlign = "baseline";
+            el.style.transform = "none";
+            el.style.lineHeight = "1.6";
+            el.style.padding = "3px 10px";
+            el.style.background = "#F0ECFF";
+            el.style.color = "#6D28D9";
+            el.style.fontSize = "12px";
+            el.style.borderRadius = "999px";
+            el.style.textDecoration = "none";
+            el.style.whiteSpace = "nowrap";
+            // Hide the ::before bullet via content override — not possible inline,
+            // so zero-out its dimensions instead
+        });
+        // Remove ::before bullet dimensions so it doesn't take space (html2canvas renders it)
+        const bulletStyleTag = document.createElement('style');
+        bulletStyleTag.textContent = `
+            #pdf-clone .message-assistant-modern .message-text-modern a[href^="http"]::before {
+                display: none !important;
+                width: 0 !important;
+                height: 0 !important;
+                content: none !important;
+            }
+        `;
+        document.head.appendChild(bulletStyleTag);
+
+        // Allow natural page splitting at text block boundaries to avoid clipped lines
+        clone.querySelectorAll(".message-row-modern, .message-bubble-modern").forEach((node) => {
+            const el = node as HTMLElement;
+            el.style.pageBreakInside = "auto";
+            el.style.breakInside = "auto";
         });
 
         // Fix code blocks for PDF - BEFORE other pre/code fixes
@@ -2539,6 +2580,14 @@ export default function ChatInterface({
             el.style.padding = "6px 8px";
             el.style.fontSize = "9px";
         });
+
+        // Prevent paragraph-level elements from being cut in half at page boundaries
+        clone.querySelectorAll("p, li, h1, h2, h3, h4, h5, h6, blockquote").forEach((el) => {
+            const element = el as HTMLElement;
+            element.style.pageBreakInside = "avoid";
+            element.style.breakInside = "avoid";
+        });
+
         // --- ADD HEADER WITH LOGO + COPYRIGHT TEXT ---
         // --- ADD HEADER WITH BIGGER LOGO (NO OVERLAP) ---
         const header = document.createElement("div");
@@ -2590,9 +2639,11 @@ export default function ChatInterface({
         // Append clone to hidden container
         cloneContainer.appendChild(clone);
 
+        const pdfWindowWidth = Math.max(1200, clone.scrollWidth + 40);
 
-        const opt = {
-            margin: 10,
+
+        const opt: any = {
+            margin: 12,
             filename: `conversation-${activeConversationId || "chat"}.pdf`,
             image: {
                 type: "jpeg" as const,
@@ -2605,7 +2656,7 @@ export default function ChatInterface({
                 letterRendering: true,
                 allowTaint: false,
                 backgroundColor: "#ffffff",
-                windowWidth: 1200,
+                windowWidth: pdfWindowWidth,
             },
             jsPDF: {
                 unit: "mm",
@@ -2613,8 +2664,8 @@ export default function ChatInterface({
                 orientation: "landscape" as const,
             },
             pagebreak: {
-                mode: "css",
-                avoid: [".message-row-modern", ".message-bubble-modern", ".message-text-modern"],
+                mode: ["css", "legacy"],
+                avoid: [".code-block-wrapper", "pre", "table", "tr", "img", "svg", ".chart-container-modern", ".table-wrapper-modern", "p", "li", "h1", "h2", "h3", "h4", "h5", "h6", "blockquote"],
             },
         };
 
@@ -2625,6 +2676,7 @@ export default function ChatInterface({
             setError(t.pdfError);
         } finally {
             cloneContainer.innerHTML = "";
+            bulletStyleTag.remove();
         }
     };
 
@@ -4055,7 +4107,7 @@ export default function ChatInterface({
                     position: "absolute",
                     left: "-99999px",
                     top: 0,
-                    width: "800px",
+                    width: "1200px",
                 }}
             ></div>
             {/* Modal de création d'agent */}

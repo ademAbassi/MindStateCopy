@@ -494,7 +494,6 @@ const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
       description: "",
       basePrompt: "",
       temperature: 0.7,
-      clientId: "mindstate",
       workspaceId: workspaceId || ""
   });
   
@@ -549,7 +548,7 @@ const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
       await createAgent({ ...agent, userId });
       toast.success(t.create + "!");
       onClose();
-      setAgent({ name: "", description: "", basePrompt: "", temperature: 0.7, clientId: "mindstate", workspaceId: workspaceId });
+      setAgent({ name: "", description: "", basePrompt: "", temperature: 0.7, workspaceId: workspaceId });
     } catch (err: any) {
       toast.error(err?.message || "Error");
     } finally {

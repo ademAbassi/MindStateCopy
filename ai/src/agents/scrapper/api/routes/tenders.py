@@ -49,6 +49,7 @@ def trigger_normalization(db: Session = Depends(get_db)):
             total_pending=result["total_pending"],
             normalized=result["normalized"],
             failed=result["failed"],
+            skipped=result.get("skipped", 0),
         )
     except Exception as e:
         log.error(f"[TENDERS] Normalization failed: {e}")
@@ -59,8 +60,6 @@ def trigger_normalization(db: Session = Depends(get_db)):
 
 @router.get("/tenders", response_model=TenderListResponse)
 def list_tenders(
-    page: int = Query(1, ge=1),
-    page_size: int = Query(20, ge=1, le=100),
     category: Optional[str] = None,
     sector: Optional[str] = None,
     region: Optional[str] = None,
@@ -84,16 +83,12 @@ def list_tenders(
     tenders = (
         query
         .order_by(NormalizedTender.publication_date.desc())
-        .offset((page - 1) * page_size)
-        .limit(page_size)
         .all()
     )
 
     return TenderListResponse(
         tenders=[TenderSummary.model_validate(t) for t in tenders],
         total=total,
-        page=page,
-        page_size=page_size,
     )
 
 
@@ -181,10 +176,12 @@ def scheduler_status():
 
 
 @router.post("/scheduler/toggle", response_model=SchedulerToggleResponse)
-def scheduler_toggle(enable: bool = True):
-    """Enable or disable the scheduled scraping."""
-    toggle_scheduler(enable)
+def scheduler_toggle():
+    """Toggle the scheduled scraping (enable <-> disable)."""
+    current_status = get_scheduler_status()["enabled"]
+    new_status = not current_status
+    toggle_scheduler(new_status)
     return SchedulerToggleResponse(
         status="success",
-        enabled=enable,
+        enabled=new_status,
     )
