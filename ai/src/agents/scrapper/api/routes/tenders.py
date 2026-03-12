@@ -60,8 +60,6 @@ def trigger_normalization(db: Session = Depends(get_db)):
 
 @router.get("/tenders", response_model=TenderListResponse)
 def list_tenders(
-    page: int = Query(1, ge=1),
-    page_size: int = Query(20, ge=1, le=100),
     category: Optional[str] = None,
     sector: Optional[str] = None,
     region: Optional[str] = None,
@@ -85,16 +83,12 @@ def list_tenders(
     tenders = (
         query
         .order_by(NormalizedTender.publication_date.desc())
-        .offset((page - 1) * page_size)
-        .limit(page_size)
         .all()
     )
 
     return TenderListResponse(
         tenders=[TenderSummary.model_validate(t) for t in tenders],
         total=total,
-        page=page,
-        page_size=page_size,
     )
 
 
