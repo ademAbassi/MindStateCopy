@@ -618,6 +618,102 @@ body {
     line-height: 1.5;
 }
 
+.scrapper-markdown-core.scrapper-markdown-surface,
+.scrapper-markdown-core.scrapper-markdown-surface * {
+    font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+    font-size: 14px;
+    line-height: 1.55;
+    color: #262626;
+}
+
+.scrapper-markdown-core.scrapper-markdown-surface h1,
+.scrapper-markdown-core.scrapper-markdown-surface h2,
+.scrapper-markdown-core.scrapper-markdown-surface h3,
+.scrapper-markdown-core.scrapper-markdown-surface h4 {
+    font-size: 14px;
+    font-weight: 700;
+    margin: 14px 0 8px;
+    color: #262626;
+}
+
+.scrapper-md-paragraph {
+    margin: 0 0 10px;
+}
+
+.scrapper-markdown-core.scrapper-markdown-surface ul {
+    list-style-type: disc !important;
+    list-style-position: outside;
+    padding-left: 18px;
+    margin: 6px 0 12px;
+}
+
+.scrapper-markdown-core.scrapper-markdown-surface ol {
+    list-style-type: decimal !important;
+    list-style-position: outside;
+    padding-left: 18px;
+    margin: 6px 0 12px;
+}
+
+.scrapper-markdown-core.scrapper-markdown-surface ul ul {
+    list-style-type: circle !important;
+    margin-top: 6px;
+}
+
+.scrapper-markdown-core.scrapper-markdown-surface li {
+    display: list-item;
+    margin: 4px 0;
+}
+
+.scrapper-markdown-core.scrapper-markdown-surface table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    background: #fff;
+    border: 1px solid #eeeeee;
+    border-radius: 10px;
+    overflow: hidden;
+    margin: 12px 0 16px;
+}
+
+.scrapper-markdown-core.scrapper-markdown-surface thead th {
+    background: #fafafa;
+    color: #6b7280;
+    font-weight: 600;
+    font-size: 12px;
+    padding: 10px 12px;
+    text-align: left;
+    border-bottom: 1px solid #eeeeee;
+}
+
+.scrapper-markdown-core.scrapper-markdown-surface tbody td {
+    font-size: 12px;
+    color: #262626;
+    padding: 10px 12px;
+    border-bottom: 1px solid #f2f2f2;
+    vertical-align: top;
+}
+
+.scrapper-markdown-core.scrapper-markdown-surface tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.scrapper-markdown-core.scrapper-markdown-surface th + th,
+.scrapper-markdown-core.scrapper-markdown-surface td + td {
+    border-left: 1px solid #f2f2f2;
+}
+
+.scrapper-markdown-core.scrapper-markdown-surface tbody tr:hover td {
+    background: #fcfcfc;
+}
+
+@media (max-width: 768px) {
+    .scrapper-markdown-core.scrapper-markdown-surface table {
+        display: block;
+        overflow-x: auto;
+        white-space: nowrap;
+    }
+}
+
 .scrapper-typing-shell {
     display: flex;
     align-items: center;
