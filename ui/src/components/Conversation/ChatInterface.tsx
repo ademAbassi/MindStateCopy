@@ -468,7 +468,8 @@ const AgentModal: React.FC<AgentModalProps> = ({
             <div
                 style={{
                     width: 420,
-                    maxHeight: "95vh",
+                    maxWidth: "100%",
+                    maxHeight: "calc(100dvh - 32px)",
                     overflowY: "auto",
                     padding: "20px 24px",
                     background: "#fff",
@@ -1018,6 +1019,9 @@ const renderTextWithInterleavedCharts = (
                 <code className={className} {...props}>{children}</code>
             );
         },
+        a: ({ href, children, ...props }: any) => (
+            <a href={href} target="_blank" rel="noopener noreferrer" {...props}>{children}</a>
+        ),
     };
 
     jsonMatches.forEach((match, idx) => {
@@ -1132,7 +1136,7 @@ const getFileTypeLabel = (contentType: string, filename: string): string => {
 };
 
 // Custom theme with only RGB/HEX colors (PDF-safe)
-const pdfSafeTheme = {
+const pdfSafeTheme: { [key: string]: React.CSSProperties } = {
     'code[class*="language-"]': {
         color: '#d4d4d4',
         background: '#1e1e1e',
@@ -1145,7 +1149,7 @@ const pdfSafeTheme = {
         wordWrap: 'normal',
         lineHeight: '1.5',
         tabSize: '4',
-        hyphens: 'none',
+        hyphens: 'none' as const,
     },
     'pre[class*="language-"]': {
         color: '#d4d4d4',
@@ -1159,7 +1163,7 @@ const pdfSafeTheme = {
         wordWrap: 'normal',
         lineHeight: '1.5',
         tabSize: '4',
-        hyphens: 'none',
+        hyphens: 'none' as const,
         padding: '1em',
         margin: '0',
         overflow: 'auto',
@@ -2293,7 +2297,7 @@ export default function ChatInterface({
             setAgentLocked(false);
             return;
         }
-        const locked = conversationAgentMap[activeConversationId];
+        const locked = activeConversationId ? conversationAgentMap[activeConversationId] : undefined;
         if (locked) {
             setSelectedAgent(locked);
             setAgentLocked(true);
@@ -2439,7 +2443,8 @@ export default function ChatInterface({
         // Style the container
         (clone as HTMLElement).style.maxHeight = "none";
         (clone as HTMLElement).style.overflow = "visible";
-        (clone as HTMLElement).style.padding = "10px";
+        (clone as HTMLElement).style.padding = "16px 20px";
+        (clone as HTMLElement).style.boxSizing = "border-box";
         (clone as HTMLElement).style.background = "white";
 
         // Fix bubbles generally
@@ -2490,9 +2495,49 @@ export default function ChatInterface({
             el.style.overflowWrap = "anywhere";
             el.style.wordBreak = "break-word";
             el.style.hyphens = "auto";
-            el.style.pageBreakInside = "avoid";
+            el.style.pageBreakInside = "auto";
+            el.style.breakInside = "auto";
             el.style.height = "auto";
             el.style.maxHeight = "none";
+        });
+
+        // Keep inline source pills aligned with paragraph baseline in PDF output
+        clone.querySelectorAll('.message-assistant-modern .message-text-modern a[href^="http"]').forEach((link) => {
+            const el = link as HTMLElement;
+            // Use simple inline display — html2canvas misrenders inline-flex vertical alignment
+            el.style.display = "inline";
+            el.style.position = "static";
+            el.style.top = "auto";
+            el.style.verticalAlign = "baseline";
+            el.style.transform = "none";
+            el.style.lineHeight = "1.6";
+            el.style.padding = "3px 10px";
+            el.style.background = "#F0ECFF";
+            el.style.color = "#6D28D9";
+            el.style.fontSize = "12px";
+            el.style.borderRadius = "999px";
+            el.style.textDecoration = "none";
+            el.style.whiteSpace = "nowrap";
+            // Hide the ::before bullet via content override — not possible inline,
+            // so zero-out its dimensions instead
+        });
+        // Remove ::before bullet dimensions so it doesn't take space (html2canvas renders it)
+        const bulletStyleTag = document.createElement('style');
+        bulletStyleTag.textContent = `
+            #pdf-clone .message-assistant-modern .message-text-modern a[href^="http"]::before {
+                display: none !important;
+                width: 0 !important;
+                height: 0 !important;
+                content: none !important;
+            }
+        `;
+        document.head.appendChild(bulletStyleTag);
+
+        // Allow natural page splitting at text block boundaries to avoid clipped lines
+        clone.querySelectorAll(".message-row-modern, .message-bubble-modern").forEach((node) => {
+            const el = node as HTMLElement;
+            el.style.pageBreakInside = "auto";
+            el.style.breakInside = "auto";
         });
 
         // Fix code blocks for PDF - BEFORE other pre/code fixes
@@ -2535,6 +2580,14 @@ export default function ChatInterface({
             el.style.padding = "6px 8px";
             el.style.fontSize = "9px";
         });
+
+        // Prevent paragraph-level elements from being cut in half at page boundaries
+        clone.querySelectorAll("p, li, h1, h2, h3, h4, h5, h6, blockquote").forEach((el) => {
+            const element = el as HTMLElement;
+            element.style.pageBreakInside = "avoid";
+            element.style.breakInside = "avoid";
+        });
+
         // --- ADD HEADER WITH LOGO + COPYRIGHT TEXT ---
         // --- ADD HEADER WITH BIGGER LOGO (NO OVERLAP) ---
         const header = document.createElement("div");
@@ -2586,9 +2639,11 @@ export default function ChatInterface({
         // Append clone to hidden container
         cloneContainer.appendChild(clone);
 
+        const pdfWindowWidth = Math.max(1200, clone.scrollWidth + 40);
 
-        const opt = {
-            margin: 10,
+
+        const opt: any = {
+            margin: 12,
             filename: `conversation-${activeConversationId || "chat"}.pdf`,
             image: {
                 type: "jpeg" as const,
@@ -2601,7 +2656,7 @@ export default function ChatInterface({
                 letterRendering: true,
                 allowTaint: false,
                 backgroundColor: "#ffffff",
-                windowWidth: 1200,
+                windowWidth: pdfWindowWidth,
             },
             jsPDF: {
                 unit: "mm",
@@ -2609,8 +2664,8 @@ export default function ChatInterface({
                 orientation: "landscape" as const,
             },
             pagebreak: {
-                mode: "css",
-                avoid: [".message-row-modern", ".message-bubble-modern", ".message-text-modern"],
+                mode: ["css", "legacy"],
+                avoid: [".code-block-wrapper", "pre", "table", "tr", "img", "svg", ".chart-container-modern", ".table-wrapper-modern", "p", "li", "h1", "h2", "h3", "h4", "h5", "h6", "blockquote"],
             },
         };
 
@@ -2621,6 +2676,7 @@ export default function ChatInterface({
             setError(t.pdfError);
         } finally {
             cloneContainer.innerHTML = "";
+            bulletStyleTag.remove();
         }
     };
 
@@ -3175,7 +3231,44 @@ export default function ChatInterface({
                             <div className="header-center">
                                 <span className="header-conversation-subject">{conversationTitle}</span>
                             </div>
-                            <div className="header-right">
+                            <div className="header-right" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                {/* Share button (owner only) + Read-Only badge (viewer) */}
+                                {activeConversationId && (
+                                    isReadOnly ? (
+                                        <div style={{
+                                            display: 'flex', alignItems: 'center', gap: 6,
+                                            padding: '4px 10px', borderRadius: 20,
+                                            background: '#FFF7ED', border: '1px solid #FED7AA',
+                                            color: '#C2410C', fontSize: 12, fontWeight: 600,
+                                        }}>
+                                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                                                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                                                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                                            </svg>
+                                            Read-Only
+                                        </div>
+                                    ) : (
+                                        <button
+                                            onClick={() => setIsShareModalOpen(true)}
+                                            title={isShared ? "Manage sharing" : "Share conversation"}
+                                            style={{
+                                                display: 'flex', alignItems: 'center', gap: 6,
+                                                padding: '5px 12px', borderRadius: 20, cursor: 'pointer',
+                                                border: isShared ? '1px solid #7C3AED' : '1px solid #D9D9D9',
+                                                background: isShared ? '#F5F3FF' : '#FAFAFA',
+                                                color: isShared ? '#7C3AED' : '#595959',
+                                                fontSize: 12, fontWeight: 600,
+                                            }}
+                                        >
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                                <circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" />
+                                                <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+                                                <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+                                            </svg>
+                                            {isShared ? 'Shared' : 'Share'}
+                                        </button>
+                                    )
+                                )}
 
                                 {/* Menu trois points */}
                                 <div className="header-menu" ref={headerMenuRef}>
@@ -3217,54 +3310,17 @@ export default function ChatInterface({
                                     )}
                                 </div>
                             </div>
-                            {/* Share button (owner only) + Read-Only badge (viewer) */}
-                            {activeConversationId && (
-                                isReadOnly ? (
-                                    <div style={{
-                                        display: 'flex', alignItems: 'center', gap: 6,
-                                        padding: '4px 10px', borderRadius: 20,
-                                        background: '#FFF7ED', border: '1px solid #FED7AA',
-                                        color: '#C2410C', fontSize: 12, fontWeight: 600,
-                                    }}>
-                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                                            <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-                                            <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                                        </svg>
-                                        Read-Only
-                                    </div>
-                                ) : (
-                                    <button
-                                        onClick={() => setIsShareModalOpen(true)}
-                                        title={isShared ? "Manage sharing" : "Share conversation"}
-                                        style={{
-                                            display: 'flex', alignItems: 'center', gap: 6,
-                                            padding: '5px 12px', borderRadius: 20, cursor: 'pointer',
-                                            border: isShared ? '1px solid #7C3AED' : '1px solid #D9D9D9',
-                                            background: isShared ? '#F5F3FF' : '#FAFAFA',
-                                            color: isShared ? '#7C3AED' : '#595959',
-                                            fontSize: 12, fontWeight: 600,
-                                        }}
-                                    >
-                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                            <circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" />
-                                            <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
-                                            <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
-                                        </svg>
-                                        {isShared ? 'Shared' : 'Share'}
-                                    </button>
-                                )
-                            )}
                         </div>
                     ) : null}
 
                     {/* Share Modal */}
                     {isShareModalOpen && activeConversationId && createPortal(
                         <div
-                            style={{ position: 'fixed', inset: 0, zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.4)' }}
+                            style={{ position: 'fixed', inset: 0, zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.4)', padding: '16px', boxSizing: 'border-box', overflowY: 'auto' }}
                             onClick={() => setIsShareModalOpen(false)}
                         >
                             <div
-                                style={{ width: 420, padding: '24px', background: '#fff', borderRadius: 16, border: '1px solid #D9D9D9', boxShadow: '0 8px 32px rgba(0,0,0,0.12)' }}
+                                style={{ width: 'min(420px, 100%)', maxHeight: 'calc(100dvh - 32px)', overflowY: 'auto', padding: '24px', background: '#fff', borderRadius: 16, border: '1px solid #D9D9D9', boxShadow: '0 8px 32px rgba(0,0,0,0.12)' }}
                                 onClick={e => e.stopPropagation()}
                             >
                                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
@@ -3453,6 +3509,9 @@ export default function ChatInterface({
                                                                                     className={className} {...props}>{children}</code>
                                                                             );
                                                                         },
+                                                                        a: ({ href, children, ...props }: any) => (
+                                                                            <a href={href} target="_blank" rel="noopener noreferrer" {...props}>{children}</a>
+                                                                        ),
                                                                     }}
                                                                 >
                                                                     {normalizeNewlines(msg.text)}
@@ -4048,7 +4107,7 @@ export default function ChatInterface({
                     position: "absolute",
                     left: "-99999px",
                     top: 0,
-                    width: "800px",
+                    width: "1200px",
                 }}
             ></div>
             {/* Modal de création d'agent */}
@@ -4079,6 +4138,9 @@ export default function ChatInterface({
                     alignItems: 'center',
                     justifyContent: 'center',
                     zIndex: 10000,
+                    padding: '16px',
+                    boxSizing: 'border-box',
+                    overflowY: 'auto',
                 }}
                     onClick={() => setIsGitHubModalOpen(false)}
                 >
@@ -4089,7 +4151,9 @@ export default function ChatInterface({
                         maxWidth: '560px',
                         width: '90%',
                         boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
-                        overflow: 'hidden',
+                        maxHeight: 'calc(100dvh - 32px)',
+                        overflowX: 'hidden',
+                        overflowY: 'auto',
                     }}
                         onClick={(e) => e.stopPropagation()}
                     >
@@ -4470,6 +4534,9 @@ export default function ChatInterface({
                     alignItems: 'center',
                     justifyContent: 'center',
                     zIndex: 10000,
+                    padding: '16px',
+                    boxSizing: 'border-box',
+                    overflowY: 'auto',
                 }}
                     onClick={() => {
                         setIsSharePointModalOpen(false);
@@ -4482,6 +4549,8 @@ export default function ChatInterface({
                         padding: '24px',
                         width: '90%',
                         maxWidth: '500px',
+                        maxHeight: 'calc(100dvh - 32px)',
+                        overflowY: 'auto',
                         boxShadow: '0 4px 6px rgba(0, 0, 0, 0.1)',
                     }}
                         onClick={(e) => e.stopPropagation()}
@@ -4755,15 +4824,20 @@ export default function ChatInterface({
                     alignItems: 'center',
                     justifyContent: 'center',
                     zIndex: 9999,
+                    padding: '16px',
+                    boxSizing: 'border-box',
+                    overflowY: 'auto',
                 }}>
                     <div style={{
                         backgroundColor: 'white',
                         borderRadius: '12px',
                         padding: '28px',
-                        width: '100%',
+                        width: 'min(560px, 100%)',
                         maxWidth: '560px',
+                        maxHeight: 'calc(100dvh - 32px)',
+                        overflowY: 'auto',
                         boxShadow: '0 20px 60px rgba(0,0,0,0.2)',
-                        margin: '0 16px',
+                        margin: '0',
                     }}>
                         {/* Header */}
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px' }}>
@@ -5019,15 +5093,20 @@ export default function ChatInterface({
                         alignItems: 'center',
                         justifyContent: 'center',
                         zIndex: 9999,
+                        padding: '16px',
+                        boxSizing: 'border-box',
+                        overflowY: 'auto',
                     }}>
                         <div style={{
                             backgroundColor: 'white',
                             borderRadius: '12px',
                             padding: '28px',
-                            width: '100%',
+                            width: 'min(520px, 100%)',
                             maxWidth: '520px',
+                            maxHeight: 'calc(100dvh - 32px)',
+                            overflowY: 'auto',
                             boxShadow: '0 20px 60px rgba(0,0,0,0.2)',
-                            margin: '0 16px',
+                            margin: '0',
                         }}>
                             {/* Header */}
                             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px' }}>
@@ -5296,12 +5375,17 @@ export default function ChatInterface({
                         alignItems: 'center',
                         justifyContent: 'center',
                         zIndex: 9999,
+                        padding: '16px',
+                        boxSizing: 'border-box',
+                        overflowY: 'auto',
                     }}>
                         <div style={{
                             backgroundColor: 'white',
                             borderRadius: '12px',
                             width: '100%',
                             maxWidth: '500px',
+                            maxHeight: 'calc(100dvh - 32px)',
+                            overflowY: 'auto',
                             padding: '24px',
                             boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
                         }}>

@@ -2895,7 +2895,7 @@ const Dashboard: React.FC = () => {
               />
 
               {/* LLM selector */}
-              <div ref={llmDropdownRef} style={{ position: "relative" }}>
+              <div ref={llmDropdownRef} style={{ position: "relative"}}>
                 <button className={`llm-selector-btn${showLLMDropdown ? " active" : ""}`} type="button" onClick={() => setShowLLMDropdown(p => !p)}>
                   {selectedLLM && (() => {
                     const found = llms.find(l => l.id === selectedLLM);

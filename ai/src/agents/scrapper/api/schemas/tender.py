@@ -60,8 +60,6 @@ class TenderListResponse(BaseModel):
     """Paginated response for listing tenders."""
     tenders: List[TenderSummary]
     total: int
-    page: int
-    page_size: int
 
 
 # ─── Action Responses ────────────────────────────────────────────
@@ -80,6 +78,7 @@ class NormalizeResponse(BaseModel):
     total_pending: int
     normalized: int
     failed: int
+    skipped: int = 0
 
 
 class StatsResponse(BaseModel):

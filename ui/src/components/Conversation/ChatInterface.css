@@ -13,6 +13,7 @@
     display: flex;
     flex-direction: column;
     height: 100vh;
+    height: 100dvh;
     background: #FAFAFA;
     overflow: hidden;
 }
@@ -135,8 +136,17 @@
     border: 0.7px solid #D9D9D9;
     min-width: 220px;
     z-index: 12000;
+    max-height: 385px;
+    overflow-y: auto;
     animation: dropdownFadeIn 0.2s ease;
+    /* Hide scrollbar for Chrome, Safari and Opera */
+     /*scrollbar-width: none; Firefox */
+    /*-ms-overflow-style: none;  IE and Edge */
 }
+
+ /*.llm-dropdown::-webkit-scrollbar {
+    display: none; 
+}*/
 
 .llm-dropdown-item {
     display: flex;
@@ -542,6 +552,43 @@
 
 .message-assistant-modern .message-text-modern ul ul ul {
     list-style-type: square;
+}
+
+/* ========== Citation Pills (Web Search Sources) ========== */
+.message-assistant-modern .message-text-modern a[href^="http"] {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 10px;
+    margin: 0 2px;
+    background: #F0ECFF;
+    color: #6D28D9;
+    font-size: 12px;
+    font-weight: 500;
+    font-family: 'Inter', sans-serif;
+    line-height: 18px;
+    border-radius: 999px;
+    text-decoration: none;
+    transition: background 0.15s ease, color 0.15s ease;
+    white-space: nowrap;
+    vertical-align: baseline;
+    position: relative;
+    top: -1px;
+}
+
+.message-assistant-modern .message-text-modern a[href^="http"]:hover {
+    background: #E0D4FF;
+    color: #5B21B6;
+}
+
+.message-assistant-modern .message-text-modern a[href^="http"]::before {
+    content: "";
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #7C3AED;
+    flex-shrink: 0;
 }
 
 /* Professional Table Styling */

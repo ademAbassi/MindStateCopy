@@ -2599,7 +2599,7 @@ const WorkspaceDetail = forwardRef(function WorkspaceDetail(
     return "A";
   };
   return (
-    <div style={{ width: "100%", minHeight: "100vh", padding: 24, fontFamily: "'Inter', sans-serif" }}>
+    <div style={{ width: "100%", minHeight: "100dvh", padding: 24, fontFamily: "'Inter', sans-serif" }}>
       <div style={{ maxWidth: 1617, margin: "0 auto", background: "#fff", borderRadius: 16, border: "1px solid #f4f4f5", padding: 24, display: "flex", flexDirection: "column", gap: 32 }}>
         {/* Header removed from here, renders in Dashboard */}
 

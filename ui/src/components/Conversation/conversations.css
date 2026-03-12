@@ -370,6 +370,9 @@
 .conversation-history {
     display: flex;
     height: 100vh;
+    min-height: 100vh;
+    height: 100dvh;
+    min-height: 100dvh;
     background: #FCFCFC;
     padding: 16px;
     gap: 8px;
@@ -389,6 +392,7 @@
     overflow: hidden;
     transition: all 0.3s ease;
     height: calc(100vh - 32px);
+    height: calc(100dvh - 32px);
 }
 
 /* Collapsed state */
@@ -780,7 +784,9 @@
     /* Remove all margins */
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
     height: calc(100vh - 32px);
+    height: calc(100dvh - 32px);
     min-height: calc(100vh - 32px); /* Ensure minimum height */
+    min-height: calc(100dvh - 32px); /* Ensure minimum height */
 }
 
 @media (max-width: 1024px) {
@@ -789,7 +795,9 @@
         max-width: 280px;
         min-width: 280px;
         height: calc(100vh - 32px);
+        height: calc(100dvh - 32px);
         min-height: calc(100vh - 32px); /* Ensure minimum height */
+        min-height: calc(100dvh - 32px); /* Ensure minimum height */
     }
 
     .conversation-history__sidebar--collapsed {
@@ -802,7 +810,9 @@
     .conversation-history__chat-area {
         min-width: 0;
         height: calc(100vh - 32px);
+        height: calc(100dvh - 32px);
         min-height: calc(100vh - 32px); /* Ensure minimum height */
+        min-height: calc(100dvh - 32px); /* Ensure minimum height */
     }
 }
 
@@ -864,8 +874,8 @@
 
 @media (max-width: 480px) {
     .conversation-history__sidebar {
-        width: 260px;
-        max-width: 85vw;
+        width: 20px;
+        max-width: 75vw;
     }
 
     .conversation-history__sidebar-header {

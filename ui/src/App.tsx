@@ -42,26 +42,29 @@ import Insurance from "./components/Specialized/InsuranceAgent/insurance";
 import InsightAgentChat from "./components/Specialized/Insight/InsightAgentChat";
 import { useKeycloakUser } from "./auth/KeycloakProvider";
 import OCRScannerPage from "./components/Specialized/OCRCardScanner";
-const PageTransition: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-    return (
-        <motion.div
-            className="page-transition-wrapper"
-            initial={{ opacity: 0, y: 16, scale: 0.985, filter: "blur(8px)" }}
-            animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
-            // make the exiting node non-selectable & non-interactive
-            exit={{
-                opacity: 0,
-                y: -10,
-                scale: 0.985,
-                filter: "blur(8px)",
-                pointerEvents: "none",
-                userSelect: "none",
-            }}
-            transition={{ duration: 0.18, ease: "easeOut" }}
-        >
-            {children}
-        </motion.div>
-    );
+import ScrapperAgentInterface from "./components/Specialized/Scrapper/ScrapperAgentInterface";
+const PageTransition: React.FC<{ children: React.ReactNode }> = ({
+  children,
+}) => {
+  return (
+    <motion.div
+      className="page-transition-wrapper"
+      initial={{ opacity: 0, y: 16, scale: 0.985, filter: "blur(8px)" }}
+      animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
+      // make the exiting node non-selectable & non-interactive
+      exit={{
+        opacity: 0,
+        y: -10,
+        scale: 0.985,
+        filter: "blur(8px)",
+        pointerEvents: "none",
+        userSelect: "none",
+      }}
+      transition={{ duration: 0.18, ease: "easeOut" }}
+    >
+      {children}
+    </motion.div>
+  );
 };
 
 const ProtectedRoute: React.FC<{
@@ -137,6 +140,14 @@ const AnimatedRoutes: React.FC = () => {
                 </PageTransition>
               }
             />
+              <Route
+                  path="/scrapper"
+                  element={
+                      <PageTransition>
+                          <ScrapperAgentInterface />
+                      </PageTransition>
+                  }
+              />
             <Route
               path="/workspaces"
               element={
