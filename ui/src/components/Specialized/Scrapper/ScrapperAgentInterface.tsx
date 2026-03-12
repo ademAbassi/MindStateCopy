@@ -28,6 +28,8 @@ import {
     ChevronRight,
     MessageSquare
 } from "lucide-react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import { scrapperAgentService } from "../../../api/scrapper";
 import { useKeycloakUser } from "../../../auth/KeycloakProvider";
 import { getUser } from "../../../api/users";
@@ -1196,7 +1198,7 @@ const ScrapperAgentInterface: React.FC = () => {
                                                             </div>
                                                         ) : (
                                                             <div className="scrapper-bubble-assistant-wrap">
-                                                                <div className="scrapper-markdown-core">
+                                                                <div className="scrapper-markdown-core scrapper-markdown-surface">
                                                                     {showTyping ? (
                                                                         <div className="scrapper-typing-shell">
                                                                             <div className="scrapper-typing-dotrow">
@@ -1207,7 +1209,14 @@ const ScrapperAgentInterface: React.FC = () => {
                                                                             <span>Réflexion en cours...</span>
                                                                         </div>
                                                                     ) : (
-                                                                        <p style={{ whiteSpace: 'pre-wrap', marginTop: '4px' }}>{msg.content}</p>
+                                                                        <ReactMarkdown
+                                                                            remarkPlugins={[remarkGfm]}
+                                                                            components={{
+                                                                                p: ({ children }) => <div className="scrapper-md-paragraph">{children}</div>,
+                                                                            }}
+                                                                        >
+                                                                            {msg.content}
+                                                                        </ReactMarkdown>
                                                                     )}
                                                                 </div>
                                                             </div>
