@@ -182,10 +182,12 @@ def scheduler_status():
 
 
 @router.post("/scheduler/toggle", response_model=SchedulerToggleResponse)
-def scheduler_toggle(enable: bool = True):
-    """Enable or disable the scheduled scraping."""
-    toggle_scheduler(enable)
+def scheduler_toggle():
+    """Toggle the scheduled scraping (enable <-> disable)."""
+    current_status = get_scheduler_status()["enabled"]
+    new_status = not current_status
+    toggle_scheduler(new_status)
     return SchedulerToggleResponse(
         status="success",
-        enabled=enable,
+        enabled=new_status,
     )
