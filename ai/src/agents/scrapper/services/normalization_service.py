@@ -1,14 +1,18 @@
 # ai/src/agents/scrapper/services/normalization_service.py
 import json
 
+import threading
 from datetime import datetime, timezone, date
 from typing import Dict
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
 
 from ..db.models import RawTender, NormalizedTender
 from ..services.llm_service import call_llm_json
 from ..prompts import TENDER_NORMALIZATION_PROMPT
 from ..utils.logger import log
+
+_normalization_lock = threading.Lock()
 
 
 def normalize_tender(raw_tender: RawTender) -> Dict:
@@ -69,37 +73,52 @@ def normalize_and_persist_all(db: Session) -> Dict:
     3. Mark raw_tender as normalized
     Returns summary stats.
     """
-    log.info(f"[NORMALIZATION_SERVICE] Starting normalization pipeline...")
+    acquired = _normalization_lock.acquire(blocking=False)
+    if not acquired:
+        log.warning("[NORMALIZATION_SERVICE] Normalization already in progress — skipping")
+        return {"total_pending": 0, "normalized": 0, "failed": 0, "skipped": 0, "locked": True}
 
-    pending = db.query(RawTender).filter(RawTender.is_normalized == False).all()
-    log.info(f"[NORMALIZATION_SERVICE] Found {len(pending)} tenders pending normalization")
+    try:
+        log.info(f"[NORMALIZATION_SERVICE] Starting normalization pipeline...")
 
-    if not pending:
-        return {"total_pending": 0, "normalized": 0, "failed": 0}
+        pending = db.query(RawTender).filter(RawTender.is_normalized == False).all()
+        log.info(f"[NORMALIZATION_SERVICE] Found {len(pending)} tenders pending normalization")
 
-    normalized_count = 0
-    failed_count = 0
+        if not pending:
+            return {"total_pending": 0, "normalized": 0, "failed": 0, "skipped": 0}
 
-    for raw_tender in pending:
-        try:
-            log.info(f"[NORMALIZATION_SERVICE] Normalizing tender: {raw_tender.tender_number}")
-            data = normalize_tender(raw_tender)
-            persist_normalized(db, raw_tender, data)
-            normalized_count += 1
+        normalized_count = 0
+        failed_count = 0
+        skipped_count = 0
 
-        except Exception as e:
-            log.error(f"[NORMALIZATION_SERVICE] Failed to normalize tender {raw_tender.tender_number}: {e}")
-            failed_count += 1
-            continue
+        for raw_tender in pending:
+            try:
+                log.info(f"[NORMALIZATION_SERVICE] Normalizing tender: {raw_tender.tender_number}")
+                data = normalize_tender(raw_tender)
+                persist_normalized(db, raw_tender, data)
+                db.commit()
+                normalized_count += 1
 
-    db.commit()
-    log.info(f"[NORMALIZATION_SERVICE] Normalization complete. Normalized: {normalized_count}, Failed: {failed_count}")
+            except IntegrityError:
+                db.rollback()
+                log.warning(f"[NORMALIZATION_SERVICE] Tender {raw_tender.tender_number} already normalized — skipping")
+                skipped_count += 1
+            except Exception as e:
+                db.rollback()
+                log.error(f"[NORMALIZATION_SERVICE] Failed to normalize tender {raw_tender.tender_number}: {e}")
+                failed_count += 1
+                continue
 
-    return {
-        "total_pending": len(pending),
-        "normalized": normalized_count,
-        "failed": failed_count,
-    }
+        log.info(f"[NORMALIZATION_SERVICE] Normalization complete. Normalized: {normalized_count}, Failed: {failed_count}, Skipped: {skipped_count}")
+
+        return {
+            "total_pending": len(pending),
+            "normalized": normalized_count,
+            "failed": failed_count,
+            "skipped": skipped_count,
+        }
+    finally:
+        _normalization_lock.release()
 
 
 # ─── Date Parsing Helpers ────────────────────────────────────────
