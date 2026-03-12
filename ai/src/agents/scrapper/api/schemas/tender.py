@@ -80,6 +80,7 @@ class NormalizeResponse(BaseModel):
     total_pending: int
     normalized: int
     failed: int
+    skipped: int = 0
 
 
 class StatsResponse(BaseModel):

@@ -49,6 +49,7 @@ def trigger_normalization(db: Session = Depends(get_db)):
             total_pending=result["total_pending"],
             normalized=result["normalized"],
             failed=result["failed"],
+            skipped=result.get("skipped", 0),
         )
     except Exception as e:
         log.error(f"[TENDERS] Normalization failed: {e}")
