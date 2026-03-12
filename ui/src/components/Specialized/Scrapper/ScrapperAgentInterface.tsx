@@ -567,7 +567,7 @@ const ScrapperAgentInterface: React.FC = () => {
         messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
     }, [messages, loading]);
 
-    // Fonction pour générer un graphique circulaire (camembert) - SANS LÉGENDE
+    // Fonction pour générer un graphique circulaire (camembert) - AVEC HOVER
     const PieChart = ({ data, total, colors, title, onSegmentClick }: {
         data: [string, number][];
         total: number;
@@ -578,6 +578,7 @@ const ScrapperAgentInterface: React.FC = () => {
         const size = 200;
         const radius = 85;
         const center = size / 2;
+        const [hoveredSegment, setHoveredSegment] = useState<{ name: string; count: number; percentage: number } | null>(null);
 
         let startAngle = 0;
 
@@ -586,11 +587,12 @@ const ScrapperAgentInterface: React.FC = () => {
                 <h4 className="pie-chart-title">{title}</h4>
                 <div style={{ position: 'relative', width: size, height: size, margin: '0 auto' }}>
                     <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-                        {/* Tous les segments, pas de limite */}
+                        {/* Tous les segments */}
                         {data.map(([name, value], index) => {
                             const percentage = value / total;
                             const angle = percentage * 360;
                             const endAngle = startAngle + angle;
+                            const percentValue = (percentage * 100).toFixed(1);
 
                             const startRad = (startAngle - 90) * Math.PI / 180;
                             const endRad = (endAngle - 90) * Math.PI / 180;
@@ -618,22 +620,16 @@ const ScrapperAgentInterface: React.FC = () => {
                                     strokeWidth="1.5"
                                     style={{
                                         cursor: onSegmentClick ? 'pointer' : 'default',
-                                        transition: 'transform 0.2s, filter 0.2s'
+                                        transition: 'transform 0.2s, filter 0.2s',
+                                        filter: hoveredSegment?.name === name ? 'brightness(1.2)' : 'brightness(1)',
+                                        transform: hoveredSegment?.name === name ? 'scale(1.02)' : 'scale(1)',
+                                        transformOrigin: 'center'
                                     }}
-                                    onClick={() => onSegmentClick?.(name, value, percentage * 100)}
-                                    onMouseEnter={(e) => {
-                                        if (onSegmentClick) {
-                                            e.currentTarget.style.filter = 'brightness(1.1)';
-                                            e.currentTarget.style.transform = 'scale(1.02)';
-                                            e.currentTarget.style.transformOrigin = 'center';
-                                        }
+                                    onClick={() => onSegmentClick?.(name, value, parseFloat(percentValue))}
+                                    onMouseEnter={() => {
+                                        setHoveredSegment({ name, count: value, percentage: parseFloat(percentValue) });
                                     }}
-                                    onMouseLeave={(e) => {
-                                        if (onSegmentClick) {
-                                            e.currentTarget.style.filter = 'brightness(1)';
-                                            e.currentTarget.style.transform = 'scale(1)';
-                                        }
-                                    }}
+                                    onMouseLeave={() => setHoveredSegment(null)}
                                 />
                             );
 
@@ -647,6 +643,29 @@ const ScrapperAgentInterface: React.FC = () => {
                             {total}
                         </text>
                     </svg>
+
+                    {/* Info-bulle au survol */}
+                    {hoveredSegment && (
+                        <div style={{
+                            position: 'absolute',
+                            top: '50%',
+                            left: '50%',
+                            transform: 'translate(-50%, -80px)',
+                            background: 'white',
+                            padding: '8px 12px',
+                            borderRadius: '8px',
+                            boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
+                            fontSize: '13px',
+                            fontWeight: '500',
+                            color: '#1f2937',
+                            zIndex: 10,
+                            pointerEvents: 'none',
+                            whiteSpace: 'nowrap',
+                            border: '1px solid #e5e7eb'
+                        }}>
+                            <strong>{hoveredSegment.name}</strong>: {hoveredSegment.count} ({hoveredSegment.percentage}%)
+                        </div>
+                    )}
                 </div>
                 {/* Plus de légende en dessous */}
             </div>
@@ -691,7 +710,7 @@ const ScrapperAgentInterface: React.FC = () => {
                 </div>
 
                 {/* Filtres */}
-        
+
 
                 {/* Statistiques générales */}
                 {stats && (
@@ -722,7 +741,7 @@ const ScrapperAgentInterface: React.FC = () => {
                     </div>
                 )}
 
-                {/* Graphiques circulaires côte à côte - SANS LÉGENDE */}
+                {/* Graphiques circulaires côte à côte - SANS LÉGENDE MAIS AVEC HOVER */}
                 <div className="pie-charts-row">
                     {stats && stats.by_sector && Object.keys(stats.by_sector).length > 0 && (
                         <div className="pie-chart-card">
