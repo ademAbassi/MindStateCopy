@@ -3,13 +3,30 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { getDefaultWorkspace } from "../../api/workspaces";
 import { useKeycloakUser } from "../../auth/KeycloakProvider";
 
+const LAST_USER_ID_SESSION_KEY = "mindstate:last-user-id";
+
+function getLastUserIdInTab(): string | null {
+  try {
+    return sessionStorage.getItem(LAST_USER_ID_SESSION_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function setLastUserIdInTab(currentUserId: string): void {
+  try {
+    sessionStorage.setItem(LAST_USER_ID_SESSION_KEY, currentUserId);
+  } catch {
+    // no-op if storage is unavailable
+  }
+}
+
 const RequireDefaultWorkspace: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { userId, isAuthenticated } = useKeycloakUser();
   const navigate = useNavigate();
   const location = useLocation();
 
   const checkedUserRef = useRef<string | null>(null);
-  const forcedInitialRouteRef = useRef<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [hasDefaultWorkspace, setHasDefaultWorkspace] = useState<boolean | null>(null);
 
@@ -19,7 +36,6 @@ const RequireDefaultWorkspace: React.FC<{ children: React.ReactNode }> = ({ chil
   useEffect(() => {
     if (isAuthenticated && userId) return;
     checkedUserRef.current = null;
-    forcedInitialRouteRef.current = null;
     setHasDefaultWorkspace(null);
     setLoading(false);
   }, [isAuthenticated, userId]);
@@ -62,7 +78,7 @@ const RequireDefaultWorkspace: React.FC<{ children: React.ReactNode }> = ({ chil
     if (!isAuthenticated || !userId || loading || hasDefaultWorkspace === null) return;
 
     if (!hasDefaultWorkspace) {
-      forcedInitialRouteRef.current = userId;
+      setLastUserIdInTab(userId);
       if (!isWorkspaceDefaultPage) {
         navigate("/workspacesDefault", { replace: true });
       }
@@ -70,16 +86,17 @@ const RequireDefaultWorkspace: React.FC<{ children: React.ReactNode }> = ({ chil
     }
 
     if (isWorkspaceDefaultPage) {
+      setLastUserIdInTab(userId);
       navigate("/home", { replace: true });
       return;
     }
 
-    // Force a canonical first destination after each login/user switch.
-    if (forcedInitialRouteRef.current !== userId) {
-      forcedInitialRouteRef.current = userId;
-      if (normalizedPath !== "/home") {
-        navigate("/home", { replace: true });
-      }
+    const previousUserId = getLastUserIdInTab();
+    const isDifferentUserInSameTab = Boolean(previousUserId && previousUserId !== userId);
+    setLastUserIdInTab(userId);
+
+    if (isDifferentUserInSameTab && normalizedPath !== "/home") {
+      navigate("/home", { replace: true });
     }
   }, [
     isAuthenticated,
