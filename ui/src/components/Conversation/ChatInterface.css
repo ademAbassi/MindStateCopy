@@ -136,7 +136,16 @@
     border: 0.7px solid #D9D9D9;
     min-width: 220px;
     z-index: 12000;
+    max-height: 385px;
+    overflow-y: auto;
     animation: dropdownFadeIn 0.2s ease;
+    /* Hide scrollbar for Chrome, Safari and Opera */
+     /*scrollbar-width: none; Firefox */
+    /*-ms-overflow-style: none;  IE and Edge */
+}
+
+.llm-dropdown::-webkit-scrollbar {
+    /* display: none; /* Chrome, Safari and Opera */
 }
 
 .llm-dropdown-item {
