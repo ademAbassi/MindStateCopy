@@ -40,10 +40,11 @@ export const initKeycloak = async () => {
       }
 
       try {
-        const authBaseUrl = import.meta.env.VITE_AI_URL.replace('/ai', '');
-        console.log("Exchanging code at:", `${authBaseUrl}/auth/token-exchange`);
+        const tokenExchangeUrl = `${import.meta.env.VITE_AI_URL}/auth/token-exchange`;
+        console.log("AI URL from env:", import.meta.env.VITE_AI_URL);
+        console.log("Token exchange URL:", tokenExchangeUrl);
         const tokenResponse = await fetch(
-  `${authBaseUrl}/auth/token-exchange`, // your FastAPI endpoint
+  tokenExchangeUrl,
   {
     method: "POST",
     headers: { "Content-Type": "application/json" },

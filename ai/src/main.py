@@ -53,11 +53,6 @@ async def lifespan(app):
 app = FastAPI(title="MindState AI FastAPI LLM Engine", lifespan=lifespan)
 
 
-auth_router = APIRouter()
-auth_router.include_router(authtoken.router)
-app.include_router(auth_router)
-
-
 origins = [
     "http://localhost",
     "http://localhost:80",
@@ -82,6 +77,7 @@ log.info("Adding Keycloak introspection middleware")
 
 api_router = APIRouter(prefix="/ai")
 
+api_router.include_router(authtoken.router)
 api_router.include_router(documents.router)
 api_router.include_router(email_relay.router)
 api_router.include_router(embed.router)
