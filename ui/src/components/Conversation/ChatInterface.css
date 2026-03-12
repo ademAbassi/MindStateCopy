@@ -144,9 +144,9 @@
     /*-ms-overflow-style: none;  IE and Edge */
 }
 
-.llm-dropdown::-webkit-scrollbar {
-    /* display: none; /* Chrome, Safari and Opera */
-}
+ /*.llm-dropdown::-webkit-scrollbar {
+    display: none; 
+}*/
 
 .llm-dropdown-item {
     display: flex;
