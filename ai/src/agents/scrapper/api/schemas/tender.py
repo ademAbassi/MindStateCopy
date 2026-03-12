@@ -60,8 +60,6 @@ class TenderListResponse(BaseModel):
     """Paginated response for listing tenders."""
     tenders: List[TenderSummary]
     total: int
-    page: int
-    page_size: int
 
 
 # ─── Action Responses ────────────────────────────────────────────
