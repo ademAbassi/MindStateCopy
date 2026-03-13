@@ -53,23 +53,35 @@ async def exchange_token(req: TokenExchangeRequest):
     if req.redirect_uri not in _allowed_redirect_uris():
         raise HTTPException(status_code=400, detail="redirect_uri is not allowed")
 
+    ui_client_id = os.getenv("KEYCLOAK_UI_CLIENT_ID", "mindstate-ui")
+    ui_client_secret = os.getenv("KEYCLOAK_UI_CLIENT_SECRET", "")
+
     data = {
         "grant_type": "authorization_code",
-        "client_id": os.getenv("KEYCLOAK_UI_CLIENT_ID", "mindstate-ui"),
+        "client_id": ui_client_id,
         "code": req.code,
         "redirect_uri": req.redirect_uri,
         "code_verifier": req.code_verifier,
     }
+
+    if ui_client_secret:
+        data["client_secret"] = ui_client_secret
 
     return await _proxy_token_request(data)
 
 
 @router.post("/refresh-token")
 async def refresh_token(req: RefreshTokenRequest):
+    ui_client_id = os.getenv("KEYCLOAK_UI_CLIENT_ID", "mindstate-ui")
+    ui_client_secret = os.getenv("KEYCLOAK_UI_CLIENT_SECRET", "")
+
     data = {
         "grant_type": "refresh_token",
-        "client_id": os.getenv("KEYCLOAK_UI_CLIENT_ID", "mindstate-ui"),
+        "client_id": ui_client_id,
         "refresh_token": req.refresh_token,
     }
+
+    if ui_client_secret:
+        data["client_secret"] = ui_client_secret
 
     return await _proxy_token_request(data)
