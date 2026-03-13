@@ -114,8 +114,33 @@ const RequireDefaultWorkspace: React.FC<{ children: React.ReactNode }> = ({ chil
     return <>{children}</>;
   }
 
-  if (!isAuthenticated || loading || hasDefaultWorkspace === null) {
+  if (!isAuthenticated) {
     return null;
+  }
+
+  // Do not hard-block app rendering if token does not expose a stable user id claim.
+  if (isAuthenticated && !userId) {
+    console.warn("[WORKSPACE_GUARD] Missing userId claim; skipping default workspace guard.");
+    return <>{children}</>;
+  }
+
+  if (loading || hasDefaultWorkspace === null) {
+    return (
+      <div
+        style={{
+          minHeight: "100vh",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          color: "#4b5563",
+          fontSize: "14px",
+          fontFamily: "Inter, sans-serif",
+          background: "#fcfcfc",
+        }}
+      >
+        Loading workspace...
+      </div>
+    );
   }
 
   return <>{children}</>;
