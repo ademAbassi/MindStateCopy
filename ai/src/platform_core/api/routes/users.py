@@ -493,14 +493,36 @@ def onboard_current_user(request: Request, db: Session = Depends(get_db)):
     Caller: any authenticated user (middleware must populate request.state.user).
     """
     parsed = request.state.user or {}
-    # accept multiple claim names for user id
-    kc_user_id = parsed.get("user_id") or parsed.get("sub")
-    email = parsed.get("email")
+    # Prefer OIDC subject as canonical user id.
+    kc_user_id = parsed.get("sub") or parsed.get("user_id")
+    email = parsed.get("email") or parsed.get("preferred_username")
     first_name = parsed.get("given_name") or parsed.get("firstName") or parsed.get("first_name")
     last_name = parsed.get("family_name") or parsed.get("lastName") or parsed.get("last_name")
 
+    # Fallback: introspection may return sparse claims; ask Keycloak userinfo.
     if not kc_user_id or not email:
-        raise HTTPException(status_code=400, detail="Missing user id or email in token")
+        auth_header = request.headers.get("Authorization", "")
+        bearer_token = auth_header.split(" ", 1)[1] if auth_header.startswith("Bearer ") else None
+
+        if bearer_token:
+            try:
+                userinfo_url = f"{KEYCLOAK_BASE_URL}/realms/{KEYCLOAK_REALM}/protocol/openid-connect/userinfo"
+                userinfo_resp = requests.get(
+                    userinfo_url,
+                    headers={"Authorization": f"Bearer {bearer_token}"},
+                    timeout=5,
+                )
+                if userinfo_resp.status_code == 200:
+                    userinfo = userinfo_resp.json() or {}
+                    kc_user_id = kc_user_id or userinfo.get("sub")
+                    email = email or userinfo.get("email") or userinfo.get("preferred_username")
+                    first_name = first_name or userinfo.get("given_name")
+                    last_name = last_name or userinfo.get("family_name")
+            except Exception as e:
+                log.warning(f"[ONBOARD] userinfo fallback failed: {e}")
+
+    if not kc_user_id:
+        raise HTTPException(status_code=400, detail="Missing user id in token")
 
     # collect roles from several possible claim locations
     roles = set()

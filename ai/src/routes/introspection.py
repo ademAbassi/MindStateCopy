@@ -4,6 +4,8 @@ from sqlalchemy.orm import Session
 from starlette.middleware.base import BaseHTTPMiddleware
 import requests
 import os
+import json
+import base64
 
 from ai.src.data.db import get_db
 from ai.src.debug import debug_request
@@ -31,6 +33,19 @@ KEYCLOAK_URL = os.getenv("KEYCLOAK_URL")
 KEYCLOAK_REALM = os.getenv("KEYCLOAK_REALM")
 INTROSPECT_ID = os.getenv("KEYCLOAK_CLIENT_ID")
 INTROSPECT_SECRET = os.getenv("KEYCLOAK_CLIENT_SECRET")
+
+
+def _decode_jwt_claims_unverified(token: str) -> dict:
+    try:
+        parts = token.split(".")
+        if len(parts) != 3:
+            return {}
+        payload = parts[1]
+        padded = payload + "=" * (-len(payload) % 4)
+        raw = base64.urlsafe_b64decode(padded.encode("utf-8"))
+        return json.loads(raw.decode("utf-8"))
+    except Exception:
+        return {}
 
 
 class KeycloakIntrospectionMiddleware(BaseHTTPMiddleware):
@@ -97,6 +112,16 @@ class KeycloakIntrospectionMiddleware(BaseHTTPMiddleware):
             )
 
         data = resp.json()
+
+        # Introspection may omit user claims; merge unverified JWT payload to recover them.
+        jwt_claims = _decode_jwt_claims_unverified(token)
+        for key, value in jwt_claims.items():
+            if key not in data or data.get(key) is None:
+                data[key] = value
+
+        # Normalize identity claims so downstream routes can rely on user_id.
+        if not data.get("user_id"):
+            data["user_id"] = data.get("sub")
 
         #log.info("introspection data : %s", data)
 

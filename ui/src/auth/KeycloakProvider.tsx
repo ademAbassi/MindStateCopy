@@ -32,6 +32,8 @@ export const KeycloakProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [roles, setRoles] = useState<string[]>([]);
   const [isAuthenticated, setAuthenticated] = useState(false);
   const onboardedUsersRef = useRef<Set<string>>(new Set());
+  const onboardRecoveryAttemptedRef = useRef(false);
+  const onboardRecoveryInFlightRef = useRef(false);
 
   const updateUserInfo = () => {
     console.log(
@@ -46,6 +48,8 @@ export const KeycloakProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       setUserId(null);
       setEmail(null);
       setRoles([]);
+      onboardRecoveryAttemptedRef.current = false;
+      onboardRecoveryInFlightRef.current = false;
       return;
     }
 
@@ -53,12 +57,58 @@ export const KeycloakProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setToken(keycloak.token || null);
 
     const parsed = keycloak.tokenParsed || {};
-    const parsedUserId = parsed.sub || parsed.user_id || null;
-    setUserId(parsedUserId);
-    setEmail(parsed.email || null);
-    setRoles(parsed.realm_access?.roles || []);
+    const parsedIdToken = keycloak.idTokenParsed || {};
+    const parsedUserId =
+      parsed.sub ||
+      parsed.user_id ||
+      parsed.preferred_username ||
+      parsedIdToken.sub ||
+      parsedIdToken.user_id ||
+      null;
+    const parsedEmail = parsed.email || parsedIdToken.email || null;
 
-    if (parsedUserId && !onboardedUsersRef.current.has(parsedUserId)) {
+    setUserId(parsedUserId);
+    setEmail(parsedEmail);
+    setRoles(parsed.realm_access?.roles || parsedIdToken.realm_access?.roles || []);
+
+    console.log("[PROVIDER] resolved user identity", {
+      parsedUserId,
+      email: parsedEmail,
+      hasRoles: Array.isArray(parsed.realm_access?.roles),
+    });
+
+    // Fallback path: if access token misses sub/user_id, ask backend to resolve identity.
+    if (!parsedUserId) {
+      if (onboardRecoveryAttemptedRef.current) {
+        return;
+      }
+      if (onboardRecoveryInFlightRef.current) {
+        return;
+      }
+      onboardRecoveryAttemptedRef.current = true;
+      onboardRecoveryInFlightRef.current = true;
+
+      apiClient
+        .post("/users/onboard")
+        .then((res) => {
+          const resolvedUserId = res?.data?.user_id || null;
+          if (resolvedUserId) {
+            setUserId(resolvedUserId);
+            onboardedUsersRef.current.add(resolvedUserId);
+            onboardRecoveryAttemptedRef.current = false;
+            console.log("[PROVIDER] userId recovered from onboard response", { resolvedUserId });
+          }
+        })
+        .catch((err) => {
+          console.error("onboard fallback error:", err?.response?.data ?? err);
+        })
+        .finally(() => {
+          onboardRecoveryInFlightRef.current = false;
+        });
+      return;
+    }
+
+    if (!onboardedUsersRef.current.has(parsedUserId)) {
       onboardedUsersRef.current.add(parsedUserId);
       apiClient.post("/users/onboard").catch((err) => {
         console.error("onboard error:", err?.response?.data ?? err);
