@@ -77,9 +77,10 @@ RUN playwright install --with-deps chromium
 EXPOSE 8000
 
 # -----------------------------
-# Start Chrome (v2) + API
+# Start: migrations + Chrome (v2) + API
 # -----------------------------
-CMD google-chrome-stable \
+CMD cd /app/ai && alembic upgrade head && \
+    google-chrome-stable \
       --headless \
       --disable-gpu \
       --no-sandbox \

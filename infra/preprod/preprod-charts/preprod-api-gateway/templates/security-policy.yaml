@@ -1,0 +1,32 @@
+##############################################################################
+# SecurityPolicy – mTLS for /superadmin routes
+#
+# Replaces the nginx-ingress mTLS annotations:
+#   nginx.ingress.kubernetes.io/auth-tls-secret
+#   nginx.ingress.kubernetes.io/auth-tls-verify-client
+#   nginx.ingress.kubernetes.io/auth-tls-match-cn
+#
+# TODO: Re-enable when migrating to Envoy Gateway v1.3+ which supports
+#       SecurityPolicy with clientValidation under .spec.targetRef.
+#       For now, superadmin routes work without mTLS enforcement.
+#       The previous nginx mTLS setup used the nginx-mtls-admin secret
+#       with CN matching "superadmin".
+#
+# Future config (Envoy Gateway >= v1.3):
+#   apiVersion: gateway.envoyproxy.io/v1alpha1
+#   kind: SecurityPolicy
+#   metadata:
+#     name: superadmin-mtls
+#     namespace: {{ .Values.gateway.namespace }}
+#   spec:
+#     targetRef:
+#       group: gateway.networking.k8s.io
+#       kind: HTTPRoute
+#       name: superadmin-route
+#     tls:
+#       clientValidation:
+#         caCertificateRefs:
+#           - name: nginx-mtls-admin
+#             group: ""
+#             kind: Secret
+##############################################################################

@@ -1,0 +1,3 @@
+# Nginx Ingress — disabled when using Envoy Gateway (preprod-api-gateway)
+ingress:
+  enabled: false

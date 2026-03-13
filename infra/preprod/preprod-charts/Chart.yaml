@@ -30,3 +30,6 @@ dependencies:
   - name: preprod-nexus
     version: 1.0.0
     repository: file://./preprod-nexus
+  - name: preprod-api-gateway
+    version: 1.0.0
+    repository: file://./preprod-api-gateway

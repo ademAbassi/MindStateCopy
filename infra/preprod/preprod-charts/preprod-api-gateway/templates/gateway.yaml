@@ -1,0 +1,157 @@
+##############################################################################
+# GatewayClass – tells the cluster which controller implements Gateway API
+# Requires: Envoy Gateway installed (gateway.envoyproxy.io)
+##############################################################################
+apiVersion: gateway.networking.k8s.io/v1
+kind: GatewayClass
+metadata:
+  name: {{ .Values.gateway.className }}
+spec:
+  controllerName: gateway.envoyproxy.io/gatewayclass-controller
+  parametersRef:
+    group: gateway.envoyproxy.io
+    kind: EnvoyProxy
+    name: hetzner-proxy-config
+    namespace: envoy-gateway-system
+
+---
+##############################################################################
+# Gateway – single entrypoint that replaces ALL nginx Ingress resources
+# Listeners for each hostname + TLS termination via cert-manager secrets
+##############################################################################
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: {{ .Values.gateway.name }}
+  namespace: {{ .Values.gateway.namespace }}
+  annotations:
+    cert-manager.io/cluster-issuer: {{ .Values.certManager.clusterIssuer }}
+spec:
+  gatewayClassName: {{ .Values.gateway.className }}
+  listeners:
+
+    # ── HTTP → HTTPS redirect (all hosts) ──────────────────────
+    - name: http-redirect
+      port: 80
+      protocol: HTTP
+      allowedRoutes:
+        namespaces:
+          from: Same
+
+    # ── ai.preprodmindstate.cloud ──────────────────────────────
+    - name: https-ai
+      hostname: {{ .Values.hosts.ui }}
+      port: 443
+      protocol: HTTPS
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: {{ .Values.tls.ai.secretName }}
+      allowedRoutes:
+        namespaces:
+          from: Same
+
+    # ── trial.preprodmindstate.cloud ───────────────────────────
+    - name: https-trial
+      hostname: {{ .Values.hosts.trial }}
+      port: 443
+      protocol: HTTPS
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: {{ .Values.tls.ai.secretName }}
+      allowedRoutes:
+        namespaces:
+          from: Same
+
+    # ── auth.preprodmindstate.cloud ────────────────────────────
+    - name: https-auth
+      hostname: {{ .Values.hosts.auth }}
+      port: 443
+      protocol: HTTPS
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: {{ .Values.tls.keycloak.secretName }}
+      allowedRoutes:
+        namespaces:
+          from: Same
+
+    # ── keycloak.preprodmindstate.cloud ────────────────────────
+    - name: https-keycloak
+      hostname: {{ .Values.hosts.keycloak }}
+      port: 443
+      protocol: HTTPS
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: {{ .Values.tls.keycloakLegacy.secretName }}
+      allowedRoutes:
+        namespaces:
+          from: Same
+
+    # ── s3.preprodmindstate.cloud ──────────────────────────────
+    - name: https-s3
+      hostname: {{ .Values.hosts.s3 }}
+      port: 443
+      protocol: HTTPS
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: {{ .Values.tls.minio.secretName }}
+      allowedRoutes:
+        namespaces:
+          from: Same
+
+    # ── minio.preprodmindstate.cloud ───────────────────────────
+    - name: https-minio
+      hostname: {{ .Values.hosts.minio }}
+      port: 443
+      protocol: HTTPS
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: {{ .Values.tls.minio.secretName }}
+      allowedRoutes:
+        namespaces:
+          from: Same
+
+    # ── nexus.preprodmindstate.cloud ──────────────────────────
+    - name: https-nexus
+      hostname: {{ .Values.hosts.nexus }}
+      port: 443
+      protocol: HTTPS
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: {{ .Values.tls.nexus.secretName }}
+      allowedRoutes:
+        namespaces:
+          from: Same
+
+    # ── docker-ai.preprodmindstate.cloud ──────────────────────
+    - name: https-docker-ai
+      hostname: {{ .Values.hosts.dockerAi }}
+      port: 443
+      protocol: HTTPS
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: {{ .Values.tls.dockerAi.secretName }}
+      allowedRoutes:
+        namespaces:
+          from: Same
+
+    # ── docker-ui.preprodmindstate.cloud ──────────────────────
+    - name: https-docker-ui
+      hostname: {{ .Values.hosts.dockerUi }}
+      port: 443
+      protocol: HTTPS
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: {{ .Values.tls.dockerUi.secretName }}
+      allowedRoutes:
+        namespaces:
+          from: Same
+

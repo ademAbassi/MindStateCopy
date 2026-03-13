@@ -1,0 +1,6 @@
+apiVersion: v2
+name: preprod-api-gateway
+description: Kubernetes Gateway API resources for MindState AI preprod (replaces nginx-ingress)
+type: application
+version: 1.0.0
+appVersion: "1.0.0"

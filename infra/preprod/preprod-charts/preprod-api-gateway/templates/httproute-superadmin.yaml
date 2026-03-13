@@ -1,0 +1,52 @@
+##############################################################################
+# HTTPRoute – Superadmin routes on ai.preprodmindstate.cloud
+#
+# Replaces: ingress-ui-superadmin.yaml (nginx mTLS Ingress)
+#
+# NOTE: mTLS enforcement for /superadmin is handled by the
+#       SecurityPolicy resource in security-policy.yaml
+#
+# Routing:
+#   /superadmin/keycloak/*  →  keycloak:8080
+#   /superadmin/minio/*     →  minio:9001  (MinIO Console)
+#   /superadmin/*           →  ui-preprod:80
+##############################################################################
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: superadmin-route
+  namespace: {{ .Values.gateway.namespace }}
+spec:
+  parentRefs:
+    - name: {{ .Values.gateway.name }}
+      sectionName: https-ai
+  hostnames:
+    - {{ .Values.hosts.ui }}
+  rules:
+
+    # ── Keycloak Admin ────────────────────────────────────────
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /superadmin/keycloak
+      backendRefs:
+        - name: {{ .Values.services.keycloak.name }}
+          port: {{ .Values.services.keycloak.port }}
+
+    # ── MinIO Console ─────────────────────────────────────────
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /superadmin/minio
+      backendRefs:
+        - name: {{ .Values.services.minioConsole.name }}
+          port: {{ .Values.services.minioConsole.port }}
+
+    # ── Superadmin UI ─────────────────────────────────────────
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /superadmin
+      backendRefs:
+        - name: {{ .Values.services.ui.name }}
+          port: {{ .Values.services.ui.port }}

@@ -28,7 +28,9 @@ spec:
               protocol: TCP
           env:
             - name: MINIO_ENDPOINT
-              value: ""    
+              value: ""
+            - name: FORWARDED_ALLOW_IPS
+              value: "*"
           envFrom:
             - secretRef:
                 name: {{ .Values.secrets.env.name }}
