@@ -28,7 +28,8 @@ export interface AgentConfig {
     | "legal"
     | "finance"
     | "govFlow"
-    | "travel";
+    | "travel"
+    | "scrapper";
 }
 
 export interface User {
