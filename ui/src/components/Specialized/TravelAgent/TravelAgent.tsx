@@ -68,6 +68,7 @@ const travelAgentTranslations = {
         newBooking: "Nouvelle réservation",
         noBookings: "Aucune réservation",
         newClient: "Nouveau client",
+        clearSelectedClient: "Retirer le client selectionne",
         clientModalTitle: (isEdit: boolean) => (isEdit ? "Mettre à jour le client" : "Créer un client"),
         firstNamePlaceholder: "Prénom",
         lastNamePlaceholder: "Nom",
@@ -108,6 +109,7 @@ const travelAgentTranslations = {
         newBooking: "New booking",
         noBookings: "No bookings",
         newClient: "New client",
+        clearSelectedClient: "Remove selected client",
         clientModalTitle: (isEdit: boolean) => (isEdit ? "Update client" : "Create client"),
         firstNamePlaceholder: "First name",
         lastNamePlaceholder: "Last name",
@@ -148,6 +150,7 @@ const travelAgentTranslations = {
         newBooking: "Nueva reserva",
         noBookings: "Sin reservas",
         newClient: "Nuevo cliente",
+        clearSelectedClient: "Quitar cliente seleccionado",
         clientModalTitle: (isEdit: boolean) => (isEdit ? "Actualizar cliente" : "Crear cliente"),
         firstNamePlaceholder: "Nombre",
         lastNamePlaceholder: "Apellido",
@@ -188,6 +191,7 @@ const travelAgentTranslations = {
         newBooking: "Neue Buchung",
         noBookings: "Keine Buchungen",
         newClient: "Neuer Kunde",
+        clearSelectedClient: "Ausgewahlten Kunden entfernen",
         clientModalTitle: (isEdit: boolean) => (isEdit ? "Kunde aktualisieren" : "Kunden erstellen"),
         firstNamePlaceholder: "Vorname",
         lastNamePlaceholder: "Nachname",
@@ -689,13 +693,17 @@ export default function TravelAgentChat() {
     // UI Helpers
     // ============================================
 
-    const resetToNewConversation = () => {
+    const resetToNewConversation = (clientOverride?: Client | null) => {
+        const activeClient = clientOverride !== undefined ? clientOverride : selectedClient;
         setBookingId(null);
         setSelectedBooking("new");
         setMessages([
             {
                 role: "assistant",
-                content: welcome_msg,
+                content: t.welcomeMessage(
+                    activeClient?.first_name,
+                    activeClient?.last_name
+                ),
                 timestamp: new Date(),
             },
         ]);
@@ -818,8 +826,10 @@ export default function TravelAgentChat() {
                                 <div
                                     key={client.id}
                                     onClick={() => {
-                                        setSelectedClient(client);
-                                        resetToNewConversation();
+                                        const nextSelectedClient =
+                                            selectedClient?.id === client.id ? null : client;
+                                        setSelectedClient(nextSelectedClient);
+                                        resetToNewConversation(nextSelectedClient);
                                     }}
                                     className={`travel-client-card ${selectedClient?.id === client.id ? "is-active" : ""}`}
                                 >
@@ -1030,15 +1040,11 @@ export default function TravelAgentChat() {
                                 <div className="travel-topbar-grid">
                                     <div className="travel-topbar-left">
                                         <div className="travel-brand-title">{t.agentTitle}</div>
-                                        {selectedClient && (
-                                            <div className="travel-client-pill">
-                                                <UserRound size={14}/>
-                                                <span>{selectedClient.first_name} {selectedClient.last_name}</span>
-                                            </div>
-                                        )}
                                     </div>
 
-                                    <div className="travel-session-title">{selectedBookingTitle}</div>
+                                    <div className="travel-topbar-center">
+                                        <div className="travel-session-title">{selectedBookingTitle}</div>
+                                    </div>
 
                                     <div className="travel-topbar-actions">
                                         <button
@@ -1123,6 +1129,26 @@ export default function TravelAgentChat() {
                             </div>
 
                             <div className="travel-input-shell">
+                                {selectedClient && (
+                                    <div className="travel-input-client-pill-row">
+                                        <div className="travel-client-pill">
+                                            <UserRound size={14}/>
+                                            <span className="travel-client-pill-name">
+                                                {selectedClient.first_name} {selectedClient.last_name}
+                                            </span>
+                                            <button
+                                                type="button"
+                                                className="travel-client-pill-remove"
+                                                onClick={() => setSelectedClient(null)}
+                                                aria-label={t.clearSelectedClient}
+                                                title={t.clearSelectedClient}
+                                            >
+                                                <X size={12}/>
+                                            </button>
+                                        </div>
+                                    </div>
+                                )}
+
                                 <input
                                     ref={fileInputRef}
                                     type="file"

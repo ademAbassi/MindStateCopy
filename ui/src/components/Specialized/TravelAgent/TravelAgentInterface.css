@@ -250,7 +250,7 @@
 
 .travel-topbar-grid {
     display: grid;
-    grid-template-columns: 1fr auto 1fr;
+    grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
     gap: 10px;
 }
@@ -262,14 +262,23 @@
 }
 
 .travel-topbar-left {
+    min-width: max-content;
+}
+
+.travel-topbar-center {
+    display: flex;
+    align-items: center;
     gap: 10px;
     min-width: 0;
+    justify-self: start;
 }
 
 .travel-brand-title {
     font-size: 15px;
     font-weight: 700;
     color: var(--travel-text);
+    white-space: nowrap;
+    flex-shrink: 0;
 }
 
 .travel-client-pill {
@@ -285,6 +294,39 @@
     overflow: hidden;
     text-overflow: ellipsis;
     max-width: 240px;
+    min-width: 0;
+}
+
+.travel-client-pill-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.travel-client-pill-remove {
+    width: 18px;
+    height: 18px;
+    border: none;
+    border-radius: 999px;
+    background: transparent;
+    color: #6b7280;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s ease, background-color 0.15s ease;
+}
+
+.travel-client-pill:hover .travel-client-pill-remove,
+.travel-client-pill:focus-within .travel-client-pill-remove {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.travel-client-pill-remove:hover {
+    background: #e5e7eb;
 }
 
 .travel-session-title {
@@ -293,7 +335,7 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    max-width: min(45vw, 540px);
+    max-width: min(40vw, 520px);
 }
 
 .travel-topbar-actions {
@@ -483,6 +525,10 @@
     border-top: 1px solid var(--travel-border);
     background: #fafbff;
     padding: 14px;
+}
+
+.travel-input-client-pill-row {
+    margin-bottom: 10px;
 }
 
 .travel-upload-card {
@@ -802,9 +848,25 @@
         row-gap: 6px;
     }
 
-    .travel-session-title {
+    .travel-topbar-left {
+        grid-column: 1 / 2;
+        grid-row: 1 / 2;
+    }
+
+    .travel-topbar-actions {
+        grid-column: 2 / 3;
+        grid-row: 1 / 2;
+    }
+
+    .travel-topbar-center {
         grid-column: 1 / -1;
-        max-width: 100%;
+        grid-row: 2 / 3;
+        width: 100%;
+    }
+
+    .travel-session-title {
+        max-width: none;
+        flex: 1;
     }
 
     .travel-scroll-region {
