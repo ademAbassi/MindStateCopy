@@ -17,8 +17,7 @@ const isTauriDesktop = () => {
 };
 
 const getAuthBaseUrl = () => {
-  const configured = import.meta.env.VITE_AI_URL as string;
-  return configured.replace(/\/?ai\/?$/, '');
+  return import.meta.env.VITE_AI_URL as string;
 };
 
 const getRedirectUri = () => {
