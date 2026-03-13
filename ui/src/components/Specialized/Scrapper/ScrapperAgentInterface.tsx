@@ -88,6 +88,44 @@ interface Conversation {
     updated_at: string;
 }
 
+const parseSchedulerBoolean = (value: unknown): boolean => {
+    if (typeof value === "boolean") return value;
+    if (typeof value === "number") return value === 1;
+    if (typeof value === "string") {
+        const normalized = value.trim().toLowerCase();
+        return ["true", "1", "on", "enabled", "running", "active"].includes(normalized);
+    }
+    return false;
+};
+
+const normalizeSchedulerStatus = (status: any, fallbackRunning: boolean = false): SchedulerStatus => {
+    const runningValue =
+        status?.is_running ??
+        status?.isRunning ??
+        status?.running ??
+        status?.enabled ??
+        status?.active;
+
+    const hasRunningValue = runningValue !== undefined && runningValue !== null;
+
+    const totalRunsValue =
+        status?.total_runs ??
+        status?.totalRuns ??
+        status?.runs ??
+        0;
+
+    const parsedTotalRuns = typeof totalRunsValue === "number"
+        ? totalRunsValue
+        : Number(totalRunsValue) || 0;
+
+    return {
+        is_running: hasRunningValue ? parseSchedulerBoolean(runningValue) : fallbackRunning,
+        last_run: status?.last_run ?? status?.lastRun,
+        next_run: status?.next_run ?? status?.nextRun,
+        total_runs: parsedTotalRuns
+    };
+};
+
 // Avatar pour l'assistant
 const ScrapperAgentAvatar = ({ large = false }: { large?: boolean }) => (
     <div className={`scrapper-agent-avatar ${large ? "scrapper-avatar-large" : ""}`}
@@ -495,10 +533,10 @@ const ScrapperAgentInterface: React.FC = () => {
             try {
                 const schedulerData = await scrapperAgentService.getSchedulerStatus();
                 console.log("✅ Statut scheduler reçu:", schedulerData);
-                setSchedulerStatus(schedulerData || { is_running: false, total_runs: 0 });
+                setSchedulerStatus(normalizeSchedulerStatus(schedulerData, false));
             } catch (error) {
                 console.log("Scheduler non disponible");
-                setSchedulerStatus({ is_running: false, total_runs: 0 });
+                setSchedulerStatus((prev) => prev ?? { is_running: false, total_runs: 0 });
             }
 
         } catch (error) {
@@ -534,10 +572,10 @@ const ScrapperAgentInterface: React.FC = () => {
         if (!userId) return;
         try {
             const status = await scrapperAgentService.getSchedulerStatus();
-            setSchedulerStatus(status || { is_running: false, total_runs: 0 });
+            setSchedulerStatus(normalizeSchedulerStatus(status, false));
         } catch (error) {
             console.log("Scheduler non disponible");
-            setSchedulerStatus({ is_running: false, total_runs: 0 });
+            setSchedulerStatus((prev) => prev ?? { is_running: false, total_runs: 0 });
         }
     };
 
@@ -548,8 +586,10 @@ const ScrapperAgentInterface: React.FC = () => {
         try {
             // POST /scheduler/toggle
             const status = await scrapperAgentService.toggleScheduler();
-            setSchedulerStatus(status);
-            notify("success", `Scheduler ${status.is_running ? 'activé' : 'désactivé'}`);
+            const normalizedStatus = normalizeSchedulerStatus(status, !isSchedulerRunning);
+            setSchedulerStatus(normalizedStatus);
+            notify("success", `Scheduler ${normalizedStatus.is_running ? 'activé' : 'désactivé'}`);
+            await checkSchedulerStatus();
         } catch (error: any) {
             notify("error", "Action non disponible");
         } finally {
@@ -982,6 +1022,8 @@ const ScrapperAgentInterface: React.FC = () => {
         );
     };
 
+    const isSchedulerRunning = schedulerStatus?.is_running ?? false;
+
     return (
         <div className="scrapper-root-frame">
             {/* Toast notifications */}
@@ -1124,12 +1166,20 @@ const ScrapperAgentInterface: React.FC = () => {
                             </button>
 
                             <button
-                                className="scrapper-action-btn"
+                                className={`scrapper-action-btn scrapper-scheduler-toggle ${isSchedulerRunning ? 'is-on' : ''}`}
                                 onClick={toggleScheduler}
                                 disabled={loadingScheduler}
+                                aria-pressed={isSchedulerRunning}
+                                aria-label={isSchedulerRunning ? "Désactiver le scheduler" : "Activer le scheduler"}
+                                title={isSchedulerRunning ? "Désactiver le scheduler" : "Activer le scheduler"}
                             >
-                                {loadingScheduler ? <Loader2 size={16} className="spin" /> : <Settings size={16} />}
-                                <span>Scheduler</span>
+                                <span className="scrapper-scheduler-toggle-left">
+                                    {loadingScheduler ? <Loader2 size={16} className="spin" /> : <Settings size={16} />}
+                                    <span>Scheduler</span>
+                                </span>
+                                <span className={`scrapper-switch ${isSchedulerRunning ? 'is-on' : ''}`} aria-hidden="true">
+                                    <span className="scrapper-switch-thumb" />
+                                </span>
                             </button>
 
                             <button
