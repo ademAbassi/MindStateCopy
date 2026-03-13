@@ -260,7 +260,16 @@ export const login = async () => {
 
     localStorage.setItem('pkce_verifier', codeVerifier);
 
-    await Browser.open({ url: loginUrl, windowName: '_blank' });
+    if (isNative) {
+      await Browser.open({ url: loginUrl, windowName: '_blank' });
+      return;
+    }
+
+    if (isDesktop) {
+      const { open } = await import('@tauri-apps/plugin-shell');
+      await open(loginUrl);
+      return;
+    }
   } else {
     await keycloak.login();
   }
