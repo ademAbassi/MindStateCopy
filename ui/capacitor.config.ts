@@ -9,7 +9,11 @@ const config: CapacitorConfig = {
   //   cleartext: true
   // }
   android: {
-    allowMixedContent: true   // ← this is the key line (allows HTTP fetch from HTTPS WebView)
+    allowMixedContent: true
+  },
+  server: {
+    androidScheme: 'https',
+    hostname: 'app.mindstate.cloud'
   }
 };
 

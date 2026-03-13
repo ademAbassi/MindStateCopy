@@ -77,12 +77,21 @@ class KeycloakIntrospectionMiddleware(BaseHTTPMiddleware):
             f"/protocol/openid-connect/token/introspect"
         )
 
+        post_kwargs: dict = {"timeout": 5}
+        post_data = {"token": token}
+        
+        # If we have a secret, use Basic Auth (confidential client)
+        # If not, send client_id in body (public client)
+        if INTROSPECT_SECRET:
+            post_kwargs["auth"] = (INTROSPECT_ID, INTROSPECT_SECRET)
+        else:
+            post_data["client_id"] = INTROSPECT_ID
+
         try:
             resp = requests.post(
                 introspect_url,
-                data={"token": token},
-                auth=(INTROSPECT_ID, INTROSPECT_SECRET),
-                timeout=5
+                data=post_data,
+                **post_kwargs
             )
         except Exception as e:
             return JSONResponse(

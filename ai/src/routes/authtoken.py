@@ -55,7 +55,7 @@ async def exchange_token(req: TokenExchangeRequest):
 
     data = {
         "grant_type": "authorization_code",
-        "client_id": os.getenv("KEYCLOAK_UI_CLIENT_ID", "mindstate-ui"),
+        "client_id": os.getenv("KEYCLOAK_CLIENT_ID", "mindstate-preprod"),
         "code": req.code,
         "redirect_uri": req.redirect_uri,
         "code_verifier": req.code_verifier,
@@ -68,7 +68,7 @@ async def exchange_token(req: TokenExchangeRequest):
 async def refresh_token(req: RefreshTokenRequest):
     data = {
         "grant_type": "refresh_token",
-        "client_id": os.getenv("KEYCLOAK_UI_CLIENT_ID", "mindstate-ui"),
+        "client_id": os.getenv("KEYCLOAK_CLIENT_ID", "mindstate-preprod"),
         "refresh_token": req.refresh_token,
     }
 
