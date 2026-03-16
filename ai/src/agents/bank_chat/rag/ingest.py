@@ -7,9 +7,8 @@ from pathlib import Path
 from langchain_community.document_loaders import PyPDFLoader
 from langchain_text_splitters import TokenTextSplitter, RecursiveCharacterTextSplitter
 
-from ..config import BANK_CHAT_EMBEDDING_DIM
 from ..utils.logger import log
-from ..utils.embeddings import get_embedding_model
+from ..utils.embeddings import get_embedding_model, get_embedding_dim
 
 from ai.src.clients.vector.qdrant_storage import insert_vectors
 
@@ -87,5 +86,5 @@ def ingest_pdf(file_path: Path, filename: str = None):
         )
 
     # Store in Qdrant (pass local dimension for collection creation)
-    insert_vectors(vectors, payloads, dimension=BANK_CHAT_EMBEDDING_DIM)
+    insert_vectors(vectors, payloads, dimension=get_embedding_dim())
     log.info(f"[INGEST_RAG_DOCS] Successfully ingested {source_name} into Qdrant")
