@@ -425,7 +425,7 @@ export class InsightAgentService {
       console.log(`[INSIGHT] POST /v2/chat/${conversationId} - Mode streaming`);
 
       // Utilisation de fetch pour streaming avec auth
-      const baseURL = process.env.REACT_APP_API_URL || 'http://localhost:8000';
+      const baseURL = apiClient.defaults.baseURL || '';
       const url = `${baseURL}${API_BASE}/v2/chat/${conversationId}`;
 
       const headers: HeadersInit = {
