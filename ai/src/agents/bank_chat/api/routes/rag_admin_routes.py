@@ -34,6 +34,7 @@ async def upload_document(file: UploadFile = File(...)):
         raise HTTPException(status_code=400, detail="Only PDF files are allowed.")
     
     temp_file_path = None
+    object_name = None
     
     try:
         # Read file bytes
@@ -54,6 +55,13 @@ async def upload_document(file: UploadFile = File(...)):
     
     except Exception as e:
         log.exception(f"[RAG_ADMIN] Error uploading document: {e}")
+        # Rollback: delete from MinIO if ingestion failed
+        if object_name:
+            try:
+                delete_pdf_from_minio(file.filename)
+                log.info(f"[RAG_ADMIN] Rollback: deleted {file.filename} from MinIO")
+            except Exception as rollback_err:
+                log.error(f"[RAG_ADMIN] Rollback failed: {rollback_err}")
         raise HTTPException(status_code=500, detail=f"Error uploading document: {str(e)}")
     
     finally:
