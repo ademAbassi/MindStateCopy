@@ -85,6 +85,7 @@ export default function ProfilePage() {
             unableToLoadProfile: "Unable to load profile",
             selectModelPlaceholder: "Select a model",
             preferOriginalLanguageLabel: "Keep original language for AI responses",
+            logout: "Log Out",
         },
         "Français": {
             pageTitle: "Profil et Paramètres",
@@ -115,6 +116,7 @@ export default function ProfilePage() {
             unableToLoadProfile: "Impossible de charger le profil",
             selectModelPlaceholder: "Sélectionner un modèle",
             preferOriginalLanguageLabel: "Garder la langue d'origine pour les réponses IA",
+            logout: "Se déconnecter",
         },
         "Español": {
             pageTitle: "Perfil y configuración",
@@ -145,6 +147,7 @@ export default function ProfilePage() {
             unableToLoadProfile: "No se pudo cargar el perfil",
             selectModelPlaceholder: "Seleccionar un modelo",
             preferOriginalLanguageLabel: "Mantener el idioma original para las respuestas de IA",
+            logout: "Cerrar sesión",
         },
         "Deutsch": {
             pageTitle: "Profil und Einstellungen",
@@ -175,6 +178,7 @@ export default function ProfilePage() {
             unableToLoadProfile: "Profil konnte nicht geladen werden",
             selectModelPlaceholder: "Modell auswählen",
             preferOriginalLanguageLabel: "Originalsprache der KI-Antworten beibehalten",
+            logout: "Abmelden",
         },
     };
 
