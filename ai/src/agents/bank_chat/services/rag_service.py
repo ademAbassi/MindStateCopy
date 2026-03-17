@@ -1,7 +1,6 @@
 # ai\src\agents\bank_chat\services\rag_service.py
-from ..config import BANK_CHAT_EMBEDDING_DIM
 from ..utils.logger import log
-from ..utils.embeddings import get_embedding_model
+from ..utils.embeddings import get_embedding_model, get_embedding_dim
 
 from ai.src.clients.vector.qdrant_storage import search_vector
 
@@ -25,9 +24,9 @@ class RagService:
         emb = _embeddings.embed_query(query)
 
         # Dimension validation
-        if len(emb) != BANK_CHAT_EMBEDDING_DIM:
+        if len(emb) != get_embedding_dim():
             raise ValueError(
-                f"❌ INVALID EMBEDDING DIMENSION: expected {BANK_CHAT_EMBEDDING_DIM} but got {len(emb)}\n"
+                f"❌ INVALID EMBEDDING DIMENSION: expected {get_embedding_dim()} but got {len(emb)}\n"
                 f"Check your embedding provider and model configuration."
             )
 
@@ -45,7 +44,7 @@ class RagService:
 
         query_vec = cls._embed_query(query)
 
-        results = search_vector(query_vec, limit=limit, dimension=BANK_CHAT_EMBEDDING_DIM)
+        results = search_vector(query_vec, limit=limit, dimension=get_embedding_dim())
         log.info(f"[RAG_SERVICE] Retrieved {len(results)} results from Qdrant")
 
         return results
