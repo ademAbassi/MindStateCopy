@@ -18,6 +18,8 @@ export interface Workspace {
     user_id: string;
 }
 
+type AgentKey = NonNullable<AgentConfig["agentKey"]>;
+
 const AgentsList: React.FC = () => {
     const [agents, setAgents] = useState<AgentConfig[]>([]);
     const [loading, setLoading] = useState(false);
@@ -467,7 +469,7 @@ const AgentsList: React.FC = () => {
         }
     };
 
-    const AGENT_CONFIGS: Record<AgentConfig["agentKey"], {
+    const AGENT_CONFIGS: Record<AgentKey, {
         icon: JSX.Element;
         iconBgColor: string;
         iconColor: string;
@@ -728,8 +730,8 @@ const AgentsList: React.FC = () => {
         icon: <Rocket size={24} className="text-white" />
     };
 
-    const getAgentConfig = (agentKey: AgentConfig["agentKey"]) =>
-        AGENT_CONFIGS[agentKey] ?? {
+    const getAgentConfig = (agentKey?: AgentKey) =>
+        (agentKey ? AGENT_CONFIGS[agentKey] : undefined) ?? {
             iconBgColor: "bg-gray-100",
             iconColor: "text-gray-600",
             buttonBg: "bg-gray-50",
@@ -875,7 +877,9 @@ const AgentsList: React.FC = () => {
 
         if (selectedCategory !== "Tout") {
             const categoryAgents = agentCategories[selectedCategory] || [];
-            filtered = filtered.filter(agent => categoryAgents.includes(agent.agentKey));
+            filtered = filtered.filter(agent =>
+                !!agent.agentKey && categoryAgents.includes(agent.agentKey)
+            );
         }
 
         if (searchQuery.trim() !== "") {
@@ -894,7 +898,7 @@ const AgentsList: React.FC = () => {
         return <div className="static-agent-container">{STATIC_AGENT_COMPONENTS[selectedStaticAgent]}</div>;
     }
 
-    const getAgentSubtitle = (agentKey: AgentConfig["agentKey"]) => {
+    const getAgentSubtitle = (agentKey?: AgentKey) => {
         switch (agentKey) {
             case "recruiter":
                 return t.recruiterSubtitle;
@@ -916,6 +920,8 @@ const AgentsList: React.FC = () => {
                 return t.travelSubtitle;
             case "scrapper": // NOUVEAU
                 return t.scrapperSubtitle;
+            default:
+                return "";
         }
     };
 

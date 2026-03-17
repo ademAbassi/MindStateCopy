@@ -67,6 +67,11 @@ def ingest_pdf(file_path: Path, filename: str = None):
 
     texts = [c.page_content for c in chunks]
 
+    # Guard: skip embedding if no text was extracted
+    if not texts:
+        log.warning(f"[INGEST_RAG_DOCS] No text extracted from {source_name} — PDF may be image-based (scanned)")
+        raise ValueError(f"No text could be extracted from '{source_name}'. The PDF may be image-based or empty.")
+
     # Get embeddings using the LangChain abstracted model
     vectors = embeddings.embed_documents(texts)
 
