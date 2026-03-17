@@ -240,7 +240,7 @@ export const login = async () => {
     const state = CryptoJS.lib.WordArray.random(16).toString(CryptoJS.enc.Hex);
     const nonce = CryptoJS.lib.WordArray.random(16).toString(CryptoJS.enc.Hex);
 
-    const baseUrl = isNative ? 'http://10.0.2.2:8080' : getKeycloakBaseUrl();
+    const baseUrl = isNative ? (getKeycloakBaseUrl() || 'http://10.0.2.2:8080') : getKeycloakBaseUrl();
     const realm = keycloak.realm;
     const clientId = keycloak.clientId;
     const redirectUri = getRedirectUri();

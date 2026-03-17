@@ -7,8 +7,8 @@ export const getKeycloak = (): Keycloak => {
   if (!keycloakInstance) {
     const isNative = Capacitor.isNativePlatform();
     keycloakInstance = new Keycloak({
-      url: isNative 
-        ? 'http://10.0.2.2:8080'
+      url: isNative
+        ? (import.meta.env.VITE_KEYCLOAK_URL || 'http://10.0.2.2:8080')
         : import.meta.env.VITE_KEYCLOAK_URL,
       realm: import.meta.env.VITE_KEYCLOAK_REALM,
       clientId: import.meta.env.VITE_KEYCLOAK_CLIENT_ID,

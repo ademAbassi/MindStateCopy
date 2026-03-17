@@ -88,6 +88,9 @@ origins = [
     "https://tauri.localhost",
     "http://tauri.localhost",
     "https://localhost",          # emulator origin (sometimes needed)
+    # Preprod origins
+    "https://ai.preprodmindstate.cloud",
+    "https://app.mindstate.cloud",       # Capacitor Android WebView origin
 ]
 
 app.add_middleware(
