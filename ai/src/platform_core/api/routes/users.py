@@ -278,29 +278,60 @@ def get_user(user_id: str, db: Session = Depends(get_db)):
 @router.get("/admin/users")
 def list_users(request: Request, db: Session = Depends(get_db), client_id: Optional[str] = Query(None)):
     """
-    List all users that belong to the same client as the authenticated admin.
+    List users scoped by admin permissions and optional super_admin override.
     """
-    # Get the authenticated user's ID (sub) from Keycloak token
-    admin_id = request.state.user.get("user_id")
-    if not admin_id:
-        raise HTTPException(status_code=401, detail="Authentication required")
+    parsed = request.state.user or {}
 
-    # Find the admin in the local DB to get their client_id
-    admin_user = db.execute(
-        select(UserModel).where(UserModel.id == admin_id)
-    ).scalar_one_or_none()
+    # Collect roles from multiple claim locations (same strategy as onboard).
+    roles = set(parsed.get("realm_access", {}).get("roles", []) or [])
+    resource_access = parsed.get("resource_access", {}) or {}
+    for _, client_roles in resource_access.items():
+        if isinstance(client_roles, dict):
+            roles.update(client_roles.get("roles", []) or [])
+    top_roles = parsed.get("roles") or []
+    if isinstance(top_roles, list):
+        roles.update(top_roles)
 
-    if not admin_user:
-        raise HTTPException(status_code=403, detail="Admin user not found in database")
-
-    roles = request.state.user.get("realm_access", {}).get("roles", [])
-    if "admin" not in roles and "super_admin" not in roles:
+    norm_roles = {r.lower() for r in roles if isinstance(r, str)}
+    if "admin" not in norm_roles and "super_admin" not in norm_roles:
         raise HTTPException(status_code=403, detail="Forbidden: admin required")
 
-    is_super_admin = "super_admin" in roles
-    admin_client_id = admin_user.client_id
+    is_super_admin = "super_admin" in norm_roles
 
-    effective_client_id = admin_client_id
+    # Resolve requester from token claims with fallbacks for sparse introspection payloads.
+    admin_user = None
+    admin_id = parsed.get("user_id") or parsed.get("sub")
+    if admin_id:
+        admin_user = db.execute(select(UserModel).where(UserModel.id == admin_id)).scalar_one_or_none()
+    if not admin_user:
+        caller_email = parsed.get("email") or parsed.get("preferred_username")
+        if caller_email:
+            admin_user = db.execute(select(UserModel).where(UserModel.email == caller_email)).scalar_one_or_none()
+
+    # Fallback for sparse introspection payloads: query userinfo with current bearer token.
+    if not admin_user:
+        auth_header = request.headers.get("Authorization", "")
+        bearer_token = auth_header.split(" ", 1)[1] if auth_header.startswith("Bearer ") else None
+        if bearer_token:
+            try:
+                userinfo_url = f"{KEYCLOAK_BASE_URL}/realms/{KEYCLOAK_REALM}/protocol/openid-connect/userinfo"
+                userinfo_resp = requests.get(
+                    userinfo_url,
+                    headers={"Authorization": f"Bearer {bearer_token}"},
+                    timeout=5,
+                )
+                if userinfo_resp.status_code == 200:
+                    userinfo = userinfo_resp.json() or {}
+                    ui_sub = userinfo.get("sub")
+                    ui_email = userinfo.get("email") or userinfo.get("preferred_username")
+                    if ui_sub:
+                        admin_user = db.execute(select(UserModel).where(UserModel.id == ui_sub)).scalar_one_or_none()
+                    if not admin_user and ui_email:
+                        admin_user = db.execute(select(UserModel).where(UserModel.email == ui_email)).scalar_one_or_none()
+            except Exception as e:
+                log.warning(f"[ADMIN_USERS] userinfo fallback failed: {e}")
+
+    effective_client_id = None
     if client_id:
         if not is_super_admin:
             raise HTTPException(status_code=403, detail="Forbidden: only super_admin can override client_id")
@@ -308,20 +339,29 @@ def list_users(request: Request, db: Session = Depends(get_db), client_id: Optio
         if not target_client:
             raise HTTPException(status_code=400, detail="Client not found")
         effective_client_id = client_id
+    elif admin_user and admin_user.client_id:
+        effective_client_id = admin_user.client_id
+    elif is_super_admin:
+        # Super admins can list all users when no client filter is specified.
+        effective_client_id = None
+    else:
+        # Last-resort fallback for admin users:
+        # infer a single tenant if exactly one client has admin users.
+        admin_client_rows = db.execute(
+            select(UserModel.client_id)
+            .where(UserModel.role == "admin")
+            .where(UserModel.client_id.isnot(None))
+            .distinct()
+        ).all()
+        admin_clients = [row[0] for row in admin_client_rows if row and row[0]]
+        if len(admin_clients) == 1:
+            effective_client_id = admin_clients[0]
+        else:
+            return {"users": []}
 
-    if not effective_client_id:
-        # If the admin has no client_id, you can decide:
-        # - return empty list
-        # - raise error
-        # For now, we'll return empty list (or you can raise 403)
-        return {"users": []}
-
-    # Query users with the same client_id, ordered by creation date descending
-    query = (
-        select(UserModel)
-        .where(UserModel.client_id == effective_client_id)
-        .order_by(UserModel.created_at.desc())
-    )
+    query = select(UserModel).order_by(UserModel.created_at.desc())
+    if effective_client_id is not None:
+        query = query.where(UserModel.client_id == effective_client_id)
     users = db.execute(query).scalars().all()
 
     return {"users": [serialize_user(r,db) for r in users]}

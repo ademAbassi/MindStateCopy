@@ -25,6 +25,15 @@ const KeycloakContext = createContext<KeycloakContextType>({
   login: async () => {},
 });
 
+const areRolesEqual = (a: string[], b: string[]) => {
+  if (a === b) return true;
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i += 1) {
+    if (a[i] !== b[i]) return false;
+  }
+  return true;
+};
+
 export const KeycloakProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [token, setToken] = useState<string | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
@@ -34,6 +43,11 @@ export const KeycloakProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const onboardedUsersRef = useRef<Set<string>>(new Set());
   const onboardRecoveryAttemptedRef = useRef(false);
   const onboardRecoveryInFlightRef = useRef(false);
+  const onboardFallbackResolvedRef = useRef(false);
+  const currentUserIdRef = useRef<string | null>(null);
+  const currentEmailRef = useRef<string | null>(null);
+  const currentRolesRef = useRef<string[]>([]);
+  const currentTokenRef = useRef<string | null>(null);
 
   const updateUserInfo = () => {
     console.log(
@@ -48,13 +62,26 @@ export const KeycloakProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       setUserId(null);
       setEmail(null);
       setRoles([]);
+      currentUserIdRef.current = null;
+      currentEmailRef.current = null;
+      currentRolesRef.current = [];
+      currentTokenRef.current = null;
       onboardRecoveryAttemptedRef.current = false;
       onboardRecoveryInFlightRef.current = false;
+      onboardFallbackResolvedRef.current = false;
       return;
     }
 
     setAuthenticated(true);
-    setToken(keycloak.token || null);
+    if (keycloak.token) {
+      if (!currentTokenRef.current) {
+        setToken(keycloak.token);
+      }
+      currentTokenRef.current = keycloak.token;
+    } else if (currentTokenRef.current !== null) {
+      currentTokenRef.current = null;
+      setToken(null);
+    }
 
     const parsed = keycloak.tokenParsed || {};
     const parsedIdToken = keycloak.idTokenParsed || {};
@@ -67,18 +94,45 @@ export const KeycloakProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       null;
     const parsedEmail = parsed.email || parsedIdToken.email || null;
 
-    setUserId(parsedUserId);
-    setEmail(parsedEmail);
-    setRoles(parsed.realm_access?.roles || parsedIdToken.realm_access?.roles || []);
+    const parsedRoles = parsed.realm_access?.roles || parsedIdToken.realm_access?.roles || [];
+
+    const resolvedUserId = parsedUserId || currentUserIdRef.current || null;
+    const resolvedEmail = parsedEmail || currentEmailRef.current || null;
+    const resolvedRoles = parsedRoles.length ? parsedRoles : currentRolesRef.current;
+
+    if (resolvedUserId !== currentUserIdRef.current) {
+      currentUserIdRef.current = resolvedUserId;
+      setUserId(resolvedUserId);
+    }
+
+    if (resolvedEmail !== currentEmailRef.current) {
+      currentEmailRef.current = resolvedEmail;
+      setEmail(resolvedEmail);
+    }
+
+    if (!areRolesEqual(resolvedRoles, currentRolesRef.current)) {
+      currentRolesRef.current = resolvedRoles;
+      setRoles(resolvedRoles);
+    }
 
     console.log("[PROVIDER] resolved user identity", {
       parsedUserId,
-      email: parsedEmail,
-      hasRoles: Array.isArray(parsed.realm_access?.roles),
+      resolvedUserId,
+      email: resolvedEmail,
+      hasRoles: Array.isArray(parsedRoles),
     });
 
     // Fallback path: if access token misses sub/user_id, ask backend to resolve identity.
     if (!parsedUserId) {
+      // If we already recovered identity once in this session, don't call onboard again on refreshes.
+      if (onboardFallbackResolvedRef.current) {
+        return;
+      }
+      // If userId is already known from prior successful recovery, avoid redundant fallback.
+      if (resolvedUserId && onboardedUsersRef.current.has(resolvedUserId)) {
+        onboardFallbackResolvedRef.current = true;
+        return;
+      }
       if (onboardRecoveryAttemptedRef.current) {
         return;
       }
@@ -93,9 +147,10 @@ export const KeycloakProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         .then((res) => {
           const resolvedUserId = res?.data?.user_id || null;
           if (resolvedUserId) {
+            currentUserIdRef.current = resolvedUserId;
             setUserId(resolvedUserId);
             onboardedUsersRef.current.add(resolvedUserId);
-            onboardRecoveryAttemptedRef.current = false;
+            onboardFallbackResolvedRef.current = true;
             console.log("[PROVIDER] userId recovered from onboard response", { resolvedUserId });
           }
         })
@@ -110,6 +165,7 @@ export const KeycloakProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
     if (!onboardedUsersRef.current.has(parsedUserId)) {
       onboardedUsersRef.current.add(parsedUserId);
+      onboardFallbackResolvedRef.current = true;
       apiClient.post("/users/onboard").catch((err) => {
         console.error("onboard error:", err?.response?.data ?? err);
       });
@@ -132,13 +188,6 @@ export const KeycloakProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       window.removeEventListener("keycloak-auth-changed", handleAuthChange);
     };
   }, []);
-
-  useEffect(() => {
-    if (keycloak.authenticated) {
-      console.log("[PROVIDER] Detected authenticated change – updating");
-      updateUserInfo();
-    }
-  }, [keycloak.authenticated, keycloak.token]);
 
   return (
     <KeycloakContext.Provider
