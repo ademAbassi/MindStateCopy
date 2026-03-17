@@ -46,6 +46,23 @@ load_dotenv()
 async def lifespan(app):
     """Start scheduler on app startup, stop on shutdown."""
     start_scheduler()
+
+    # Check for embedding dimension mismatch
+    try:
+        from .agents.bank_chat.utils.embeddings import get_embedding_dim
+        from .clients.vector.qdrant_storage import get_collection_dim
+
+        dim_expected = get_embedding_dim()
+        dim_actual = get_collection_dim()
+        if dim_actual and dim_actual != dim_expected:
+            log.warning(
+                f"⚠️ EMBEDDING DIMENSION MISMATCH: Qdrant collection has {dim_actual}d vectors "
+                f"but current provider expects {dim_expected}d. "
+                f"Hit POST /ai/api/bank-agent/rag/reindex to re-embed all documents."
+            )
+    except Exception as e:
+        log.warning(f"Could not check embedding dimensions on startup: {e}")
+
     yield
     stop_scheduler()
 

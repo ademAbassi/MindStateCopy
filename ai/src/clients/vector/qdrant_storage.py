@@ -19,7 +19,7 @@ EMBED_DIM = int(os.getenv("EMBEDDING_DIM"))
 
 client = QdrantClient(
     url=QDRANT_URL,
-    api_key=QDRANT_API_KEY,
+    #api_key=QDRANT_API_KEY,
 )
 
 
@@ -41,6 +41,25 @@ def ensure_collection(dimension: Optional[int] = None):
             logging.info("Created collection %s", QDRANT_COLLECTION)
     except Exception as e:
         logging.error("Qdrant ensure_collection failed: %s", e)
+
+
+def get_collection_dim() -> int | None:
+    """Returns the current collection's vector dimension, or None if it doesn't exist."""
+    try:
+        info = client.get_collection(QDRANT_COLLECTION)
+        return info.config.params.vectors.size
+    except Exception:
+        return None
+
+
+def delete_qdrant_collection():
+    """Delete the entire collection (all vectors + schema)."""
+    try:
+        client.delete_collection(QDRANT_COLLECTION)
+        logging.info("Deleted Qdrant collection: %s", QDRANT_COLLECTION)
+    except Exception as e:
+        logging.error("Failed to delete collection %s: %s", QDRANT_COLLECTION, e)
+        raise
 
 
 # --- Insert vectors ---
