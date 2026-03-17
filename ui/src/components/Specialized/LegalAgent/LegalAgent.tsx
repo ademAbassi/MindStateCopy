@@ -14,7 +14,11 @@ import {
   ChevronDown,
   ChevronRight,
   Menu,
+  Plus,
+  History,
 } from "lucide-react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import { useKeycloakUser } from "../../../auth/KeycloakProvider";
 import { getUser } from "../../../api/users";
 import {
@@ -24,14 +28,14 @@ import {
   extractFilesFromResponse,
   cleanMessageContent,
 } from "../../../api/legalAgent/legalAgentApiV2";
-
+import "./LegalAgentChat.css";
 // ============================================
 // Helper Functions
 // ============================================
 
 const getFileIcon = (filename: string, type?: string) => {
   const ext = type || filename.toLowerCase().split(".").pop();
-  const iconClass = "w-4 h-4 text-black";
+  const iconClass = "legal-file-icon";
   switch (ext) {
     case "docx":
     case "doc":
@@ -126,6 +130,9 @@ type LegalTranslations = {
   cancel: string;
   profileAlt: string;
   userInitialsAria: (initials: string) => string;
+  noTitle: string;
+  thinking: string;
+  loading: string;
 };
 
 const legalTranslations: Record<string, LegalTranslations> = {
@@ -168,6 +175,9 @@ const legalTranslations: Record<string, LegalTranslations> = {
     cancel: "Annuler",
     profileAlt: "Profil",
     userInitialsAria: (initials: string) => `Initiales de l'utilisateur : ${initials}`,
+    noTitle: "Sans titre",
+    thinking: "Réflexion en cours...",
+    loading: "Chargement...",
   },
   English: {
     fileTypes: {
@@ -208,86 +218,9 @@ const legalTranslations: Record<string, LegalTranslations> = {
     cancel: "Cancel",
     profileAlt: "Profile",
     userInitialsAria: (initials: string) => `User initials: ${initials}`,
-  },
-  Espagnol: {
-    fileTypes: {
-      word: "Documento Word",
-      pdf: "PDF",
-      spreadsheet: "Hoja de cálculo",
-      text: "Texto",
-      richText: "Texto enriquecido",
-      document: "Documento",
-    },
-    today: "Hoy",
-    yesterday: "Ayer",
-    thisWeek: "Esta semana",
-    lastWeek: "La semana pasada",
-    thisMonth: "Este mes",
-    lastMonth: "Mes pasado",
-    older: "Más antiguo",
-    sessionLoaded: "Sesión cargada",
-    sessionNotFound: "Sesión no encontrada.",
-    temporaryIssue: "Lo siento, tengo un problema temporal. Inténtelo de nuevo.",
-    downloadUnavailable: "El archivo ya no está disponible. Vuelva a generarlo.",
-    authTitle: "Asistente Legal",
-    authSubtitle: "Inicie sesión para continuar.",
-    history: "Historial",
-    newConsultation: "Nueva consulta",
-    delete: "Eliminar",
-    noConsultations: "¡No se encontraron consultas!",
-    agentTitle: "Agente Legal",
-    newConversation: "Nueva conversación",
-    welcomeTitle: "¡Bienvenido a su Espacio de Cumplimiento Legal!",
-    welcomeSubtitle: "¿Cómo puedo ayudarte hoy?",
-    actionDraftAct: "Redactar un acta",
-    actionLegalQuestion: "Pregunta legal",
-    generatedDocuments: (count: number) => `Documentos generados (${count})`,
-    placeholder: "Describa el documento legal que necesita...",
-    deleteModalTitle: "¿Eliminar esta consulta?",
-    deleteModalBody: "Esta acción no se puede deshacer.",
-    cancel: "Cancelar",
-    profileAlt: "Perfil",
-    userInitialsAria: (initials: string) => `Iniciales del usuario: ${initials}`,
-  },
-  Deutsch: {
-    fileTypes: {
-      word: "Word-Dokument",
-      pdf: "PDF",
-      spreadsheet: "Tabellenkalkulation",
-      text: "Text",
-      richText: "Rich-Text",
-      document: "Dokument",
-    },
-    today: "Heute",
-    yesterday: "Gestern",
-    thisWeek: "Diese Woche",
-    lastWeek: "Letzte Woche",
-    thisMonth: "Dieser Monat",
-    lastMonth: "Letzter Monat",
-    older: "Älter",
-    sessionLoaded: "Sitzung geladen",
-    sessionNotFound: "Sitzung nicht gefunden.",
-    temporaryIssue: "Entschuldigung, es gibt ein vorübergehendes Problem. Bitte versuchen Sie es erneut.",
-    downloadUnavailable: "Die Datei ist nicht mehr verfügbar. Bitte neu generieren.",
-    authTitle: "Juristischer Assistent",
-    authSubtitle: "Bitte melden Sie sich an, um fortzufahren.",
-    history: "Verlauf",
-    newConsultation: "Neue Beratung",
-    delete: "Löschen",
-    noConsultations: "Keine Beratungen gefunden!",
-    agentTitle: "Legal Agent",
-    newConversation: "Neue Konversation",
-    welcomeTitle: "Willkommen in Ihrem Rechtskonformitätsbereich!",
-    welcomeSubtitle: "Wie kann ich Ihnen heute helfen?",
-    actionDraftAct: "Urkunde erstellen",
-    actionLegalQuestion: "Juristische Frage",
-    generatedDocuments: (count: number) => `Generierte Dokumente (${count})`,
-    placeholder: "Beschreiben Sie das juristische Dokument, das Sie benötigen...",
-    deleteModalTitle: "Beratung löschen?",
-    deleteModalBody: "Diese Aktion kann nicht rückgängig gemacht werden.",
-    cancel: "Abbrechen",
-    profileAlt: "Profil",
-    userInitialsAria: (initials: string) => `Benutzerinitialen: ${initials}`,
+    noTitle: "Untitled",
+    thinking: "Thinking...",
+    loading: "Loading...",
   },
 };
 
@@ -303,173 +236,93 @@ const getLocale = (language: string) => {
   switch (language) {
     case "English":
       return "en-US";
-    case "Espagnol":
-      return "es-ES";
-    case "Deutsch":
-      return "de-DE";
     default:
       return "fr-FR";
   }
 };
 
 // ============================================
-// SVG Icons
+// SVG Icons (style Legal)
 // ============================================
 
 const NewConversationIcon = () => (
-  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-<g clip-path="url(#clip0_532_11257)">
-<path d="M12 5V19" stroke="#595959" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M5 12H19" stroke="#595959" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-</g>
-<defs>
-<clipPath id="clip0_532_11257">
-<rect width="24" height="24" fill="white"/>
-</clipPath>
-</defs>
-</svg>
-
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g clipPath="url(#clip0_532_11257)">
+        <path d="M12 5V19" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M5 12H19" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+      </g>
+      <defs>
+        <clipPath id="clip0_532_11257">
+          <rect width="24" height="24" fill="white"/>
+        </clipPath>
+      </defs>
+    </svg>
 );
 
 const NewConversationIcon2 = () => (
-  <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-<g clip-path="url(#clip0_525_9093)">
-<path d="M10 4.16797V15.8346" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M4.16602 10H15.8327" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-</g>
-<defs>
-<clipPath id="clip0_525_9093">
-<rect width="20" height="20" fill="white"/>
-</clipPath>
-</defs>
-</svg>
-);
-
-const HistoryIcon = () => (
-  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-<g clip-path="url(#clip0_532_11261)">
-<path d="M12 8V12L14 14" stroke="#595959" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M3.05078 10.9981C3.27487 8.79817 4.30105 6.75773 5.93351 5.26608C7.56598 3.77443 9.69048 2.936 11.9017 2.91074C14.1128 2.88549 16.2559 3.67518 17.922 5.12915C19.5882 6.58312 20.6607 8.59959 20.935 10.7938C21.2092 12.9881 20.6661 15.2065 19.4091 17.0259C18.1522 18.8452 16.2694 20.1382 14.1201 20.658C11.9707 21.1778 9.70519 20.8881 7.75578 19.8442C5.80636 18.8003 4.3095 17.0752 3.55078 14.9981M3.05078 19.9981V14.9981H8.05078" stroke="#595959" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-</g>
-<defs>
-<clipPath id="clip0_532_11261">
-<rect width="24" height="24" fill="white"/>
-</clipPath>
-</defs>
-</svg>
-
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g clipPath="url(#clip0_525_9093)">
+        <path d="M10 4.16797V15.8346" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M4.16602 10H15.8327" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+      </g>
+      <defs>
+        <clipPath id="clip0_525_9093">
+          <rect width="20" height="20" fill="white"/>
+        </clipPath>
+      </defs>
+    </svg>
 );
 
 const AssistantIcon = () => (
-  <svg width="40" height="40" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <g filter="url(#filter0_i_525_9203)">
-      <rect width="40" height="40" rx="20" fill="#1E293B"/>
-      <g clipPath="url(#clip0_525_9203)">
-        <path d="M15 28H25" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-        <path d="M14 14L20 13L26 14" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-        <path d="M20 11V28" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-        <path d="M17 20L14 14L11 20C11 20.7956 11.3161 21.5587 11.8787 22.1213C12.4413 22.6839 13.2044 23 14 23C14.7956 23 15.5587 22.6839 16.1213 22.1213C16.6839 21.5587 17 20.7956 17 20Z" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-        <path d="M29 20L26 14L23 20C23 20.7956 23.3161 21.5587 23.8787 22.1213C24.4413 22.6839 25.2044 23 26 23C26.7956 23 27.5587 22.6839 28.1213 22.1213C28.6839 21.5587 29 20.7956 29 20Z" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+    <svg width="40" height="40" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g filter="url(#filter0_i_525_9203)">
+        <rect width="40" height="40" rx="20" fill="#1E293B"/>
+        <g clipPath="url(#clip0_525_9203)">
+          <path d="M15 28H25" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+          <path d="M14 14L20 13L26 14" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+          <path d="M20 11V28" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+          <path d="M17 20L14 14L11 20C11 20.7956 11.3161 21.5587 11.8787 22.1213C12.4413 22.6839 13.2044 23 14 23C14.7956 23 15.5587 22.6839 16.1213 22.1213C16.6839 21.5587 17 20.7956 17 20Z" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+          <path d="M29 20L26 14L23 20C23 20.7956 23.3161 21.5587 23.8787 22.1213C24.4413 22.6839 25.2044 23 26 23C26.7956 23 27.5587 22.6839 28.1213 22.1213C28.6839 21.5587 29 20.7956 29 20Z" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+        </g>
       </g>
-    </g>
-    <defs>
-      <filter id="filter0_i_525_9203" x="0" y="0" width="44" height="40" filterUnits="userSpaceOnUse" colorInterpolationFilters="sRGB">
-        <feFlood floodOpacity="0" result="BackgroundImageFix"/>
-        <feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
-        <feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
-        <feOffset dx="4"/>
-        <feGaussianBlur stdDeviation="2"/>
-        <feComposite in2="hardAlpha" operator="arithmetic" k2="-1" k3="1"/>
-        <feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.25 0"/>
-        <feBlend mode="normal" in2="shape" result="effect1_innerShadow_525_9203"/>
-      </filter>
-      <clipPath id="clip0_525_9203">
-        <rect width="24" height="24" fill="white" transform="translate(8 8)"/>
-      </clipPath>
-    </defs>
-  </svg>
+      <defs>
+        <filter id="filter0_i_525_9203" x="0" y="0" width="44" height="40" filterUnits="userSpaceOnUse" colorInterpolationFilters="sRGB">
+          <feFlood floodOpacity="0" result="BackgroundImageFix"/>
+          <feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+          <feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+          <feOffset dx="4"/>
+          <feGaussianBlur stdDeviation="2"/>
+          <feComposite in2="hardAlpha" operator="arithmetic" k2="-1" k3="1"/>
+          <feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.25 0"/>
+          <feBlend mode="normal" in2="shape" result="effect1_innerShadow_525_9203"/>
+        </filter>
+        <clipPath id="clip0_525_9203">
+          <rect width="24" height="24" fill="white" transform="translate(8 8)"/>
+        </clipPath>
+      </defs>
+    </svg>
+);
+
+const DraftIcon = () => (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M11 4H4C3.46957 4 2.96086 4.21071 2.58579 4.58579C2.21071 4.96086 2 5.46957 2 6V20C2 20.5304 2.21071 21.0391 2.58579 21.4142C2.96086 21.7893 3.46957 22 4 22H18C18.5304 22 19.0391 21.7893 19.4142 21.4142C19.7893 21.0391 20 20.5304 20 20V13" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+      <path d="M18.5 2.50001C18.8978 2.10219 19.4374 1.87869 20 1.87869C20.5626 1.87869 21.1022 2.10219 21.5 2.50001C21.8978 2.89784 22.1213 3.4374 22.1213 4.00001C22.1213 4.56262 21.8978 5.10219 21.5 5.50001L12 15L8 16L9 12L18.5 2.50001Z" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+);
+
+const QuestionIcon = () => (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="12" cy="12" r="10" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+      <path d="M9.09 9C9.3251 8.33167 9.78915 7.76811 10.4 7.40913C11.0108 7.05016 11.7289 6.91894 12.4272 7.03871C13.1255 7.15849 13.7588 7.52152 14.2151 8.06353C14.6713 8.60553 14.9211 9.29152 14.92 10C14.92 12 11.92 13 11.92 13" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+      <path d="M12 17H12.01" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
 );
 
 // ============================================
-// Main Component
+// Group Conversations by Date
 // ============================================
 
-export default function LegalAgentChat() {
-  // Auth
-  const { userId, isAuthenticated } = useKeycloakUser();
-
-  const [currentLanguage, setCurrentLanguage] = useState(getSelectedLanguage());
-  const t = useMemo(() => getLegalTranslations(currentLanguage), [currentLanguage]);
-  const locale = useMemo(() => getLocale(currentLanguage), [currentLanguage]);
-
-  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
-  const [expandedGroups, setExpandedGroups] = useState<Set<string>>(
-    () => new Set([getLegalTranslations(getSelectedLanguage()).today])
-  );
-
-  // State
-  const [messages, setMessages] = useState<LegalMessage[]>([]);
-  const [input, setInput] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
-  const [conversationId, setConversationId] = useState<string | null>(null);
-  const [conversations, setConversations] = useState<ConversationResponse[]>([]);
-  const [selectedConversation, setSelectedConversation] = useState<string>("new");
-  const [file, setFile] = useState<File | null>(null);
-  const [isDownloading, setIsDownloading] = useState<{ [key: string]: boolean }>({});
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [deleteCandidate, setDeleteCandidate] = useState<string | null>(null);
-  const [isTyping, setIsTyping] = useState(false);
-  const [isStreaming, setIsStreaming] = useState(false);
-  const [streamingText, setStreamingText] = useState("");
-  const [profileImage, setProfileImage] = useState<string | null>(null);
-
-  
-
-  const [userProfile, setUserProfile] = useState<{
-            firstName?: string;
-            lastName?: string;
-        }>({});
-
-    const getInitialsFromName = () => {
-        if (!userProfile.firstName && !userProfile.lastName) return 'U';
-        const first = userProfile.firstName?.charAt(0) || '';
-        const last = userProfile.lastName?.charAt(0) || '';
-        return (first + last).toUpperCase() || 'U';
-    };
-    const initials = useMemo(() => getInitialsFromName(), [userProfile.firstName, userProfile.lastName]);
-
-    
-  const toggleGroup = (groupName: string) => {
-  setExpandedGroups(prev => {
-    const newSet = new Set(prev);
-    if (newSet.has(groupName)) {
-      newSet.delete(groupName);
-    } else {
-      newSet.add(groupName);
-    }
-    return newSet;
-  });
-};
-
-  useEffect(() => {
-    const syncLanguage = () => {
-      const lang = getSelectedLanguage();
-      if (lang === currentLanguage) return;
-      setCurrentLanguage(lang);
-      setExpandedGroups(new Set([getLegalTranslations(lang).today]));
-    };
-
-    window.addEventListener("storage", syncLanguage);
-    const intervalId = window.setInterval(syncLanguage, 500);
-
-    return () => {
-      window.removeEventListener("storage", syncLanguage);
-      window.clearInterval(intervalId);
-    };
-  }, [currentLanguage]);
-
-//histiry groups
-const groupConversationsByDate = (conversations: ConversationResponse[]) => {
+const groupConversationsByDate = (conversations: ConversationResponse[], t: LegalTranslations) => {
   const now = new Date();
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const yesterday = new Date(today);
@@ -515,15 +368,204 @@ const groupConversationsByDate = (conversations: ConversationResponse[]) => {
     }
   });
 
-  // Remove empty groups
   return Object.entries(groups).filter(([_, convs]) => convs.length > 0);
 };
+
+// ============================================
+// Format Assistant Markdown
+// ============================================
+
+const formatAssistantMarkdown = (md: string) => {
+  const lines = md.replace(/\r\n/g, "\n").split("\n");
+
+  let inFence = false;
+  let sectionOpen = false;
+  let inTable = false;
+
+  const out: string[] = [];
+
+  const isFence = (l: string) => l.trim().startsWith("```");
+  const isMdHeading = (l: string) => /^\s{0,3}#{1,6}\s+/.test(l);
+  const isBoldTitle = (l: string) => /^\s*\*\*[^*]+\*\*\s*$/.test(l);
+  const isHr = (l: string) => /^\s*---+\s*$/.test(l);
+  const isListLine = (l: string) => /^\s*([-*+]|\d+\.)\s+/.test(l);
+  const isTableRow = (l: string) => /^\s*\|.*\|\s*$/.test(l);
+  const isTableSep = (l: string) => /^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?\s*$/.test(l);
+
+  const looksLikeSectionTitle = (l: string) => {
+    const t = l.trim();
+    if (!t) return false;
+    if (isMdHeading(t) || isBoldTitle(t) || isHr(t)) return true;
+    if (t.endsWith(":")) return true;
+    if (/\(\s*\d{4}.*\)/.test(t)) return true;
+    if (t.length >= 28 && !t.endsWith(".") && !isListLine(t)) return true;
+    return false;
+  };
+
+  const closeSection = () => {
+    if (sectionOpen) {
+      out.push("");
+      sectionOpen = false;
+    }
+  };
+
+  for (const rawLine of lines) {
+    if (isFence(rawLine)) {
+      closeSection();
+      inFence = !inFence;
+      out.push(rawLine);
+      continue;
+    }
+    if (inFence) {
+      out.push(rawLine);
+      continue;
+    }
+
+    const line = rawLine.replace(/^\t+/g, "  ").replace(/^\s{4,6}(?![-*+]|\d+\.)/, "");
+    const trimmed = line.trim();
+
+    if (inTable) {
+      if (!trimmed) {
+        out.push("");
+        inTable = false;
+        continue;
+      }
+      if (isTableRow(line) || isTableSep(line)) {
+        out.push(line);
+        continue;
+      }
+      out.push("");
+      inTable = false;
+    }
+
+    if (isTableRow(line) || isTableSep(line)) {
+      closeSection();
+      inTable = true;
+      out.push(line);
+      continue;
+    }
+
+    if (!trimmed) {
+      if (!sectionOpen) out.push("");
+      continue;
+    }
+
+    if (isMdHeading(line) || isBoldTitle(line) || isHr(line)) {
+      closeSection();
+      out.push(line);
+      out.push("");
+      sectionOpen = true;
+      continue;
+    }
+
+    if (looksLikeSectionTitle(line) && !isListLine(line)) {
+      closeSection();
+      out.push(`### ${trimmed.replace(/^#+\s*/, "")}`);
+      out.push("");
+      sectionOpen = true;
+      continue;
+    }
+
+    if (isListLine(line)) {
+      out.push(line);
+      continue;
+    }
+
+    if (sectionOpen) {
+      out.push(`- ${trimmed}`);
+      continue;
+    }
+
+    out.push(trimmed);
+    out.push("");
+  }
+
+  closeSection();
+  return out.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+};
+
+// ============================================
+// Main Component
+// ============================================
+
+export default function LegalAgentChat() {
+  // Auth
+  const { userId, isAuthenticated } = useKeycloakUser();
+
+  const [currentLanguage, setCurrentLanguage] = useState(getSelectedLanguage());
+  const t = useMemo(() => getLegalTranslations(currentLanguage), [currentLanguage]);
+  const locale = useMemo(() => getLocale(currentLanguage), [currentLanguage]);
+
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const [expandedGroups, setExpandedGroups] = useState<Set<string>>(
+      () => new Set([getLegalTranslations(getSelectedLanguage()).today])
+  );
+
+  // State
+  const [messages, setMessages] = useState<LegalMessage[]>([]);
+  const [input, setInput] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const [conversationId, setConversationId] = useState<string | null>(null);
+  const [conversations, setConversations] = useState<ConversationResponse[]>([]);
+  const [selectedConversation, setSelectedConversation] = useState<string>("new");
+  const [file, setFile] = useState<File | null>(null);
+  const [isDownloading, setIsDownloading] = useState<{ [key: string]: boolean }>({});
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [deleteCandidate, setDeleteCandidate] = useState<string | null>(null);
+  const [isTyping, setIsTyping] = useState(false);
+  const [isStreaming, setIsStreaming] = useState(false);
+  const [profileImage, setProfileImage] = useState<string | null>(null);
+  const [showWelcome, setShowWelcome] = useState(true);
+
+  const [userProfile, setUserProfile] = useState<{
+    firstName?: string;
+    lastName?: string;
+  }>({});
+
+  const getInitialsFromName = () => {
+    if (!userProfile.firstName && !userProfile.lastName) return 'U';
+    const first = userProfile.firstName?.charAt(0) || '';
+    const last = userProfile.lastName?.charAt(0) || '';
+    return (first + last).toUpperCase() || 'U';
+  };
+  const initials = useMemo(() => getInitialsFromName(), [userProfile.firstName, userProfile.lastName]);
+
   // Refs
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Scroll to bottom on new messages
+  const toggleGroup = (groupName: string) => {
+    setExpandedGroups(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(groupName)) {
+        newSet.delete(groupName);
+      } else {
+        newSet.add(groupName);
+      }
+      return newSet;
+    });
+  };
+
+  // Language sync
+  useEffect(() => {
+    const syncLanguage = () => {
+      const lang = getSelectedLanguage();
+      if (lang === currentLanguage) return;
+      setCurrentLanguage(lang);
+      setExpandedGroups(new Set([getLegalTranslations(lang).today]));
+    };
+
+    window.addEventListener("storage", syncLanguage);
+    const intervalId = window.setInterval(syncLanguage, 500);
+
+    return () => {
+      window.removeEventListener("storage", syncLanguage);
+      window.clearInterval(intervalId);
+    };
+  }, [currentLanguage]);
+
+  // Scroll to bottom
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, isTyping]);
@@ -545,24 +587,24 @@ const groupConversationsByDate = (conversations: ConversationResponse[]) => {
     try {
       const data = await getUser(userId);
       setUserProfile({
-                    firstName: data.first_name,
-                    lastName: data.last_name,
-                });
+        firstName: data.first_name,
+        lastName: data.last_name,
+      });
       setProfileImage((data as any).profile_image_url || null);
     } catch (err) {
-      console.error("ChatInterface: failed to fetch user profile", err);
+      console.error("Failed to fetch user profile", err);
     }
   }, [userId, isAuthenticated]);
 
   const loadConversations = useCallback(async () => {
     if (!userId) return;
     try {
-  const response = await legalAgentServiceV2.listConversations(userId);
-  const sorted = response.conversations.sort((a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime());
-  setConversations(sorted);
-} catch (error) {
-  console.error("Failed to load conversations:", error);
-}
+      const response = await legalAgentServiceV2.listConversations(userId);
+      const sorted = response.conversations.sort((a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime());
+      setConversations(sorted);
+    } catch (error) {
+      console.error("Failed to load conversations:", error);
+    }
   }, [userId]);
 
   const loadConversation = async (id: string) => {
@@ -575,6 +617,7 @@ const groupConversationsByDate = (conversations: ConversationResponse[]) => {
     setSelectedConversation(id);
     setIsLoading(true);
     setSidebarOpen(false);
+    setShowWelcome(false);
 
     try {
       const history = await legalAgentServiceV2.getMessages(id, userId!);
@@ -586,9 +629,9 @@ const groupConversationsByDate = (conversations: ConversationResponse[]) => {
       }));
 
       setMessages(
-        formatted.length > 0
-          ? formatted
-          : [{ role: "assistant", content: t.sessionLoaded, timestamp: new Date() }]
+          formatted.length > 0
+              ? formatted
+              : [{ role: "assistant", content: t.sessionLoaded, timestamp: new Date() }]
       );
       setConversationId(id);
     } catch (error) {
@@ -609,17 +652,15 @@ const groupConversationsByDate = (conversations: ConversationResponse[]) => {
     setInput("");
     setIsTyping(true);
     setIsStreaming(false);
-    setStreamingText("");
+    setShowWelcome(false);
 
-    // Add user message immediately
     const userMsg: LegalMessage = { role: "user", content: text, timestamp: new Date() };
     setMessages((prev) => [...prev, userMsg]);
 
-    // Add placeholder message for streaming
-    const placeholderMsg: LegalMessage = { 
-      role: "assistant", 
-      content: "", 
-      timestamp: new Date() 
+    const placeholderMsg: LegalMessage = {
+      role: "assistant",
+      content: "",
+      timestamp: new Date()
     };
     setMessages((prev) => [...prev, placeholderMsg]);
 
@@ -629,7 +670,6 @@ const groupConversationsByDate = (conversations: ConversationResponse[]) => {
     try {
       let response;
 
-      // Streaming callback that updates the last message progressively
       const onStreamChunk = (chunk: string) => {
         streamedText += chunk;
         if (!receivedAnyChunk) {
@@ -650,23 +690,18 @@ const groupConversationsByDate = (conversations: ConversationResponse[]) => {
       };
 
       if (!conversationId) {
-        // Start new conversation with streaming
         response = await legalAgentServiceV2.startChat(text, userId, true, onStreamChunk);
         if (response.conversation_id) {
           setConversationId(response.conversation_id);
           setSelectedConversation(response.conversation_id);
         }
-        // Reload conversations to show new one in sidebar
         await loadConversations();
       } else {
-        // Continue existing conversation with streaming
         response = await legalAgentServiceV2.continueChat(conversationId, text, userId, true, onStreamChunk);
       }
 
-      // Extract files from final response
       const files = extractFilesFromResponse(streamedText || response.response, response.filename);
 
-      // Update final message with files if any
       if (files.length > 0) {
         setMessages((prev) => {
           const updated = [...prev];
@@ -683,7 +718,6 @@ const groupConversationsByDate = (conversations: ConversationResponse[]) => {
       }
     } catch (error) {
       console.error("Failed to send message:", error);
-      // Replace placeholder with error message
       setMessages((prev) => {
         const updated = [...prev];
         if (updated.length > 0 && updated[updated.length - 1].role === "assistant") {
@@ -738,6 +772,7 @@ const groupConversationsByDate = (conversations: ConversationResponse[]) => {
     setConversationId(null);
     setSelectedConversation("new");
     setMessages([]);
+    setShowWelcome(true);
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -766,32 +801,27 @@ const groupConversationsByDate = (conversations: ConversationResponse[]) => {
     }
   };
 
-  const confirmDelete = (id: string, e: React.MouseEvent) => {
-    e.stopPropagation();
-    setDeleteCandidate(id);
-  };
-
   // ============================================
   // Render
   // ============================================
 
   if (!isAuthenticated) {
     return (
-      <div className="h-screen bg-gray-100 flex items-center justify-center p-4">
-        <div className="bg-white rounded-2xl shadow-xl p-6 md:p-8 text-center max-w-md w-full mx-4">
-          <FileText className="w-12 h-12 md:w-16 md:h-16 text-indigo-600 mx-auto mb-4" />
-          <h2 className="text-lg md:text-xl font-semibold text-gray-900 mb-2">
-            {t.authTitle}
-          </h2>
-          <p className="text-gray-600 text-sm md:text-base">{t.authSubtitle}</p>
+        <div className="legal-auth-container">
+          <div className="legal-auth-card">
+            <FileText className="legal-auth-icon" />
+            <h2 className="legal-auth-title">{t.authTitle}</h2>
+            <p className="legal-auth-subtitle">{t.authSubtitle}</p>
+          </div>
         </div>
-      </div>
     );
   }
 
+  const currentSessionTitle = conversations.find(c => c.id === selectedConversation)?.title || t.noTitle;
+
   return (
-    <>
-      <style>{`
+      <>
+        <style>{`
         * {
           scrollbar-width: thin;
           scrollbar-color: rgba(0, 0, 0, 0.4) transparent;
@@ -811,422 +841,372 @@ const groupConversationsByDate = (conversations: ConversationResponse[]) => {
             width: 4px;
           }
         }
-        .break-words {
-          overflow-wrap: break-word;
-          word-wrap: break-word;
-          word-break: break-word;
-        }
       `}</style>
 
-      <div className="h-screen bg-gray-100 flex">
-        {/* SIDEBAR OVERLAY */}
-        {sidebarOpen && (
-          <div
-            className="fixed inset-0 bg-black/25 z-40"
-            onClick={() => setSidebarOpen(false)}
-          />
-        )}
-
-        {/* SIDEBAR */}
-        <div
-          className={`fixed inset-y-0 right-0 w-80 bg-white shadow-2xl z-50 flex flex-col transition-transform duration-300 ease-in-out ${
-            sidebarOpen ? "translate-x-0" : "translate-x-full"
-          }`}
-        >
-          <div className="p-6 border-b border-gray-200">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-xl font-semibold text-gray-900">{t.history}</h2>
-              <button
-                onClick={() => setSidebarOpen(false)}
-                className="p-2 hover:bg-gray-100 rounded-lg transition"
-              >
-                <X size={20} className="text-gray-500" />
-              </button>
-            </div>
-            <button
-              onClick={resetToNewConversation}
-              className="w-full py-3 bg-[rgba(61,96,140,1)] hover:bg-[rgba(61,96,140,0.85)] text-white font-medium rounded-xl flex items-center justify-center gap-2 shadow-md text-sm"
-            >
-              <NewConversationIcon2 /> {t.newConsultation}
-            </button>
-          </div>
-          <div className="flex-1 overflow-y-auto p-4 space-y-6">
-  {(() => {
-    const groupedConversations = groupConversationsByDate(conversations);
-    return groupedConversations.map(([label, group]) => {
-      const isExpanded = expandedGroups.has(label);
-      return (
-        <div key={label}>
-          <div 
-            className="text-sm font-medium text-gray-500 mb-2 flex items-center justify-between cursor-pointer"
-            onClick={() => toggleGroup(label)}
-          >
-            {label}
-            {isExpanded ? <ChevronDown size={16} className="text-gray-500" /> : <ChevronRight size={16} className="text-gray-500" />}
-          </div>
-          {isExpanded && (
-            <div className="space-y-3">
-              {group.map((conv) => (
-                <div
-                  key={conv.id}
-                  onClick={() => loadConversation(conv.id)}
-                  className={`p-3 rounded-xl cursor-pointer transition-all group relative ${
-                    selectedConversation === conv.id
-                      ? 'bg-[#F0F0F0]'
-                      : 'hover:bg-gray-100'
-                  }`}
-                >
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setOpenMenuId(openMenuId === conv.id ? null : conv.id);
-                    }}
-                    className="absolute right-3 top-3 opacity-0 group-hover:opacity-100 p-1 hover:bg-gray-200 rounded transition-opacity"
-                  >
-                    <MoreHorizontal size={16} className="text-gray-500" />
-                  </button>
-                  {openMenuId === conv.id && (
-                    <div className="absolute right-0 top-8 bg-white border border-gray-200 rounded-lg shadow-lg z-10">
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setDeleteCandidate(conv.id);
-                          setOpenMenuId(null);
-                        }}
-                        className="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 w-full"
-                      >
-                        <Trash2 size={14} />
-                        {t.delete}
-                      </button>
-                    </div>
-                  )}
-                  <div className="pr-10">
-                    <p className="font-medium text-gray-900 truncate break-words text-sm">
-                      {conv.title}
-                    </p>
-                    <p className="text-xs text-gray-400 mt-1">
-                      {formatDateShort(conv.updated_at, locale)}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
+        <div className="legal-root">
+          {/* SIDEBAR OVERLAY */}
+          {sidebarOpen && (
+              <div
+                  className="legal-drawer-overlay legal-drawer-overlay-open"
+                  onClick={() => setSidebarOpen(false)}
+              />
           )}
-        </div>
-      );
-    });
-  })()}
-  {conversations.length === 0 && (
-    <p className="text-center text-gray-400 py-10 text-sm">
-      {t.noConsultations}
-    </p>
-  )}
-</div>
-        </div>
 
-        {/* MAIN CHAT */}
-        <div className="flex-1 flex flex-col bg-white">
-          {/* HEADER */}
-          <div className="border-b border-gray-200 px-6 py-4 flex items-center justify-between">
-            <h1 className="text-xl font-semibold text-gray-900">{t.agentTitle}</h1>
-            <div className="flex items-center gap-3">
+          {/* SIDEBAR */}
+          <aside
+              className={`legal-drawer ${sidebarOpen ? "legal-drawer-open" : ""}`}
+              role="dialog"
+              aria-modal="true"
+              aria-hidden={!sidebarOpen}
+          >
+            <div className="legal-drawer-header">
+              <h2 className="legal-drawer-title">{t.history}</h2>
               <button
-                onClick={resetToNewConversation}
-                className="p-2 hover:bg-gray-100 rounded-lg transition"
-                title={t.newConversation}
+                  type="button"
+                  className="legal-drawer-close"
+                  onClick={() => setSidebarOpen(false)}
+                  aria-label="Close"
               >
-                <NewConversationIcon />
-              </button>
-              <button
-                onClick={() => setSidebarOpen(true)}
-                className="p-2 hover:bg-gray-100 rounded-lg transition"
-                title={t.history}
-              >
-                <Menu />
+                <X size={18} />
               </button>
             </div>
-          </div>
 
-          {/* MESSAGES */}
-          <div className="flex-1 overflow-y-auto p-6" style={{paddingTop: '60px'}}>
-            {messages.length === 0 ? (
-              /* WELCOME SCREEN */
-              <div className="h-full flex flex-col items-center justify-center">
-                <div className="relative flex items-center justify-center mb-12">
-                  <div
-                    className="absolute"
-                    style={{
-                      width: '600px',
-                      height: '300px',
-                      background: `
-                        radial-gradient(
-                          ellipse,
-                          rgba(139, 179, 207, 0.8) 0%,
-                          rgba(139, 179, 207, 0.6) 20%,
-                          rgba(139, 179, 207, 0.4) 40%,
-                          rgba(139, 179, 207, 0.2) 60%,
-                          transparent 80%
-                        )
-                      `,
-                      filter: 'blur(80px)',
-                      opacity: 1,
-                      top: '50%',
-                      left: '50%',
-                      transform: 'translate(-50%, -50%)',
-                      zIndex: 0,
-                      pointerEvents: 'none',
-                    }}
-                  ></div>
-                  <div className="relative z-10 w-16 h-16 rounded-full bg-[#1E293B] flex items-center justify-center">
-                    <svg width="32" height="32" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
-                      <g clipPath="url(#clip0)">
-                        <path d="M15 28H25" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                        <path d="M14 14L20 13L26 14" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                        <path d="M20 11V28" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                        <path d="M17 20L14 14L11 20C11 20.7956 11.3161 21.5587 11.8787 22.1213C12.4413 22.6839 13.2044 23 14 23C14.7956 23 15.5587 22.6839 16.1213 22.1213C16.6839 21.5587 17 20.7956 17 20Z" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                        <path d="M29 20L26 14L23 20C23 20.7956 23.3161 21.5587 23.8787 22.1213C24.4413 22.6839 25.2044 23 26 23C26.7956 23 27.5587 22.6839 28.1213 22.1213C28.6839 21.5587 29 20.7956 29 20Z" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                      </g>
-                      <defs>
-                        <clipPath id="clip0">
-                          <rect width="24" height="24" fill="white" transform="translate(8 8)"/>
-                        </clipPath>
-                      </defs>
-                    </svg>
+            <div className="legal-drawer-content">
+              <button
+                  type="button"
+                  className="legal-new-chat-btn"
+                  onClick={resetToNewConversation}
+              >
+                <NewConversationIcon2 />
+                <span>{t.newConsultation}</span>
+              </button>
+
+              <div className="legal-history-list">
+                {conversations.length === 0 ? (
+                    <div className="legal-history-empty">
+                      <div className="legal-history-empty-title">{t.noConsultations}</div>
+                    </div>
+                ) : (
+                    (() => {
+                      const groupedConversations = groupConversationsByDate(conversations, t);
+                      return groupedConversations.map(([label, group]) => {
+                        const isExpanded = expandedGroups.has(label);
+                        return (
+                            <div key={label} className="legal-history-group">
+                              <button
+                                  type="button"
+                                  className="legal-history-group-header"
+                                  onClick={() => toggleGroup(label)}
+                              >
+                                <span className="legal-history-group-title">{label}</span>
+                                {isExpanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+                              </button>
+
+                              {isExpanded && (
+                                  <div className="legal-history-items">
+                                    {group.map((conv) => (
+                                        <div
+                                            key={conv.id}
+                                            className={`legal-history-item ${selectedConversation === conv.id ? "legal-history-item-active" : ""}`}
+                                            onClick={() => loadConversation(conv.id)}
+                                            role="button"
+                                            tabIndex={0}
+                                        >
+                                          <span className="legal-history-item-title">{conv.title || t.noTitle}</span>
+
+                                          <button
+                                              type="button"
+                                              className="legal-history-item-delete"
+                                              onClick={(e) => {
+                                                e.stopPropagation();
+                                                setDeleteCandidate(conv.id);
+                                              }}
+                                              aria-label={t.delete}
+                                              title={t.delete}
+                                          >
+                                            <Trash2 size={16} />
+                                          </button>
+                                        </div>
+                                    ))}
+                                  </div>
+                              )}
+                            </div>
+                        );
+                      });
+                    })()
+                )}
+              </div>
+            </div>
+          </aside>
+
+          {/* MAIN CHAT */}
+          <div className="legal-main">
+            <div className="legal-chat-container">
+              {/* HEADER */}
+              <div className="legal-header">
+                <div className="legal-header-grid">
+                  <div className="legal-header-left">
+                    <div className="legal-header-title">{t.agentTitle}</div>
                   </div>
-                </div>
-                <h2 className="text-2xl font-semibold text-gray-900 mb-2">
-                  {t.welcomeTitle}
-                </h2>
-                <p className="text-gray-600 mb-8">{t.welcomeSubtitle}</p>
-                
-                <div className="grid grid-cols-2 gap-4 max-w-2xl">
-                  <button 
-                    onClick={() => setInput(t.actionDraftAct)}
-                    className="flex items-center gap-3 p-4 bg-white border border-gray-200 rounded-xl hover:bg-gray-50 transition text-left"
-                  >
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                      <path d="M11 4H4C3.46957 4 2.96086 4.21071 2.58579 4.58579C2.21071 4.96086 2 5.46957 2 6V20C2 20.5304 2.21071 21.0391 2.58579 21.4142C2.96086 21.7893 3.46957 22 4 22H18C18.5304 22 19.0391 21.7893 19.4142 21.4142C19.7893 21.0391 20 20.5304 20 20V13" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                      <path d="M18.5 2.50001C18.8978 2.10219 19.4374 1.87869 20 1.87869C20.5626 1.87869 21.1022 2.10219 21.5 2.50001C21.8978 2.89784 22.1213 3.4374 22.1213 4.00001C22.1213 4.56262 21.8978 5.10219 21.5 5.50001L12 15L8 16L9 12L18.5 2.50001Z" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                    </svg>
-                    <span className="text-sm text-gray-700">{t.actionDraftAct}</span>
-                  </button>
-                  
-                  
-                  <button 
-                    onClick={() => setInput(t.actionLegalQuestion)}
-                    className="flex items-center gap-3 p-4 bg-white border border-gray-200 rounded-xl hover:bg-gray-50 transition text-left"
-                  >
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                      <circle cx="12" cy="12" r="10" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                      <path d="M9.09 9C9.3251 8.33167 9.78915 7.76811 10.4 7.40913C11.0108 7.05016 11.7289 6.91894 12.4272 7.03871C13.1255 7.15849 13.7588 7.52152 14.2151 8.06353C14.6713 8.60553 14.9211 9.29152 14.92 10C14.92 12 11.92 13 11.92 13" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                      <path d="M12 17H12.01" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                    </svg>
-                    <span className="text-sm text-gray-700">{t.actionLegalQuestion}</span>
-                  </button>
+
+                  <div className="legal-header-center">
+                    {currentSessionTitle}
+                  </div>
+
+                  <div className="legal-header-right">
+                    <button
+                        className="legal-header-btn"
+                        onClick={resetToNewConversation}
+                        title={t.newConversation}
+                        type="button"
+                    >
+                      <Plus size={22} color="#595959" />
+                    </button>
+
+                    <button
+                        className="legal-header-btn"
+                        onClick={() => setSidebarOpen(true)}
+                        title={t.history}
+                        type="button"
+                    >
+                      <History size={22} color="#595959" />
+                    </button>
+                  </div>
                 </div>
               </div>
-            ) : (
-              /* MESSAGES */
-              <div className="max-w-full mx-auto space-y-6">
-                {messages.map((msg, i) => (
-                  <div
-                    key={i}
-                    className={`flex gap-3 items-start ${msg.role === "user" ? "justify-end" : "justify-start"}`}
-                  >
-                    {msg.role === "assistant" && (
-                      <div className="flex-shrink-0">
+
+              {/* MESSAGES */}
+              <div className="legal-messages-container">
+                {isLoading ? (
+                    <div className="legal-loading">
+                      <div className="legal-loading-inner">
+                        <Loader2 className="legal-spinner" />
+                        <span>{t.loading}</span>
+                      </div>
+                    </div>
+                ) : messages.length === 0 && showWelcome ? (
+                    /* WELCOME SCREEN */
+                    <div className="legal-welcome">
+                      <div className="legal-welcome-glow" />
+                      <div className="legal-welcome-avatar">
                         <AssistantIcon />
                       </div>
-                    )}
-                    
-                    <div className={`flex flex-col ${msg.role === "user" ? "items-end" : "items-start"} max-w-3xl`}>
-                      <div
-                        className={`px-6 py-4 rounded-2xl break-words ${
-                          msg.role === "user"
-                            ? "bg-[#F5F5F5] text-gray-900"
-                            : "text-gray-800"
-                        }`}
-                      >
-                        <div
-                          className="text-base leading-relaxed whitespace-pre-wrap break-words"
-                          dangerouslySetInnerHTML={{
-                            __html: msg.content.replace(
-                              /\*\*(.*?)\*\*/g,
-                              "<strong class='font-semibold'>$1</strong>"
-                            ),
-                          }}
-                        />
 
-                        {msg.files && msg.files.length > 0 && (
-                          <div className="mt-4 pt-4 border-t border-gray-300">
-                            <div className="flex items-center gap-2 mb-3 text-gray-800">
-                              <FileText className="w-4 h-4 text-black" />
-                              <span className="text-sm font-medium">
-                                {t.generatedDocuments(msg.files.length)}
-                              </span>
-                            </div>
-                            <div className="space-y-3">
-                              {msg.files.map((f, idx) => (
-                                <div
-                                  key={idx}
-                                  className="flex items-center justify-between p-3 bg-gray-100 rounded-xl border border-gray-300 hover:bg-gray-200 transition-all"
-                                >
-                                  <div className="flex items-center gap-3 min-w-0 flex-1">
-                                    {getFileIcon(f.name, f.type)}
-                                    <div className="min-w-0 flex-1">
-                                      <div className="font-medium text-black text-sm truncate break-words">
-                                        {f.name}
-                                      </div>
-                                      <div className="text-xs text-gray-600">
-                                        {getFileTypeLabel(f.type, t.fileTypes)}
-                                      </div>
-                                    </div>
-                                  </div>
-                                  <button
-                                    onClick={() => downloadDocument(f.name)}
-                                    className="p-2 text-gray-700 hover:bg-gray-300 rounded-lg transition flex-shrink-0 ml-2"
-                                  >
-                                    {isDownloading[f.name] ? (
-                                      <Loader2 className="w-4 h-4 animate-spin" />
-                                    ) : (
-                                      <Download className="w-4 h-4" />
-                                    )}
-                                  </button>
+                      <h2 className="legal-welcome-title">
+                        {t.welcomeTitle}
+                      </h2>
+                      <p className="legal-welcome-subtitle">{t.welcomeSubtitle}</p>
+
+                      <div className="legal-welcome-actions">
+                        <button
+                            className="legal-welcome-action"
+                            onClick={() => setInput(t.actionDraftAct)}
+                            type="button"
+                        >
+                          <DraftIcon />
+                          <span>{t.actionDraftAct}</span>
+                        </button>
+
+                        <button
+                            className="legal-welcome-action"
+                            onClick={() => setInput(t.actionLegalQuestion)}
+                            type="button"
+                        >
+                          <QuestionIcon />
+                          <span>{t.actionLegalQuestion}</span>
+                        </button>
+                      </div>
+                    </div>
+                ) : (
+                    /* MESSAGES */
+                    <div className="legal-messages">
+                      {messages.map((msg, i) => {
+                        const last = i === messages.length - 1;
+                        const showTyping = isTyping && last && msg.role === "assistant" && msg.content.trim() === "";
+
+                        return (
+                            <div
+                                key={`${msg.role}-${i}`}
+                                className={`legal-message-row ${msg.role === "user" ? "legal-message-row-user" : "legal-message-row-assistant"}`}
+                            >
+                              <div className={`legal-message ${msg.role === "user" ? "legal-message-user" : "legal-message-assistant"}`}>
+                                <div className={`legal-avatar ${msg.role === "user" ? "legal-avatar-user" : ""}`}>
+                                  {msg.role === "user" ? (
+                                      profileImage ? (
+                                          <img src={profileImage} alt={t.profileAlt} className="legal-avatar-img" />
+                                      ) : (
+                                          <div className="legal-avatar-initials legal-avatar-initials-user">{initials}</div>
+                                      )
+                                  ) : (
+                                      <AssistantIcon />
+                                  )}
                                 </div>
-                              ))}
+
+                                <div className="legal-message-content">
+                                  {msg.role === "user" ? (
+                                      <div className="legal-message-bubble-user">
+                                        <p className="legal-message-text">{msg.content}</p>
+                                      </div>
+                                  ) : (
+                                      <div className="legal-message-bubble-assistant">
+                                        <div className="legal-markdown">
+                                          {showTyping ? (
+                                              <div className="legal-typing">
+                                                <div className="legal-typing-dots">
+                                                  <div className="legal-typing-dot" />
+                                                  <div className="legal-typing-dot" />
+                                                  <div className="legal-typing-dot" />
+                                                </div>
+                                                <span>{t.thinking}</span>
+                                              </div>
+                                          ) : (
+                                              <ReactMarkdown
+                                                  remarkPlugins={[remarkGfm]}
+                                                  components={{
+                                                    p: ({ children }) => <div className="legal-markdown-paragraph">{children}</div>,
+                                                  }}
+                                              >
+                                                {formatAssistantMarkdown(msg.content)}
+                                              </ReactMarkdown>
+                                          )}
+                                        </div>
+
+                                        {msg.files && msg.files.length > 0 && (
+                                            <div className="legal-files">
+                                              <div className="legal-files-header">
+                                                <FileText size={16} />
+                                                <span>{t.generatedDocuments(msg.files.length)}</span>
+                                              </div>
+                                              <div className="legal-files-list">
+                                                {msg.files.map((f, idx) => (
+                                                    <div key={idx} className="legal-file">
+                                                      <div className="legal-file-info">
+                                                        {getFileIcon(f.name, f.type)}
+                                                        <div>
+                                                          <div className="legal-file-name">{f.name}</div>
+                                                          <div className="legal-file-type">
+                                                            {getFileTypeLabel(f.type, t.fileTypes)}
+                                                          </div>
+                                                        </div>
+                                                      </div>
+                                                      <button
+                                                          onClick={() => downloadDocument(f.name)}
+                                                          className="legal-file-download"
+                                                          disabled={isDownloading[f.name]}
+                                                      >
+                                                        {isDownloading[f.name] ? (
+                                                            <Loader2 size={16} className="legal-spin" />
+                                                        ) : (
+                                                            <Download size={16} />
+                                                        )}
+                                                      </button>
+                                                    </div>
+                                                ))}
+                                              </div>
+                                            </div>
+                                        )}
+                                      </div>
+                                  )}
+                                </div>
+                              </div>
                             </div>
-                          </div>
-                        )}
-                      </div>
+                        );
+                      })}
+
+                      <div ref={messagesEndRef} />
                     </div>
+                )}
 
-                    {msg.role === "user" && (
-                      <div className="flex-shrink-0">
-                        {profileImage ? (
-                          <img
-                            src={profileImage}
-                            alt={t.profileAlt}
-                            className="w-10 h-10 rounded-full"
-                          />
-                        ) : (
-                          <div
-    aria-label={t.userInitialsAria(initials)}
-    style={{
-      width: 40,
-      height: 40,
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      borderRadius: 1000,
-      background: '#E5E7EB',
-      color: '#374151',
-      fontWeight: 600,
-      userSelect: 'none',
-    }}
-  >
-    {initials}
-  </div>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                ))}
-
-                <div ref={messagesEndRef} />
+                {(isLoading || (messages.length === 0 && showWelcome)) && <div ref={messagesEndRef} />}
               </div>
-            )}
-          </div>
 
-          {/* INPUT AREA */}
-          <div className="p-6 bg-white">
-            <div className="w-full max-w-full px-4">
-              <input
-                ref={fileInputRef}
-                type="file"
-                className="hidden"
-                onChange={handleFileChange}
-                accept=".pdf,.docx,.txt,.jpg,.png,.xlsx,.xls,.csv,.rtf"
-              />
+              {/* INPUT AREA */}
+              <div className="legal-input-container">
+                <div className="legal-input-wrapper">
+                  <input
+                      ref={fileInputRef}
+                      type="file"
+                      className="legal-file-input"
+                      onChange={handleFileChange}
+                      accept=".pdf,.docx,.txt,.jpg,.png,.xlsx,.xls,.csv,.rtf"
+                  />
 
-              {file && (
-                <div className="mb-4 p-4 bg-white rounded-2xl border border-gray-200 flex items-center justify-between shadow-sm">
-                  <div className="flex items-center gap-3 min-w-0 flex-1">
-                    {getFileIcon(file.name)}
-                    <div className="min-w-0">
-                      <p className="font-medium text-gray-900 truncate break-words text-sm">
-                        {file.name}
-                      </p>
-                      <p className="text-xs text-gray-500">{formatFileSize(file.size)}</p>
-                    </div>
+                  {file && (
+                      <div className="legal-file-preview">
+                        <div className="legal-file-preview-info">
+                          {getFileIcon(file.name)}
+                          <div>
+                            <p className="legal-file-preview-name">{file.name}</p>
+                            <p className="legal-file-preview-size">{formatFileSize(file.size)}</p>
+                          </div>
+                        </div>
+                        <button
+                            onClick={resetFileInput}
+                            className="legal-file-preview-remove"
+                        >
+                          <X size={18} />
+                        </button>
+                      </div>
+                  )}
+
+                  <div className="legal-input-field">
+                  <textarea
+                      ref={textareaRef}
+                      value={input}
+                      onChange={(e) => {
+                        setInput(e.target.value);
+                        adjustTextareaHeight();
+                      }}
+                      onKeyDown={handleKeyPress}
+                      placeholder={t.placeholder}
+                      className="legal-textarea"
+                      rows={1}
+                  />
+                    <button
+                        onClick={sendMessage}
+                        disabled={isTyping || !input.trim()}
+                        className="legal-send-btn"
+                        title="Envoyer"
+                    >
+                      {isTyping ? (
+                          <Loader2 className="legal-send-icon legal-spin" />
+                      ) : (
+                          <Send size={18} className="legal-send-icon" />
+                      )}
+                    </button>
                   </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Delete Confirmation Modal */}
+        {deleteCandidate && (
+            <div className="legal-modal-overlay">
+              <div className="legal-modal">
+                <div className="legal-modal-header">
+                  <Trash2 size={20} className="legal-modal-icon" />
+                  <h3 className="legal-modal-title">{t.deleteModalTitle}</h3>
+                </div>
+                <p className="legal-modal-body">{t.deleteModalBody}</p>
+                <div className="legal-modal-actions">
                   <button
-                    onClick={resetFileInput}
-                    className="p-2 hover:bg-red-50 rounded-lg transition flex-shrink-0 ml-2"
+                      onClick={() => setDeleteCandidate(null)}
+                      className="legal-modal-btn legal-modal-btn-secondary"
                   >
-                    <X className="w-5 h-5 text-red-500" />
+                    {t.cancel}
+                  </button>
+                  <button
+                      onClick={deleteConversation}
+                      className="legal-modal-btn legal-modal-btn-primary"
+                  >
+                    {t.delete}
                   </button>
                 </div>
-              )}
-
-              <div className="bg-[#F5F5F5] border border-gray-200 rounded-xl flex items-center p-3 focus-within:bg-white transition-colors">
-                <textarea
-                  ref={textareaRef}
-                  value={input}
-                  onChange={(e) => {
-                    setInput(e.target.value);
-                    adjustTextareaHeight();
-                  }}
-                  onKeyDown={handleKeyPress}
-                  placeholder={t.placeholder}
-                  className="flex-1 bg-transparent resize-none focus:outline-none text-gray-900 placeholder-gray-500 break-words text-sm"
-                  rows={1}
-                  style={{ minHeight: "24px", maxHeight: "120px" }}
-                />
-                <button
-                  onClick={sendMessage}
-                  disabled={!input.trim() || isLoading}
-                  className={`ml-3 p-2 rounded-lg transition-all flex-shrink-0 ${
-                    input.trim() && !isLoading
-                      ? "bg-indigo-600 text-white hover:bg-indigo-700"
-                      : "bg-gray-300 text-gray-500"
-                  }`}
-                >
-                  <Send size={18} />
-                </button>
               </div>
             </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Delete Confirmation Modal */}
-      {deleteCandidate && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl shadow-2xl p-6 max-w-sm w-full mx-4">
-            <div className="flex items-center gap-3 mb-4">
-              <Trash2 className="w-6 h-6 text-red-500" />
-              <h3 className="text-lg font-semibold text-gray-900">
-                {t.deleteModalTitle}
-              </h3>
-            </div>
-            <p className="text-sm text-gray-600 mb-6">{t.deleteModalBody}</p>
-            <div className="flex justify-end gap-3">
-              <button
-                onClick={() => setDeleteCandidate(null)}
-                className="px-5 py-2 text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg transition text-sm"
-              >
-                {t.cancel}
-              </button>
-              <button
-                onClick={deleteConversation}
-                className="px-5 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition text-sm"
-              >
-                {t.delete}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-    </>
+        )}
+      </>
   );
 }
