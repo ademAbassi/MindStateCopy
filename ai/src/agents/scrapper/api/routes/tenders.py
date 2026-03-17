@@ -1,7 +1,9 @@
 # ai/src/agents/scrapper/api/routes/tenders.py
-from typing import Optional
+import asyncio
+from typing import Optional, Dict, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import StreamingResponse
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
@@ -13,7 +15,7 @@ from ...services.normalization_service import normalize_and_persist_all
 from ...scheduler import get_scheduler_status, toggle_scheduler
 from ...utils.logger import log
 from ..schemas.tender import (TenderSummary, TenderDetail, TenderListResponse, ScrapeResponse, NormalizeResponse,
-                              StatsResponse, SchedulerStatusResponse, SchedulerToggleResponse)
+                              StatsResponse, SchedulerStatusResponse, SchedulerToggleResponse, PipelineStepEvent)
 
 
 router = APIRouter(prefix="/api/scrapper", tags=["Tenders"])
@@ -55,6 +57,54 @@ def trigger_normalization(db: Session = Depends(get_db)):
         log.error(f"[TENDERS] Normalization failed: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
+
+@router.post("/run-pipeline")
+def run_pipeline(db: Session = Depends(get_db)):
+    """Run full pipeline (scrape + normalize) and stream progress via SSE."""
+    log.info(f"[TENDERS] Pipeline streaming triggered via API")
+    return StreamingResponse(_pipeline_stream(db), media_type="text/event-stream")
+
+
+async def _pipeline_stream(db: Session):
+    """Generator for SSE pipeline events."""
+    def _emit(step: int, label: str, status: str, data: Optional[Dict[str, Any]] = None) -> str:
+        event = PipelineStepEvent(step=step, label=label, status=status, data=data)
+        return f"data: {event.model_dump_json()}\n\n"
+
+    total_stats: Dict[str, Any] = {"scrape": None, "normalize": None}
+
+    # Step 1: Scrape
+    yield _emit(1, "Scraping TUNEPS portal", "running")
+    await asyncio.sleep(0.1)  # small yield to ensure flush
+
+    try:
+        scrape_result = await asyncio.to_thread(scrape_and_persist, db)
+        total_stats["scrape"] = scrape_result
+        yield _emit(1, "Scraping TUNEPS portal", "done", scrape_result)
+    except Exception as e:
+        log.error(f"[TENDERS_SSE] Scrape failed: {e}")
+        yield _emit(1, "Scraping TUNEPS portal", "error", {"error": str(e)})
+        yield _emit(3, "Pipeline complete with errors", "error")
+        return
+
+    # Step 2: Normalize
+    yield _emit(2, "Normalizing tenders", "running")
+    await asyncio.sleep(0.1)
+
+    try:
+        norm_result = await asyncio.to_thread(normalize_and_persist_all, db)
+        total_stats["normalize"] = norm_result
+
+        status = "error" if norm_result.get("locked") else "done"
+        yield _emit(2, "Normalizing tenders", status, norm_result)
+    except Exception as e:
+        log.error(f"[TENDERS_SSE] Normalization failed: {e}")
+        yield _emit(2, "Normalizing tenders", "error", {"error": str(e)})
+        yield _emit(3, "Pipeline complete with errors", "error")
+        return
+
+    # Step 3: Complete
+    yield _emit(3, "Pipeline complete", "done", total_stats)
 
 # ─── Tender CRUD ─────────────────────────────────────────────────
 

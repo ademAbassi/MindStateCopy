@@ -73,6 +73,128 @@ interface IdentityCardData {
     expirationDate?: string;
 }
 
+interface EmailConfirmationPreview {
+    to: string;
+    cc?: string;
+    subject: string;
+    body: string;
+    confirmationQuestion: string;
+    approveValue: string;
+    rejectValue: string;
+    approveLabel: string;
+    rejectLabel: string;
+}
+
+interface EditableEmailDraft {
+    to: string;
+    cc: string;
+    subject: string;
+    body: string;
+    confirmationQuestion: string;
+    approveValue: string;
+    rejectValue: string;
+    approveLabel: string;
+    rejectLabel: string;
+}
+
+const normalizeMailField = (value: string) =>
+    value.replace(/\s+/g, " ").trim().replace(/^["']|["']$/g, "");
+
+const sanitizeConfirmationQuestion = (value: string) =>
+    value
+        .replace(/\*\*/g, "")
+        .replace(/\(\s*(?:oui|yes)\s*\/\s*(?:non|no)\s*\)/gi, "")
+        .replace(/\b(?:oui|yes)\s*\/\s*(?:non|no)\b/gi, "")
+        .replace(/\s+([?!:;,.])/g, "$1")
+        .replace(/\s{2,}/g, " ")
+        .trim();
+
+const toEditableEmailDraft = (preview: EmailConfirmationPreview): EditableEmailDraft => ({
+    to: preview.to,
+    cc: preview.cc || "",
+    subject: preview.subject,
+    body: preview.body,
+    confirmationQuestion: preview.confirmationQuestion,
+    approveValue: preview.approveValue,
+    rejectValue: preview.rejectValue,
+    approveLabel: preview.approveLabel,
+    rejectLabel: preview.rejectLabel
+});
+
+const buildEditedEmailApprovalMessage = (draft: EditableEmailDraft): string => {
+    const ccPart = draft.cc.trim() ? `\nCC: ${draft.cc.trim()}` : "";
+    const isEnglish = draft.approveValue.toLowerCase() === "yes";
+
+    const header = isEnglish
+        ? "Use exactly this updated version for the email:"
+        : "Utilise exactement cette version modifiee pour l'email:";
+    const footer = isEnglish
+        ? "Confirm and send this exact content."
+        : "Confirme et envoie exactement ce contenu.";
+
+    return `${draft.approveValue}
+
+${header}
+To: ${draft.to.trim()}${ccPart}
+Subject: ${draft.subject.trim()}
+
+Body:
+${draft.body.trim()}
+
+${footer}`;
+};
+
+const parseEmailConfirmationPreview = (rawContent: string): EmailConfirmationPreview | null => {
+    if (!rawContent) return null;
+
+    const normalizedContent = rawContent
+        .replace(/\r\n/g, "\n")
+        .replace(/\*\*\s*(To|CC|Cc|Subject|Body|Message Body)\s*:\s*\*\*/gi, "$1:")
+        .trim();
+
+    const bodyLabelMatch = normalizedContent.match(/(?:Body|Message Body)\s*:\s*/i);
+    if (!bodyLabelMatch || bodyLabelMatch.index === undefined) return null;
+
+    const headerContent = normalizedContent.slice(0, bodyLabelMatch.index).trim();
+    const toMatch = headerContent.match(/To:\s*([\s\S]*?)(?=\s+(?:CC|Cc):|\s+Subject:|$)/i);
+    const ccMatch = headerContent.match(/(?:CC|Cc):\s*([\s\S]*?)(?=\s+Subject:|$)/i);
+    const subjectMatch = headerContent.match(/Subject:\s*([\s\S]*?)$/i);
+
+    if (!toMatch || !subjectMatch) return null;
+
+    const lines = normalizedContent
+        .split("\n")
+        .map(line => line.trim())
+        .filter(Boolean);
+
+    const confirmationQuestion =
+        [...lines].reverse().find(line => /(oui\s*\/\s*non|yes\s*\/\s*no)/i.test(line)) || "";
+
+    if (!confirmationQuestion) return null;
+
+    const bodyStartIndex = bodyLabelMatch.index + bodyLabelMatch[0].length;
+    const confirmationIndex = normalizedContent.lastIndexOf(confirmationQuestion);
+    if (confirmationIndex <= bodyStartIndex) return null;
+
+    const body = normalizedContent.slice(bodyStartIndex, confirmationIndex).trim();
+    if (!body) return null;
+
+    const hasEnglishDecision = /yes\s*\/\s*no/i.test(confirmationQuestion);
+    const cleanedConfirmationQuestion = sanitizeConfirmationQuestion(confirmationQuestion);
+
+    return {
+        to: normalizeMailField(toMatch[1]),
+        cc: ccMatch ? normalizeMailField(ccMatch[1]) : undefined,
+        subject: normalizeMailField(subjectMatch[1]),
+        body,
+        confirmationQuestion: cleanedConfirmationQuestion,
+        approveValue: hasEnglishDecision ? "yes" : "oui",
+        rejectValue: hasEnglishDecision ? "no" : "non",
+        approveLabel: hasEnglishDecision ? "Yes" : "Oui",
+        rejectLabel: hasEnglishDecision ? "No" : "Non"
+    };
+};
+
 // Avatar pour l'utilisateur (modifié pour utiliser la photo de profil)
 const UserAvatar = ({ profileImage, initials = "U" }: { profileImage?: string; initials?: string }) => {
     return (
@@ -332,6 +454,7 @@ const BankAgentChat: React.FC = () => {
     const ragFileInputRef = useRef<HTMLInputElement>(null);
     const [downloadingFiles, setDownloadingFiles] = useState<Set<string>>(new Set());
     const [downloadedFiles, setDownloadedFiles] = useState<Set<string>>(new Set());
+    const [emailDraftEdits, setEmailDraftEdits] = useState<Record<number, EditableEmailDraft>>({});
     const plusMenuRef = useRef<HTMLDivElement>(null); // Référence pour le menu "+"
 
     // Traductions pour chaque langue
@@ -401,7 +524,15 @@ const BankAgentChat: React.FC = () => {
             removeFile: "Supprimer le fichier",
             docUploadError: "❌ Seuls les fichiers .doc et .docx sont acceptés.",
             manageDocumentAction: "Gérer les documents",
-            scanAction: "Scanner"
+            scanAction: "Scanner",
+            emailPreviewTitle: "Email prêt à envoyer",
+            toLabel: "To",
+            ccLabel: "CC",
+            subjectLabel: "Objet",
+            bodyLabel: "Message",
+            emailConfirmPrompt: "Souhaitez-vous envoyer cet email ?",
+            emailApprove: "Oui",
+            emailReject: "Non"
         },
         'English': {
             loading: "Loading...",
@@ -468,7 +599,15 @@ const BankAgentChat: React.FC = () => {
             removeFile: "Remove file",
             docUploadError: "❌ Only .doc and .docx files are accepted.",
             manageDocumentAction: "Manage documents",
-            scanAction: "Scan"
+            scanAction: "Scan",
+            emailPreviewTitle: "Email ready to send",
+            toLabel: "To",
+            ccLabel: "CC",
+            subjectLabel: "Subject",
+            bodyLabel: "Body",
+            emailConfirmPrompt: "Do you want me to send this email?",
+            emailApprove: "Yes",
+            emailReject: "No"
         },
         'Espagnol': {
             loading: "Cargando...",
@@ -535,7 +674,15 @@ const BankAgentChat: React.FC = () => {
             removeFile: "Eliminar archivo",
             docUploadError: "❌ Solo se aceptan archivos .doc y .docx.",
             manageDocumentAction: "Gestionar documentos",
-            scanAction: "Escanear"
+            scanAction: "Escanear",
+            emailPreviewTitle: "Correo listo para enviar",
+            toLabel: "To",
+            ccLabel: "CC",
+            subjectLabel: "Asunto",
+            bodyLabel: "Mensaje",
+            emailConfirmPrompt: "¿Desea que envíe este correo?",
+            emailApprove: "Sí",
+            emailReject: "No"
         },
         'Deutsch': {
             loading: "Lädt...",
@@ -602,7 +749,15 @@ const BankAgentChat: React.FC = () => {
             removeFile: "Datei entfernen",
             docUploadError: "❌ Nur .doc- und .docx-Dateien sind erlaubt.",
             manageDocumentAction: "Dokumente verwalten",
-            scanAction: "Scannen"
+            scanAction: "Scannen",
+            emailPreviewTitle: "E-Mail bereit zum Senden",
+            toLabel: "To",
+            ccLabel: "CC",
+            subjectLabel: "Betreff",
+            bodyLabel: "Nachricht",
+            emailConfirmPrompt: "Möchten Sie, dass ich diese E-Mail sende?",
+            emailApprove: "Ja",
+            emailReject: "Nein"
         }
     };
 
@@ -620,6 +775,10 @@ const BankAgentChat: React.FC = () => {
             ]);
         }
     }, [messages.length, t.welcomeMessage]);
+
+    useEffect(() => {
+        setEmailDraftEdits({});
+    }, [conversationId]);
 
     // Fonction helper pour obtenir les initiales
     const getInitialsFromName = () => {
@@ -1018,24 +1177,29 @@ const BankAgentChat: React.FC = () => {
         }
     };
 
-    const sendMessage = async () => {
-        if ((!input.trim() && !file) || uploading || streaming) return;
-        if (!userId) return;
+    const sendMessage = async (presetMessage?: string) => {
+        const isPresetMessage = typeof presetMessage === "string";
+        const userMsg = (isPresetMessage ? presetMessage : input).trim();
+        const fileToSend = isPresetMessage ? null : file;
 
-        const userMsg = input.trim();
+        if ((!userMsg && !fileToSend) || uploading || streaming) return;
+        if (!userId) return;
         const userMessage: Message = {
             role: "user",
             content: userMsg,
-            file: file || undefined,
+            file: fileToSend || undefined,
             timestamp: new Date(),
         };
 
         setMessages(prev => [...prev, userMessage]);
-        setInput("");
+        if (!isPresetMessage) {
+            setInput("");
+        }
         setStreaming(true);
 
-        const fileToSend = file;
-        setFile(null);
+        if (!isPresetMessage) {
+            setFile(null);
+        }
 
         // Créer un message assistant vide pour le streaming
         const assistantMessageId = Date.now(); // ID unique pour le message
@@ -1362,6 +1526,118 @@ const BankAgentChat: React.FC = () => {
                 <div className="bank-file-details-new">
                     <div className="bank-file-name-new">{truncatedName}</div>
                     <div className="bank-file-size-new">{formatFileSize(fileSize / 1024)}</div>
+                </div>
+            </div>
+        );
+    };
+
+    const renderAssistantMessageContent = (msg: Message, messageIndex: number) => {
+        const emailPreview = parseEmailConfirmationPreview(msg.content);
+
+        if (!emailPreview) {
+            return (
+                <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                    {msg.content}
+                </ReactMarkdown>
+            );
+        }
+
+        const fallbackDraft = toEditableEmailDraft(emailPreview);
+        const draft = emailDraftEdits[messageIndex] || fallbackDraft;
+
+        const updateDraft = (updates: Partial<EditableEmailDraft>) => {
+            setEmailDraftEdits(prev => {
+                const current = prev[messageIndex] || fallbackDraft;
+                return {
+                    ...prev,
+                    [messageIndex]: {
+                        ...current,
+                        ...updates
+                    }
+                };
+            });
+        };
+
+        const handleApprove = () => {
+            const approvalMessage = buildEditedEmailApprovalMessage(draft);
+            sendMessage(approvalMessage);
+        };
+        const canApproveEditedDraft = Boolean(
+            draft.to.trim() && draft.subject.trim() && draft.body.trim()
+        );
+
+        return (
+            <div className="bank-email-preview-card">
+                <div className="bank-email-preview-header">
+                    <span className="bank-email-preview-badge">Email</span>
+                    <span className="bank-email-preview-title">{t.emailPreviewTitle}</span>
+                </div>
+
+                <div className="bank-email-preview-content">
+                    <div className="bank-email-preview-row">
+                        <span className="bank-email-preview-label">{t.toLabel}</span>
+                        <input
+                            type="text"
+                            className="bank-email-preview-input"
+                            value={draft.to}
+                            onChange={(e) => updateDraft({ to: e.target.value })}
+                            placeholder="email@domain.com"
+                        />
+                    </div>
+
+                    <div className="bank-email-preview-row">
+                        <span className="bank-email-preview-label">{t.ccLabel}</span>
+                        <input
+                            type="text"
+                            className="bank-email-preview-input"
+                            value={draft.cc}
+                            onChange={(e) => updateDraft({ cc: e.target.value })}
+                            placeholder="facultatif"
+                        />
+                    </div>
+
+                    <div className="bank-email-preview-row">
+                        <span className="bank-email-preview-label">{t.subjectLabel}</span>
+                        <input
+                            type="text"
+                            className="bank-email-preview-input"
+                            value={draft.subject}
+                            onChange={(e) => updateDraft({ subject: e.target.value })}
+                        />
+                    </div>
+
+                    <div className="bank-email-preview-body-block">
+                        <div className="bank-email-preview-label">{t.bodyLabel}</div>
+                        <textarea
+                            className="bank-email-preview-textarea"
+                            value={draft.body}
+                            onChange={(e) => updateDraft({ body: e.target.value })}
+                            rows={8}
+                        />
+                    </div>
+
+                    <div className="bank-email-preview-confirmation">
+                        {draft.confirmationQuestion || t.emailConfirmPrompt}
+                    </div>
+
+                    <div className="bank-email-preview-actions">
+                        <button
+                            type="button"
+                            className="bank-email-preview-btn bank-email-preview-btn-primary"
+                            onClick={handleApprove}
+                            disabled={streaming || uploading || !canApproveEditedDraft}
+                        >
+                            {draft.approveLabel || t.emailApprove}
+                        </button>
+                        <button
+                            type="button"
+                            className="bank-email-preview-btn bank-email-preview-btn-secondary"
+                            onClick={() => sendMessage(draft.rejectValue)}
+                            disabled={streaming || uploading}
+                        >
+                            {draft.rejectLabel || t.emailReject}
+                        </button>
+                    </div>
                 </div>
             </div>
         );
@@ -1936,6 +2212,16 @@ const BankAgentChat: React.FC = () => {
     max-width: calc(100% - 52px);
     margin-top: 0px;
 }
+
+.bank-email-message-content {
+    max-width: 90% !important;
+    width: 90%;
+}
+
+.bank-email-message-bubble-container {
+    max-width: 100%;
+    width: 100%;
+}
         /* Messages utilisateur en gris */
         .bank-user-message-bubble {
             background: transparent;
@@ -1964,6 +2250,208 @@ const BankAgentChat: React.FC = () => {
             line-height: 1.5;
             color: #262626;
             padding-top: 4px;
+        }
+
+        .bank-email-preview-card {
+            width: 100%;
+            border: 1px solid #d5e5ff;
+            border-radius: 16px;
+            overflow: hidden;
+            background: linear-gradient(160deg, #ffffff 0%, #f8fbff 100%);
+            box-shadow: 0 10px 30px rgba(0, 83, 224, 0.08);
+        }
+
+        .bank-assistant-message-wrapper:has(.bank-email-preview-card) .bank-message-content {
+            max-width: min(1120px, 95%);
+        }
+
+        .bank-email-preview-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 14px;
+            background: linear-gradient(120deg, #0053e0 0%, #2b7bff 100%);
+            color: #ffffff;
+        }
+
+        .bank-email-preview-badge {
+            padding: 4px 9px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.22);
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 0.2px;
+        }
+
+        .bank-email-preview-title {
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .bank-email-preview-content {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding: 14px;
+        }
+
+        .bank-email-preview-row {
+            display: grid;
+            grid-template-columns: 72px 1fr;
+            align-items: start;
+            gap: 8px;
+            padding-bottom: 10px;
+            border-bottom: 1px dashed #e8edf6;
+        }
+
+        .bank-email-preview-label {
+            color: #6b7280;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+
+        .bank-email-preview-value {
+            color: #111827;
+            font-size: 13px;
+            font-weight: 500;
+            word-break: break-word;
+        }
+
+        .bank-email-preview-input {
+            width: 100%;
+            border: 1px solid #d6e3f8;
+            border-radius: 10px;
+            background: #ffffff;
+            color: #111827;
+            font-size: 13px;
+            font-weight: 500;
+            padding: 9px 10px;
+            outline: none;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .bank-email-preview-input:focus {
+            border-color: #2b7bff;
+            box-shadow: 0 0 0 3px rgba(43, 123, 255, 0.12);
+        }
+
+        .bank-email-preview-body-block {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .bank-email-preview-textarea {
+            width: 100%;
+            border: 1px solid #d6e3f8;
+            border-radius: 12px;
+            background: #ffffff;
+            color: #1f2937;
+            font-size: 13px;
+            line-height: 1.55;
+            padding: 12px;
+            resize: vertical;
+            min-height: 120px;
+            outline: none;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .bank-email-preview-textarea:focus {
+            border-color: #2b7bff;
+            box-shadow: 0 0 0 3px rgba(43, 123, 255, 0.12);
+        }
+
+        .bank-email-preview-body-text {
+            margin: 0;
+            padding: 12px;
+            border: 1px solid #ebf1fb;
+            border-radius: 12px;
+            background: #ffffff;
+            color: #1f2937;
+            font-size: 13px;
+            line-height: 1.55;
+            white-space: pre-wrap;
+        }
+
+        .bank-email-preview-body-text p {
+            margin: 0 0 10px 0;
+        }
+
+        .bank-email-preview-body-text p:last-child {
+            margin-bottom: 0;
+        }
+
+        .bank-email-preview-body-text strong {
+            font-weight: 700;
+            color: #111827;
+        }
+
+        .bank-email-preview-confirmation {
+            margin-top: 2px;
+            color: #374151;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .bank-email-preview-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 2px;
+        }
+
+        .bank-email-preview-btn {
+            border: none;
+            border-radius: 999px;
+            padding: 7px 14px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .bank-email-preview-btn:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+
+        .bank-email-preview-btn-primary {
+            background: #0053e0;
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(0, 83, 224, 0.25);
+        }
+
+        .bank-email-preview-btn-primary:hover:not(:disabled) {
+            background: #0047c4;
+            transform: translateY(-1px);
+        }
+
+        .bank-email-preview-btn-secondary {
+            background: #ffffff;
+            color: #4b5563;
+            border: 1px solid #d1d5db;
+        }
+
+        .bank-email-preview-btn-secondary:hover:not(:disabled) {
+            background: #f9fafb;
+            border-color: #9ca3af;
+        }
+
+        @media (max-width: 768px) {
+            .bank-email-preview-row {
+                grid-template-columns: 1fr;
+                gap: 4px;
+            }
+
+            .bank-email-preview-actions {
+                width: 100%;
+            }
+
+            .bank-email-preview-btn {
+                flex: 1;
+            }
         }
         
         .bank-welcome-message {
@@ -2835,12 +3323,18 @@ const BankAgentChat: React.FC = () => {
                                 </div>
                             ) : (
                                 <div className="space-y-6 pb-4">
-                                    {messages.map((msg, i) => (
-                                        <div
-                                            key={i}
-                                            className={`bank-message-wrapper ${msg.role === "user" ? "bank-user-message-wrapper" : "bank-assistant-message-wrapper"}`}
-                                        >
-                                            <div className={`bank-message-content ${msg.role === "user" ? "bank-user-message" : "bank-assistant-message"}`}>
+                                    {messages.map((msg, i) => {
+                                        const hasEmailPreview =
+                                            msg.role === "assistant" &&
+                                            i !== 0 &&
+                                            Boolean(parseEmailConfirmationPreview(msg.content));
+
+                                        return (
+                                            <div
+                                                key={i}
+                                                className={`bank-message-wrapper ${msg.role === "user" ? "bank-user-message-wrapper" : "bank-assistant-message-wrapper"}`}
+                                            >
+                                                <div className={`bank-message-content ${msg.role === "user" ? "bank-user-message" : "bank-assistant-message"} ${hasEmailPreview ? "bank-email-message-content" : ""}`}>
                                                 {/* Avatar */}
                                                 <div className={`bank-message-avatar ${msg.role === "user" ? "bank-user-message-avatar" : ""}`}>
                                                     {msg.role === "user" ? (
@@ -2861,7 +3355,7 @@ const BankAgentChat: React.FC = () => {
                                                 </div>
 
                                                 {/* Message */}
-                                                <div className="bank-message-bubble-container">
+                                                <div className={`bank-message-bubble-container ${hasEmailPreview ? "bank-email-message-bubble-container" : ""}`}>
                                                     {msg.role === "user" ? (
                                                         <div className="bank-user-message-bubble">
                                                             {msg.file && (
@@ -2935,9 +3429,7 @@ const BankAgentChat: React.FC = () => {
                                                                     </div>
                                                                 ) : (
                                                                     // Autres messages de l'assistant
-                                                                    <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                                                                        {msg.content}
-                                                                    </ReactMarkdown>
+                                                                    renderAssistantMessageContent(msg, i)
                                                                 )}
                                                                 {msg.downloadUrl && i !== 0 && (
                                                                     <div className="mt-3">
@@ -3050,7 +3542,8 @@ const BankAgentChat: React.FC = () => {
                                                 </div>
                                             </div>
                                         </div>
-                                    ))}
+                                        );
+                                    })}
                                 </div>
                             )}
                         </div>
@@ -3088,7 +3581,7 @@ const BankAgentChat: React.FC = () => {
                                 </div>
 
                                 <button
-                                    onClick={sendMessage}
+                                    onClick={() => sendMessage()}
                                     disabled={uploading || streaming || (!input.trim() && !file)}
                                     className="bank-send-button"
                                     title={t.sendMessage}

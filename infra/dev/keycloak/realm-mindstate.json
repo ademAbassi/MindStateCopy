@@ -412,12 +412,15 @@
       "secret": "ztiPetzC0sdh4zdjbkgzdPsotZAIWdug",
       "redirectUris": [
         "http://ai:8000/*",
-        "http://localhost:8000/*"
+        "http://localhost:8000/*",
+        "mindstate://callback",
+        "mindstate://callback/*"
       ],
       "webOrigins": [
         "http://ai:8000",
         "http://localhost:8000"
       ],
+      "standardFlowEnabled": true,
       "serviceAccountsEnabled": true,
       "defaultClientScopes": [
         "profile",
