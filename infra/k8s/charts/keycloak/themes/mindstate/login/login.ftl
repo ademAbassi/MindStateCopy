@@ -5,14 +5,6 @@
         <link rel="stylesheet" href="${url.resourcesPath}/styles/login.css" />
     <#elseif section == "form">
     
-    <!-- Logo TRÈS long en haut à gauche -->
-    <div class="logo-top-left">
-        <div class="brand-header">
-            <div class="intelligo-logo">Intelligo!</div>
-        </div>
-    </div>
-
-    <!-- Carte de login centrée -->
     <div class="login-container">
         <div class="login-card">
             <div class="card-title">
@@ -145,11 +137,6 @@
     </script>
     <script>
         document.title = "Intelligo";
-        var h = document.getElementById('kc-header-wrapper');
-        if (h) {
-            h.style.display = 'none';
-            h.classList.remove('mindstate');
-        }
     </script>
     
     </#if>
