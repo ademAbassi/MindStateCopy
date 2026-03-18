@@ -25,11 +25,7 @@
 
           <h1>Votre IA pour les<br><em>opérations métiers</em></h1>
 
-          <p class="side-desc">
-            Pilotez vos opérations en temps réel avec une IA
-            qui comprend votre métier — de la donnée
-            à la décision, en quelques secondes.
-          </p>
+          <p class="side-desc"><span id="stream-text"></span><span class="stream-cursor">|</span></p>
 
           <div class="side-features">
             <div class="side-feat">
@@ -205,6 +201,23 @@
     </div>
 
     <script>
+      (function () {
+        var text = "Pilotez vos opérations en temps réel avec une IA qui comprend votre métier \u2014 de la donnée à la décision, en quelques secondes.";
+        var el = document.getElementById("stream-text");
+        var cursor = document.querySelector(".stream-cursor");
+        var i = 0;
+        var delay = 28;
+        function type() {
+          if (i < text.length) {
+            el.textContent += text.charAt(i++);
+            setTimeout(type, delay);
+          } else {
+            cursor.style.display = "none";
+          }
+        }
+        setTimeout(type, 600);
+      })();
+
       function togglePassword() {
         var input     = document.getElementById('password');
         var eyeOpen   = document.getElementById('eye-open');
