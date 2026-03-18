@@ -26,8 +26,9 @@
           <h1>Votre IA pour les<br><em>opérations métiers</em></h1>
 
           <p class="side-desc">
-            Interface intelligente de pilotage, suivi et collaboration —
-            déployée en quelques minutes dans votre environnement.
+            De la donnée à la décision en quelques secondes —
+            Intelligo! centralise, automatise et pilote vos opérations
+            avec une IA qui comprend vraiment votre métier.
           </p>
 
           <div class="side-features">

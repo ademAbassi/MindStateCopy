@@ -71,18 +71,19 @@ html, body {
 
 .side-logo-name {
     font-family: 'Syne', sans-serif;
-    font-size: 22px;
+    font-size: 36px;
     font-weight: 800;
     color: #fff;
-    letter-spacing: -0.2px;
+    letter-spacing: -0.5px;
+    line-height: 1;
 }
 
 .side-logo-sub {
-    font-size: 10.5px;
+    font-size: 11px;
     color: rgba(255,255,255,0.38);
     text-transform: uppercase;
     letter-spacing: 0.2em;
-    margin-top: 3px;
+    margin-top: 6px;
 }
 
 /* ── Hero copy ── */
