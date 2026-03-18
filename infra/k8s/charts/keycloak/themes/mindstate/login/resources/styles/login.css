@@ -23,38 +23,45 @@
 /* Logo allongé en haut à gauche */
 .logo-top-left {
     position: absolute;
-    top: 12px;
-    left: 12px;
+    top: 20px;
+    left: 20px;
     z-index: 10;
     display: flex;
-    align-items: center;
-    gap: 10px;
+    align-items: flex-start;
+    justify-content: center;
 }
 
-.brand-row {
+.brand-header {
     display: flex;
-    align-items: center;
-    gap: 10px;
-    background: rgba(255,255,255,0.92);
-    border-radius: 999px;
-    padding: 4px 10px;
-    border: 1px solid rgba(0,0,0,0.08);
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    background: rgba(255, 255, 255, 0.9);
+    border-radius: 16px;
+    padding: 8px 12px;
+    border: 1px solid rgba(200, 200, 200, 0.35);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.08);
 }
 
 .intelligo-logo {
     font-family: 'Syne', 'DM Sans', sans-serif;
-    font-size: 18px;
+    font-size: 36px;
     font-weight: 800;
-    letter-spacing: 0.15px;
-    color: #6D1BC7;
-    white-space: nowrap;
+    color: #120d52;
+    letter-spacing: -1px;
+    line-height: 1;
+    text-transform: lowercase;
+    text-rendering: optimizeLegibility;
 }
 
-.logo-img {
-    width: 150px;
-    height: 38px;
-    object-fit: contain;
-    object-position: left center;
+.sub-logo {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 11px;
+    letter-spacing: 0.25em;
+    font-weight: 700;
+    color: #60648b;
+    margin-top: 2px;
+    text-transform: uppercase;
 }
 
 /* Language selector in top right */
@@ -231,25 +238,42 @@ body::after {
 
 /* Login card - positionnement comme sur l'image */
 .login-container {
-    height: 100vh;
+    min-height: 100vh;
     display: flex;
     justify-content: center;
     align-items: center;
-    padding: 20px;
+    padding: 28px;
     position: relative;
 }
 
 .login-card {
     width: 100%;
-    max-width: 420px;
-    padding: 40px 35px;
-    background: var(--bg-white);
-    border-radius: 12px;
-    border: 1px solid rgba(0,0,0,0.05);
-    box-shadow: var(--shadow);
+    max-width: 460px;
+    padding: 34px 34px;
+    background: rgba(255, 255, 255, 0.96);
+    border-radius: 18px;
+    border: 1px solid rgba(136, 101, 239, 0.15);
+    box-shadow: 0 20px 50px rgba(39, 10, 90, 0.15);
     position: relative;
     z-index: 1;
-    margin-top: -40px; /* Décallage vers le haut */
+    margin-top: 16px;
+}
+
+.card-title h1 {
+    font-family: 'Syne', 'DM Sans', sans-serif;
+    font-size: 34px;
+    font-weight: 800;
+    color: #1b0f4f;
+    margin-bottom: 8px;
+    letter-spacing: -0.3px;
+    text-align: center;
+}
+
+.card-title .subtitle {
+    color: #626687;
+    font-size: 15px;
+    margin-bottom: 8px;
+    text-align: center;
 }
 
 /* Title - style similaire à l'image */
