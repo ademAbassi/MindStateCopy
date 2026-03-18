@@ -471,15 +471,24 @@
   }
 
   // ── Confirm ──
-  function confirmPayment(btn) {
+  async function confirmPayment(btn) {
     btn.classList.add('loading');
     btn.disabled = true;
-    // Send confirmation email via backend if available
-    fetch('/api/payment-intent', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ plan, amount, email, name, company })
-    }).catch(() => {});
+
+    // Parse first/last name
+    const parts      = name.trim().split(' ');
+    const first_name = parts[0] || '';
+    const last_name  = parts.slice(1).join(' ') || '';
+
+    // Notify backend → triggers welcome email + admin notification
+    try {
+      await fetch('/ai/registration/notify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ first_name, last_name, email, company, plan, amount })
+      });
+    } catch (e) { /* non-blocking */ }
+
     setTimeout(() => {
       window.location.href = 'payment-success.html';
     }, 1400);
