@@ -47,14 +47,15 @@ def _send_login_notification(email: str, name: str, ip: str) -> None:
 <head>
   <meta charset="UTF-8"/>
   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8"/>
+  <style>@import url('https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap');</style>
 </head>
-<body style="margin:0;padding:0;background:#f4f3ff;font-family:Arial,sans-serif;">
+<body style="margin:0;padding:0;background:#f4f3ff;font-family:'DM Sans',Arial,sans-serif;">
   <table width="100%" cellpadding="0" cellspacing="0" style="background:#06000f;">
     <tr><td align="center" style="padding:28px 20px 22px;">
-      <div style="font-size:28px;font-weight:900;color:#ffffff;letter-spacing:-1px;font-family:Arial,sans-serif;">
+      <div style="font-size:28px;font-weight:800;color:#ffffff;letter-spacing:-1px;font-family:'Syne',Arial,sans-serif;">
         Intelligo<span style="color:#a78bfa;">!</span>
       </div>
-      <div style="font-size:10px;color:rgba(255,255,255,0.4);text-transform:uppercase;letter-spacing:3px;margin-top:5px;font-family:Arial,sans-serif;">
+      <div style="font-size:10px;color:rgba(255,255,255,0.4);text-transform:uppercase;letter-spacing:3px;margin-top:5px;font-family:'DM Sans',Arial,sans-serif;">
         by Mindstate AI
       </div>
     </td></tr>

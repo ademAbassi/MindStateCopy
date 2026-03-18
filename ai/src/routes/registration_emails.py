@@ -141,15 +141,16 @@ def _welcome_pending_html(first_name: str, plan: str, amount: str) -> str:
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8"/>
+  <style>@import url('https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap');</style>
 </head>
-<body style="margin:0;padding:0;background:#F4F3FF;font-family:'Segoe UI',Arial,sans-serif;-webkit-font-smoothing:antialiased;">
+<body style="margin:0;padding:0;background:#F4F3FF;font-family:'DM Sans',Arial,sans-serif;-webkit-font-smoothing:antialiased;">
 
   <table width="100%" cellpadding="0" cellspacing="0" style="background:#06000f;">
     <tr><td align="center" style="padding:28px 20px 22px;">
-      <div style="font-size:30px;font-weight:900;color:#ffffff;letter-spacing:-1px;font-family:Arial,sans-serif;">
+      <div style="font-size:30px;font-weight:800;color:#ffffff;letter-spacing:-1px;font-family:'Syne',Arial,sans-serif;">
         Intelligo<span style="color:#a78bfa;">!</span>
       </div>
-      <div style="font-size:10px;color:rgba(255,255,255,0.4);text-transform:uppercase;letter-spacing:3px;margin-top:5px;font-family:Arial,sans-serif;">
+      <div style="font-size:10px;color:rgba(255,255,255,0.4);text-transform:uppercase;letter-spacing:3px;margin-top:5px;font-family:'DM Sans',Arial,sans-serif;">
         by Mindstate AI
       </div>
     </td></tr>
@@ -254,14 +255,15 @@ def _admin_html(first_name: str, last_name: str, email: str,
 <head>
   <meta charset="UTF-8"/>
   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8"/>
+  <style>@import url('https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap');</style>
 </head>
-<body style="margin:0;padding:0;background:#f4f3ff;font-family:Arial,sans-serif;">
+<body style="margin:0;padding:0;background:#f4f3ff;font-family:'DM Sans',Arial,sans-serif;">
   <table width="100%" cellpadding="0" cellspacing="0" style="background:#06000f;">
     <tr><td align="center" style="padding:20px;">
-      <div style="font-size:22px;font-weight:900;color:#ffffff;letter-spacing:-1px;font-family:Arial,sans-serif;display:inline;">
+      <div style="font-size:22px;font-weight:800;color:#ffffff;letter-spacing:-1px;font-family:'Syne',Arial,sans-serif;display:inline;">
         Intelligo<span style="color:#a78bfa;">!</span>
       </div>
-      <span style="font-size:11px;color:rgba(255,255,255,0.4);margin-left:10px;font-family:Arial,sans-serif;">
+      <span style="font-size:11px;color:rgba(255,255,255,0.4);margin-left:10px;font-family:'DM Sans',Arial,sans-serif;">
         Admin &mdash; Nouvelle inscription
       </span>
     </td></tr>
@@ -344,14 +346,15 @@ def _activation_confirmation_html(first_name: str) -> str:
 <head>
   <meta charset="UTF-8"/>
   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8"/>
+  <style>@import url('https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap');</style>
 </head>
-<body style="margin:0;padding:0;background:#F4F3FF;font-family:Arial,sans-serif;">
+<body style="margin:0;padding:0;background:#F4F3FF;font-family:'DM Sans',Arial,sans-serif;">
   <table width="100%" cellpadding="0" cellspacing="0" style="background:#06000f;">
     <tr><td align="center" style="padding:28px 20px 22px;">
-      <div style="font-size:28px;font-weight:900;color:#ffffff;letter-spacing:-1px;font-family:Arial,sans-serif;">
+      <div style="font-size:28px;font-weight:800;color:#ffffff;letter-spacing:-1px;font-family:'Syne',Arial,sans-serif;">
         Intelligo<span style="color:#a78bfa;">!</span>
       </div>
-      <div style="font-size:10px;color:rgba(255,255,255,0.4);text-transform:uppercase;letter-spacing:3px;margin-top:5px;font-family:Arial,sans-serif;">
+      <div style="font-size:10px;color:rgba(255,255,255,0.4);text-transform:uppercase;letter-spacing:3px;margin-top:5px;font-family:'DM Sans',Arial,sans-serif;">
         by Mindstate AI
       </div>
     </td></tr>
