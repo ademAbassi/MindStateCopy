@@ -7,7 +7,10 @@
     
     <!-- Logo TRÈS long en haut à gauche -->
     <div class="logo-top-left">
-        <img src="${url.resourcesPath}/images/logg.jpg" alt="ITA Logo" class="logo-img" />
+        <div class="brand-row">
+            <span class="intelligo-logo">Intelligo!</span>
+            <img src="${url.resourcesPath}/images/logg.jpg" alt="Mindstate Logo" class="logo-img" />
+        </div>
     </div>
     
     
@@ -21,7 +24,7 @@
         <div class="login-card">
             <div class="card-title">
                 <h1>Bienvenue !</h1>
-                <p class="subtitle">Accédez à votre espace IA.</p>
+                <p class="subtitle">Accédez à votre espace IA</p>
             </div>
             
             <#if message?has_content && (message.type != 'warning' || !isAppInitiatedAction??)>
@@ -123,7 +126,12 @@
                 </#if>
                 
                 <div class="contact-section">
-                    Vous n'avez pas de compte ? <a href="mailto:support@mindstate.tech" class="contact-link">Contactez-nous</a>
+                    Vous n'avez pas de compte ?
+                    <#if url.registrationUrl??>
+                        <a href="${url.registrationUrl}" class="contact-link">Créer un compte</a>
+                    <#else>
+                        <a href="mailto:support@mindstate.tech" class="contact-link">Contactez-nous</a>
+                    </#if>
                 </div>
                 
             </form>
