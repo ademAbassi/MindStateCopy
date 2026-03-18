@@ -26,9 +26,9 @@
           <h1>Votre IA pour les<br><em>opérations métiers</em></h1>
 
           <p class="side-desc">
-            De la donnée à la décision en quelques secondes —
-            Intelligo! centralise, automatise et pilote vos opérations
-            avec une IA qui comprend vraiment votre métier.
+            Pilotez vos opérations en temps réel avec une IA
+            qui comprend votre métier — de la donnée
+            à la décision, en quelques secondes.
           </p>
 
           <div class="side-features">
@@ -86,7 +86,7 @@
 
           <div class="form-header">
             <h1>Bienvenue !</h1>
-            <p>Connectez-vous à votre espace Intelligo</p>
+            <p>Connectez-vous à votre espace Intelligo!</p>
           </div>
 
           <#if message?has_content && (message.type != 'warning' || !isAppInitiatedAction??)>
