@@ -13,7 +13,7 @@ const config: CapacitorConfig = {
   },
   server: {
     androidScheme: 'https',
-    hostname: 'app.mindstate.cloud'
+    hostname: 'ai.preprodmindstate.cloud'
   }
 };
 
