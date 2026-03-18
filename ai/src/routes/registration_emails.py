@@ -246,83 +246,90 @@ def _welcome_pending_html(first_name: str, plan: str, amount: str) -> str:
 def _admin_html(first_name: str, last_name: str, email: str,
                 company: str, plan: str, amount: str, user_id: str) -> str:
     plan_label   = "Pro" if plan == "pro" else "Starter"
-    company_line = company if company else "—"
-
-    # One-click activation link via Keycloak Admin API (through our backend)
+    company_line = company if company else "&mdash;"
     activate_url = f"https://ai.mindstate.tech/ai/registration/activate?user_id={user_id}&email={email}"
 
     return f"""<!DOCTYPE html>
 <html lang="fr">
-<head><meta charset="UTF-8"/></head>
-<body style="margin:0;padding:0;background:#f4f3ff;font-family:'Segoe UI',Arial,sans-serif;">
+<head>
+  <meta charset="UTF-8"/>
+  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8"/>
+</head>
+<body style="margin:0;padding:0;background:#f4f3ff;font-family:Arial,sans-serif;">
   <table width="100%" cellpadding="0" cellspacing="0" style="background:#06000f;">
-    <tr><td align="center" style="padding:18px 20px;">
-      <span style="font-family:Georgia,serif;font-size:20px;font-weight:900;color:#fff;">
+    <tr><td align="center" style="padding:20px;">
+      <div style="font-size:22px;font-weight:900;color:#ffffff;letter-spacing:-1px;font-family:Arial,sans-serif;display:inline;">
         Intelligo<span style="color:#a78bfa;">!</span>
+      </div>
+      <span style="font-size:11px;color:rgba(255,255,255,0.4);margin-left:10px;font-family:Arial,sans-serif;">
+        Admin &mdash; Nouvelle inscription
       </span>
-      <span style="font-size:11px;color:rgba(255,255,255,0.4);margin-left:8px;">Admin — Nouvelle inscription</span>
     </td></tr>
   </table>
   <table width="100%" cellpadding="0" cellspacing="0">
     <tr><td align="center" style="padding:28px 20px;">
-      <table width="520" cellpadding="0" cellspacing="0" style="background:#fff;border-radius:14px;border:1px solid #e5e7eb;overflow:hidden;">
+      <table width="520" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:14px;border:1px solid #e5e7eb;overflow:hidden;">
         <tr><td style="padding:28px 32px 24px;">
 
-          <!-- Status -->
-          <div style="display:inline-flex;gap:8px;align-items:center;background:#fef9c3;border:1.5px solid #fde047;border-radius:999px;padding:5px 12px;margin-bottom:18px;">
-            <span style="font-size:13px;">⏳</span>
-            <span style="font-size:12px;font-weight:700;color:#854d0e;">Compte désactivé — en attente de paiement</span>
-          </div>
+          <table cellpadding="0" cellspacing="0" style="margin-bottom:18px;">
+            <tr><td style="background:#fef9c3;border:1.5px solid #fde047;border-radius:999px;padding:5px 14px;">
+              <span style="font-size:12px;font-weight:700;color:#854d0e;font-family:Arial,sans-serif;">
+                Compte d&eacute;sactiv&eacute; &mdash; en attente de paiement
+              </span>
+            </td></tr>
+          </table>
 
-          <h2 style="font-size:19px;font-weight:800;color:#0d0122;margin:0 0 18px 0;">
-            {first_name} {last_name} vient de s'inscrire
+          <h2 style="font-size:19px;font-weight:800;color:#0d0122;margin:0 0 18px 0;font-family:Arial,sans-serif;">
+            {first_name} {last_name} vient de s&apos;inscrire
           </h2>
 
-          <!-- User details -->
           <table cellpadding="0" cellspacing="0" width="100%" style="border:1px solid #e5e7eb;border-radius:10px;overflow:hidden;margin-bottom:22px;">
             <tr style="background:#f9fafb;">
-              <td style="padding:10px 14px;font-size:12px;font-weight:600;color:#6b7280;width:130px;">Nom</td>
-              <td style="padding:10px 14px;font-size:14px;font-weight:600;color:#0d0122;">{first_name} {last_name}</td>
+              <td style="padding:10px 14px;font-size:12px;font-weight:600;color:#6b7280;width:130px;font-family:Arial,sans-serif;">Nom</td>
+              <td style="padding:10px 14px;font-size:14px;font-weight:600;color:#0d0122;font-family:Arial,sans-serif;">{first_name} {last_name}</td>
             </tr>
             <tr>
-              <td style="padding:10px 14px;font-size:12px;font-weight:600;color:#6b7280;border-top:1px solid #e5e7eb;">Email</td>
+              <td style="padding:10px 14px;font-size:12px;font-weight:600;color:#6b7280;border-top:1px solid #e5e7eb;font-family:Arial,sans-serif;">Email</td>
               <td style="padding:10px 14px;font-size:14px;border-top:1px solid #e5e7eb;">
-                <a href="mailto:{email}" style="color:#7c3aed;font-weight:600;">{email}</a>
+                <a href="mailto:{email}" style="color:#7c3aed;font-weight:600;font-family:Arial,sans-serif;">{email}</a>
               </td>
             </tr>
             <tr style="background:#f9fafb;">
-              <td style="padding:10px 14px;font-size:12px;font-weight:600;color:#6b7280;border-top:1px solid #e5e7eb;">Entreprise</td>
-              <td style="padding:10px 14px;font-size:14px;color:#0d0122;border-top:1px solid #e5e7eb;">{company_line}</td>
+              <td style="padding:10px 14px;font-size:12px;font-weight:600;color:#6b7280;border-top:1px solid #e5e7eb;font-family:Arial,sans-serif;">Entreprise</td>
+              <td style="padding:10px 14px;font-size:14px;color:#0d0122;border-top:1px solid #e5e7eb;font-family:Arial,sans-serif;">{company_line}</td>
             </tr>
             <tr>
-              <td style="padding:10px 14px;font-size:12px;font-weight:600;color:#6b7280;border-top:1px solid #e5e7eb;">Plan</td>
+              <td style="padding:10px 14px;font-size:12px;font-weight:600;color:#6b7280;border-top:1px solid #e5e7eb;font-family:Arial,sans-serif;">Plan</td>
               <td style="padding:10px 14px;border-top:1px solid #e5e7eb;">
-                <span style="background:#faf5ff;color:#7c3aed;font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;">
-                  {plan_label} — {amount} DT/mois
+                <span style="background:#faf5ff;color:#7c3aed;font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;font-family:Arial,sans-serif;">
+                  {plan_label} &mdash; {amount} DT/mois
                 </span>
               </td>
             </tr>
             <tr style="background:#f9fafb;">
-              <td style="padding:10px 14px;font-size:12px;font-weight:600;color:#6b7280;border-top:1px solid #e5e7eb;">User ID</td>
-              <td style="padding:10px 14px;font-size:12px;color:#6b7280;border-top:1px solid #e5e7eb;font-family:monospace;">{user_id or "—"}</td>
+              <td style="padding:10px 14px;font-size:12px;font-weight:600;color:#6b7280;border-top:1px solid #e5e7eb;font-family:Arial,sans-serif;">User ID</td>
+              <td style="padding:10px 14px;font-size:12px;color:#6b7280;border-top:1px solid #e5e7eb;font-family:monospace;">{user_id or "&mdash;"}</td>
             </tr>
           </table>
 
-          <!-- Activate button -->
-          <div style="background:#f0fdf4;border:1.5px solid #bbf7d0;border-radius:12px;padding:18px;text-align:center;">
-            <div style="font-size:13px;font-weight:600;color:#15803d;margin-bottom:12px;">
-              ✅ Une fois le paiement reçu, activez le compte en un clic :
-            </div>
-            <a href="{activate_url}"
-               style="display:inline-block;background:#15803d;color:#fff;font-size:14px;font-weight:700;
-                      text-decoration:none;padding:12px 28px;border-radius:10px;">
-              Activer le compte →
-            </a>
-          </div>
+          <table cellpadding="0" cellspacing="0" width="100%" style="background:#f0fdf4;border:1.5px solid #bbf7d0;border-radius:12px;">
+            <tr><td style="padding:18px;text-align:center;">
+              <div style="font-size:13px;font-weight:600;color:#15803d;margin-bottom:12px;font-family:Arial,sans-serif;">
+                Une fois le paiement re&ccedil;u, activez le compte en un clic :
+              </div>
+              <a href="{activate_url}"
+                 style="display:inline-block;background:#15803d;color:#ffffff;font-size:14px;font-weight:700;
+                        text-decoration:none;padding:12px 28px;border-radius:10px;font-family:Arial,sans-serif;">
+                Activer le compte
+              </a>
+            </td></tr>
+          </table>
 
         </td></tr>
         <tr><td style="background:#f9fafb;border-top:1px solid #f3f4f6;padding:14px;text-align:center;">
-          <span style="font-size:11px;color:#9ca3af;">Intelligo! — Mindstate SARL — Notification automatique</span>
+          <span style="font-size:11px;color:#9ca3af;font-family:Arial,sans-serif;">
+            Intelligo! &mdash; Mindstate SARL &mdash; Notification automatique
+          </span>
         </td></tr>
       </table>
     </td></tr>
@@ -334,37 +341,47 @@ def _admin_html(first_name: str, last_name: str, email: str,
 def _activation_confirmation_html(first_name: str) -> str:
     return f"""<!DOCTYPE html>
 <html lang="fr">
-<head><meta charset="UTF-8"/></head>
-<body style="margin:0;padding:0;background:#F4F3FF;font-family:'Segoe UI',Arial,sans-serif;">
+<head>
+  <meta charset="UTF-8"/>
+  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8"/>
+</head>
+<body style="margin:0;padding:0;background:#F4F3FF;font-family:Arial,sans-serif;">
   <table width="100%" cellpadding="0" cellspacing="0" style="background:#06000f;">
-    <tr><td align="center" style="padding:24px 20px 20px;">
-      <span style="font-family:Georgia,serif;font-size:26px;font-weight:900;color:#fff;letter-spacing:-.5px;">
+    <tr><td align="center" style="padding:28px 20px 22px;">
+      <div style="font-size:28px;font-weight:900;color:#ffffff;letter-spacing:-1px;font-family:Arial,sans-serif;">
         Intelligo<span style="color:#a78bfa;">!</span>
-      </span>
-      <div style="font-size:10px;color:rgba(255,255,255,0.38);text-transform:uppercase;letter-spacing:3px;margin-top:3px;">by Mindstate AI</div>
+      </div>
+      <div style="font-size:10px;color:rgba(255,255,255,0.4);text-transform:uppercase;letter-spacing:3px;margin-top:5px;font-family:Arial,sans-serif;">
+        by Mindstate AI
+      </div>
     </td></tr>
   </table>
   <table width="100%" cellpadding="0" cellspacing="0">
     <tr><td align="center" style="padding:36px 20px;">
-      <table width="520" cellpadding="0" cellspacing="0" style="background:#fff;border-radius:16px;border:1px solid #e5e7eb;overflow:hidden;box-shadow:0 4px 20px rgba(0,0,0,.06);">
-        <tr><td style="padding:36px 36px 28px;text-align:center;">
-          <div style="font-size:48px;margin-bottom:16px;">🎉</div>
-          <h2 style="font-size:24px;font-weight:800;color:#0d0122;margin:0 0 10px 0;letter-spacing:-.4px;">
-            Votre compte est activé&nbsp;!
+      <table width="520" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:16px;border:1px solid #e5e7eb;overflow:hidden;box-shadow:0 4px 20px rgba(0,0,0,0.06);">
+        <tr><td style="padding:40px 36px 32px;text-align:center;">
+          <table cellpadding="0" cellspacing="0" style="margin:0 auto 20px auto;">
+            <tr><td style="background:#f0fdf4;border:1.5px solid #bbf7d0;border-radius:50%;width:64px;height:64px;text-align:center;vertical-align:middle;">
+              <span style="font-size:28px;line-height:64px;">&#10003;</span>
+            </td></tr>
+          </table>
+          <h2 style="font-size:24px;font-weight:800;color:#0d0122;margin:0 0 10px 0;letter-spacing:-0.4px;font-family:Arial,sans-serif;">
+            Votre compte est activ&eacute;&nbsp;!
           </h2>
-          <p style="font-size:15px;color:#6b7280;line-height:1.6;margin:0 0 28px 0;">
-            Bonjour <strong>{first_name}</strong>, votre paiement a été confirmé.<br/>
-            Vous pouvez maintenant accéder à <strong>Intelligo!</strong>
+          <p style="font-size:15px;color:#6b7280;line-height:1.6;margin:0 0 28px 0;font-family:Arial,sans-serif;">
+            Bonjour <strong>{first_name}</strong>, votre paiement a &eacute;t&eacute; confirm&eacute;.<br/>
+            Vous pouvez maintenant acc&eacute;der &agrave; <strong>Intelligo!</strong>
           </p>
           <a href="https://ai.mindstate.tech"
-             style="display:inline-block;background:#0d0122;color:#fff;font-size:15px;font-weight:700;
-                    text-decoration:none;padding:14px 36px;border-radius:10px;">
-            Accéder à la plateforme →
+             style="display:inline-block;background:#0d0122;color:#ffffff;font-size:15px;font-weight:700;
+                    text-decoration:none;padding:14px 36px;border-radius:10px;font-family:Arial,sans-serif;">
+            Acc&eacute;der &agrave; la plateforme
           </a>
         </td></tr>
         <tr><td style="background:#f9fafb;border-top:1px solid #f3f4f6;padding:16px;text-align:center;">
-          <p style="font-size:12px;color:#9ca3af;margin:0;">
-            © 2026 Mindstate SARL — <a href="mailto:support@mindstate.tech" style="color:#7c3aed;">support@mindstate.tech</a>
+          <p style="font-size:12px;color:#9ca3af;margin:0;font-family:Arial,sans-serif;">
+            &copy; 2026 Mindstate SARL &mdash;
+            <a href="mailto:support@mindstate.tech" style="color:#7c3aed;font-family:Arial,sans-serif;">support@mindstate.tech</a>
           </p>
         </td></tr>
       </table>

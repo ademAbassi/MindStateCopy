@@ -40,68 +40,78 @@ def _send_login_notification(email: str, name: str, ip: str) -> None:
     secret  = os.getenv("MICROSOFT_CLIENT_SECRET")
     sender  = os.getenv("SENDER_EMAIL", "dev@mindstate.tech")
 
-    now_str = datetime.now(timezone.utc).strftime("%d/%m/%Y à %H:%M UTC")
+    now_str = datetime.now(timezone.utc).strftime("%d/%m/%Y &agrave; %H:%M UTC")
 
     html = f"""<!DOCTYPE html>
-<html lang="fr"><head><meta charset="UTF-8"/></head>
-<body style="margin:0;padding:0;background:#f4f3ff;font-family:'Segoe UI',Arial,sans-serif;-webkit-font-smoothing:antialiased;">
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8"/>
+</head>
+<body style="margin:0;padding:0;background:#f4f3ff;font-family:Arial,sans-serif;">
   <table width="100%" cellpadding="0" cellspacing="0" style="background:#06000f;">
-    <tr><td align="center" style="padding:24px 20px 20px;">
-      <span style="font-family:Georgia,serif;font-size:26px;font-weight:900;color:#fff;letter-spacing:-.5px;">
+    <tr><td align="center" style="padding:28px 20px 22px;">
+      <div style="font-size:28px;font-weight:900;color:#ffffff;letter-spacing:-1px;font-family:Arial,sans-serif;">
         Intelligo<span style="color:#a78bfa;">!</span>
-      </span>
-      <div style="font-size:10px;color:rgba(255,255,255,0.38);text-transform:uppercase;letter-spacing:3px;margin-top:3px;">by Mindstate AI</div>
+      </div>
+      <div style="font-size:10px;color:rgba(255,255,255,0.4);text-transform:uppercase;letter-spacing:3px;margin-top:5px;font-family:Arial,sans-serif;">
+        by Mindstate AI
+      </div>
     </td></tr>
   </table>
   <table width="100%" cellpadding="0" cellspacing="0">
     <tr><td align="center" style="padding:36px 20px;">
-      <table width="520" cellpadding="0" cellspacing="0" style="background:#fff;border-radius:14px;border:1px solid #e5e7eb;overflow:hidden;box-shadow:0 4px 20px rgba(0,0,0,.06);">
+      <table width="520" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:14px;border:1px solid #e5e7eb;overflow:hidden;box-shadow:0 4px 20px rgba(0,0,0,0.06);">
         <tr><td style="padding:36px 36px 28px;">
-          <!-- Icon -->
-          <div style="width:48px;height:48px;border-radius:14px;background:#faf5ff;border:1.5px solid #e9d5ff;display:flex;align-items:center;justify-content:center;margin-bottom:20px;">
-            <span style="font-size:24px;">🔐</span>
-          </div>
-          <h2 style="font-size:22px;font-weight:800;color:#0d0122;margin:0 0 8px 0;letter-spacing:-.3px;">
-            Nouvelle connexion détectée
-          </h2>
-          <p style="font-size:14px;color:#6b7280;margin:0 0 24px 0;line-height:1.6;">
-            Bonjour <strong>{name}</strong>, une connexion à votre compte Intelligo! vient d'être enregistrée.
+
+          <table cellpadding="0" cellspacing="0" style="margin-bottom:20px;">
+            <tr><td style="background:#faf5ff;border:1.5px solid #e9d5ff;border-radius:12px;padding:12px 16px;">
+              <span style="font-size:20px;font-weight:900;color:#0d0122;font-family:Arial,sans-serif;">
+                Nouvelle connexion d&eacute;tect&eacute;e
+              </span>
+            </td></tr>
+          </table>
+
+          <p style="font-size:14px;color:#6b7280;margin:0 0 24px 0;line-height:1.6;font-family:Arial,sans-serif;">
+            Bonjour <strong>{name}</strong>, une connexion &agrave; votre compte Intelligo! vient d&apos;&ecirc;tre enregistr&eacute;e.
           </p>
-          <!-- Details box -->
-          <table cellpadding="0" cellspacing="0" width="100%" style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:10px;margin-bottom:24px;">
+
+          <table cellpadding="0" cellspacing="0" width="100%" style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:10px;margin-bottom:22px;">
             <tr>
-              <td style="padding:12px 16px;font-size:12px;font-weight:600;color:#6b7280;width:130px;border-bottom:1px solid #e5e7eb;">Date &amp; heure</td>
-              <td style="padding:12px 16px;font-size:14px;font-weight:600;color:#0d0122;border-bottom:1px solid #e5e7eb;">{now_str}</td>
+              <td style="padding:12px 16px;font-size:12px;font-weight:600;color:#6b7280;width:130px;border-bottom:1px solid #e5e7eb;font-family:Arial,sans-serif;">Date &amp; heure</td>
+              <td style="padding:12px 16px;font-size:14px;font-weight:600;color:#0d0122;border-bottom:1px solid #e5e7eb;font-family:Arial,sans-serif;">{now_str}</td>
             </tr>
             <tr>
-              <td style="padding:12px 16px;font-size:12px;font-weight:600;color:#6b7280;">Adresse IP</td>
+              <td style="padding:12px 16px;font-size:12px;font-weight:600;color:#6b7280;font-family:Arial,sans-serif;">Adresse IP</td>
               <td style="padding:12px 16px;font-size:14px;font-weight:600;color:#0d0122;font-family:monospace;">{ip}</td>
             </tr>
           </table>
-          <!-- Warning -->
-          <table cellpadding="0" cellspacing="0" width="100%" style="background:#fffbeb;border:1.5px solid #fde68a;border-radius:10px;margin-bottom:28px;">
+
+          <table cellpadding="0" cellspacing="0" width="100%" style="background:#fffbeb;border:1.5px solid #fde68a;border-radius:10px;margin-bottom:26px;">
             <tr><td style="padding:14px 16px;">
-              <p style="font-size:13px;color:#92400e;margin:0;line-height:1.6;">
-                ⚠️ <strong>Ce n'était pas vous ?</strong> Changez immédiatement votre mot de passe ou contactez
+              <p style="font-size:13px;color:#92400e;margin:0;line-height:1.6;font-family:Arial,sans-serif;">
+                <strong>Ce n&apos;&eacute;tait pas vous&nbsp;?</strong>
+                Changez imm&eacute;diatement votre mot de passe ou contactez
                 <a href="mailto:support@mindstate.tech" style="color:#7c3aed;font-weight:600;">support@mindstate.tech</a>
               </p>
             </td></tr>
           </table>
-          <!-- CTA -->
+
           <table cellpadding="0" cellspacing="0" width="100%">
             <tr><td align="center">
               <a href="https://ai.mindstate.tech"
-                 style="display:inline-block;background:#0d0122;color:#fff;font-size:14px;font-weight:700;
-                        text-decoration:none;padding:13px 32px;border-radius:10px;">
-                Accéder à la plateforme →
+                 style="display:inline-block;background:#0d0122;color:#ffffff;font-size:14px;font-weight:700;
+                        text-decoration:none;padding:13px 32px;border-radius:10px;font-family:Arial,sans-serif;">
+                Acc&eacute;der &agrave; la plateforme
               </a>
             </td></tr>
           </table>
+
         </td></tr>
         <tr><td style="background:#f9fafb;border-top:1px solid #f3f4f6;padding:16px 36px;text-align:center;">
-          <p style="font-size:11px;color:#9ca3af;margin:0;line-height:1.6;">
-            Cet e-mail est envoyé automatiquement pour votre sécurité.<br/>
-            © 2026 Mindstate SARL — Intelligo!
+          <p style="font-size:11px;color:#9ca3af;margin:0;line-height:1.6;font-family:Arial,sans-serif;">
+            Cet e-mail est envoy&eacute; automatiquement pour votre s&eacute;curit&eacute;.<br/>
+            &copy; 2026 Mindstate SARL &mdash; Intelligo!
           </p>
         </td></tr>
       </table>
