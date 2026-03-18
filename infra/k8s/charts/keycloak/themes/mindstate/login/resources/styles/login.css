@@ -20,6 +20,11 @@
     --light-purple: #f5f0ff;
 }
 
+/* Hide default Keycloak header wrapper that adds extra text */
+#kc-header-wrapper {
+    display: none !important;
+}
+
 /* Branding header at top center */
 .logo-top-left {
     position: absolute;
