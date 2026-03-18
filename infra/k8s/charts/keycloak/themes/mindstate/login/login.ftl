@@ -71,12 +71,24 @@
         </div>
 
         <div class="side-proof">
-          <div class="proof-avatars">
-            <div class="proof-av">M</div>
-            <div class="proof-av">A</div>
-            <div class="proof-av">B</div>
+          <div class="trust-badge">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            </svg>
+            Données sécurisées
           </div>
-          <span><strong>+500 équipes</strong> utilisent déjà Intelligo</span>
+          <div class="trust-badge">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+            Conforme RGPD
+          </div>
+          <div class="trust-badge">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+            </svg>
+            Chiffrement bout en bout
+          </div>
         </div>
       </div>
 
