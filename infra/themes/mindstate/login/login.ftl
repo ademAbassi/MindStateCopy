@@ -7,9 +7,9 @@
     
     <!-- Logo TRÈS long en haut à gauche -->
     <div class="logo-top-left">
-        <div class="brand-header">
-            <div class="intelligo-logo">Intelligo!</div>
-            <div class="sub-logo">BY MINDSTATE AI</div>
+        <div class="brand-row">
+            <span class="intelligo-logo">Intelligo!</span>
+            <img src="${url.resourcesPath}/images/logg.jpg" alt="Mindstate Logo" class="logo-img" />
         </div>
     </div>
     

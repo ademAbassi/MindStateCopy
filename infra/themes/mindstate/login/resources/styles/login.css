@@ -31,34 +31,30 @@
     gap: 10px;
 }
 
-.brand-header {
+.brand-row {
     display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0;
-    padding: 4px 0;
+    align-items: center;
+    gap: 10px;
     background: rgba(255,255,255,0.92);
-    border-radius: 12px;
+    border-radius: 999px;
+    padding: 4px 10px;
     border: 1px solid rgba(0,0,0,0.08);
-    padding: 8px 12px;
 }
 
 .intelligo-logo {
     font-family: 'Syne', 'DM Sans', sans-serif;
-    font-size: 20px;
+    font-size: 18px;
     font-weight: 800;
-    letter-spacing: -0.5px;
-    color: #31126f;
-    text-transform: none;
-    line-height: 1.1;
+    letter-spacing: 0.15px;
+    color: #6D1BC7;
+    white-space: nowrap;
 }
 
-.sub-logo {
-    font-family: 'DM Sans', sans-serif;
-    font-size: 10px;
-    letter-spacing: 0.2em;
-    color: #747488;
-    text-transform: uppercase;
+.logo-img {
+    width: 150px;
+    height: 38px;
+    object-fit: contain;
+    object-position: left center;
 }
 
 /* Language selector in top right */

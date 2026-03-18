@@ -9,7 +9,7 @@
     <div class="logo-top-left">
         <div class="brand-header">
             <div class="intelligo-logo">Intelligo!</div>
-            <div class="sub-logo">BY MINDSTATE AI</div>
+            <div class="sub-logo">by Mindstate</div>
         </div>
     </div>
 
