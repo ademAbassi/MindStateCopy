@@ -1,0 +1,133 @@
+/* ─────────────────────────────────────────
+   REGISTER PAGE — overrides & additions
+───────────────────────────────────────── */
+
+/* Wider right panel to accommodate more fields */
+.reg-main { align-items: flex-start; padding-top: 0; }
+.reg-main .reg-form { max-width: 440px; padding: 52px 0; }
+
+/* Plain inputs (no left icon) */
+.reg-form .form-group input {
+    padding: 13px 16px;
+}
+
+/* Password fields keep room for the toggle button */
+.reg-form .form-group input.pw-field {
+    padding-right: 48px;
+}
+
+/* Two-column row for first/last name */
+.form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+/* ── Plan selector ── */
+.plan-selector {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 4px;
+}
+
+.plan-option {
+    position: relative;
+    padding: 14px 16px;
+    border-radius: 12px;
+    border: 1.5px solid #e5e7eb;
+    background: #f9fafb;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
+    display: block;
+}
+
+.plan-option:hover {
+    border-color: #a78bfa;
+}
+
+.plan-option.selected {
+    border-color: #7c3aed;
+    background: #faf5ff;
+    box-shadow: 0 0 0 3px rgba(124,58,237,0.08);
+}
+
+.plan-option input[type="radio"] { display: none; }
+
+.plan-badge-pill {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 700;
+    background: linear-gradient(135deg, #f59e0b, #ef4444);
+    color: #fff;
+    letter-spacing: 0.3px;
+    margin-bottom: 6px;
+}
+
+.plan-name {
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    color: #0d0122;
+    margin-bottom: 3px;
+}
+
+.plan-price {
+    font-size: 13px;
+    color: #6b7280;
+}
+
+.plan-price s {
+    color: #9ca3af;
+    font-size: 12px;
+    margin-right: 3px;
+}
+
+.plan-price strong {
+    color: #0d0122;
+    font-weight: 700;
+}
+
+.plan-check {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 2px solid #d1d5db;
+    background: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: border-color 0.2s, background 0.2s;
+    font-size: 11px;
+    font-weight: 700;
+    color: #fff;
+}
+
+.plan-option.selected .plan-check {
+    border-color: #7c3aed;
+    background: #7c3aed;
+}
+
+.plan-option.selected .plan-check::after {
+    content: '✓';
+}
+
+/* Tighter spacing for the longer form */
+.reg-form .form-group { margin-bottom: 14px; }
+.reg-form .form-header { margin-bottom: 28px; }
+
+/* ── Responsive ── */
+@media (max-width: 900px) {
+    .reg-main { padding: 36px 24px; }
+    .reg-main .reg-form { padding: 0; }
+}
+
+@media (max-width: 480px) {
+    .form-row { grid-template-columns: 1fr; }
+    .plan-selector { grid-template-columns: 1fr; }
+}
