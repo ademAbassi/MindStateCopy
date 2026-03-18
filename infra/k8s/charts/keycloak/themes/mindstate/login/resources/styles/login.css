@@ -57,16 +57,6 @@
     margin-right: auto;
 }
 
-.sub-logo {
-    font-family: 'DM Sans', sans-serif;
-    font-size: 11px;
-    letter-spacing: 0.3em;
-    font-weight: 700;
-    color: #8286a5;
-    margin-top: 2px;
-    text-transform: uppercase;
-}
-
 /* Language selector in top right */
 .language-selector {
     position: absolute;
