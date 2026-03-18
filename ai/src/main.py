@@ -84,7 +84,8 @@ origins = [
     "http://tauri.localhost",
     "https://localhost",          # emulator origin (sometimes needed)
     # Preprod origins
-    "https://ai.preprodmindstate.cloud"
+    "https://ai.preprodmindstate.cloud",
+    "https://app.mindstate.cloud"
 ]
 
 app.add_middleware(
