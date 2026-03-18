@@ -20,46 +20,49 @@
     --light-purple: #f5f0ff;
 }
 
-/* Logo allongé en haut à gauche */
+/* Branding header at top center */
 .logo-top-left {
     position: absolute;
-    top: 20px;
-    left: 20px;
+    top: 24px;
+    left: 50%;
+    transform: translateX(-50%);
     z-index: 10;
     display: flex;
-    align-items: flex-start;
     justify-content: center;
+    width: auto;
 }
 
 .brand-header {
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
+    align-items: center;
     gap: 2px;
-    background: rgba(255, 255, 255, 0.9);
-    border-radius: 16px;
-    padding: 8px 12px;
-    border: 1px solid rgba(200, 200, 200, 0.35);
-    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.08);
+    background: transparent;
+    border-radius: 0;
+    padding: 4px 0;
+    border: none;
+    box-shadow: none;
 }
 
 .intelligo-logo {
     font-family: 'Syne', 'DM Sans', sans-serif;
     font-size: 36px;
     font-weight: 800;
-    color: #120d52;
-    letter-spacing: -1px;
+    color: #0f103f;
+    letter-spacing: -0.5px;
     line-height: 1;
     text-transform: lowercase;
     text-rendering: optimizeLegibility;
+    margin-left: auto;
+    margin-right: auto;
 }
 
 .sub-logo {
     font-family: 'DM Sans', sans-serif;
     font-size: 11px;
-    letter-spacing: 0.25em;
+    letter-spacing: 0.3em;
     font-weight: 700;
-    color: #60648b;
+    color: #8286a5;
     margin-top: 2px;
     text-transform: uppercase;
 }
@@ -236,27 +239,53 @@ body::after {
     opacity: 0.8; /* ★ Opacité ajustée */
 }
 
-/* Login card - positionnement comme sur l'image */
+/* Page clean, sans arrière-plan gradient */
+html, body {
+    height: 100%;
+    overflow: auto;
+    background: #ffffff;
+    position: relative;
+}
+
 .login-container {
     min-height: 100vh;
     display: flex;
     justify-content: center;
     align-items: center;
-    padding: 28px;
+    padding: 24px;
     position: relative;
+    background: #ffffff;
 }
 
 .login-card {
     width: 100%;
-    max-width: 460px;
-    padding: 34px 34px;
-    background: rgba(255, 255, 255, 0.96);
+    max-width: 500px;
+    padding: 34px 32px;
+    background: #ffffff;
     border-radius: 18px;
-    border: 1px solid rgba(136, 101, 239, 0.15);
-    box-shadow: 0 20px 50px rgba(39, 10, 90, 0.15);
+    border: 1px solid rgba(20, 17, 80, 0.08);
+    box-shadow: 0 20px 36px rgba(27, 8, 75, 0.12);
     position: relative;
     z-index: 1;
     margin-top: 16px;
+    overflow: hidden;
+}
+
+.login-card::before {
+    content: '';
+    position: absolute;
+    top: -30px;
+    right: -30px;
+    width: 180px;
+    height: 180px;
+    border-radius: 50%;
+    background: radial-gradient(circle at center, rgba(122, 30, 203, 0.18), transparent 65%);
+    z-index: 0;
+}
+
+.login-card > * {
+    position: relative;
+    z-index: 1;
 }
 
 .card-title h1 {

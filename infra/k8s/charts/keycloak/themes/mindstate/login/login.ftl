@@ -13,11 +13,6 @@
         </div>
     </div>
 
-    <!-- Background avec gradient similaire à l'image -->
-    <div class="background-container">
-        <div class="gradient-bottom"></div>
-    </div>
-    
     <!-- Carte de login centrée -->
     <div class="login-container">
         <div class="login-card">
