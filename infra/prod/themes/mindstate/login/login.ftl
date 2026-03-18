@@ -11,10 +11,30 @@
 
       <div class="login-wrapper">
 
-        <!-- Logo -->
+        <!-- Logo + copy -->
         <div class="brand">
           <div class="brand-name">Intelligo!</div>
           <div class="brand-sub">by Mindstate AI</div>
+          <div class="brand-tagline">Votre IA pour les opérations métiers</div>
+          <div class="brand-desc">Interface intelligente de pilotage, suivi et collaboration — déployée en quelques minutes.</div>
+          <div class="brand-features">
+            <div class="brand-feat">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              Chat &amp; agents
+            </div>
+            <div class="brand-feat">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              SSO sécurisé
+            </div>
+            <div class="brand-feat">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              Gestion utilisateurs
+            </div>
+            <div class="brand-feat">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              Monitoring &amp; logs
+            </div>
+          </div>
         </div>
 
         <!-- Glass card -->
