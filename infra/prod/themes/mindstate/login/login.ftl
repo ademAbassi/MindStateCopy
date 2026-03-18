@@ -16,10 +16,7 @@
 
         <!-- Logo -->
         <div class="side-logo">
-          <div class="side-logo-badge">
-            <div class="side-logo-dot">I</div>
-            <span class="side-logo-name">Intelligo</span>
-          </div>
+          <span class="side-logo-badge">Intelligo!</span>
           <div class="side-logo-sub">by Mindstate AI</div>
         </div>
 
