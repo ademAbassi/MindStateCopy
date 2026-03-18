@@ -1,3 +1,5 @@
+@import url('https://fonts.googleapis.com/css2?family=Syne:wght@800&display=swap');
+
 /* ================================================
    STRUCTURE AVEC LOGO SÉPARÉ DE LA SIDEBAR
    ================================================ */
@@ -57,66 +59,34 @@
     justify-content: center;
 }
 
-/* Logo MindState - AUGMENTÉ ET CLIQUABLE */
-.sidebar-logo-container img:first-child {
-    height: 48px;
-    transition: opacity 0.2s ease, transform 0.2s ease;
-    object-fit: contain;
-    flex-shrink: 0;
-    cursor: pointer;
-    /* Curseur pointeur pour indiquer que c'est cliquable */
-    margin-top: -2px;
-    /* AJOUTÉ: Décalé légèrement vers le haut */
+/* Logo Intelligo! — texte Syne (même style que la login page) */
+.intelligo-logo {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 2px 0;
+    transition: opacity 0.2s ease;
 }
 
-/* Effet hover pour logo MindState */
-.sidebar-logo-container img:first-child:hover {
-    transform: scale(1.05);
-    /* Léger effet d'agrandissement au survol */
-    opacity: 0.9;
+.intelligo-logo:hover { opacity: 0.8; }
+
+.intelligo-logo-name {
+    font-family: 'Syne', sans-serif;
+    font-size: 22px;
+    font-weight: 800;
+    color: #0d0122;
+    letter-spacing: -0.4px;
+    line-height: 1;
 }
 
-/* Logo Inetum - BEAUCOUP PLUS GRAND ET CLIQUABLE */
-.sidebar-logo-container img:last-child {
-    height: 48px;
-    max-width: 160px;
-    transition: opacity 0.2s ease, transform 0.2s ease;
-    object-fit: contain;
-    flex-shrink: 0;
-    cursor: pointer;
-    /* Curseur pointeur pour indiquer que c'est cliquable */
-    margin-top: -4px;
-    /* AJOUTÉ: Décalé légèrement vers le haut */
+.intelligo-logo-sub {
+    font-size: 10px;
+    color: #9ca3af;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    line-height: 1;
 }
 
-/* Effet hover pour logo Inetum */
-.sidebar-logo-container img:last-child:hover {
-    transform: scale(1.05);
-    /* Léger effet d'agrandissement au survol */
-    opacity: 0.9;
-}
-
-/* Les images sont maintenant gérées par le JSX conditionnel */
-.sidebar-logo-container.collapsed img {
-    display: block;
-    opacity: 1;
-}
-
-/* Logo de retour dans le container */
-.sidebar-logo-container::after {
-    content: '';
-    display: none;
-    width: 32px;
-    height: 32px;
-    background-image: url("/lastfav.png");
-    background-size: contain;
-    background-repeat: no-repeat;
-    background-position: center;
-}
-
-.sidebar-logo-container.collapsed::after {
-    display: none;
-}
 
 /* ================================================
    SIDEBAR (sans le logo) - ESPACE AVEC LE CONTAINER LOGO AUGMENTÉ

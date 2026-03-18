@@ -308,28 +308,22 @@ const Sidebar: React.FC = () => {
                     {isCollapsed ? (
                         <div
                             className="bg-white rounded-2xl outline outline-1 outline-zinc-100 flex justify-center items-center cursor-pointer p-2 w-full"
-                            onClick={() => window.open("https://www.mindstate.tech/", "_blank")}>
+                            onClick={() => navigate("/home")}>
                             <img
                                 src={lastFavImage}
-                                alt="MindState AI"
+                                alt="Intelligo!"
                                 className="w-10 h-10 object-contain"
                             />
                         </div>
                     ) : (
-                        <>
-                            <img
-                                src="/MSAI.png"
-                                alt="MindState AI"
-                                onClick={() => window.open("https://www.mindstate.tech/", "_blank")}
-                                style={{cursor: "pointer"}}
-                            />
-                            <img
-                                src="/inetum.png"
-                                alt="inetum"
-                                onClick={() => window.open("https://inetum.com", "_blank")}
-                                style={{cursor: "pointer"}}
-                            />
-                        </>
+                        <div
+                            className="intelligo-logo"
+                            onClick={() => navigate("/home")}
+                            style={{cursor: "pointer"}}
+                        >
+                            <span className="intelligo-logo-name">Intelligo!</span>
+                            <span className="intelligo-logo-sub">by Mindstate AI</span>
+                        </div>
                     )}
                 </div>
                 <div className="sidebar-main-content">
