@@ -76,6 +76,7 @@ const exchangeCodeForToken = async (code: string, redirectUri: string) => {
   const tokenResponse = await fetch(`${authBaseUrl}/auth/token-exchange`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
     body: JSON.stringify({
       code,
       code_verifier: codeVerifier,
