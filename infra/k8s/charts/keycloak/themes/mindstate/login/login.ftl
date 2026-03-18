@@ -5,8 +5,7 @@
         <link rel="stylesheet" href="${url.resourcesPath}/styles/login.css" />
     <#elseif section == "form">
     
-    <!-- Logo TRÈS long en haut à gauche -->
-    <div class="logo-top-left">
+    <!-- Logo TRÈS long en haut à gauche -->    <style>#kc-header-wrapper{display:none !important;}</style>    <div class="logo-top-left">
         <div class="brand-header">
             <div class="intelligo-logo">Intelligo!</div>
             <div class="sub-logo">by Mindstate</div>

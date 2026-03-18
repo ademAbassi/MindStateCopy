@@ -3,8 +3,7 @@
 <@layout.registrationLayout displayMessage=true; section>
     <#if section == "styles">
         <link rel="stylesheet" href="${url.resourcesPath}/styles/login.css" />
-    <#elseif section == "form">
-    
+    <#elseif section == "form">    <style>#kc-header-wrapper{display:none !important;}</style>    
     <!-- Logo TRÈS long en haut à gauche -->
     <div class="logo-top-left">
         <div class="brand-row">
