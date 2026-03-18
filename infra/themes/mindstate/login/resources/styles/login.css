@@ -20,6 +20,9 @@
     --light-purple: #f5f0ff;
 }
 
+/* Hide default header wrapper text "mindstate" */
+#kc-header-wrapper { display: none !important; }
+
 /* Logo allongé en haut à gauche */
 .logo-top-left {
     position: absolute;
