@@ -143,6 +143,14 @@
             }
         }
     </script>
+    <script>
+        document.title = "Intelligo";
+        var h = document.getElementById('kc-header-wrapper');
+        if (h) {
+            h.style.display = 'none';
+            h.classList.remove('mindstate');
+        }
+    </script>
     
     </#if>
 </@layout.registrationLayout>
