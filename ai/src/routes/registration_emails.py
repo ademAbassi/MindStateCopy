@@ -137,74 +137,90 @@ def _welcome_pending_html(first_name: str, plan: str, amount: str) -> str:
     plan_label = "Pro" if plan == "pro" else "Starter"
     return f"""<!DOCTYPE html>
 <html lang="fr">
-<head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/></head>
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8"/>
+</head>
 <body style="margin:0;padding:0;background:#F4F3FF;font-family:'Segoe UI',Arial,sans-serif;-webkit-font-smoothing:antialiased;">
 
   <table width="100%" cellpadding="0" cellspacing="0" style="background:#06000f;">
     <tr><td align="center" style="padding:28px 20px 22px;">
-      <span style="font-family:Georgia,serif;font-size:28px;font-weight:900;color:#fff;letter-spacing:-.5px;">
+      <div style="font-size:30px;font-weight:900;color:#ffffff;letter-spacing:-1px;font-family:Arial,sans-serif;">
         Intelligo<span style="color:#a78bfa;">!</span>
-      </span>
-      <div style="font-size:10px;color:rgba(255,255,255,0.38);text-transform:uppercase;letter-spacing:3px;margin-top:4px;">by Mindstate AI</div>
+      </div>
+      <div style="font-size:10px;color:rgba(255,255,255,0.4);text-transform:uppercase;letter-spacing:3px;margin-top:5px;font-family:Arial,sans-serif;">
+        by Mindstate AI
+      </div>
     </td></tr>
   </table>
 
   <table width="100%" cellpadding="0" cellspacing="0">
     <tr><td align="center" style="padding:36px 20px;">
-      <table width="560" cellpadding="0" cellspacing="0" style="background:#fff;border-radius:16px;border:1px solid #e5e7eb;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,.06);">
+      <table width="560" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:16px;border:1px solid #e5e7eb;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,0.06);">
 
         <tr><td style="padding:36px 40px 28px;">
 
           <!-- Status badge -->
-          <div style="display:inline-flex;align-items:center;gap:8px;background:#fffbeb;border:1.5px solid #fde68a;border-radius:999px;padding:6px 14px;margin-bottom:22px;">
-            <span style="font-size:13px;">⏳</span>
-            <span style="font-size:12px;font-weight:700;color:#92400e;">Compte en attente de validation</span>
-          </div>
+          <table cellpadding="0" cellspacing="0" style="margin-bottom:22px;">
+            <tr><td style="background:#fffbeb;border:1.5px solid #fde68a;border-radius:999px;padding:6px 16px;">
+              <span style="font-size:12px;font-weight:700;color:#92400e;font-family:Arial,sans-serif;">
+                Compte en attente de validation
+              </span>
+            </td></tr>
+          </table>
 
-          <h1 style="font-size:24px;font-weight:800;color:#0d0122;margin:0 0 10px 0;letter-spacing:-.4px;">
+          <h1 style="font-size:24px;font-weight:800;color:#0d0122;margin:0 0 10px 0;letter-spacing:-0.4px;font-family:Arial,sans-serif;">
             Merci, {first_name}&nbsp;!
           </h1>
-          <p style="font-size:15px;color:#6b7280;line-height:1.6;margin:0 0 26px 0;">
-            Votre compte <strong>Intelligo!</strong> a bien été créé. Il sera <strong>activé sous 24h ouvrables</strong>
-            dès que notre équipe aura confirmé la réception de votre règlement.
+          <p style="font-size:15px;color:#6b7280;line-height:1.6;margin:0 0 26px 0;font-family:Arial,sans-serif;">
+            Votre compte <strong>Intelligo!</strong> a bien &eacute;t&eacute; cr&eacute;&eacute;.
+            Il sera <strong>activ&eacute; sous 24h ouvrables</strong>
+            d&egrave;s que notre &eacute;quipe aura confirm&eacute; la r&eacute;ception de votre r&egrave;glement.
           </p>
 
           <!-- Plan recap -->
           <table cellpadding="0" cellspacing="0" width="100%" style="background:#faf5ff;border:1.5px solid #e9d5ff;border-radius:12px;margin-bottom:26px;">
             <tr><td style="padding:16px 20px;">
-              <div style="font-size:11px;font-weight:700;color:#7c3aed;text-transform:uppercase;letter-spacing:1px;margin-bottom:5px;">Plan sélectionné</div>
-              <div style="font-size:19px;font-weight:800;color:#0d0122;letter-spacing:-.3px;">
-                {plan_label} — {amount} DT<span style="font-size:13px;font-weight:400;color:#6b7280;">/mois</span>
+              <div style="font-size:11px;font-weight:700;color:#7c3aed;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;font-family:Arial,sans-serif;">
+                Plan s&eacute;lectionn&eacute;
+              </div>
+              <div style="font-size:20px;font-weight:800;color:#0d0122;letter-spacing:-0.3px;font-family:Arial,sans-serif;">
+                {plan_label} &mdash; {amount} DT<span style="font-size:13px;font-weight:400;color:#6b7280;">/mois</span>
               </div>
             </td></tr>
           </table>
 
+          <!-- Steps label -->
+          <div style="font-size:12px;font-weight:700;color:#9ca3af;text-transform:uppercase;letter-spacing:1px;margin-bottom:16px;font-family:Arial,sans-serif;">
+            Ce que vous devez faire
+          </div>
+
           <!-- Steps -->
-          <div style="font-size:12px;font-weight:700;color:#9ca3af;text-transform:uppercase;letter-spacing:1px;margin-bottom:14px;">Ce que vous devez faire</div>
           <table cellpadding="0" cellspacing="0" width="100%" style="margin-bottom:28px;">
             <tr>
-              <td style="vertical-align:top;padding-right:12px;width:28px;">
-                <div style="width:26px;height:26px;border-radius:50%;background:#7c3aed;color:#fff;font-size:12px;font-weight:700;text-align:center;line-height:26px;">1</div>
+              <td style="vertical-align:top;padding-right:14px;width:30px;">
+                <div style="width:26px;height:26px;border-radius:50%;background:#7c3aed;color:#ffffff;font-size:12px;font-weight:700;text-align:center;line-height:26px;font-family:Arial,sans-serif;">1</div>
               </td>
-              <td style="font-size:14px;color:#374151;padding-bottom:12px;vertical-align:top;line-height:1.5;">
-                Envoyez votre preuve de paiement (virement ou reçu de versement) à
+              <td style="font-size:14px;color:#374151;padding-bottom:14px;vertical-align:top;line-height:1.6;font-family:Arial,sans-serif;">
+                Envoyez votre preuve de paiement (virement ou re&ccedil;u de versement) &agrave;
                 <a href="mailto:billing@mindstate.tech" style="color:#7c3aed;font-weight:600;">billing@mindstate.tech</a>
               </td>
             </tr>
             <tr>
-              <td style="vertical-align:top;padding-right:12px;width:28px;">
-                <div style="width:26px;height:26px;border-radius:50%;background:#7c3aed;color:#fff;font-size:12px;font-weight:700;text-align:center;line-height:26px;">2</div>
+              <td style="vertical-align:top;padding-right:14px;width:30px;">
+                <div style="width:26px;height:26px;border-radius:50%;background:#7c3aed;color:#ffffff;font-size:12px;font-weight:700;text-align:center;line-height:26px;font-family:Arial,sans-serif;">2</div>
               </td>
-              <td style="font-size:14px;color:#374151;padding-bottom:12px;vertical-align:top;line-height:1.5;">
-                Notre équipe vérifie le paiement et active votre compte sous <strong>24h ouvrables</strong>.
+              <td style="font-size:14px;color:#374151;padding-bottom:14px;vertical-align:top;line-height:1.6;font-family:Arial,sans-serif;">
+                Notre &eacute;quipe v&eacute;rifie le paiement et active votre compte sous <strong>24h ouvrables</strong>.
               </td>
             </tr>
             <tr>
-              <td style="vertical-align:top;padding-right:12px;width:28px;">
-                <div style="width:26px;height:26px;border-radius:50%;background:#7c3aed;color:#fff;font-size:12px;font-weight:700;text-align:center;line-height:26px;">3</div>
+              <td style="vertical-align:top;padding-right:14px;width:30px;">
+                <div style="width:26px;height:26px;border-radius:50%;background:#7c3aed;color:#ffffff;font-size:12px;font-weight:700;text-align:center;line-height:26px;font-family:Arial,sans-serif;">3</div>
               </td>
-              <td style="font-size:14px;color:#374151;vertical-align:top;line-height:1.5;">
-                Vous recevrez un e-mail de confirmation, puis vous pourrez vous connecter sur
+              <td style="font-size:14px;color:#374151;vertical-align:top;line-height:1.6;font-family:Arial,sans-serif;">
+                Vous recevrez un e-mail de confirmation, puis connectez-vous sur
                 <a href="https://ai.mindstate.tech" style="color:#7c3aed;font-weight:600;">ai.mindstate.tech</a>
               </td>
             </tr>
@@ -213,9 +229,9 @@ def _welcome_pending_html(first_name: str, plan: str, amount: str) -> str:
         </td></tr>
 
         <tr><td style="background:#f9fafb;border-top:1px solid #f3f4f6;padding:18px 40px;text-align:center;">
-          <p style="font-size:12px;color:#9ca3af;margin:0;line-height:1.6;">
-            Une question ? <a href="mailto:support@mindstate.tech" style="color:#7c3aed;font-weight:600;">support@mindstate.tech</a><br/>
-            © 2026 Mindstate SARL — Intelligo!
+          <p style="font-size:12px;color:#9ca3af;margin:0;line-height:1.6;font-family:Arial,sans-serif;">
+            Une question&nbsp;? <a href="mailto:support@mindstate.tech" style="color:#7c3aed;font-weight:600;">support@mindstate.tech</a><br/>
+            &copy; 2026 Mindstate SARL &mdash; Intelligo!
           </p>
         </td></tr>
 
