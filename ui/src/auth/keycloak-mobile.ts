@@ -17,8 +17,7 @@ const isTauriDesktop = () => {
 };
 
 const getAuthBaseUrl = () => {
-  const configured = import.meta.env.VITE_AI_URL as string;
-  return configured.replace(/\/?ai\/?$/, '');
+  return import.meta.env.VITE_AI_URL as string;
 };
 
 const getRedirectUri = () => {
@@ -265,8 +264,11 @@ export const login = async () => {
       return;
     }
 
-    const { open } = await import('@tauri-apps/plugin-shell');
-    await open(loginUrl);
+    if (isDesktop) {
+      const { open } = await import('@tauri-apps/plugin-shell');
+      await open(loginUrl);
+      return;
+    }
   } else {
     await keycloak.login();
   }
