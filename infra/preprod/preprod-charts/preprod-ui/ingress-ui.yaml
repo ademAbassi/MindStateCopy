@@ -21,22 +21,15 @@ spec:
   - hosts:
     - ai.preprodmindstate.cloud
     secretName: ai-tls-secret
-   rules:
-   - host: ai.preprodmindstate.cloud
-     http:
-       paths:
-       - path: /
-         pathType: Prefix
-         backend:
-           service:
-             name: ui-preprod
-             port:
-               number: 80
-       - path: /ai
-         pathType: Prefix
-         backend:
-           service:
-             name: ai-preprod
-             port:
-               number: 8000
+  rules:
+  - host: ai.preprodmindstate.cloud
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: ui-preprod
+            port:
+              number: 80
 
