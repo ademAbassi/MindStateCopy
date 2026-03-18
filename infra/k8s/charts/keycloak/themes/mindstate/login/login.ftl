@@ -7,7 +7,10 @@
     
     <!-- Logo TRÈS long en haut à gauche -->
     <div class="logo-top-left">
-        <img src="${url.resourcesPath}/images/logg.jpg" alt="ITA Logo" class="logo-img" />
+        <div class="brand-row">
+            <span class="intelligo-logo">Intelligo!</span>
+            <img src="${url.resourcesPath}/images/logg.jpg" alt="Mindstate Logo" class="logo-img" />
+        </div>
     </div>
     
     
