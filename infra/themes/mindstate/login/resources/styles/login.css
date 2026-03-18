@@ -232,27 +232,54 @@ body::after {
     opacity: 0.8; /* ★ Opacité ajustée */
 }
 
-/* Login card - positionnement comme sur l'image */
-.login-container {
-    height: 100vh;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    padding: 20px;
-    position: relative;
+/* Full login page split layout */
+.page {
+  display: flex;
+  min-height: 100vh;
+  width: 100%;
+  background: linear-gradient(180deg, #f5f3ff 0%, #f8f7ff 100%);
 }
-
+.side {
+  width: 44%;
+  min-width: 300px;
+  background: linear-gradient(135deg, #18064f 0%, #3b1c8f 44%, #6a3cae 100%);
+  color: white;
+  padding: 40px 30px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  position: relative;
+}
+.side::before {
+  content: '';
+  position: absolute;
+  top: -80px;
+  right: -80px;
+  width: 250px;
+  height: 250px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,255,255,0.2), transparent 71%);
+}
+.side-logo { display:flex; align-items:center; gap:10px; margin-bottom:24px; }
+.side-logo-badge { font-family:'Syne',sans-serif; font-size:28px; font-weight:800; }
+.side-logo-sub { font-size:11px; text-transform:uppercase; letter-spacing:0.2em; opacity:0.85; }
+.side h1 { font-family:'Syne',sans-serif; font-size:32px; line-height:1.15; margin-bottom:14px; }
+.side h1 span { color:#91d8ff; }
+.side p { color:rgba(255,255,255,0.92); font-size:14px; margin-bottom:20px; max-width:360px; }
+.side-features { display:flex; flex-direction:column; gap:10px; }
+.side-feat { display:flex; align-items:center; gap:8px; font-size:14px; color: rgba(255,255,255,0.95); }
+.side-feat span { width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:#fff;color:#2f0d6b;font-weight:800; }
+.main { flex:1; display:flex; justify-content:center; align-items:center; padding:32px; }
 .login-card {
     width: 100%;
-    max-width: 420px;
-    padding: 40px 35px;
-    background: var(--bg-white);
-    border-radius: 12px;
-    border: 1px solid rgba(0,0,0,0.05);
-    box-shadow: var(--shadow);
+    max-width: 480px;
+    background: #fff;
+    border-radius: 16px;
+    border: 1px solid rgba(0,0,0,0.06);
+    box-shadow: 0 16px 34px rgba(0,0,0,0.08);
+    padding: 34px 28px;
     position: relative;
     z-index: 1;
-    margin-top: -40px; /* Décallage vers le haut */
 }
 
 /* Title - style similaire à l'image */
@@ -515,55 +542,19 @@ body::after {
 }
 
 /* Responsive */
-@media (max-width: 480px) {
-    .logo-top-left {
-        top: 20px;
-        left: 20px;
-    }
-    
-    .logo-img {
-        width: 140px;
-        height: 50px;
-    }
-    
-    .login-card {
-        padding: 30px 25px;
-        margin-top: 0;
-    }
-    
-    .login-container {
-        padding: 15px;
-    }
-    
-    .language-selector {
-        top: 20px;
-        right: 20px;
-    }
-    
-    .language-btn {
-        padding: 8px 12px;
-        font-size: 13px;
-    }
-    
-    .language-dropdown {
-        min-width: 120px;
-    }
-    
-    .language-switcher {
-        top: 16px;
-        right: 16px;
-        font-size: 12px;
-    }
-    
-    
-    body::after {
-        height: 30%;
-    }
-    
-    .gradient-bottom {
-        height: 40%;
-        opacity: 0.7;
-    }
+@media (max-width: 980px) {
+    .page { flex-direction: column; }
+    .side { width: 100%; min-width: unset; padding: 24px; }
+    .main { width: 100%; padding: 20px; }
+    .login-card { max-width: 100%; width: 100%; }
+}
+
+@media (max-width: 640px) {
+    .side h1 { font-size: 28px; }
+    .side p { font-size: 14px; }
+    .login-card { padding: 24px; }
+    .card-title h1 { font-size: 22px; }
+    .card-title .subtitle { font-size: 13px; }
 }
 .password-toggle {
     position: absolute;

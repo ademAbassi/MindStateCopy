@@ -5,15 +5,24 @@
         <link rel="stylesheet" href="${url.resourcesPath}/styles/login.css" />
     <#elseif section == "form">
     
-    <!-- Logo TRÈS long en haut à gauche -->    <style>#kc-header-wrapper{display:none !important;}</style>    <div class="logo-top-left">
-        <div class="brand-header">
-            <div class="intelligo-logo">Intelligo!</div>
-            <div class="sub-logo">by Mindstate</div>
+    <style>#kc-header-wrapper{display:none !important;}</style>
+    <div class="page">
+      <div class="side">
+        <div class="side-logo">
+          <span class="side-logo-badge">Intelligo!</span>
+          <div class="side-logo-sub">by MindState AI</div>
         </div>
-    </div>
+        <h1>Votre IA d'entreprise,<br/><span>prête en 2 minutes.</span></h1>
+        <p>Créez votre espace et pilotez vos agents métier, documents et workflows en un seul endroit.</p>
+        <div class="side-features">
+          <div class="side-feat"><span>✓</span> Chat multi-LLM</div>
+          <div class="side-feat"><span>✓</span> Agents prêts à l'emploi</div>
+          <div class="side-feat"><span>✓</span> Gouvernance et contrôle</div>
+          <div class="side-feat"><span>✓</span> Monitoring en temps réel</div>
+        </div>
+      </div>
 
-    <!-- Carte de login centrée -->
-    <div class="login-container">
+      <div class="main">
         <div class="login-card">
             <div class="card-title">
                 <h1>Bienvenue !</h1>
@@ -124,6 +133,7 @@
                 
             </form>
         </div>
+      </div>
     </div>
     
     <script>

@@ -3,23 +3,24 @@
 <@layout.registrationLayout displayMessage=true; section>
     <#if section == "styles">
         <link rel="stylesheet" href="${url.resourcesPath}/styles/login.css" />
-    <#elseif section == "form">    <style>#kc-header-wrapper{display:none !important;}</style>    
-    <!-- Logo TRÈS long en haut à gauche -->
-    <div class="logo-top-left">
-        <div class="brand-row">
-            <span class="intelligo-logo">Intelligo!</span>
-            <img src="${url.resourcesPath}/images/logg.jpg" alt="Mindstate Logo" class="logo-img" />
+    <#elseif section == "form">
+    <style>#kc-header-wrapper{display:none !important;}</style>
+    <div class="page">
+      <div class="side">
+        <div class="side-logo">
+          <span class="side-logo-badge">Intelligo!</span>
+          <div class="side-logo-sub">by Mindstate AI</div>
         </div>
-    </div>
-    
-    
-    <!-- Background avec gradient similaire à l'image -->
-    <div class="background-container">
-        <div class="gradient-bottom"></div>
-    </div>
-    
-    <!-- Carte de login centrée -->
-    <div class="login-container">
+        <h1>Votre IA pour les opérations métiers</h1>
+        <p>Accédez à une interface intelligente de pilotage, suivi et collaboration en quelques secondes.</p>
+        <div class="side-features">
+          <div class="side-feat"><span>✓</span> Chat + agents métiers</div>
+          <div class="side-feat"><span>✓</span> Connexions sécurisées</div>
+          <div class="side-feat"><span>✓</span> Gestion des utilisateurs</div>
+          <div class="side-feat"><span>✓</span> Monitoring & logs</div>
+        </div>
+      </div>
+      <div class="main">
         <div class="login-card">
             <div class="card-title">
                 <h1>Bienvenue !</h1>
@@ -135,6 +136,7 @@
                 
             </form>
         </div>
+      </div>
     </div>
     
     <script>

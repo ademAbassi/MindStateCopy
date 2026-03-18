@@ -245,22 +245,69 @@ body::after {
 /* Page clean, sans arrière-plan gradient */
 html, body {
     height: 100%;
-    overflow: auto;
+    overflow: hidden;
     background: #ffffff;
+    position: relative;
+    font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+
+.page {
+    display: flex;
+    min-height: 100vh;
+    width: 100%;
+    background: linear-gradient(180deg, #f5f3ff 0%, #f8f7ff 100%);
+}
+
+.side {
+    width: 44%;
+    min-width: 310px;
+    background: linear-gradient(135deg, #18064f 0%, #3b1c8f 44%, #6a3cae 100%);
+    color: white;
+    padding: 40px 32px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
     position: relative;
 }
 
-.login-container {
-    min-height: 100vh;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    padding: 24px;
-    position: relative;
-    background: #ffffff;
+.side::before {
+    content: '';
+    position: absolute;
+    top: -80px;
+    right: -80px;
+    width: 260px;
+    height: 260px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,255,255,0.2), transparent 70%);
+    pointer-events: none;
 }
+
+.side-logo { margin-bottom: 28px; display:flex; align-items:center; gap:12px; }
+.side-logo-badge { font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800; letter-spacing: -0.5px; }
+.side-logo-sub { font-size: 11px; text-transform: uppercase; opacity: 0.85; letter-spacing: 0.2em; }
+
+.side h1 { font-family: 'Syne', sans-serif; font-size: 34px; line-height: 1.15; margin-bottom: 14px; letter-spacing: -0.3px; }
+.side h1 span { color: #91d8ff; }
+.side p { color: rgba(255,255,255,0.9); font-size: 14px; max-width: 360px; margin-bottom: 22px; }
+.side-features { display:flex; flex-direction:column; gap:10px; }
+.side-feat { display:flex; align-items:center; gap:10px; color: rgba(255,255,255,0.95); font-size: 14px; }
+.side-feat span { width: 20px; height: 20px; display:inline-flex; align-items:center; justify-content:center; border-radius:50%; background: #fff; color:#2f0d6b; font-weight:800; font-size:12px; }
+
+.main { flex:1; display:flex; justify-content:center; align-items:center; padding: 40px; }
 
 .login-card {
+    width: 100%;
+    max-width: 500px;
+    padding: 34px 32px;
+    background: #ffffff;
+    border-radius: 18px;
+    border: 1px solid rgba(20, 17, 80, 0.08);
+    box-shadow: 0 20px 36px rgba(27, 8, 75, 0.12);
+    position: relative;
+    z-index: 1;
+    overflow: hidden;
+    margin-top: 0;
+}
     width: 100%;
     max-width: 500px;
     padding: 34px 32px;
@@ -568,55 +615,20 @@ html, body {
 }
 
 /* Responsive */
-@media (max-width: 480px) {
-    .logo-top-left {
-        top: 20px;
-        left: 20px;
-    }
-    
-    .logo-img {
-        width: 140px;
-        height: 50px;
-    }
-    
-    .login-card {
-        padding: 30px 25px;
-        margin-top: 0;
-    }
-    
-    .login-container {
-        padding: 15px;
-    }
-    
-    .language-selector {
-        top: 20px;
-        right: 20px;
-    }
-    
-    .language-btn {
-        padding: 8px 12px;
-        font-size: 13px;
-    }
-    
-    .language-dropdown {
-        min-width: 120px;
-    }
-    
-    .language-switcher {
-        top: 16px;
-        right: 16px;
-        font-size: 12px;
-    }
-    
-    
-    body::after {
-        height: 30%;
-    }
-    
-    .gradient-bottom {
-        height: 40%;
-        opacity: 0.7;
-    }
+@media (max-width: 980px) {
+    .page { flex-direction: column; }
+    .side { width: 100%; min-width: unset; border-bottom-left-radius: 0; border-bottom-right-radius: 0; padding: 24px; }
+    .main { width: 100%; padding: 20px; }
+    .login-card { max-width: 100%; width: 100%; }
+}
+
+@media (max-width: 640px) {
+    .side h1 { font-size: 28px; }
+    .side p { font-size: 14px; }
+    .side-feat { font-size: 13px; }
+    .login-card { padding: 24px; }
+    .card-title h1 { font-size: 22px; }
+    .card-title .subtitle { font-size: 13px; }
 }
 .password-toggle {
     position: absolute;
