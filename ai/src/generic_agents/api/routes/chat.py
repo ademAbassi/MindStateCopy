@@ -1,5 +1,5 @@
 # ai/src/generic_agents/api/routes/chat.py
-from fastapi import APIRouter, BackgroundTasks, Depends, File, UploadFile, Form, HTTPException, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, File, UploadFile, Form, HTTPException
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 from typing import Optional
@@ -7,56 +7,12 @@ from typing import Optional
 from ...db.models import Conversation
 from ...services import agent_service, chat_service_v2
 from ...services.summarizer import maybe_summarize_conversation
-from ...tools.email_tool import set_sender_context
 from ...utils.logger import log
 
 from ai.src.data.db import get_db
-from ai.src.platform_core.db.models import Agent, UserModel
+from ai.src.platform_core.db.models import Agent
 from ai.src.platform_core.services import workspace_service
 from ai.src.platform_core.services.title_service import generate_conversation_title
-
-
-def _resolve_sender_context(request, user_id: str, db: Session):
-    """Resolve the sender email and info: JWT claims -> DB users table."""
-    email = None
-    info = {}
-
-    # 1. Try JWT claims from Keycloak introspection middleware
-    user_data = getattr(request, "state", None)
-    if user_data:
-        user_dict = getattr(user_data, "user", None)
-        if isinstance(user_dict, dict):
-            email = user_dict.get("email")
-            info["first_name"] = user_dict.get("given_name") or user_dict.get("first_name", "")
-            info["last_name"] = user_dict.get("family_name") or user_dict.get("last_name", "")
-            
-            if email:
-                log.info(f"[CHAT_ROUTES] Resolved sender email from JWT: {email}")
-
-    # 2. Query users table for fallback email and other info (role, phone)
-    try:
-        user = db.query(UserModel).filter(UserModel.id == user_id).first()
-        if user:
-            if not email and user.email:
-                email = user.email
-                log.info(f"[CHAT_ROUTES] Resolved sender email from DB: {email}")
-            
-            info["role"] = getattr(user, "role", None)
-            info["phone"] = getattr(user, "phone", None)
-            if not info.get("first_name"):
-                info["first_name"] = getattr(user, "first_name", "")
-            if not info.get("last_name"):
-                info["last_name"] = getattr(user, "last_name", "")
-            if email:
-                info["email"] = email
-                
-    except Exception as e:
-        log.warning(f"[CHAT_ROUTES] Failed to query user info from DB: {e}")
-
-    if not email:
-        log.warning(f"[CHAT_ROUTES] Could not resolve sender email for user: {user_id}")
-
-    return email, info
 
 
 router = APIRouter(prefix="/agents", tags=["Agents Chat"])
@@ -65,7 +21,6 @@ router = APIRouter(prefix="/agents", tags=["Agents Chat"])
 @router.post("/{agent_id}/chat")
 async def start_chat(
     agent_id: str,
-    request: Request,
     user_id: str = Form(...),
     message: str = Form(""),
     model: str = Form(...),
@@ -152,11 +107,7 @@ async def start_chat(
             streaming=streaming,
         )
         
-        # 7. Set tool context (e.g. email sender)
-        sender_email, sender_info = _resolve_sender_context(request, user_id, db)
-        set_sender_context(sender_email, sender_info)
-
-        # 8. Run agent - streaming or regular
+        # 7. Run agent - streaming or regular
         if streaming:
             log.info(f"[CHAT] Returning streaming response")
             return StreamingResponse(
@@ -202,7 +153,6 @@ async def start_chat(
 @router.post("/{agent_id}/chat/{conversation_id}")
 async def continue_chat(
     conversation_id: str,
-    request: Request,
     user_id: str = Form(...),
     message: str = Form(""),
     model: str = Form(...),
@@ -282,11 +232,7 @@ async def continue_chat(
             streaming=streaming,
         )
         
-        # 7. Set tool context (e.g. email sender)
-        sender_email, sender_info = _resolve_sender_context(request, user_id, db)
-        set_sender_context(sender_email, sender_info)
-
-        # 8. Run agent - streaming or regular
+        # 7. Run agent - streaming or regular
         if streaming:
             log.info(f"[CHAT] Returning streaming response")
             return StreamingResponse(
