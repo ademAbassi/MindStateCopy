@@ -11,8 +11,8 @@ jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
 
-    # Only allow a specific actor
-    if: github.actor == 'haouas6'
+    # Only allow specific actors
+    if: github.actor == 'haouas6' || github.actor == 'hgara-AI'
 
     permissions:
       contents: read
