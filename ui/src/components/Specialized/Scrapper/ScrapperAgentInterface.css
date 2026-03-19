@@ -173,7 +173,7 @@ body {
     color: #bfbfbf;
 }
 
-.qa-history-createbtn {
+.history-createbtn {
     height: 42px;
     border: none;
     border-radius: 12px;
@@ -188,7 +188,7 @@ body {
     gap: 8px;
 }
 
-.qa-history-createbtn:hover {
+.history-createbtn:hover {
     background: var(--scrapper-primary-dark);
 }
 
