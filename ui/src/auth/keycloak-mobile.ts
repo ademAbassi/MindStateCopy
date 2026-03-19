@@ -17,7 +17,15 @@ const isTauriDesktop = () => {
 };
 
 const getAuthBaseUrl = () => {
-  return import.meta.env.VITE_AI_URL as string;
+  const aiUrl = import.meta.env.VITE_AI_URL as string;
+  // Strip the /ai path to get the base URL (protocol + host)
+  try {
+    const url = new URL(aiUrl);
+    return `${url.protocol}//${url.host}`;
+  } catch (e) {
+    console.error("Failed to parse VITE_AI_URL:", aiUrl, e);
+    return aiUrl.replace('/ai', '');
+  }
 };
 
 const getRedirectUri = () => {
@@ -29,7 +37,7 @@ const getKeycloakBaseUrl = () => {
 };
 
 const normalizeDeepLinkUrl = (url: string): string => {
-  return url.trim().replace(/^['"]+|['"]+$/g, '');
+  return url.trim().replace(/^['\"]+|['\"]+$/g, '');
 };
 
 const applyTokens = (tokens: any) => {
@@ -48,10 +56,20 @@ const applyTokens = (tokens: any) => {
     console.error('JWT decode failed:', e);
   }
 
+  // Also decode id_token which contains user claims (sub, email, preferred_username)
+  if (tokens.id_token) {
+    try {
+      keycloak.idTokenParsed = jwtDecode(tokens.id_token);
+      console.log('[AUTH] Decoded id_token');
+    } catch (e) {
+      console.error('[AUTH] id_token decode failed:', e);
+    }
+  }
+
   window.dispatchEvent(new Event('keycloak-auth-changed'));
   setTimeout(() => {
     window.dispatchEvent(new Event('keycloak-auth-changed'));
-  }, 0);
+  }, 100);
 };
 
 const exchangeCodeForToken = async (code: string, redirectUri: string) => {
@@ -76,13 +94,14 @@ const exchangeCodeForToken = async (code: string, redirectUri: string) => {
   const tokenResponse = await fetch(`${authBaseUrl}/auth/token-exchange`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    credentials: 'include',
     body: JSON.stringify({
       code,
       code_verifier: codeVerifier,
       redirect_uri: redirectUri,
     }),
   });
+
+  console.log("[AUTH] Token exchange response status:", tokenResponse.status);
 
   if (!tokenResponse.ok) {
     const err = await tokenResponse.text();
@@ -95,9 +114,80 @@ const exchangeCodeForToken = async (code: string, redirectUri: string) => {
 
   console.info('[AUTH] token-exchange succeeded', { status: tokenResponse.status });
   const tokens = await tokenResponse.json();
+  console.log('[AUTH] Response keys:', Object.keys(tokens));
+  console.log('[AUTH] Has access_token:', !!tokens.access_token);
+  console.log('[AUTH] Has refresh_token:', !!tokens.refresh_token);
+  console.log('[AUTH] Has id_token:', !!tokens.id_token);
+
   applyTokens(tokens);
 
   localStorage.removeItem('pkce_verifier');
+  console.log("[AUTH] Cleaned up code_verifier");
+};
+
+/**
+ * Setup the custom updateToken override to use backend proxy for token refresh.
+ * This ensures all token refresh requests go through the backend proxy.
+ */
+const setupTokenRefreshProxy = () => {
+  const authBaseUrl = getAuthBaseUrl();
+
+  // Override updateToken to always use backend proxy
+  keycloak.updateToken = async (minValidity: number): Promise<boolean> => {
+    if (!keycloak.refreshToken) {
+      console.log("[REFRESH] No refresh token available");
+      return false;
+    }
+
+    const parsed = keycloak.tokenParsed;
+    if (parsed?.exp) {
+      const now = Math.floor(Date.now() / 1000);
+      if (parsed.exp - now > minValidity) {
+        console.log("[REFRESH] Token still valid, no refresh needed");
+        return false; // still valid
+      }
+    }
+
+    console.log("[REFRESH] Refreshing token via backend proxy");
+    try {
+      const refreshResp = await fetch(
+        `${authBaseUrl}/auth/token-refresh`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            refresh_token: keycloak.refreshToken,
+          }),
+        }
+      );
+
+      if (!refreshResp.ok) {
+        console.error("[REFRESH] Failed:", refreshResp.status);
+        const errorText = await refreshResp.text();
+        console.error("[REFRESH] Error details:", errorText);
+        return false;
+      }
+
+      const newTokens = await refreshResp.json();
+      keycloak.token = newTokens.access_token;
+      keycloak.refreshToken = newTokens.refresh_token || keycloak.refreshToken;
+      keycloak.idToken = newTokens.id_token || keycloak.idToken;
+      keycloak.tokenParsed = jwtDecode(newTokens.access_token);
+
+      if (newTokens.id_token) {
+        keycloak.idTokenParsed = jwtDecode(newTokens.id_token);
+      }
+
+      console.log("[REFRESH] Token refreshed successfully");
+      window.dispatchEvent(new Event("keycloak-auth-changed"));
+      return true;
+    } catch (err) {
+      console.error("[REFRESH] Error:", err);
+      return false;
+    }
+  };
+
+  console.log("[SETUP] Token refresh proxy configured");
 };
 
 export const refreshAccessToken = async (): Promise<boolean> => {
@@ -106,7 +196,7 @@ export const refreshAccessToken = async (): Promise<boolean> => {
   }
 
   const authBaseUrl = getAuthBaseUrl();
-  const refreshResponse = await fetch(`${authBaseUrl}/auth/refresh-token`, {
+  const refreshResponse = await fetch(`${authBaseUrl}/auth/token-refresh`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -186,6 +276,9 @@ export const initKeycloak = async () => {
   const isNative = Capacitor.isNativePlatform();
   const isDesktop = isTauriDesktop();
 
+  // Setup the token refresh proxy BEFORE init
+  setupTokenRefreshProxy();
+
   await keycloak.init({
     onLoad: isNative || isDesktop ? undefined : "login-required",
     checkLoginIframe: false,
@@ -198,8 +291,17 @@ export const initKeycloak = async () => {
 
   if (isNative) {
     App.addListener("appUrlOpen", async (event) => {
+      console.log("[DEEP LINK] appUrlOpen event received");
+      console.log("[DEEP LINK] Event URL:", event.url);
+
       const redirectUri = getRedirectUri();
-      if (!event.url.startsWith(redirectUri)) return;
+
+      if (!event.url.startsWith(redirectUri)) {
+        console.log("[DEEP LINK] URL doesn't match our callback, ignoring");
+        return;
+      }
+
+      console.log("[DEEP LINK] ✅ Callback URL matched! Processing...");
 
       const urlObj = new URL(event.url);
       const code = urlObj.searchParams.get("code");
@@ -207,19 +309,30 @@ export const initKeycloak = async () => {
 
       if (error) {
         console.error("Auth error from Keycloak:", urlObj.searchParams.get("error_description"));
+        await Browser.close();
         return;
       }
 
-      if (!code) return;
+      if (!code) {
+        console.error("[DEEP LINK] ❌ No authorization code received");
+        await Browser.close();
+        return;
+      }
+
+      console.log("[DEEP LINK] ✅ Authorization code received:", code.substring(0, 10) + "...");
 
       try {
         await exchangeCodeForToken(code, redirectUri);
       } catch (err) {
         console.error("Token exchange failed:", err);
       } finally {
-        Browser.close();
+        console.log("[DEEP LINK] Closing browser...");
+        await Browser.close();
+        console.log("[DEEP LINK] ✅ Browser closed");
       }
     });
+
+    console.log("[DEEP LINK] Listener registered for appUrlOpen events");
   }
 
   return keycloak;

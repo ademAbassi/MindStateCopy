@@ -8,80 +8,78 @@ router = APIRouter(prefix="/auth")
 class TokenExchangeRequest(BaseModel):
     code: str
     code_verifier: str
-    redirect_uri: str = "mindstate://callback"
-
-
-class RefreshTokenRequest(BaseModel):
-    refresh_token: str
-
-
-def _allowed_redirect_uris() -> set[str]:
-    configured = os.getenv("KEYCLOAK_ALLOWED_REDIRECT_URIS", "")
-    defaults = {"mindstate://callback"}
-    if not configured.strip():
-        return defaults
-    return {item.strip() for item in configured.split(",") if item.strip()} | defaults
-
-
-def _keycloak_token_url() -> str:
-    keycloak_base = os.getenv("KEYCLOAK_URL")
-    keycloak_realm = os.getenv("KEYCLOAK_REALM")
-
-    if not keycloak_base:
-        raise HTTPException(status_code=500, detail="KEYCLOAK_URL is not configured")
-    if not keycloak_realm:
-        raise HTTPException(status_code=500, detail="KEYCLOAK_REALM is not configured")
-
-    return f"{keycloak_base}/realms/{keycloak_realm}/protocol/openid-connect/token"
-
-
-async def _proxy_token_request(data: dict):
-    token_url = _keycloak_token_url()
-
-    async with httpx.AsyncClient() as client:
-        try:
-            resp = await client.post(token_url, data=data, timeout=10)
-            resp.raise_for_status()
-            return resp.json()
-        except httpx.HTTPStatusError as e:
-            raise HTTPException(status_code=e.response.status_code, detail=e.response.text)
-        except Exception as e:
-            raise HTTPException(status_code=500, detail=str(e))
+    redirect_uri: str
+    client_id: str = "mindstate-ui"  # Public client, no secret needed (uses PKCE)
 
 @router.post("/token-exchange")
 async def exchange_token(req: TokenExchangeRequest):
-    if req.redirect_uri not in _allowed_redirect_uris():
-        raise HTTPException(status_code=400, detail="redirect_uri is not allowed")
+    keycloak_base = os.getenv("KEYCLOAK_URL")
+    token_url = f"{keycloak_base}/realms/{os.getenv('KEYCLOAK_REALM')}/protocol/openid-connect/token"
 
-    ui_client_id = os.getenv("KEYCLOAK_UI_CLIENT_ID", "mindstate-ui")
-    ui_client_secret = os.getenv("KEYCLOAK_UI_CLIENT_SECRET", "")
-
+    # For public clients (mindstate-ui), we DON'T send client_secret
+    # PKCE code_verifier is the security mechanism
     data = {
         "grant_type": "authorization_code",
-        "client_id": ui_client_id,
+        "client_id": req.client_id,  # mindstate-ui (public client)
+        # NO client_secret for public clients!
         "code": req.code,
         "redirect_uri": req.redirect_uri,
         "code_verifier": req.code_verifier,
     }
 
-    if ui_client_secret:
-        data["client_secret"] = ui_client_secret
+    # Log the request details (hide sensitive data)
+    print(f"[TOKEN-EXCHANGE] URL: {token_url}")
+    print(f"[TOKEN-EXCHANGE] client_id: {req.client_id}")
+    print(f"[TOKEN-EXCHANGE] redirect_uri: {req.redirect_uri}")
+    print(f"[TOKEN-EXCHANGE] code: {req.code[:20]}...")
+    print(f"[TOKEN-EXCHANGE] code_verifier: {req.code_verifier[:20]}...")
+    print(f"[TOKEN-EXCHANGE] using public client (no client_secret)")
 
-    return await _proxy_token_request(data)
+    async with httpx.AsyncClient() as client:
+        try:
+            resp = await client.post(token_url, data=data, timeout=10)
+            print(f"[TOKEN-EXCHANGE] Response status: {resp.status_code}")
+            resp.raise_for_status()
+            return resp.json()
+        except httpx.HTTPStatusError as e:
+            print(f"[TOKEN-EXCHANGE] ERROR: {e.response.status_code} - {e.response.text}")
+            raise HTTPException(status_code=e.response.status_code, detail=e.response.text)
+        except Exception as e:
+            print(f"[TOKEN-EXCHANGE] EXCEPTION: {str(e)}")
+            raise HTTPException(status_code=500, detail=str(e))
 
 
-@router.post("/refresh-token")
-async def refresh_token(req: RefreshTokenRequest):
-    ui_client_id = os.getenv("KEYCLOAK_UI_CLIENT_ID", "mindstate-ui")
-    ui_client_secret = os.getenv("KEYCLOAK_UI_CLIENT_SECRET", "")
+class TokenRefreshRequest(BaseModel):
+    refresh_token: str
+    client_id: str = "mindstate-ui"  # Public client, same as token exchange
 
+@router.post("/token-refresh")
+async def refresh_token(req: TokenRefreshRequest):
+    keycloak_base = os.getenv("KEYCLOAK_URL")
+    token_url = f"{keycloak_base}/realms/{os.getenv('KEYCLOAK_REALM')}/protocol/openid-connect/token"
+
+    # For public clients (mindstate-ui), we DON'T send client_secret
+    # The refresh_token itself provides the security
     data = {
         "grant_type": "refresh_token",
-        "client_id": ui_client_id,
+        "client_id": req.client_id,  # mindstate-ui (public client)
+        # NO client_secret for public clients!
         "refresh_token": req.refresh_token,
     }
 
-    if ui_client_secret:
-        data["client_secret"] = ui_client_secret
+    print(f"[TOKEN-REFRESH] URL: {token_url}")
+    print(f"[TOKEN-REFRESH] client_id: {req.client_id}")
+    print(f"[TOKEN-REFRESH] using public client (no client_secret)")
 
-    return await _proxy_token_request(data)
+    async with httpx.AsyncClient() as client:
+        try:
+            resp = await client.post(token_url, data=data, timeout=10)
+            print(f"[TOKEN-REFRESH] Response status: {resp.status_code}")
+            resp.raise_for_status()
+            return resp.json()
+        except httpx.HTTPStatusError as e:
+            print(f"[TOKEN-REFRESH] ERROR: {e.response.status_code} - {e.response.text}")
+            raise HTTPException(status_code=e.response.status_code, detail=e.response.text)
+        except Exception as e:
+            print(f"[TOKEN-REFRESH] EXCEPTION: {str(e)}")
+            raise HTTPException(status_code=500, detail=str(e))
