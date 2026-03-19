@@ -227,6 +227,20 @@
     </div>
 
     <script>
+      // Save registration data before Keycloak redirects — payment.html will pick this up
+      document.getElementById('kc-register-form').addEventListener('submit', function() {
+        var plan = (document.querySelector('input[name="user.attributes.plan"]:checked') || {}).value || 'starter';
+        var data = {
+          first_name: (document.getElementById('firstName').value || '').trim(),
+          last_name:  (document.getElementById('lastName').value  || '').trim(),
+          email:      (document.getElementById('email').value     || '').trim(),
+          company:    (document.getElementById('company').value   || '').trim(),
+          plan:       plan,
+          amount:     plan === 'pro' ? '199' : '79'
+        };
+        try { localStorage.setItem('intelligo_pending_reg', JSON.stringify(data)); } catch(e) {}
+      });
+
       function selectPlan(plan) {
         document.getElementById('opt-starter').classList.toggle('selected', plan === 'starter');
         document.getElementById('opt-pro').classList.toggle('selected', plan === 'pro');

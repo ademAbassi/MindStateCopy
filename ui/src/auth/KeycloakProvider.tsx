@@ -29,6 +29,24 @@ export const KeycloakProvider: React.FC<{ children: React.ReactNode }> = ({child
     useEffect(() => {
         if (!keycloak.authenticated) return;
 
+        // If the user just registered, redirect to payment before accessing the app
+        try {
+            const pending = localStorage.getItem('intelligo_pending_reg');
+            if (pending) {
+                localStorage.removeItem('intelligo_pending_reg');
+                const d = JSON.parse(pending);
+                const params = new URLSearchParams({
+                    plan:    d.plan    || 'starter',
+                    amount:  d.amount  || '79',
+                    email:   d.email   || '',
+                    name:    `${d.first_name} ${d.last_name}`.trim(),
+                    company: d.company || '',
+                });
+                window.location.href = `/payment.html?${params.toString()}`;
+                return;
+            }
+        } catch (_) {}
+
         // Perform onboarding first, then update state so other components
         // (like RequireDefaultWorkspace) wait for user creation in DB.
         apiClient.post("/users/onboard")
