@@ -1068,7 +1068,7 @@ const ScrapperAgentInterface: React.FC = () => {
                         </div>
 
                         <div className="qa-drawer-panel-body">
-                            <button type="button" className="qa-history-createbtn" onClick={newConversation}>
+                            <button type="button" className="history-createbtn" onClick={newConversation}>
                                 <Plus size={18} />
                                 <span>Nouvelle conversation</span>
                             </button>
