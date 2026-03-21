@@ -1,6 +1,9 @@
 # ai/src/generic_agents/api/routes/chat.py
+from datetime import datetime
+
 from fastapi import APIRouter, BackgroundTasks, Depends, File, UploadFile, Form, HTTPException, Request
 from fastapi.responses import StreamingResponse
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 from typing import Optional
 
@@ -11,9 +14,31 @@ from ...tools.email_tool import set_sender_context
 from ...utils.logger import log
 
 from ai.src.data.db import get_db
-from ai.src.platform_core.db.models import Agent, UserModel
+from ai.src.platform_core.db.models import Agent, LlmUsage, UserModel
 from ai.src.platform_core.services import workspace_service
 from ai.src.platform_core.services.title_service import generate_conversation_title
+
+
+def _check_quota(db: Session, user_id: str):
+    """Check if user has exceeded their monthly quota. Raises 429 if exceeded."""
+    user = db.query(UserModel).filter(UserModel.id == user_id).first()
+    if not user:
+        return
+
+    costs_limit = user.costs_limit or 5.0
+    now = datetime.utcnow()
+    start_of_month = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+
+    total_cost = db.query(func.sum(LlmUsage.cost_usd)).filter(
+        LlmUsage.user_id == user_id,
+        LlmUsage.timestamp >= start_of_month
+    ).scalar() or 0.0
+
+    if total_cost >= costs_limit:
+        raise HTTPException(
+            status_code=429,
+            detail="Quota mensuel dépassé. Contactez votre administrateur pour augmenter votre limite."
+        )
 
 
 def _resolve_sender_context(request, user_id: str, db: Session):
@@ -96,7 +121,10 @@ async def start_chat(
     """
     try:
         log.info(f"[CHAT] Starting new conversation - Agent: {agent_id}, User: {user_id}, Streaming: {streaming}")
-        
+
+        # 0. Check quota before proceeding
+        _check_quota(db, user_id)
+
         # 1. Ensure workspace exists
         workspace_id = workspace_id if workspace_id else None
         workspace = workspace_service.ensure_workspace(db, workspace_id, user_id, message)
@@ -256,7 +284,10 @@ async def continue_chat(
         # 2. Verify ownership
         if conversation.user_id != user_id:
             raise HTTPException(status_code=403, detail="Unauthorized access to conversation")
-        
+
+        # 3. Check quota before proceeding
+        _check_quota(db, user_id)
+
         # Update flags if changed
         conversation.enable_github_mcp = enable_github_mcp
         if github_repo_url is not None:

@@ -81,6 +81,8 @@ export interface User {
     default_workspace_id?: string;
     profile_image_url?: string;
     created_at?: string;
+    costs_limit?: number;
+    costs?: number;
 }
 
 export interface Client {

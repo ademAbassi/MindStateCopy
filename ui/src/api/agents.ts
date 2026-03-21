@@ -134,7 +134,12 @@ export async function sendMessage(
             });
 
             if (!response.ok) {
-                throw new Error(`Streaming failed: ${response.status}`);
+                let detail = `Streaming failed: ${response.status}`;
+                try {
+                    const errBody = await response.json();
+                    if (errBody?.detail) detail = errBody.detail;
+                } catch { /* ignore parse errors */ }
+                throw new Error(detail);
             }
 
             // Read conversation ID from header

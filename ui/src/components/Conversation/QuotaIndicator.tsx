@@ -5,9 +5,10 @@ import "./QuotaIndicator.css";
 interface QuotaIndicatorProps {
     userId: string;
     refreshTrigger?: number;
+    onQuotaChange?: (percentageUsed: number) => void;
 }
 
-const QuotaIndicator: React.FC<QuotaIndicatorProps> = ({ userId, refreshTrigger }) => {
+const QuotaIndicator: React.FC<QuotaIndicatorProps> = ({ userId, refreshTrigger, onQuotaChange }) => {
     const [quota, setQuota] = useState<QuotaData | null>(null);
     const [showDetails, setShowDetails] = useState(false);
     const containerRef = useRef<HTMLDivElement>(null);
@@ -16,7 +17,10 @@ const QuotaIndicator: React.FC<QuotaIndicatorProps> = ({ userId, refreshTrigger 
     useEffect(() => {
         if (!userId) return;
         getUserQuota(userId)
-            .then(setQuota)
+            .then((data) => {
+                setQuota(data);
+                onQuotaChange?.(data.percentage_used);
+            })
             .catch((err) => console.error("[QuotaIndicator] Failed to fetch quota:", err));
     }, [userId, refreshTrigger]);
 

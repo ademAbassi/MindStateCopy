@@ -2078,6 +2078,8 @@ export default function ChatInterface({
 
     // Quota indicator refresh trigger
     const [quotaRefresh, setQuotaRefresh] = useState(0);
+    const [quotaExceeded, setQuotaExceeded] = useState(false);
+    const handleQuotaChange = useCallback((pct: number) => setQuotaExceeded(pct >= 100), []);
 
     // Smart Tool Suggestion state
     const [pendingSuggestions, setPendingSuggestions] = useState<ToolSuggestion[]>([]);
@@ -3333,6 +3335,10 @@ export default function ChatInterface({
         }
         if (!selectedLLM) {
             setError("Modèle LLM non chargé.");
+            return;
+        }
+        if (quotaExceeded) {
+            setError("Quota mensuel dépassé. Contactez votre administrateur pour augmenter votre limite.");
             return;
         }
 
@@ -4619,7 +4625,7 @@ export default function ChatInterface({
                                 {/* Right Controls: Quota + Voice + Send */}
                                 <div className="input-right-controls">
                                     {userId && (
-                                        <QuotaIndicator userId={userId} refreshTrigger={quotaRefresh} />
+                                        <QuotaIndicator userId={userId} refreshTrigger={quotaRefresh} onQuotaChange={handleQuotaChange} />
                                     )}
                                     <button
                                         className={`microphone-btn-new ${isVoiceActive ? 'recording' : ''}`}
@@ -4633,8 +4639,9 @@ export default function ChatInterface({
                                     <button
                                         type="button"
                                         onClick={() => handleSend()}
-                                        disabled={(!input.trim() && !selectedFile) || isSending}
-                                        className="send-btn-new"
+                                        disabled={(!input.trim() && !selectedFile) || isSending || quotaExceeded}
+                                        className={`send-btn-new${quotaExceeded ? ' quota-blocked' : ''}`}
+                                        title={quotaExceeded ? 'Quota mensuel dépassé' : 'Envoyer'}
                                     >
                                         {isSending ? <div className="spinner-new"></div> : <SendIcon />}
                                     </button>

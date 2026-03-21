@@ -31,6 +31,7 @@ export interface AdminUpdateUserPayload {
   password?: string;
   role?: string;
   default_workspace_id?: string;
+  costs_limit?: number;
 }
 // ===============================
 // CREATE USER (ADMIN PROVISION)

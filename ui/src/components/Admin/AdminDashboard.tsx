@@ -623,6 +623,7 @@ const AdminDashboard: React.FC = () => {
         phone: detail.phone || "",
         password: "",
         role,
+        costs_limit: detail.costs_limit ?? 5,
       });
       setSelectedEditUserId(userId);
       setShowEditForm(true);
@@ -715,6 +716,7 @@ const AdminDashboard: React.FC = () => {
         email: form.email,
         phone: form.phone,
         role: form.role,
+        costs_limit: form.costs_limit,
       };
 
       if (form.password) {
@@ -1417,6 +1419,23 @@ const AdminDashboard: React.FC = () => {
                     value={form.role || "user"}
                     options={roleOptions}
                     onChange={(v) => setForm({ ...form, role: v })}
+                  />
+                </div>
+
+                {/* Quota limit */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-600 mb-1">
+                    Limite mensuelle (USD)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.5"
+                    min="0"
+                    value={form.costs_limit ?? 5}
+                    onChange={(e) =>
+                      setForm({ ...form, costs_limit: parseFloat(e.target.value) || 0 })
+                    }
+                    className="admin-input"
                   />
                 </div>
 

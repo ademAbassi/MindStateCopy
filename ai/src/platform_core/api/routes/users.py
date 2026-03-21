@@ -50,6 +50,8 @@ def serialize_user(record: UserModel, db_session: Session) -> dict:
         "default_workspace_id": record.default_workspace_id,
         "profile_image": record.profile_image,  # filename
         "profile_image_url": None,
+        "costs_limit": record.costs_limit or 5.0,
+        "costs": record.costs or 0.0,
     }
 
     # If profile_image is present, always try to build a presigned URL
@@ -641,6 +643,10 @@ def update_user(user_id: str, payload: AdminUpdateUser, request: Request, db: Se
 
     if payload.phone is not None:
         record.phone = payload.phone
+        updated = True
+
+    if payload.costs_limit is not None:
+        record.costs_limit = payload.costs_limit
         updated = True
 
     # Update Keycloak user if needed

@@ -43,3 +43,4 @@ class AdminUpdateUser(BaseModel):
     role: str | None = None
     default_workspace_id: str | None = None
     prefer_original_language: bool | None = None
+    costs_limit: float | None = None

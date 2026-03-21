@@ -212,3 +212,11 @@
     color: #991b1b;
     line-height: 1.4;
 }
+
+/* ========== Quota Blocked Send Button ========== */
+
+.send-btn-new.quota-blocked {
+    opacity: 0.4;
+    cursor: not-allowed;
+    pointer-events: none;
+}
