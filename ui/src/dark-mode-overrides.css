@@ -1,0 +1,2039 @@
+/* ═══════════════════════════════════════════════════════════════
+   GLOBAL DARK MODE OVERRIDES
+   Applied when [data-theme="dark"] is set on <html>
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ── styles.css overrides (CSS variables) ── */
+[data-theme="dark"] {
+    --primary-purple: #9B7DFF;
+    --primary-pink: #ff6cb8;
+    --dark: #e2e8f0;
+    --text-primary: #e2e8f0;
+    --text-secondary: #a0aec0;
+    --gray: #718096;
+    --light-gray: #2d2d44;
+    --bg-light: #0f0f1a;
+    --bg-main: #0f0f1a;
+    --white: #1a1a2e;
+
+    --gradient-soft: linear-gradient(135deg, rgba(123, 97, 255, .12), rgba(255, 107, 53, .12));
+    --shadow-sm: 0 2px 8px rgba(0, 0, 0, .15);
+    --shadow-md: 0 4px 16px rgba(0, 0, 0, .25);
+    --shadow-lg: 0 8px 32px rgba(0, 0, 0, .35);
+
+    --border: #2d2d44;
+    --bg-soft: #1a1a2e;
+    --gray-light: #3d3d5c;
+    --gray-medium: #5a5a80;
+    --bg-muted: #1e1e32;
+    --bg-neutral: #1a1a2e;
+
+    /* Create agent card (home + agents) */
+    --create-agent-bg: #2a1f3d;
+    --create-agent-border: #5b3a8a;
+
+    --text-dark: #e2e8f0;
+    --text-muted: #718096;
+    --text-base: #cbd5e0;
+
+    --bg-error: #2d1b1b;
+    --text-error: #fc8181;
+}
+
+/* ── Header.css overrides ── */
+[data-theme="dark"] {
+    --gray-50: #1a1a2e;
+    --gray-100: #1e1e32;
+    --gray-200: #2d2d44;
+    --gray-600: #a0aec0;
+    --gray-700: #cbd5e0;
+    --gray-900: #f7fafc;
+}
+
+[data-theme="dark"] .header {
+    background: #1a1a2e;
+    border-bottom-color: #2d2d44;
+}
+
+[data-theme="dark"] .header-nav {
+    background: #1e1e32;
+    border-color: #2d2d44;
+}
+
+[data-theme="dark"] .nav-logo {
+    background: #1a1a2e;
+}
+
+[data-theme="dark"] .nav-link:hover,
+[data-theme="dark"] .nav-link.active {
+    background: #252540;
+    color: #7B9DFF;
+}
+
+[data-theme="dark"] .add-agent-btn {
+    background: #1a1a2e;
+    border-color: #7B9DFF;
+}
+
+[data-theme="dark"] .language-switcher {
+    background: #1a1a2e;
+    border-color: #2d2d44;
+    color: #cbd5e0;
+}
+
+[data-theme="dark"] .user-profile {
+    background: #1a1a2e;
+}
+
+[data-theme="dark"] .user-profile:hover {
+    background: #252540;
+    border-color: #2d2d44;
+}
+
+[data-theme="dark"] .user-name {
+    color: #e2e8f0;
+}
+
+[data-theme="dark"] .user-greeting {
+    color: #a0aec0;
+}
+
+/* ── ChatInterface.css (Modern chat) overrides ── */
+[data-theme="dark"] .chat-interface-modern {
+    background: #0f0f1a;
+}
+
+[data-theme="dark"] .chat-header-new {
+    background: #1a1a2e;
+    border-bottom-color: #2d2d44;
+}
+
+[data-theme="dark"] .header-conversation-subject {
+    color: #e2e8f0;
+}
+
+[data-theme="dark"] .llm-selector-btn {
+    background: #252540;
+}
+
+[data-theme="dark"] .llm-selector-btn:hover,
+[data-theme="dark"] .llm-selector-btn.active {
+    background: #2d2d50;
+}
+
+[data-theme="dark"] .llm-selected-name {
+    color: #e2e8f0;
+}
+
+[data-theme="dark"] .llm-dropdown {
+    background: #1e1e32;
+    border-color: #2d2d44;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+[data-theme="dark"] .llm-dropdown-item {
+    color: #a0aec0;
+}
+
+[data-theme="dark"] .llm-dropdown-item:hover {
+    background: #252540;
+    color: #c4b5fd;
+}
+
+[data-theme="dark"] .llm-dropdown-item.selected {
+    background: #252540;
+    color: #e2e8f0;
+}
+
+/* ── conversations.css overrides ── */
+[data-theme="dark"] .chat-interface {
+    background-color: #0f0f1a;
+}
+
+[data-theme="dark"] .messages-wrapper {
+    background: #1a1a2e;
+    border-color: #2d2d44;
+}
+
+[data-theme="dark"] .messages-container::-webkit-scrollbar-track {
+    background: #1a1a2e;
+}
+
+[data-theme="dark"] .messages-container::-webkit-scrollbar-thumb {
+    background: #3d3d5c;
+}
+
+[data-theme="dark"] .messages-container::-webkit-scrollbar-thumb:hover {
+    background: #5a5a80;
+}
+
+[data-theme="dark"] .empty-state-title {
+    color: #e2e8f0;
+}
+
+[data-theme="dark"] .empty-state-text {
+    color: #a0aec0;
+}
+
+[data-theme="dark"] .message-assistant {
+    background: #1e1e32;
+    color: #e2e8f0;
+    border-color: #2d2d44;
+}
+
+[data-theme="dark"] .message-text {
+    color: inherit;
+}
+
+[data-theme="dark"] .input-wrapper {
+    background: #1a1a2e;
+    border-color: #2d2d44;
+}
+
+[data-theme="dark"] .message-input {
+    color: #e2e8f0;
+}
+
+[data-theme="dark"] .message-input::placeholder {
+    color: #5a5a80;
+}
+
+[data-theme="dark"] .icon-button {
+    background: #1e1e32;
+}
+
+[data-theme="dark"] .agent-select {
+    color: #e2e8f0;
+    background-color: #1e1e32;
+    border-color: #2d2d44;
+}
+
+[data-theme="dark"] .agent-select:hover,
+[data-theme="dark"] .agent-select:focus {
+    background-color: #252540;
+}
+
+[data-theme="dark"] .agent-label {
+    color: #a0aec0;
+}
+
+[data-theme="dark"] .error-banner {
+    background: #2d1b1b;
+}
+
+/* Conversation History Layout */
+[data-theme="dark"] .conversation-history {
+    background: #0f0f1a;
+}
+
+[data-theme="dark"] .conversation-history__sidebar {
+    background: #1a1a2e;
+    border-color: #2d2d44;
+}
+
+[data-theme="dark"] .conversation-history__sidebar--collapsed {
+    border-color: #2d2d44;
+}
+
+[data-theme="dark"] .conversation-history__sidebar-header {
+    background: #1a1a2e;
+    border-bottom-color: #2d2d44;
+}
+
+[data-theme="dark"] .conversation-history__sidebar-title {
+    color: #e2e8f0;
+}
+
+[data-theme="dark"] .conversation-history__sidebar-collapse-btn {
+    color: #a0aec0;
+}
+
+[data-theme="dark"] .conversation-history__sidebar-collapse-btn:hover {
+    color: #c4b5fd;
+}
+
+[data-theme="dark"] .conversation-history__sidebar-expand-btn {
+    background: #1a1a2e;
+    border-color: #2d2d44;
+}
+
+[data-theme="dark"] .conversation-history__sidebar-expand-btn:hover {
+    background: #252540;
+}
+
+[data-theme="dark"] .conversation-history__search-box {
+    background: #1e1e32;
+    border-color: #2d2d44;
+}
+
+[data-theme="dark"] .conversation-history__search-input {
+    color: #e2e8f0;
+}
+
+[data-theme="dark"] .conversation-history__search-input::placeholder {
+    color: #5a5a80;
+}
+
+[data-theme="dark"] .search-circle,
+[data-theme="dark"] .search-handle {
+    border-color: #a0aec0;
+}
+
+[data-theme="dark"] .conversation-history__scroll::-webkit-scrollbar-thumb {
+    background: #3d3d5c;
+}
+
+[data-theme="dark"] .conversation-history__scroll::-webkit-scrollbar-thumb:hover {
+    background: #5a5a80;
+}
+
+[data-theme="dark"] .conversation-history__group-header:hover {
+    background: #252540;
+}
+
+[data-theme="dark"] .conversation-history__group-title {
+    color: #718096;
+}
+
+[data-theme="dark"] .conversation-history__group-toggle {
+    color: #a0aec0;
+}
+
+[data-theme="dark"] .conversation-history__item:hover {
+    background: #252540;
+}
+
+[data-theme="dark"] .conversation-history__item.active {
+    background: #1e1e32;
+}
+
+[data-theme="dark"] .conversation-history__item-title {
+    color: #a0aec0;
+}
+
+[data-theme="dark"] .conversation-history__item-time {
+    color: #5a5a80;
+}
+
+[data-theme="dark"] .conversation-history__item-menu-dot {
+    background: #5a5a80;
+    border-color: #5a5a80;
+}
+
+[data-theme="dark"] .conversation-history__item-indicator {
+    background: #9C49E4;
+}
+
+[data-theme="dark"] .conversation-history__status-text,
+[data-theme="dark"] .conversation-history__empty-text {
+    color: #718096;
+}
+
+/* Chat Area */
+[data-theme="dark"] .conversation-history__chat-area {
+    background: #1a1a2e;
+    border-color: #2d2d44;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+/* Sidebar Tabs */
+[data-theme="dark"] .sidebar-tabs {
+    border-bottom-color: #2d2d44;
+}
+
+[data-theme="dark"] .sidebar-tab-btn {
+    color: #718096;
+}
+
+[data-theme="dark"] .sidebar-tab-btn:hover {
+    background: #252540;
+    color: #a0aec0;
+}
+
+[data-theme="dark"] .sidebar-tab-btn.active {
+    background: #1a2e26;
+    color: #34d399;
+}
+
+/* History menu */
+[data-theme="dark"] .history-menu {
+    background: #1e1e32;
+    border-color: #2d2d44;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+[data-theme="dark"] .menu-delete-btn {
+    color: #e2e8f0;
+}
+
+[data-theme="dark"] .menu-delete-btn:hover {
+    background: #2d1b1b;
+}
+
+/* Selected Agent Chip */
+[data-theme="dark"] .selected-agent-chip {
+    background: #252540;
+    border-color: #2d2d44;
+}
+
+[data-theme="dark"] .agent-name-chip {
+    color: #e2e8f0;
+}
+
+/* ── DeleteConversationModal.css overrides ── */
+[data-theme="dark"] .modal-content {
+    background: #1e1e32;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.4);
+}
+
+[data-theme="dark"] .modal-content h3 {
+    color: #e2e8f0;
+}
+
+[data-theme="dark"] .modal-content p {
+    color: #a0aec0;
+}
+
+[data-theme="dark"] .modal-btn.cancel {
+    background: #252540;
+    color: #e2e8f0;
+}
+
+[data-theme="dark"] .modal-btn.cancel:hover {
+    background: #2d2d44;
+}
+
+/* ── workspace.css overrides ── */
+[data-theme="dark"] .workspace-card {
+    background: #1e1e32;
+    border-color: #2d2d44;
+}
+
+[data-theme="dark"] .workspace-info h3 {
+    color: #e2e8f0;
+}
+
+[data-theme="dark"] .workspace-stats {
+    border-top-color: #2d2d44;
+}
+
+[data-theme="dark"] .create-workspace-box {
+    background: #1e1e32;
+}
+
+[data-theme="dark"] .create-workspace-box h2 {
+    color: #e2e8f0;
+}
+
+[data-theme="dark"] .create-workspace-box .close-btn {
+    background: #252540;
+    color: #a0aec0;
+}
+
+[data-theme="dark"] .create-workspace-form input,
+[data-theme="dark"] .create-workspace-form textarea {
+    background: #1a1a2e;
+    border-color: #2d2d44;
+    color: #e2e8f0;
+}
+
+[data-theme="dark"] .create-workspace-form label {
+    color: #e2e8f0;
+}
+
+/* ── profile.css overrides ── */
+[data-theme="dark"] .card {
+    background: #1e1e32;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+}
+
+[data-theme="dark"] .card-header {
+    border-bottom-color: #2d2d44;
+}
+
+[data-theme="dark"] .card-header h2 {
+    color: #e2e8f0;
+}
+
+[data-theme="dark"] .name-value {
+    color: #e2e8f0;
+}
+
+[data-theme="dark"] .email-display {
+    color: #a0aec0;
+}
+
+[data-theme="dark"] .avatar-initials {
+    color: #a0aec0;
+}
+
+[data-theme="dark"] .field-label {
+    color: #718096;
+}
+
+[data-theme="dark"] .field-value {
+    color: #e2e8f0;
+    background: #1a1a2e;
+    border-color: #2d2d44;
+}
+
+[data-theme="dark"] .field-input {
+    background: #1a1a2e;
+    border-color: #2d2d44;
+    color: #e2e8f0;
+}
+
+[data-theme="dark"] .field-input::placeholder {
+    color: #5a5a80;
+}
+
+[data-theme="dark"] .role-value {
+    color: #e2e8f0;
+    background: #1a1a2e;
+    border-color: #2d2d44;
+}
+
+[data-theme="dark"] .models-badges {
+    background: #1a1a2e;
+    border-color: #2d2d44;
+}
+
+[data-theme="dark"] .badge {
+    background: #252540;
+    color: #e2e8f0;
+    border-color: #2d2d44;
+}
+
+[data-theme="dark"] .dropdown-trigger {
+    background: #1a1a2e;
+    border-color: #2d2d44;
+    color: #e2e8f0;
+}
+
+[data-theme="dark"] .dropdown-menu {
+    background: #1e1e32;
+    border-color: #2d2d44;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.4);
+}
+
+[data-theme="dark"] .dropdown-menu::-webkit-scrollbar-track {
+    background: #1a1a2e;
+}
+
+[data-theme="dark"] .dropdown-menu::-webkit-scrollbar-thumb {
+    background: #3d3d5c;
+}
+
+[data-theme="dark"] .dropdown-menu::-webkit-scrollbar-thumb:hover {
+    background: #5a5a80;
+}
+
+[data-theme="dark"] .dropdown-item {
+    color: #e2e8f0;
+}
+
+[data-theme="dark"] .dropdown-item:hover {
+    background: #252540;
+}
+
+[data-theme="dark"] .dropdown-item.selected {
+    background: #252540;
+    color: #c4b5fd;
+}
+
+[data-theme="dark"] .checkbox-label {
+    color: #e2e8f0;
+}
+
+[data-theme="dark"] .radio-label {
+    color: #e2e8f0;
+}
+
+[data-theme="dark"] .windows-switch-label {
+    color: #e2e8f0;
+}
+
+[data-theme="dark"] .logout-item {
+    border-top-color: #2d2d44;
+}
+
+[data-theme="dark"] .success-alert {
+    background: #1e1e32;
+    box-shadow: 0 5px 25px rgba(0, 0, 0, 0.4);
+}
+
+[data-theme="dark"] .id-field {
+    background: #1a1a2e;
+    border-color: #2d2d44;
+}
+
+[data-theme="dark"] .id-value {
+    color: #e2e8f0;
+}
+
+[data-theme="dark"] .copy-btn {
+    background: #252540;
+    border-color: #2d2d44;
+}
+
+[data-theme="dark"] .copy-btn:hover {
+    background: #2d2d50;
+}
+
+[data-theme="dark"] .name-input-field {
+    background: #1a1a2e;
+    border-color: #2d2d44;
+    color: #e2e8f0;
+}
+
+[data-theme="dark"] .name-input-field::placeholder {
+    color: #5a5a80;
+}
+
+/* ── translate.css overrides ── */
+[data-theme="dark"] .translator-card {
+    background: #1e1e32;
+    border-color: #2d2d44;
+    box-shadow: 0 4px 30px rgba(0, 0, 0, 0.3);
+}
+
+[data-theme="dark"] .main-title {
+    color: #e2e8f0;
+}
+
+[data-theme="dark"] .subtitle {
+    color: #cbd5e0;
+}
+
+[data-theme="dark"] .language-bar {
+    background: #1a1a2e;
+    border-color: #2d2d44;
+}
+
+[data-theme="dark"] .lang-selector {
+    background: #1a1a2e;
+    border-color: #2d2d44;
+}
+
+[data-theme="dark"] .lang-label {
+    color: #a0aec0;
+}
+
+[data-theme="dark"] .swap-btn {
+    background: #1a1a2e;
+    border-color: #2d2d44;
+}
+
+[data-theme="dark"] .left-panel {
+    background: #151525;
+}
+
+[data-theme="dark"] .right-panel {
+    background: #1a1a2e;
+}
+
+[data-theme="dark"] .panel {
+    border-color: #2d2d44;
+}
+
+[data-theme="dark"] .aligned-textarea {
+    color: #e2e8f0;
+}
+
+[data-theme="dark"] .source-textarea::placeholder {
+    color: #5a5a80;
+}
+
+[data-theme="dark"] .empty-placeholder {
+    color: #718096;
+}
+
+[data-theme="dark"] .uploaded-file-elegant {
+    background: #1a1a2e;
+    border-color: #2d2d44;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+[data-theme="dark"] .file-name-elegant {
+    color: #e2e8f0;
+}
+
+[data-theme="dark"] .upload-modal-pixel {
+    background: #1e1e32;
+    border-color: #2d2d44;
+    box-shadow: 0 0 20px rgba(0, 0, 0, 0.4);
+}
+
+[data-theme="dark"] .modal-title-pixel {
+    color: #e2e8f0;
+}
+
+[data-theme="dark"] .modal-drop-zone-pixel {
+    background: #1a1a2e;
+    border-color: #3d3d5c;
+}
+
+[data-theme="dark"] .upload-text-pixel {
+    color: #a0aec0;
+}
+
+[data-theme="dark"] .cancel-btn-pixel {
+    background: #1a1a2e;
+    border-color: #2d2d44;
+    color: #a0aec0;
+}
+
+[data-theme="dark"] .cancel-btn-pixel:hover {
+    background: #252540;
+}
+
+[data-theme="dark"] .modal-close-pixel:hover {
+    background: #252540;
+}
+
+[data-theme="dark"] .modern-select-dropdown2 {
+    background: #1e1e32;
+    border-color: #2d2d44;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+[data-theme="dark"] .modern-select-dropdown2::-webkit-scrollbar-track {
+    background: #1a1a2e;
+}
+
+[data-theme="dark"] .modern-select-dropdown2::-webkit-scrollbar-thumb {
+    background: #3d3d5c;
+}
+
+[data-theme="dark"] .modern-select-wrapper2 {
+    background: #1a1a2e;
+    border-color: #2d2d44;
+}
+
+[data-theme="dark"] .modern-select-option {
+    color: #e2e8f0;
+}
+
+[data-theme="dark"] .modern-select-option:hover {
+    background: #252540;
+}
+
+[data-theme="dark"] .output-textarea-container::-webkit-scrollbar-track {
+    background: #1a1a2e;
+}
+
+[data-theme="dark"] .output-textarea-container::-webkit-scrollbar-thumb {
+    background: #3d3d5c;
+}
+
+/* ── Admin.css overrides ── */
+[data-theme="dark"] .admin-input {
+    background: #1a1a2e;
+    border-color: #2d2d44;
+    color: #e2e8f0;
+}
+
+[data-theme="dark"] .admin-input::placeholder {
+    color: #5a5a80;
+}
+
+/* ── web-search-toggle.css overrides ── */
+[data-theme="dark"] .web-search-pill {
+    background: #1e1e32;
+    color: #a0aec0;
+}
+
+[data-theme="dark"] .web-search-pill:hover {
+    background: #252540;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   TAILWIND CLASS OVERRIDES
+   Override common Tailwind utility classes used in TSX files
+   ══════════════════════════════════════════════════════════════ */
+
+/* bg-white */
+[data-theme="dark"] .bg-white {
+    background-color: #1e1e32 !important;
+}
+
+/* bg-gray-50 */
+[data-theme="dark"] .bg-gray-50 {
+    background-color: #1a1a2e !important;
+}
+
+/* bg-gray-100 */
+[data-theme="dark"] .bg-gray-100 {
+    background-color: #1e1e32 !important;
+}
+
+/* bg-gray-200 */
+[data-theme="dark"] .bg-gray-200 {
+    background-color: #252540 !important;
+}
+
+/* text-gray-900 */
+[data-theme="dark"] .text-gray-900 {
+    color: #e2e8f0 !important;
+}
+
+/* text-gray-800 */
+[data-theme="dark"] .text-gray-800 {
+    color: #e2e8f0 !important;
+}
+
+/* text-gray-700 */
+[data-theme="dark"] .text-gray-700 {
+    color: #cbd5e0 !important;
+}
+
+/* text-gray-600 */
+[data-theme="dark"] .text-gray-600 {
+    color: #a0aec0 !important;
+}
+
+/* text-gray-500 */
+[data-theme="dark"] .text-gray-500 {
+    color: #718096 !important;
+}
+
+/* text-gray-400 */
+[data-theme="dark"] .text-gray-400 {
+    color: #5a5a80 !important;
+}
+
+/* text-black */
+[data-theme="dark"] .text-black {
+    color: #e2e8f0 !important;
+}
+
+/* border-gray-100, 200, 300 */
+[data-theme="dark"] .border-gray-100 {
+    border-color: #2d2d44 !important;
+}
+
+[data-theme="dark"] .border-gray-200 {
+    border-color: #2d2d44 !important;
+}
+
+[data-theme="dark"] .border-gray-300 {
+    border-color: #3d3d5c !important;
+}
+
+/* divide colors */
+[data-theme="dark"] .divide-gray-100 > :not(:last-child) {
+    border-color: #2d2d44 !important;
+}
+
+[data-theme="dark"] .divide-gray-200 > :not(:last-child) {
+    border-color: #2d2d44 !important;
+}
+
+/* shadow overrides */
+[data-theme="dark"] .shadow-sm {
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3) !important;
+}
+
+[data-theme="dark"] .shadow-md {
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3) !important;
+}
+
+[data-theme="dark"] .shadow-lg {
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4) !important;
+}
+
+[data-theme="dark"] .shadow-xl {
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5) !important;
+}
+
+/* ring colors */
+[data-theme="dark"] .ring-gray-200 {
+    --tw-ring-color: #2d2d44 !important;
+}
+
+/* hover states */
+[data-theme="dark"] .hover\:bg-gray-50:hover {
+    background-color: #252540 !important;
+}
+
+[data-theme="dark"] .hover\:bg-gray-100:hover {
+    background-color: #252540 !important;
+}
+
+[data-theme="dark"] .hover\:bg-gray-200:hover {
+    background-color: #2d2d44 !important;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   SPECIALIZED AGENT PAGES
+   Common patterns across Finance, Legal, QA, Travel, SmartDocs,
+   Scrapper, Insight, Insurance, GovFlow, Bank, Recruiter
+   ══════════════════════════════════════════════════════════════ */
+
+/* Common chat containers used in specialized agents */
+[data-theme="dark"] .legal-chat-container,
+[data-theme="dark"] .finance-container,
+[data-theme="dark"] .qa-container,
+[data-theme="dark"] .travel-container,
+[data-theme="dark"] .smart-docs-container,
+[data-theme="dark"] .scrapper-container,
+[data-theme="dark"] .insight-container {
+    background: #0f0f1a;
+}
+
+/* Common card patterns */
+[data-theme="dark"] .legal-sidebar,
+[data-theme="dark"] .finance-sidebar,
+[data-theme="dark"] .qa-sidebar {
+    background: #1a1a2e;
+    border-color: #2d2d44;
+}
+
+/* Common message bubbles - assistant */
+[data-theme="dark"] .assistant-message,
+[data-theme="dark"] .ai-message,
+[data-theme="dark"] .bot-message {
+    background: #1e1e32 !important;
+    color: #e2e8f0 !important;
+    border-color: #2d2d44 !important;
+}
+
+/* Common input areas */
+[data-theme="dark"] .chat-input-area,
+[data-theme="dark"] .chat-input-container {
+    background: #1a1a2e;
+    border-color: #2d2d44;
+}
+
+[data-theme="dark"] .chat-input-area input,
+[data-theme="dark"] .chat-input-area textarea,
+[data-theme="dark"] .chat-input-container input,
+[data-theme="dark"] .chat-input-container textarea {
+    background: transparent;
+    color: #e2e8f0;
+}
+
+/* ── Recruiter pages overrides ── */
+[data-theme="dark"] .recruiter-container {
+    background: #0f0f1a;
+}
+
+[data-theme="dark"] .cv-card,
+[data-theme="dark"] .jd-card,
+[data-theme="dark"] .match-card {
+    background: #1e1e32;
+    border-color: #2d2d44;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+[data-theme="dark"] .cv-detail-modal,
+[data-theme="dark"] .jd-detail-modal,
+[data-theme="dark"] .match-detail-modal {
+    background: #1e1e32;
+}
+
+/* ── Bank/ATB Form overrides ── */
+[data-theme="dark"] .formulaire-container {
+    background: #0f0f1a;
+}
+
+[data-theme="dark"] .formulaire-card {
+    background: #1e1e32;
+    border-color: #2d2d44;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   GLOBAL CATCH-ALL OVERRIDES
+   For any remaining hardcoded colors in deep nested selectors
+   ══════════════════════════════════════════════════════════════ */
+
+/* Override any remaining white backgrounds in major containers */
+[data-theme="dark"] header {
+    background: #1a1a2e;
+    border-color: #2d2d44;
+}
+
+[data-theme="dark"] footer {
+    background: #1a1a2e;
+    border-color: #2d2d44;
+}
+
+/* Forms & inputs global override */
+[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="submit"]):not([type="button"]),
+[data-theme="dark"] textarea,
+[data-theme="dark"] select {
+    background-color: #1a1a2e;
+    color: #e2e8f0;
+    border-color: #2d2d44;
+}
+
+[data-theme="dark"] input::placeholder,
+[data-theme="dark"] textarea::placeholder {
+    color: #5a5a80;
+}
+
+/* Tables */
+[data-theme="dark"] table {
+    color: #e2e8f0;
+}
+
+[data-theme="dark"] th {
+    background: #1a1a2e;
+    color: #a0aec0;
+    border-color: #2d2d44;
+}
+
+[data-theme="dark"] td {
+    border-color: #2d2d44;
+}
+
+[data-theme="dark"] tr:hover {
+    background: #252540;
+}
+
+/* Tooltips */
+[data-theme="dark"] [role="tooltip"],
+[data-theme="dark"] .tooltip {
+    background: #252540;
+    color: #e2e8f0;
+    border-color: #2d2d44;
+}
+
+/* h2 override (styles.css sets color to var(--black-soft)) */
+[data-theme="dark"] h2 {
+    color: #e2e8f0;
+}
+
+/* Ensure page-header gradient still works in dark */
+[data-theme="dark"] .page-header {
+    background: linear-gradient(135deg, rgba(123, 97, 255, .15), rgba(255, 107, 53, .1));
+}
+
+[data-theme="dark"] .page-header h1 {
+    color: #e2e8f0;
+}
+
+/* Features & Stats sections */
+[data-theme="dark"] .features-section {
+    background: #1a1a2e;
+    border-color: #2d2d44;
+}
+
+[data-theme="dark"] .stats-section {
+    background: #1e1e32;
+    border-color: #2d2d44;
+}
+
+/* CTA section */
+[data-theme="dark"] .cta-section h2 {
+    color: #e2e8f0;
+}
+
+/* ── ChatInterface.css Modern chat additional overrides ── */
+[data-theme="dark"] .header-menu-dropdown {
+    background: #1e1e32;
+    border-color: #2d2d44;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+[data-theme="dark"] .header-menu-item {
+    color: #a0aec0;
+}
+
+[data-theme="dark"] .header-menu-item:hover {
+    background: #252540;
+}
+
+[data-theme="dark"] .header-menu-item.delete:hover {
+    background: #2d1b1b;
+}
+
+[data-theme="dark"] .messages-wrapper-modern {
+    background: #0f0f1a;
+}
+
+[data-theme="dark"] .messages-container-modern {
+    background: #0f0f1a;
+}
+
+[data-theme="dark"] .messages-container-modern::-webkit-scrollbar-thumb {
+    background: #3d3d5c;
+}
+
+[data-theme="dark"] .messages-container-modern::-webkit-scrollbar-thumb:hover {
+    background: #5a5a80;
+}
+
+[data-theme="dark"] .message-text-modern {
+    color: #e2e8f0;
+}
+
+[data-theme="dark"] .message-assistant-modern .message-text-modern strong,
+[data-theme="dark"] .message-assistant-modern .message-text-modern h1,
+[data-theme="dark"] .message-assistant-modern .message-text-modern h2,
+[data-theme="dark"] .message-assistant-modern .message-text-modern h3,
+[data-theme="dark"] .message-assistant-modern .message-text-modern h4 {
+    color: #f7fafc;
+}
+
+[data-theme="dark"] .message-assistant-modern .message-text-modern code {
+    background: #252540;
+    color: #e2e8f0;
+}
+
+[data-theme="dark"] .message-assistant-modern .message-text-modern table {
+    background: #1a1a2e;
+}
+
+[data-theme="dark"] .message-assistant-modern .message-text-modern table th {
+    color: #e2e8f0;
+}
+
+[data-theme="dark"] .message-assistant-modern .message-text-modern table td {
+    color: #cbd5e0;
+    border-bottom-color: #2d2d44;
+}
+
+[data-theme="dark"] .message-assistant-modern .message-text-modern table tbody tr:hover {
+    background: #252540;
+}
+
+[data-theme="dark"] .table-wrapper-modern {
+    border-color: #2d2d44;
+}
+
+[data-theme="dark"] .message-assistant-modern .message-text-modern a[href^="http"] {
+    background: #252540;
+    color: #c4b5fd;
+}
+
+[data-theme="dark"] .message-assistant-modern .message-text-modern a[href^="http"]:hover {
+    background: #2d2d50;
+    color: #ddd6fe;
+}
+
+[data-theme="dark"] .input-section-new {
+    background: #0f0f1a;
+}
+
+[data-theme="dark"] .input-section-wrapper::before {
+    background: linear-gradient(180deg, rgba(15, 15, 26, 0) 0%, rgba(15, 15, 26, 0.6) 65%, rgba(15, 15, 26, 0.85) 100%);
+}
+
+[data-theme="dark"] .input-box-new {
+    background: rgba(26, 26, 46, 0.92);
+    border-color: rgba(45, 45, 68, 0.85);
+    box-shadow: 0 20px 45px rgba(0, 0, 0, 0.3);
+}
+
+[data-theme="dark"] .input-box-new:focus-within {
+    background: rgba(26, 26, 46, 0.98);
+    box-shadow: 0 0 0 4px rgba(122, 28, 236, 0.15), 0 25px 50px rgba(0, 0, 0, 0.35);
+}
+
+[data-theme="dark"] .message-input-new {
+    color: #e2e8f0;
+}
+
+[data-theme="dark"] .message-input-new::placeholder {
+    color: #5a5a80;
+}
+
+[data-theme="dark"] .file-name-new {
+    color: #e2e8f0;
+}
+
+[data-theme="dark"] .file-upload-status {
+    color: #718096;
+}
+
+[data-theme="dark"] .chat-button-label {
+    color: #718096;
+}
+
+[data-theme="dark"] .error-banner-modern {
+    background: #2d1b1b;
+    border-color: #5a2020;
+}
+
+[data-theme="dark"] .plus-menu-dropdown,
+[data-theme="dark"] .integrations-menu-dropdown {
+    background: #1e1e32;
+    border-color: #2d2d44;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+[data-theme="dark"] .plus-menu-item span {
+    color: #a0aec0;
+}
+
+[data-theme="dark"] .plus-menu-item:hover {
+    background: #252540;
+}
+
+[data-theme="dark"] .plus-menu-item.active {
+    background: #252545;
+}
+
+[data-theme="dark"] .active-tool-chip {
+    background: #252540;
+}
+
+[data-theme="dark"] .active-tool-chip:hover {
+    background: #2d2d50;
+}
+
+/* ── ChatInterface.css remaining overrides ── */
+[data-theme="dark"] .voice-transcript-text {
+    color: #cbd5e0;
+}
+
+[data-theme="dark"] .voice-transcript-text.user {
+    color: #e2e8f0;
+}
+
+[data-theme="dark"] .microphone-btn-new {
+    color: #a0aec0;
+}
+
+[data-theme="dark"] .microphone-btn-new:hover:not(:disabled) {
+    background: #252540;
+}
+
+[data-theme="dark"] .agent-dropdown-modern {
+    background: #1e1e32;
+    border-color: #2d2d44;
+    box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.4);
+}
+
+[data-theme="dark"] .agent-dropdown-item-modern {
+    border-bottom-color: #2d2d44;
+}
+
+[data-theme="dark"] .agent-dropdown-item-modern:hover {
+    background: #252540;
+}
+
+[data-theme="dark"] .agent-name-modern {
+    color: #e2e8f0;
+}
+
+[data-theme="dark"] .chart-container-modern {
+    background: #1a1a2e;
+    border-color: #2d2d44;
+}
+
+[data-theme="dark"] .chart-container-modern .recharts-legend-item-text {
+    color: #cbd5e0 !important;
+}
+
+[data-theme="dark"] .copy-code-btn {
+    background: rgba(30, 30, 50, 0.9);
+    border-color: rgba(139, 92, 246, 0.3);
+}
+
+[data-theme="dark"] .empty-title-modern,
+[data-theme="dark"] .empty-title-centered {
+    color: #e2e8f0;
+}
+
+[data-theme="dark"] .empty-subtitle-modern,
+[data-theme="dark"] .empty-subtitle-centered {
+    color: #718096;
+}
+
+[data-theme="dark"] .download-btn {
+    color: #a0aec0;
+}
+
+[data-theme="dark"] .download-btn:hover {
+    background: #252540;
+    color: #e2e8f0;
+}
+
+[data-theme="dark"] .model-name-plain {
+    color: #e2e8f0;
+}
+
+[data-theme="dark"] .model-text-display:hover {
+    background: #252540;
+}
+
+[data-theme="dark"] .model-dropdown-list {
+    background: #1e1e32;
+    border-color: #2d2d44;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+[data-theme="dark"] .model-dropdown-item {
+    color: #a0aec0;
+}
+
+[data-theme="dark"] .model-dropdown-item:hover {
+    background: #252540;
+}
+
+[data-theme="dark"] .model-dropdown-item.selected {
+    background: #252540;
+}
+
+[data-theme="dark"] .loading-messages-container {
+    color: #a0aec0;
+}
+
+/* ── conversations.css remaining text/bg overrides ── */
+[data-theme="dark"] .conversation-history__sidebar-header,
+[data-theme="dark"] .chat-header-new {
+    background: #1a1a2e;
+    border-bottom-color: #2d2d44;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   COMPREHENSIVE DARK TEXT COLOR OVERRIDES
+   Catch ALL hardcoded dark text colors across the entire app
+   ══════════════════════════════════════════════════════════════ */
+
+/* --- Primary dark text (#262626, #1f2937, #111827, #0f172a, #1e1e1e, #000, #222, #333) --- */
+[data-theme="dark"] .header-conversation-subject,
+[data-theme="dark"] .conversation-history__sidebar-title,
+[data-theme="dark"] .menu-delete-btn {
+    color: #e2e8f0;
+}
+
+/* --- Medium text (#595959, #555, #666, #4b5563, #374151, #52525B) --- */
+[data-theme="dark"] .llm-dropdown-item,
+[data-theme="dark"] .header-menu-item,
+[data-theme="dark"] .plus-menu-item span,
+[data-theme="dark"] .model-dropdown-item,
+[data-theme="dark"] .conversation-history__item-title {
+    color: #a0aec0;
+}
+
+/* --- Muted text (#8C8C8C, #BFBFBF, #9ca3af, #6b7280, #6B7280, #64748b) --- */
+[data-theme="dark"] .conversation-history__group-title,
+[data-theme="dark"] .conversation-history__status-text,
+[data-theme="dark"] .conversation-history__empty-text,
+[data-theme="dark"] .input-hint-new {
+    color: #718096;
+}
+
+/* --- Border overrides for remaining hardcoded borders --- */
+[data-theme="dark"] .conversation-history__sidebar--collapsed,
+[data-theme="dark"] .conversation-history__search-box,
+[data-theme="dark"] .sidebar-tabs {
+    border-color: #2d2d44;
+}
+
+/* --- Hover backgrounds that reference light colors --- */
+[data-theme="dark"] .sidebar-tab-btn:hover,
+[data-theme="dark"] .header-menu-item:hover,
+[data-theme="dark"] .model-text-display:hover,
+[data-theme="dark"] .microphone-btn-new:hover:not(:disabled),
+[data-theme="dark"] .download-btn:hover {
+    background: #252540;
+}
+
+/* ── Specialized agent pages - comprehensive text fix ── */
+[data-theme="dark"] .legal-chat-container,
+[data-theme="dark"] .finance-container,
+[data-theme="dark"] .qa-container,
+[data-theme="dark"] .travel-container,
+[data-theme="dark"] .smart-docs-container,
+[data-theme="dark"] .scrapper-container,
+[data-theme="dark"] .insight-container,
+[data-theme="dark"] .insurance-container,
+[data-theme="dark"] .govflow-container,
+[data-theme="dark"] .bank-container,
+[data-theme="dark"] .recruiter-container {
+    background: #0f0f1a;
+    color: #e2e8f0;
+}
+
+/* ── Profile page - body background fix ── */
+[data-theme="dark"] body {
+    background-color: var(--app-bg) !important;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   HOME PAGE & AGENTS PAGE - INLINE STYLE OVERRIDES
+   These pages use inline styles extensively, requiring !important
+   ══════════════════════════════════════════════════════════════ */
+
+/* --- Home page main sections --- */
+[data-theme="dark"] .home-container,
+[data-theme="dark"] .home-page,
+[data-theme="dark"] .agents-page {
+    background: #0f0f1a !important;
+    color: #e2e8f0 !important;
+}
+
+/* --- Agent cards (inline bg: white / #fff) --- */
+[data-theme="dark"] .agent-card,
+[data-theme="dark"] [class*="agent-card"],
+[data-theme="dark"] .workspace-card {
+    background: #1e1e32 !important;
+    border-color: #2d2d44 !important;
+}
+
+/* --- Modal overlays used in home/agents (inline bg: white) --- */
+[data-theme="dark"] .modal-overlay > div,
+[data-theme="dark"] .create-workspace-overlay > div,
+[data-theme="dark"] [class*="Modal"] > div[style*="background"],
+[data-theme="dark"] div[style*="backgroundColor: 'white'"],
+[data-theme="dark"] div[style*='backgroundColor: "white"'],
+[data-theme="dark"] div[style*="background: white"],
+[data-theme="dark"] div[style*='background: "white"'],
+[data-theme="dark"] div[style*='background: "#fff"'],
+[data-theme="dark"] div[style*="background: \"#fff\""] {
+    background: #1e1e32 !important;
+    background-color: #1e1e32 !important;
+}
+
+/* --- Tailwind overrides with higher specificity for agents/home --- */
+[data-theme="dark"] .outline-zinc-100,
+[data-theme="dark"] .outline-zinc-200,
+[data-theme="dark"] .outline-zinc-300 {
+    outline-color: #2d2d44 !important;
+}
+
+[data-theme="dark"] .text-zinc-400 {
+    color: #5a5a80 !important;
+}
+
+[data-theme="dark"] .text-zinc-500 {
+    color: #718096 !important;
+}
+
+[data-theme="dark"] .text-zinc-600 {
+    color: #a0aec0 !important;
+}
+
+[data-theme="dark"] .text-zinc-700 {
+    color: #cbd5e0 !important;
+}
+
+[data-theme="dark"] .text-zinc-800,
+[data-theme="dark"] .text-zinc-900 {
+    color: #e2e8f0 !important;
+}
+
+[data-theme="dark"] .text-neutral-800 {
+    color: #e2e8f0 !important;
+}
+
+[data-theme="dark"] .bg-zinc-50,
+[data-theme="dark"] .bg-zinc-100 {
+    background-color: #1e1e32 !important;
+}
+
+/* --- Form inputs in modals (agents/home) --- */
+[data-theme="dark"] input[class*="outline-zinc"],
+[data-theme="dark"] textarea[class*="outline-zinc"],
+[data-theme="dark"] select[class*="outline-zinc"] {
+    background: #1a1a2e !important;
+    color: #e2e8f0 !important;
+    outline-color: #2d2d44 !important;
+}
+
+/* --- AgentsList.tsx specific: inline <style> tag overrides --- */
+/* The AgentsList and ConfigForm use <style> tags with classes like .form-container etc. */
+/* We override via specificity + !important */
+
+[data-theme="dark"] .form-container,
+[data-theme="dark"] [class*="form-container"] {
+    background: #1e1e32 !important;
+}
+
+[data-theme="dark"] .form-title {
+    color: #e2e8f0 !important;
+}
+
+[data-theme="dark"] .form-label {
+    color: #a0aec0 !important;
+}
+
+[data-theme="dark"] .form-input,
+[data-theme="dark"] .form-textarea,
+[data-theme="dark"] .form-select {
+    background: #1a1a2e !important;
+    color: #e2e8f0 !important;
+    border-color: #2d2d44 !important;
+}
+
+[data-theme="dark"] .form-input:focus,
+[data-theme="dark"] .form-textarea:focus {
+    border-color: #7B61FF !important;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   InsightAgentInterface (Market Analysis page) dark mode
+   ══════════════════════════════════════════════════════════════ */
+
+[data-theme="dark"] {
+    --insight-primary-soft: #1a2e23;
+    --insight-border: #2d2d44;
+    --insight-text: #e2e8f0;
+    --insight-muted: #a0aec0;
+}
+
+/* Main layout */
+[data-theme="dark"] .ixchat-dialog-orbit {
+    background: #12121f !important;
+}
+
+[data-theme="dark"] .ixchat-main-pane {
+    background: #1e1e32 !important;
+    border-color: var(--insight-border) !important;
+}
+
+/* Sidebar / drawer */
+[data-theme="dark"] .conversations-sidebar-new,
+[data-theme="dark"] .ixchat-drawer-panel {
+    background: #1e1e32 !important;
+    border-color: #2d2d44 !important;
+}
+
+[data-theme="dark"] .sidebar-header {
+    border-bottom-color: #2d2d44 !important;
+}
+
+[data-theme="dark"] .search-box,
+[data-theme="dark"] .ixchat-history-searchbar {
+    background: #12121f !important;
+    border-color: #2d2d44 !important;
+}
+
+[data-theme="dark"] .search-input2,
+[data-theme="dark"] .ixchat-history-searchbar-input {
+    color: #e2e8f0 !important;
+}
+
+[data-theme="dark"] .empty-title,
+[data-theme="dark"] .ixchat-history-emptytitle {
+    color: #a0aec0 !important;
+}
+
+[data-theme="dark"] .conversation-title-text,
+[data-theme="dark"] .ixchat-history-entry-title {
+    color: #cbd5e0 !important;
+}
+
+[data-theme="dark"] .group-toggle-btn {
+    color: #a0aec0 !important;
+}
+
+/* History menu */
+[data-theme="dark"] .history-menu {
+    background: #1e1e32 !important;
+    border-color: #2d2d44 !important;
+}
+
+[data-theme="dark"] .history-menu-toggle:hover,
+[data-theme="dark"] .ixchat-drawer-panel-close:hover {
+    background: #2d2d44 !important;
+}
+
+[data-theme="dark"] .ixchat-drawer-panel-title {
+    color: #e2e8f0 !important;
+}
+
+[data-theme="dark"] .ixchat-drawer-panel-header {
+    border-bottom-color: #2d2d44 !important;
+}
+
+/* History entry hover */
+[data-theme="dark"] .ixchat-history-entry:hover {
+    background: #2d2d44 !important;
+}
+
+/* Header / topbar */
+[data-theme="dark"] .ixchat-topbar {
+    border-bottom-color: #2d2d44 !important;
+}
+
+[data-theme="dark"] .ixchat-brand-title {
+    color: #e2e8f0 !important;
+}
+
+[data-theme="dark"] .ixchat-session-title {
+    color: #a0aec0 !important;
+}
+
+[data-theme="dark"] .ixchat-topbar-iconbtn:hover {
+    background: #2d2d44 !important;
+}
+
+/* View report button */
+[data-theme="dark"] .view-report-btn {
+    background: #2d2d44 !important;
+    color: #cbd5e0 !important;
+    border-color: #3d3d54 !important;
+}
+
+[data-theme="dark"] .view-report-btn:hover:not(:disabled) {
+    background: #3d3d54 !important;
+}
+
+/* Messages */
+[data-theme="dark"] .ixchat-bubble-user {
+    background: #2d2d44 !important;
+}
+
+[data-theme="dark"] .ixchat-bubble-usertext {
+    color: #e2e8f0 !important;
+}
+
+[data-theme="dark"] .ixchat-avatar-shell {
+    background: #2d2d44 !important;
+}
+
+[data-theme="dark"] .ixchat-avatar-initials {
+    color: #cbd5e0 !important;
+}
+
+/* Markdown content */
+[data-theme="dark"] .ixchat-markdown-core.ixchat-markdown-surface,
+[data-theme="dark"] .ixchat-markdown-core.ixchat-markdown-surface * {
+    color: #e2e8f0 !important;
+}
+
+[data-theme="dark"] .ixchat-markdown-core.ixchat-markdown-surface h1,
+[data-theme="dark"] .ixchat-markdown-core.ixchat-markdown-surface h2,
+[data-theme="dark"] .ixchat-markdown-core.ixchat-markdown-surface h3,
+[data-theme="dark"] .ixchat-markdown-core.ixchat-markdown-surface h4 {
+    color: #f7fafc !important;
+}
+
+[data-theme="dark"] .ixchat-markdown-core.ixchat-markdown-surface hr {
+    border-top-color: #2d2d44 !important;
+}
+
+[data-theme="dark"] .ixchat-markdown-core.ixchat-markdown-surface pre {
+    background: #12121f !important;
+    border-color: #2d2d44 !important;
+}
+
+[data-theme="dark"] .ixchat-markdown-core.ixchat-markdown-surface code {
+    background: #2d2d44 !important;
+    color: #e2e8f0 !important;
+}
+
+/* Tables in markdown */
+[data-theme="dark"] .ixchat-markdown-core.ixchat-markdown-surface table {
+    background: #1e1e32 !important;
+    border-color: #2d2d44 !important;
+}
+
+[data-theme="dark"] .ixchat-markdown-core.ixchat-markdown-surface thead th {
+    background: #12121f !important;
+    color: #a0aec0 !important;
+    border-bottom-color: #2d2d44 !important;
+}
+
+[data-theme="dark"] .ixchat-markdown-core.ixchat-markdown-surface tbody td {
+    color: #e2e8f0 !important;
+    border-bottom-color: #2d2d44 !important;
+}
+
+[data-theme="dark"] .ixchat-markdown-core.ixchat-markdown-surface th+th,
+[data-theme="dark"] .ixchat-markdown-core.ixchat-markdown-surface td+td {
+    border-left-color: #2d2d44 !important;
+}
+
+[data-theme="dark"] .ixchat-markdown-core.ixchat-markdown-surface tbody tr:hover td {
+    background: #2d2d44 !important;
+}
+
+/* Welcome screen */
+[data-theme="dark"] .welcome-subtitle,
+[data-theme="dark"] .ixchat-welcome-subline {
+    color: #a0aec0 !important;
+}
+
+/* Quick action cards */
+[data-theme="dark"] .quick-action-card,
+[data-theme="dark"] .ixchat-welcome-chip {
+    background: #1e1e32 !important;
+    border-color: #2d2d44 !important;
+}
+
+[data-theme="dark"] .quick-action-card:hover,
+[data-theme="dark"] .ixchat-welcome-chip:hover {
+    background: #2d2d44 !important;
+    border-color: rgba(0, 132, 74, 0.4) !important;
+}
+
+[data-theme="dark"] .quick-action-label,
+[data-theme="dark"] .ixchat-welcome-chiptext {
+    color: #cbd5e0 !important;
+}
+
+/* Input shell */
+[data-theme="dark"] .ixchat-input-shell {
+    background: #1e1e32 !important;
+    border-color: rgba(0, 132, 74, 0.4) !important;
+}
+
+[data-theme="dark"] .ixchat-input-textarea {
+    color: #e2e8f0 !important;
+}
+
+/* Typing indicator */
+[data-theme="dark"] .ixchat-typing-shell {
+    background: #2d2d44 !important;
+    border-color: #3d3d54 !important;
+}
+
+[data-theme="dark"] .ixchat-loading-inline {
+    color: #a0aec0 !important;
+}
+
+/* Report card */
+[data-theme="dark"] .ixchat-report-card {
+    background: #1e1e32 !important;
+    border-color: rgba(0, 132, 74, 0.4) !important;
+}
+
+[data-theme="dark"] .ixchat-report-icon {
+    background: #2d2d44 !important;
+    color: #a0aec0 !important;
+}
+
+[data-theme="dark"] .ixchat-report-name {
+    color: #e2e8f0 !important;
+}
+
+[data-theme="dark"] .ixchat-report-actionbtn {
+    background: #1e1e32 !important;
+    border-color: #2d2d44 !important;
+    color: #a0aec0 !important;
+}
+
+[data-theme="dark"] .ixchat-report-actionbtn:hover {
+    background: #2d2d44 !important;
+}
+
+/* Scrollbar */
+[data-theme="dark"] .ixchat-scroll-region::-webkit-scrollbar-thumb {
+    background: #3d3d54 !important;
+}
+
+[data-theme="dark"] .ixchat-history-list::-webkit-scrollbar-thumb {
+    background: #3d3d54 !important;
+}
+
+/* Group header hover */
+[data-theme="dark"] .group-header:hover {
+    background: #2d2d44 !important;
+}
+
+/* Toast */
+[data-theme="dark"] .ixchat-toast.ixchat-toast-success {
+    background: #1a2e23 !important;
+    border-color: #2d6a4f !important;
+    color: #a7f3d0 !important;
+}
+
+[data-theme="dark"] .ixchat-toast.ixchat-toast-error {
+    background: #2d1a1a !important;
+    border-color: #7f1d1d !important;
+    color: #fecaca !important;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   Agents page - additional dark mode fixes
+   ══════════════════════════════════════════════════════════════ */
+
+/* Create agent card - purple card */
+[data-theme="dark"] .bg-\[\#F8F0FF\] {
+    background-color: #2a1f3d !important;
+}
+
+[data-theme="dark"] .outline-\[\#E0C0FF\] {
+    outline-color: #5b3a8a !important;
+}
+
+/* Agent cards bg-white already covered, but bg-[#FCFCFC] button */
+[data-theme="dark"] .bg-\[\#FCFCFC\] {
+    background-color: #2d2d44 !important;
+}
+
+/* Search input on agents page */
+[data-theme="dark"] .bg-gray-50 {
+    background-color: #12121f !important;
+}
+
+[data-theme="dark"] .border-gray-200 {
+    border-color: #2d2d44 !important;
+}
+
+/* Agent card outline */
+[data-theme="dark"] .outline-zinc-200 {
+    outline-color: #2d2d44 !important;
+}
+
+[data-theme="dark"] .outline-zinc-300 {
+    outline-color: #3d3d54 !important;
+}
+
+/* Agent card hover arrow bg */
+[data-theme="dark"] .bg-\[\#F5F5F5\] {
+    background-color: #2d2d44 !important;
+}
+
+/* hover:bg-gray-100 */
+[data-theme="dark"] .hover\:bg-gray-100:hover {
+    background-color: #2d2d44 !important;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   InsightAgentInterface - ADDITIONAL dark mode fixes
+   ══════════════════════════════════════════════════════════════ */
+
+/* Floating buttons hover */
+[data-theme="dark"] .floating-history-button:hover,
+[data-theme="dark"] .floating-new-conversation-button:hover {
+    background: rgba(45, 45, 68, 0.8) !important;
+}
+
+/* History menu toggle hover */
+[data-theme="dark"] .history-menu-toggle:hover {
+    background: #2d2d44 !important;
+}
+
+/* Empty state subtitle */
+[data-theme="dark"] .empty-subtitle,
+[data-theme="dark"] .ixchat-history-emptysub {
+    color: #718096 !important;
+}
+
+/* Group cluster title */
+[data-theme="dark"] .ixchat-history-clustertitle {
+    color: #718096 !important;
+}
+
+/* Conversation menu dots */
+[data-theme="dark"] .menu-dot {
+    background: #718096 !important;
+    border-color: #718096 !important;
+}
+
+/* Report file size */
+[data-theme="dark"] .report-file-size {
+    color: #718096 !important;
+}
+
+/* Report action button border */
+[data-theme="dark"] .ixchat-report-actionbtn {
+    border-color: #3d3d54 !important;
+}
+
+/* Topbar icon buttons */
+[data-theme="dark"] .ixchat-topbar-iconbtn {
+    color: #a0aec0 !important;
+}
+
+/* Floating buttons icon color */
+[data-theme="dark"] .floating-history-button,
+[data-theme="dark"] .floating-new-conversation-button {
+    color: #a0aec0 !important;
+}
+
+/* Sidebar search placeholder */
+[data-theme="dark"] .search-input2::placeholder,
+[data-theme="dark"] .ixchat-history-searchbar-input::placeholder {
+    color: #4a5568 !important;
+}
+
+/* Input textarea placeholder */
+[data-theme="dark"] .ixchat-input-textarea::placeholder {
+    color: #4a5568 !important;
+}
+
+/* Drawer panel close button */
+[data-theme="dark"] .ixchat-drawer-panel-close {
+    color: #a0aec0 !important;
+}
+
+/* History entry trash button */
+[data-theme="dark"] .ixchat-history-entry-trash {
+    color: #718096 !important;
+}
+
+[data-theme="dark"] .ixchat-history-entry-trash:hover {
+    background: #2d1a1a !important;
+    color: #ef4444 !important;
+}
+
+/* Menu delete button hover */
+[data-theme="dark"] .menu-delete-btn:hover {
+    background: #2d1a1a !important;
+}
+
+/* Welcome chip text for dark text */
+[data-theme="dark"] .ixchat-welcome-chiptext {
+    color: #cbd5e0 !important;
+}
+
+/* Markdown surface links */
+[data-theme="dark"] .ixchat-markdown-surface a {
+    color: #48bb78 !important;
+}
+
+/* Markdown table header bg */
+[data-theme="dark"] .ixchat-markdown-core.ixchat-markdown-surface th {
+    background: #12121f !important;
+}
+
+/* HR in markdown */
+[data-theme="dark"] .ixchat-markdown-core.ixchat-markdown-surface hr {
+    border-top-color: #2d2d44 !important;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   Agents page - "Créer votre propre agent IA" card text fix
+   ══════════════════════════════════════════════════════════════ */
+
+/* The create agent card text uses text-gray-900 and text-gray-600 */
+[data-theme="dark"] .text-gray-900 {
+    color: #e2e8f0 !important;
+}
+
+[data-theme="dark"] .text-gray-600 {
+    color: #a0aec0 !important;
+}
+
+[data-theme="dark"] .text-gray-500 {
+    color: #a0aec0 !important;
+}
+
+[data-theme="dark"] .text-gray-700 {
+    color: #cbd5e0 !important;
+}
+
+/* Agent card text colors */
+[data-theme="dark"] .text-neutral-800 {
+    color: #e2e8f0 !important;
+}
+
+[data-theme="dark"] .text-zinc-600 {
+    color: #a0aec0 !important;
+}
+
+/* Agent card button text */
+[data-theme="dark"] .text-\[\#595959\] {
+    color: #a0aec0 !important;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   Workspaces page - white border/outline fixes
+   ══════════════════════════════════════════════════════════════ */
+
+/* Workspace card outlines that appear as white lines */
+[data-theme="dark"] .outline-\[\#F0F0F0\] {
+    outline-color: #2d2d44 !important;
+}
+
+[data-theme="dark"] .outline-\[\#D9D9D9\] {
+    outline-color: #2d2d44 !important;
+}
+
+[data-theme="dark"] .border-\[\#D9D9D9\] {
+    border-color: #2d2d44 !important;
+}
+
+/* Workspace title text-black */
+[data-theme="dark"] .text-black {
+    color: #e2e8f0 !important;
+}
+
+/* Workspace card name text */
+[data-theme="dark"] .text-\[\#525252\] {
+    color: #a0aec0 !important;
+}
+
+/* Empty state text */
+[data-theme="dark"] .text-\[\#595959\] {
+    color: #a0aec0 !important;
+}
+
+[data-theme="dark"] .text-\[\#8C8C8C\] {
+    color: #718096 !important;
+}
+
+/* Workspace modal text */
+[data-theme="dark"] .text-\[\#262626\] {
+    color: #e2e8f0 !important;
+}
+
+/* Workspace empty state bg */
+[data-theme="dark"] .bg-\[\#FCFCFC\] {
+    background-color: #1a1a2e !important;
+}
+
+/* Workspace card & modal bg-white via Tailwind */
+[data-theme="dark"] .bg-white {
+    background-color: #1e1e32 !important;
+}
+
+/* Workspace dropdown menu via bg-white class */
+[data-theme="dark"] .shadow-\[0px_0px_20px_rgba\(0\,0\,0\,0\.10\)\] {
+    box-shadow: 0px 0px 20px rgba(0, 0, 0, 0.40) !important;
+}
+
+/* Workspace modal input bg */
+[data-theme="dark"] .bg-transparent {
+    color: var(--app-text, #e2e8f0);
+}
+
+/* hover:bg-zinc-50 for dropdown items */
+[data-theme="dark"] .hover\:bg-zinc-50:hover {
+    background-color: #2d2d44 !important;
+}
+
+/* hover:bg-zinc-100 for cancel buttons */
+[data-theme="dark"] .hover\:bg-zinc-100:hover {
+    background-color: #2d2d44 !important;
+}
+
+/* hover:bg-red-50 for delete items */
+[data-theme="dark"] .hover\:bg-red-50:hover {
+    background-color: #2d1a1a !important;
+}
+
+/* Workspace error state */
+[data-theme="dark"] .bg-\[\#FEF2F2\] {
+    background-color: #2d1a1a !important;
+}
+
+[data-theme="dark"] .outline-\[\#FECACA\] {
+    outline-color: #7f1d1d !important;
+}
+
+[data-theme="dark"] .text-\[\#DC2626\] {
+    color: #ef4444 !important;
+}
+
+/* Stone-300 on workspace dots icon */
+[data-theme="dark"] .text-stone-300 {
+    color: #718096 !important;
+}
+
+[data-theme="dark"] .hover\:text-zinc-600:hover {
+    color: #e2e8f0 !important;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   Home page - agent card arrow SVG backgrounds
+   ══════════════════════════════════════════════════════════════ */
+[data-theme="dark"] .agent-card2-arrow rect[fill="#F5F5F5"],
+[data-theme="dark"] .create-card-arrow rect {
+    fill: #2d2d44 !important;
+}
+
+/* ── Smooth transition for theme switch ── */
+[data-theme="dark"] *,
+[data-theme="dark"] *::before,
+[data-theme="dark"] *::after {
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}

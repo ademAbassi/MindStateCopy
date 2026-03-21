@@ -1258,7 +1258,7 @@ const AgentsList: React.FC = () => {
                     width: 100%;
                     max-width: 440px;
                     max-height: calc(100dvh - 4rem);
-                    background: white;
+                    background: var(--app-surface, white);
                     border-radius: 16px;
                     box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05), 0 10px 15px rgba(0, 0, 0, 0.1);
                     display: flex;
@@ -1271,14 +1271,14 @@ const AgentsList: React.FC = () => {
                     align-items: center;
                     justify-content: space-between;
                     padding: 1.25rem 1.5rem;
-                    border-bottom: 1px solid #f0f0f0;
+                    border-bottom: 1px solid var(--app-border, #f0f0f0);
                     flex-shrink: 0;
                 }
 
                 .form-title {
                     font-size: 1.125rem;
                     font-weight: 600;
-                    color: #111827;
+                    color: var(--app-text, #111827);
                     margin: 0;
                 }
 
@@ -1291,15 +1291,15 @@ const AgentsList: React.FC = () => {
                     background: transparent;
                     border: none;
                     border-radius: 6px;
-                    color: #6b7280;
+                    color: var(--app-text-secondary, #6b7280);
                     font-size: 1.125rem;
                     cursor: pointer;
                     transition: all 0.2s ease;
                 }
 
                 .close-button:hover {
-                    background: #f3f4f6;
-                    color: #111827;
+                    background: var(--app-hover, #f3f4f6);
+                    color: var(--app-text, #111827);
                 }
 
                 .form {
@@ -1327,7 +1327,7 @@ const AgentsList: React.FC = () => {
                 .form-label {
                     font-size: 0.8125rem;
                     font-weight: 500;
-                    color: #374151;
+                    color: var(--app-text, #374151);
                 }
 
                 .temperature-value {
@@ -1342,18 +1342,18 @@ const AgentsList: React.FC = () => {
                 .input {
                     width: 100%;
                     padding: 0.625rem 0.875rem;
-                    border: 1px solid #e5e7eb;
+                    border: 1px solid var(--app-border, #e5e7eb);
                     border-radius: 8px;
                     font-family: inherit;
                     font-size: 0.8125rem;
-                    color: #111827;
-                    background: white;
+                    color: var(--app-text, #111827);
+                    background: var(--app-surface, white);
                     transition: all 0.2s ease;
                     box-sizing: border-box;
                 }
 
                 .input::placeholder {
-                    color: #9ca3af;
+                    color: var(--app-text-muted, #9ca3af);
                 }
 
                 .input:focus {
@@ -1405,7 +1405,7 @@ const AgentsList: React.FC = () => {
                     width: 18px;
                     height: 18px;
                     border-radius: 50%;
-                    background: white;
+                    background: var(--app-surface, white);
                     border: 2px solid #8b5cf6;
                     cursor: pointer;
                     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
@@ -1423,7 +1423,7 @@ const AgentsList: React.FC = () => {
                     width: 18px;
                     height: 18px;
                     border-radius: 50%;
-                    background: white;
+                    background: var(--app-surface, white);
                     border: 2px solid #8b5cf6;
                     cursor: pointer;
                     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
@@ -1459,14 +1459,14 @@ const AgentsList: React.FC = () => {
                 }
 
                 .btn-cancel {
-                    background: white;
-                    color: #6b7280;
-                    border: 1px solid #e5e7eb;
+                    background: var(--app-surface, white);
+                    color: var(--app-text-secondary, #6b7280);
+                    border: 1px solid var(--app-border, #e5e7eb);
                 }
 
                 .btn-cancel:hover {
-                    background: #f9fafb;
-                    color: #111827;
+                    background: var(--app-hover, #f9fafb);
+                    color: var(--app-text, #111827);
                 }
 
                 .btn-submit {

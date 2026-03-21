@@ -82,10 +82,10 @@ const DeleteWorkspaceModal: React.FC<DeleteWorkspaceModalProps> = ({
                 className="inline-flex flex-col justify-start items-start"
                 style={{
                     padding: 24,
-                    background: 'white',
+                    background: 'var(--app-surface, white)',
                     borderRadius: 16,
                     boxShadow: '0px 0px 20px rgba(0, 0, 0, 0.10)',
-                    outline: '0.70px #D9D9D9 solid',
+                    outline: '0.70px var(--app-border, #D9D9D9) solid',
                     outlineOffset: '-0.70px',
                     gap: 32,
                     maxWidth: 400,
@@ -116,7 +116,7 @@ const DeleteWorkspaceModal: React.FC<DeleteWorkspaceModalProps> = ({
                     <div
                         className="self-stretch text-center"
                         style={{
-                            color: '#262626',
+                            color: 'var(--app-text, #262626)',
                             fontSize: 24,
                             fontFamily: 'Inter',
                             fontWeight: '600',
@@ -130,7 +130,7 @@ const DeleteWorkspaceModal: React.FC<DeleteWorkspaceModalProps> = ({
                     <div
                         className="text-center"
                         style={{
-                            color: '#A3A3A3',
+                            color: 'var(--app-text-muted, #A3A3A3)',
                             fontSize: 18,
                             fontFamily: 'Inter',
                             fontWeight: '500',
@@ -155,9 +155,9 @@ const DeleteWorkspaceModal: React.FC<DeleteWorkspaceModalProps> = ({
                             paddingRight: 8,
                             paddingTop: 12,
                             paddingBottom: 12,
-                            background: '#FAFAFA',
+                            background: 'var(--app-hover, #FAFAFA)',
                             borderRadius: 12,
-                            outline: '0.70px #D9D9D9 solid',
+                            outline: '0.70px var(--app-border, #D9D9D9) solid',
                             outlineOffset: '-0.70px',
                             gap: 8,
                         }}
@@ -165,7 +165,7 @@ const DeleteWorkspaceModal: React.FC<DeleteWorkspaceModalProps> = ({
                     >
                         <span
                             style={{
-                                color: '#525252',
+                                color: 'var(--app-text-secondary, #525252)',
                                 fontSize: 16,
                                 fontFamily: 'Inter',
                                 fontWeight: '500',

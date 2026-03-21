@@ -7,6 +7,7 @@ import {
   useLocation,
 } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
+import { ThemeProvider } from "./hooks/ThemeContext";
 import WorkspaceDashboard from "./components/Workspace/WorkspaceDashboard";
 import ConfigForm from "./components/Agent/ConfigForm";
 import WorkspacesInterface from "./components/Workspace/WorkspaceInterface";
@@ -93,7 +94,7 @@ const AnimatedRoutes: React.FC = () => {
   const location = useLocation();
 
   return (
-    <div className="min-h-screen bg-gray-100">
+    <div className="min-h-screen" style={{ background: 'var(--app-bg)', color: 'var(--app-text)' }}>
       <Layout>
         <AnimatePresence
           mode="wait"
@@ -383,11 +384,13 @@ const AnimatedRoutes: React.FC = () => {
 
 function App() {
   return (
-    <Router>
-      <RequireDefaultWorkspace>
-        <AnimatedRoutes />
-      </RequireDefaultWorkspace>
-    </Router>
+    <ThemeProvider>
+      <Router>
+        <RequireDefaultWorkspace>
+          <AnimatedRoutes />
+        </RequireDefaultWorkspace>
+      </Router>
+    </ThemeProvider>
   );
 }
 

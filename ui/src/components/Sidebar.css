@@ -17,6 +17,7 @@
     --shades-neutrals-black-4: #F0F0F0;
     --shades-neutrals-black-2: #FCFCFC;
     --shades-neutrals-black-1: #FFF;
+    --shades-neutrals-black-3: #F5F5F5;
     --Foundation-Black-black-5: #D9D9D9;
 
     /* Transition system */
@@ -24,6 +25,25 @@
     --sidebar-easing: cubic-bezier(0.4, 0, 0.2, 1);
     --sidebar-easing-out: cubic-bezier(0, 0, 0.2, 1);
     --fade-duration: 0.4s;
+}
+
+[data-theme="dark"] {
+    --primary-purple: #a78bfa;
+    --button-purple: #8B5CF6;
+    --border-color: #2d2d44;
+    --bg-light: #0f0f1a;
+    --bg-white: #1a1a2e;
+    --text-primary: #e2e8f0;
+    --text-secondary: #a0aec0;
+    --text-muted: #718096;
+    --hover-bg: #252540;
+    --avatar-bg: #3d3d5c;
+    --Foundation-Black-black-4: #2d2d44;
+    --shades-neutrals-black-4: #2d2d44;
+    --shades-neutrals-black-2: #0f0f1a;
+    --shades-neutrals-black-1: #1a1a2e;
+    --shades-neutrals-black-3: #252540;
+    --Foundation-Black-black-5: #3d3d5c;
 }
 
 /* ================================================
@@ -791,3 +811,80 @@ html {
 /* ================================================
    TOOLTIPS (collapsed sidebar) — handled by native title attribute
    ================================================ */
+
+/* ================================================
+   DARK MODE OVERRIDES
+   ================================================ */
+[data-theme="dark"] .sidebar-logo-container {
+    background: var(--bg-white);
+    border-color: var(--border-color);
+}
+
+[data-theme="dark"] .sidebar {
+    background: var(--shades-neutrals-black-2);
+    border-color: var(--shades-neutrals-black-4);
+}
+
+[data-theme="dark"] .user-profile-container {
+    background: var(--bg-white);
+    border-color: var(--border-color);
+}
+
+[data-theme="dark"] .user-profile-container:hover {
+    background: var(--hover-bg);
+}
+
+[data-theme="dark"] .sidebar-link.active {
+    background: var(--shades-neutrals-black-1);
+}
+
+[data-theme="dark"] .sidebar-link:hover {
+    background: var(--hover-bg);
+}
+
+[data-theme="dark"] .profile-dropdown-container {
+    background: var(--bg-white);
+    border-color: var(--Foundation-Black-black-5);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+}
+
+[data-theme="dark"] .language-dropdown {
+    background: var(--bg-white);
+    border-color: var(--Foundation-Black-black-5);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+}
+
+[data-theme="dark"] .dropdown-item {
+    color: var(--text-primary);
+}
+
+[data-theme="dark"] .dropdown-item:hover {
+    background: var(--hover-bg);
+}
+
+[data-theme="dark"] .dropdown-item.selected {
+    background: rgba(139, 92, 246, 0.15);
+    color: var(--primary-purple);
+}
+
+[data-theme="dark"] .sidebar-collapse-toggle {
+    background: var(--shades-neutrals-black-1);
+    border-color: var(--shades-neutrals-black-4);
+}
+
+[data-theme="dark"] .sidebar-collapse-toggle:hover {
+    background: var(--hover-bg);
+    border-color: var(--primary-purple);
+}
+
+[data-theme="dark"] .user-name {
+    color: var(--text-primary);
+}
+
+[data-theme="dark"] .user-role {
+    color: var(--text-muted);
+}
+
+[data-theme="dark"] .dropdown-header {
+    color: var(--text-muted);
+}

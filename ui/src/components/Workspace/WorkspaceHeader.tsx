@@ -268,20 +268,20 @@ export default function WorkspaceHeader({
                     alignItems: "center", 
                     width: "100%", // Prend toute la largeur
                     padding: 24, 
-                    border: "0.5px solid #D9D9D9", 
-                    background: "#FFF", 
+                    border: "0.5px solid var(--app-border, #D9D9D9)",
+                    background: "var(--app-surface, white)",
                     borderRadius: 16,
                     marginTop: "20px",
                     boxSizing: "border-box"
                 }}
             >
                 <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                    <div style={{ color: "#A3A3A3", fontSize: 16, fontWeight: 500, cursor: "pointer" }} onClick={() => onNavigate("/workspaces")}>
+                    <div style={{ color: "var(--app-text-muted, #A3A3A3)", fontSize: 16, fontWeight: 500, cursor: "pointer" }} onClick={() => onNavigate("/workspaces")}>
                         {t.workspaces}
                     </div>
                     <BreadcrumbIcon />
                     <div
-                        style={{ color: "#262626", fontSize: 16, fontWeight: 500, cursor: onTitleClick ? "pointer" : "default" }}
+                        style={{ color: "var(--app-text, #262626)", fontSize: 16, fontWeight: 500, cursor: onTitleClick ? "pointer" : "default" }}
                         onClick={onTitleClick}
                     >
                         {loadingWs ? t.loading : workspace?.name || t.projectFallback}
@@ -319,9 +319,9 @@ export default function WorkspaceHeader({
                             alignItems: "center",
                             gap: 8,
                             borderRadius: 32,
-                            background: "#FAFAFA",
-                            border: "1px solid #D9D9D9",
-                            color: "#454545",
+                            background: "var(--app-hover, #FAFAFA)",
+                            border: "1px solid var(--app-border, #D9D9D9)",
+                            color: "var(--app-text, #454545)",
                             fontSize: 16,
                             fontWeight: 600,
                             cursor: "pointer",
@@ -348,7 +348,7 @@ export default function WorkspaceHeader({
                                 setOpenMenuId(openMenuId === "header" ? null : "header");
                             }}
                             style={{
-                                background: openMenuId === "header" ? "#F4F4F5" : "transparent",
+                                background: openMenuId === "header" ? "var(--app-hover, #F4F4F5)" : "transparent",
                                 border: "none",
                                 cursor: "pointer",
                                 padding: 4,
@@ -369,7 +369,7 @@ export default function WorkspaceHeader({
                                 style={{
                                     borderRadius: 12,
                                     boxShadow: '0px 0px 20px rgba(0, 0, 0, 0.10)',
-                                    outline: '1px #F0F0F0 solid',
+                                    outline: '1px var(--app-border, #F0F0F0) solid',
                                     minWidth: 140,
                                 }}
                                 onClick={(e) => e.stopPropagation()}
@@ -379,7 +379,7 @@ export default function WorkspaceHeader({
                                     style={{
                                         padding: '8px 16px',
                                         gap: 8,
-                                        color: '#525252',
+                                        color: 'var(--app-text-secondary, #525252)',
                                         fontSize: 14,
                                         fontFamily: 'Inter',
                                     }}
@@ -423,10 +423,10 @@ export default function WorkspaceHeader({
                             paddingRight: 24,
                             paddingTop: 20,
                             paddingBottom: 20,
-                            background: 'white',
+                            background: 'var(--app-surface, white)',
                             boxShadow: '0px 0px 20px rgba(0, 0, 0, 0.10)',
                             borderRadius: 16,
-                            outline: '0.70px #D9D9D9 solid',
+                            outline: '0.70px var(--app-border, #D9D9D9) solid',
                             outlineOffset: '-0.70px',
                             gap: 32,
                         }}
@@ -440,7 +440,7 @@ export default function WorkspaceHeader({
                             <div 
                                 className="flex-1"
                                 style={{
-                                    color: '#262626',
+                                    color: 'var(--app-text, #262626)',
                                     fontSize: 24,
                                     fontFamily: 'Inter',
                                     fontWeight: '600',
@@ -475,7 +475,7 @@ export default function WorkspaceHeader({
                                 <div className="self-stretch">
                                     <span 
                                         style={{
-                                            color: '#595959',
+                                            color: 'var(--app-text-secondary, #595959)',
                                             fontSize: 14,
                                             fontFamily: 'Inter',
                                             fontWeight: '500',
@@ -504,9 +504,9 @@ export default function WorkspaceHeader({
                                         paddingRight: 8,
                                         paddingTop: 12,
                                         paddingBottom: 12,
-                                        background: 'white',
+                                        background: 'var(--app-surface, white)',
                                         borderRadius: 12,
-                                        outline: '0.70px #D9D9D9 solid',
+                                        outline: '0.70px var(--app-border, #D9D9D9) solid',
                                         gap: 8,
                                     }}
                                 >
@@ -517,7 +517,7 @@ export default function WorkspaceHeader({
                                         onChange={(e) => setForm({ ...form, name: e.target.value })}
                                         className="w-full border-none outline-none bg-transparent"
                                         style={{
-                                            color: '#262626',
+                                            color: 'var(--app-text, #262626)',
                                             fontSize: 14,
                                             fontFamily: 'Inter',
                                             fontWeight: '500',
@@ -536,7 +536,7 @@ export default function WorkspaceHeader({
                                 <div 
                                     className="self-stretch"
                                     style={{
-                                        color: '#595959',
+                                        color: 'var(--app-text-secondary, #595959)',
                                         fontSize: 14,
                                         fontFamily: 'Inter',
                                         fontWeight: '500',
@@ -553,9 +553,9 @@ export default function WorkspaceHeader({
                                         paddingRight: 8,
                                         paddingTop: 12,
                                         paddingBottom: 12,
-                                        background: 'white',
+                                        background: 'var(--app-surface, white)',
                                         borderRadius: 12,
-                                        outline: '0.70px #D9D9D9 solid',
+                                        outline: '0.70px var(--app-border, #D9D9D9) solid',
                                         gap: 8,
                                     }}
                                 >
@@ -565,7 +565,7 @@ export default function WorkspaceHeader({
                                         onChange={(e) => setForm({ ...form, description: e.target.value })}
                                         className="w-full h-full border-none outline-none bg-transparent resize-none"
                                         style={{
-                                            color: '#262626',
+                                            color: 'var(--app-text, #262626)',
                                             fontSize: 14,
                                             fontFamily: 'Inter',
                                             fontWeight: '500',
@@ -600,9 +600,9 @@ export default function WorkspaceHeader({
                                         paddingRight: 8,
                                         paddingTop: 12,
                                         paddingBottom: 12,
-                                        background: '#FCFCFC',
+                                        background: 'var(--app-hover, #FCFCFC)',
                                         borderRadius: 12,
-                                        outline: '0.70px #D9D9D9 solid',
+                                        outline: '0.70px var(--app-border, #D9D9D9) solid',
                                         outlineOffset: '-0.70px',
                                         gap: 8,
                                     }}
@@ -610,7 +610,7 @@ export default function WorkspaceHeader({
                                 >
                                     <span 
                                         style={{
-                                            color: '#595959',
+                                            color: 'var(--app-text-secondary, #595959)',
                                             fontSize: 16,
                                             fontFamily: 'Inter',
                                             fontWeight: '500',

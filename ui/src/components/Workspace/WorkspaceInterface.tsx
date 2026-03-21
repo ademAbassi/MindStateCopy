@@ -349,9 +349,9 @@ const WorkspacesInterface: React.FC = () => {
             className="w-full min-h-screen inline-flex flex-col justify-start items-center overflow-x-hidden"
             style={{
                 padding: 24,
-                background: 'white',
+                background: 'var(--app-surface, white)',
                 borderRadius: 16,
-                outline: '1px #F0F0F0 solid',
+                outline: '1px var(--app-border, #F0F0F0) solid',
                 outlineOffset: '-1px',
                 gap: 32,
             }}

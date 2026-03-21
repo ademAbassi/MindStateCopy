@@ -566,7 +566,7 @@ const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
       <div className="config-form-wrapper w-full max-w-md" onClick={e => e.stopPropagation()} style={{ width: "100%", maxWidth: "440px" }}>
         <div className="config-form-container" style={{
             width: "100%",
-            background: "white",
+            background: "var(--app-surface, white)",
             borderRadius: "16px",
             boxShadow: "0 4px 6px rgba(0, 0, 0, 0.05), 0 10px 15px rgba(0, 0, 0, 0.1)",
             display: "flex",
@@ -578,17 +578,17 @@ const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
                 alignItems: "center",
                 justifyContent: "space-between",
                 padding: "1.25rem 1.5rem",
-                borderBottom: "1px solid #f0f0f0",
+                borderBottom: "1px solid var(--app-border, #f0f0f0)",
                 flexShrink: 0
             }}>
-                <h2 className="form-title" style={{ fontSize: "1.125rem", fontWeight: 600, color: "#111827", margin: 0 }}>{t.agentModalTitle}</h2>
+                <h2 className="form-title" style={{ fontSize: "1.125rem", fontWeight: 600, color: "var(--app-text, #111827)", margin: 0 }}>{t.agentModalTitle}</h2>
                 <button
                     type="button"
                     className="close-button"
                     onClick={onClose}
                     style={{
                         width: "28px", height: "28px", display: "flex", alignItems: "center", justifyContent: "center",
-                        background: "transparent", border: "none", borderRadius: "6px", color: "#6b7280",
+                        background: "transparent", border: "none", borderRadius: "6px", color: "var(--app-text-secondary, #6b7280)",
                         fontSize: "1.125rem", cursor: "pointer"
                     }}
                 >
@@ -598,7 +598,7 @@ const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
 
             <form className="form" onSubmit={handleSubmit} style={{ padding: "1.5rem", display: "flex", flexDirection: "column", gap: "1rem", overflowY: "auto" }}>
                 <div className="form-field" style={{ display: "flex", flexDirection: "column", gap: "0.375rem" }}>
-                    <label className="form-label" style={{ fontSize: "0.8125rem", fontWeight: 500, color: "#374151" }}>{t.agentNameLabel}</label>
+                    <label className="form-label" style={{ fontSize: "0.8125rem", fontWeight: 500, color: "var(--app-text, #374151)" }}>{t.agentNameLabel}</label>
                     <input
                         required
                         className="input"
@@ -608,14 +608,14 @@ const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
                         onChange={handleChange}
                         placeholder={t.agentNamePlaceholder}
                         style={{
-                            width: "100%", padding: "0.625rem 0.875rem", borderRadius: "8px", border: "1px solid #d1d5db",
-                            fontSize: "0.875rem", color: "#1f2937", outline: "none", boxSizing: "border-box"
+                            width: "100%", padding: "0.625rem 0.875rem", borderRadius: "8px", border: "1px solid var(--app-border, #d1d5db)",
+                            fontSize: "0.875rem", color: "var(--app-text, #1f2937)", outline: "none", boxSizing: "border-box"
                         }}
                     />
                 </div>
 
                 <div className="form-field" style={{ display: "flex", flexDirection: "column", gap: "0.375rem" }}>
-                    <label className="form-label" style={{ fontSize: "0.8125rem", fontWeight: 500, color: "#374151" }}>{t.agentDescriptionLabel}</label>
+                    <label className="form-label" style={{ fontSize: "0.8125rem", fontWeight: 500, color: "var(--app-text, #374151)" }}>{t.agentDescriptionLabel}</label>
                     <textarea
                         className="input textarea"
                         name="description"
@@ -624,14 +624,14 @@ const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
                         placeholder={t.agentDescriptionPlaceholder}
                         rows={2}
                         style={{
-                            width: "100%", padding: "0.625rem 0.875rem", borderRadius: "8px", border: "1px solid #d1d5db",
-                            fontSize: "0.875rem", color: "#1f2937", outline: "none", minHeight: "80px", resize: "vertical", boxSizing: "border-box"
+                            width: "100%", padding: "0.625rem 0.875rem", borderRadius: "8px", border: "1px solid var(--app-border, #d1d5db)",
+                            fontSize: "0.875rem", color: "var(--app-text, #1f2937)", outline: "none", minHeight: "80px", resize: "vertical", boxSizing: "border-box"
                         }}
                     />
                 </div>
 
                 <div className="form-field" style={{ display: "flex", flexDirection: "column", gap: "0.375rem" }}>
-                    <label className="form-label" style={{ fontSize: "0.8125rem", fontWeight: 500, color: "#374151" }}>{t.agentBasePromptLabel}</label>
+                    <label className="form-label" style={{ fontSize: "0.8125rem", fontWeight: 500, color: "var(--app-text, #374151)" }}>{t.agentBasePromptLabel}</label>
                     <textarea
                         required
                         className="input textarea"
@@ -641,14 +641,14 @@ const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
                         placeholder={t.agentBasePromptPlaceholder}
                         rows={2}
                         style={{
-                            width: "100%", padding: "0.625rem 0.875rem", borderRadius: "8px", border: "1px solid #d1d5db",
-                            fontSize: "0.875rem", color: "#1f2937", outline: "none", minHeight: "80px", resize: "vertical", boxSizing: "border-box"
+                            width: "100%", padding: "0.625rem 0.875rem", borderRadius: "8px", border: "1px solid var(--app-border, #d1d5db)",
+                            fontSize: "0.875rem", color: "var(--app-text, #1f2937)", outline: "none", minHeight: "80px", resize: "vertical", boxSizing: "border-box"
                         }}
                     />
                 </div>
 
                 <div className="form-field" style={{ display: "flex", flexDirection: "column", gap: "0.375rem" }}>
-                    <label className="form-label" style={{ fontSize: "0.8125rem", fontWeight: 500, color: "#374151" }}>{t.agentWorkspaceLabel}</label>
+                    <label className="form-label" style={{ fontSize: "0.8125rem", fontWeight: 500, color: "var(--app-text, #374151)" }}>{t.agentWorkspaceLabel}</label>
                     <select
                         required
                         name="workspaceId"
@@ -657,8 +657,8 @@ const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
                         onChange={handleChange}
                         disabled={isLoadingWorkspaces || workspaces.length === 0}
                         style={{
-                            width: "100%", padding: "0.625rem 0.875rem", borderRadius: "8px", border: "1px solid #d1d5db",
-                            fontSize: "0.875rem", color: "#1f2937", outline: "none", backgroundColor: "white", boxSizing: "border-box"
+                            width: "100%", padding: "0.625rem 0.875rem", borderRadius: "8px", border: "1px solid var(--app-border, #d1d5db)",
+                            fontSize: "0.875rem", color: "var(--app-text, #1f2937)", outline: "none", backgroundColor: "var(--app-surface, white)", boxSizing: "border-box"
                         }}
                     >
                         {isLoadingWorkspaces && (
@@ -685,7 +685,7 @@ const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
 
                 <div className="form-field" style={{ display: "flex", flexDirection: "column", gap: "0.375rem" }}>
                     <div className="temperature-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.5rem" }}>
-                        <label className="form-label" style={{ fontSize: "0.8125rem", fontWeight: 500, color: "#374151" }}>{t.creativityLabel}</label>
+                        <label className="form-label" style={{ fontSize: "0.8125rem", fontWeight: 500, color: "var(--app-text, #374151)" }}>{t.creativityLabel}</label>
                         <span className="temperature-value" style={{
                             fontSize: "0.75rem", fontWeight: 600, color: "#8b5cf6",
                             background: "#f5f3ff", padding: "0.2rem 0.5rem", borderRadius: "4px"
@@ -709,8 +709,8 @@ const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
                         type="button"
                         onClick={onClose}
                         style={{
-                            flex: 1, padding: "0.75rem", borderRadius: "8px", border: "1px solid #d1d5db",
-                            background: "white", color: "#374151", fontSize: "0.875rem", fontWeight: 500, cursor: "pointer"
+                            flex: 1, padding: "0.75rem", borderRadius: "8px", border: "1px solid var(--app-border, #d1d5db)",
+                            background: "var(--app-surface, white)", color: "var(--app-text, #374151)", fontSize: "0.875rem", fontWeight: 500, cursor: "pointer"
                         }}
                     >
                         {t.cancel}
@@ -910,15 +910,15 @@ const IntegrationsModal: React.FC<IntegrationsModalProps> = ({ isOpen, onClose, 
           maxHeight: "80vh",
           overflowY: "auto",
           padding: "24px",
-          background: "#fff",
+          background: "var(--app-surface, #fff)",
           boxShadow: "0px 0px 20px rgba(0,0,0,0.1)",
           borderRadius: 16,
-          border: "1px solid #D9D9D9",
+          border: "1px solid var(--app-border, #D9D9D9)",
         }}
         onClick={e => e.stopPropagation()}
       >
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
-          <span style={{ color: "#262626", fontSize: 20, fontWeight: 600 }}>Select Integration</span>
+          <span style={{ color: "var(--app-text, #262626)", fontSize: 20, fontWeight: 600 }}>Select Integration</span>
           <button style={{ background: "transparent", border: "none", cursor: "pointer", padding: 4 }} onClick={onClose}>
             <IconX style={{ color: "#D6D3D1" }} stroke={1.5} />
           </button>
@@ -935,7 +935,7 @@ const IntegrationsModal: React.FC<IntegrationsModalProps> = ({ isOpen, onClose, 
                 }}
                 style={{
                   padding: "20px",
-                  border: "1px solid #E8E8E8",
+                  border: "1px solid var(--app-border, #E8E8E8)",
                   borderRadius: 12,
                   cursor: "pointer",
                   display: "flex",
@@ -950,13 +950,13 @@ const IntegrationsModal: React.FC<IntegrationsModalProps> = ({ isOpen, onClose, 
                   e.currentTarget.style.transform = "translateY(-2px)";
                 }}
                 onMouseLeave={e => {
-                  e.currentTarget.style.borderColor = "#E8E8E8";
+                  e.currentTarget.style.borderColor = "var(--app-border, #E8E8E8)";
                   e.currentTarget.style.boxShadow = "none";
                   e.currentTarget.style.transform = "none";
                 }}
               >
                 {integration.content}
-                <span style={{ fontSize: 14, fontWeight: 600, color: "#262626" }}>{integration.label}</span>
+                <span style={{ fontSize: 14, fontWeight: 600, color: "var(--app-text, #262626)" }}>{integration.label}</span>
               </div>
             );
           })}
@@ -1048,7 +1048,7 @@ const GitHubModal: React.FC<GitHubModalProps> = ({
     >
       <div
         style={{
-          backgroundColor: 'white',
+          backgroundColor: 'var(--app-surface, white)',
           borderRadius: '16px',
           padding: '0',
           maxWidth: '560px',
@@ -1072,7 +1072,7 @@ const GitHubModal: React.FC<GitHubModalProps> = ({
               margin: 0,
               fontSize: '20px',
               fontWeight: '600',
-              color: '#111827',
+              color: 'var(--app-text, #111827)',
             }}>
               GitHub Actions
             </h2>
@@ -1084,7 +1084,7 @@ const GitHubModal: React.FC<GitHubModalProps> = ({
               border: 'none',
               fontSize: '24px',
               cursor: 'pointer',
-              color: '#9CA3AF',
+              color: 'var(--app-text-muted, #9CA3AF)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -1159,7 +1159,7 @@ const GitHubModal: React.FC<GitHubModalProps> = ({
               marginBottom: '8px',
               fontSize: '14px',
               fontWeight: '500',
-              color: '#374151',
+              color: 'var(--app-text, #374151)',
             }}>
               Repository URL <span style={{ color: '#EF4444' }}>*</span>
             </label>
@@ -1171,7 +1171,7 @@ const GitHubModal: React.FC<GitHubModalProps> = ({
               style={{
                 width: '100%',
                 padding: '12px 16px',
-                border: '1px solid #D1D5DB',
+                border: '1px solid var(--app-border, #D1D5DB)',
                 borderRadius: '8px',
                 fontSize: '14px',
                 fontFamily: 'inherit',
@@ -1184,7 +1184,7 @@ const GitHubModal: React.FC<GitHubModalProps> = ({
             <div>
               <div style={{
                 padding: '16px',
-                backgroundColor: '#F9FAFB',
+                backgroundColor: 'var(--app-hover, #F9FAFB)',
                 borderRadius: '12px',
                 marginBottom: '24px',
                 border: '1px solid #E5E7EB',
@@ -1192,7 +1192,7 @@ const GitHubModal: React.FC<GitHubModalProps> = ({
                 <p style={{
                   margin: 0,
                   fontSize: '13px',
-                  color: '#6B7280',
+                  color: 'var(--app-text-secondary, #6B7280)',
                   lineHeight: '1.6',
                 }}>
                   The agent will explore the repository structure, read key files, and provide a comprehensive analysis of the codebase.
@@ -1205,10 +1205,10 @@ const GitHubModal: React.FC<GitHubModalProps> = ({
                   disabled={isLoading}
                   style={{
                     padding: '10px 20px',
-                    border: '1px solid #D1D5DB',
+                    border: '1px solid var(--app-border, #D1D5DB)',
                     borderRadius: '8px',
-                    backgroundColor: 'white',
-                    color: '#374151',
+                    backgroundColor: 'var(--app-surface, white)',
+                    color: 'var(--app-text, #374151)',
                     fontSize: '14px',
                     fontWeight: '500',
                     cursor: 'pointer',
@@ -1262,7 +1262,7 @@ const GitHubModal: React.FC<GitHubModalProps> = ({
                 alignItems: 'center',
                 gap: '12px',
                 padding: '16px',
-                backgroundColor: '#F9FAFB',
+                backgroundColor: 'var(--app-hover, #F9FAFB)',
                 borderRadius: '12px',
                 border: '1px solid #E5E7EB',
                 marginBottom: '24px',
@@ -1281,7 +1281,7 @@ const GitHubModal: React.FC<GitHubModalProps> = ({
                   <div style={{
                     width: '16px',
                     height: '16px',
-                    backgroundColor: 'white',
+                    backgroundColor: 'var(--app-surface, white)',
                     borderRadius: '50%',
                     position: 'absolute',
                     top: '2px',
@@ -1290,7 +1290,7 @@ const GitHubModal: React.FC<GitHubModalProps> = ({
                     boxShadow: '0 1px 2px rgba(0,0,0,0.1)',
                   }} />
                 </div>
-                <span style={{ fontSize: '14px', fontWeight: '500', color: '#374151' }}>
+                <span style={{ fontSize: '14px', fontWeight: '500', color: 'var(--app-text, #374151)' }}>
                   Enable GitHub MCP Server
                 </span>
               </div>
@@ -1300,10 +1300,10 @@ const GitHubModal: React.FC<GitHubModalProps> = ({
                   onClick={onClose}
                   style={{
                     padding: '10px 20px',
-                    border: '1px solid #D1D5DB',
+                    border: '1px solid var(--app-border, #D1D5DB)',
                     borderRadius: '8px',
-                    backgroundColor: 'white',
-                    color: '#374151',
+                    backgroundColor: 'var(--app-surface, white)',
+                    color: 'var(--app-text, #374151)',
                     fontSize: '14px',
                     fontWeight: '500',
                     cursor: 'pointer',
@@ -1316,7 +1316,7 @@ const GitHubModal: React.FC<GitHubModalProps> = ({
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <div>
-                <label style={{ display: 'block', marginBottom: '8px', fontSize: '14px', fontWeight: '500', color: '#374151' }}>
+                <label style={{ display: 'block', marginBottom: '8px', fontSize: '14px', fontWeight: '500', color: 'var(--app-text, #374151)' }}>
                   PR Title <span style={{ color: '#EF4444' }}>*</span>
                 </label>
                 <input
@@ -1324,13 +1324,13 @@ const GitHubModal: React.FC<GitHubModalProps> = ({
                   placeholder="Introduce new feature X"
                   value={prTitle}
                   onChange={(e) => setPrTitle(e.target.value)}
-                  style={{ width: '100%', padding: '12px 16px', border: '1px solid #D1D5DB', borderRadius: '8px', fontSize: '14px' }}
+                  style={{ width: '100%', padding: '12px 16px', border: '1px solid var(--app-border, #D1D5DB)', borderRadius: '8px', fontSize: '14px' }}
                 />
               </div>
 
               <div style={{ display: 'flex', gap: '16px' }}>
                 <div style={{ flex: 1 }}>
-                  <label style={{ display: 'block', marginBottom: '8px', fontSize: '14px', fontWeight: '500', color: '#374151' }}>
+                  <label style={{ display: 'block', marginBottom: '8px', fontSize: '14px', fontWeight: '500', color: 'var(--app-text, #374151)' }}>
                     Base Branch <span style={{ color: '#EF4444' }}>*</span>
                   </label>
                   <input
@@ -1338,11 +1338,11 @@ const GitHubModal: React.FC<GitHubModalProps> = ({
                     placeholder="main"
                     value={prBase}
                     onChange={(e) => setPrBase(e.target.value)}
-                    style={{ width: '100%', padding: '12px 16px', border: '1px solid #D1D5DB', borderRadius: '8px', fontSize: '14px' }}
+                    style={{ width: '100%', padding: '12px 16px', border: '1px solid var(--app-border, #D1D5DB)', borderRadius: '8px', fontSize: '14px' }}
                   />
                 </div>
                 <div style={{ flex: 1 }}>
-                  <label style={{ display: 'block', marginBottom: '8px', fontSize: '14px', fontWeight: '500', color: '#374151' }}>
+                  <label style={{ display: 'block', marginBottom: '8px', fontSize: '14px', fontWeight: '500', color: 'var(--app-text, #374151)' }}>
                     Head Branch (Source) <span style={{ color: '#EF4444' }}>*</span>
                   </label>
                   <input
@@ -1350,13 +1350,13 @@ const GitHubModal: React.FC<GitHubModalProps> = ({
                     placeholder="feature-branch"
                     value={prHead}
                     onChange={(e) => setPrHead(e.target.value)}
-                    style={{ width: '100%', padding: '12px 16px', border: '1px solid #D1D5DB', borderRadius: '8px', fontSize: '14px' }}
+                    style={{ width: '100%', padding: '12px 16px', border: '1px solid var(--app-border, #D1D5DB)', borderRadius: '8px', fontSize: '14px' }}
                   />
                 </div>
               </div>
 
               <div>
-                <label style={{ display: 'block', marginBottom: '8px', fontSize: '14px', fontWeight: '500', color: '#374151' }}>
+                <label style={{ display: 'block', marginBottom: '8px', fontSize: '14px', fontWeight: '500', color: 'var(--app-text, #374151)' }}>
                   Description
                 </label>
                 <textarea
@@ -1364,7 +1364,7 @@ const GitHubModal: React.FC<GitHubModalProps> = ({
                   value={prBody}
                   onChange={(e) => setPrBody(e.target.value)}
                   rows={4}
-                  style={{ width: '100%', padding: '12px 16px', border: '1px solid #D1D5DB', borderRadius: '8px', fontSize: '14px', resize: 'vertical' }}
+                  style={{ width: '100%', padding: '12px 16px', border: '1px solid var(--app-border, #D1D5DB)', borderRadius: '8px', fontSize: '14px', resize: 'vertical' }}
                 />
               </div>
 
@@ -1385,10 +1385,10 @@ const GitHubModal: React.FC<GitHubModalProps> = ({
                   disabled={isLoading}
                   style={{
                     padding: '10px 20px',
-                    border: '1px solid #D1D5DB',
+                    border: '1px solid var(--app-border, #D1D5DB)',
                     borderRadius: '8px',
-                    backgroundColor: 'white',
-                    color: '#374151',
+                    backgroundColor: 'var(--app-surface, white)',
+                    color: 'var(--app-text, #374151)',
                     fontSize: '14px',
                     fontWeight: '500',
                     cursor: 'pointer',
@@ -1486,7 +1486,7 @@ const TeamsModal: React.FC<TeamsModalProps> = ({
     >
       <div
         style={{
-          backgroundColor: 'white',
+          backgroundColor: 'var(--app-surface, white)',
           borderRadius: '12px',
           padding: '28px',
           width: '100%',
@@ -1500,13 +1500,13 @@ const TeamsModal: React.FC<TeamsModalProps> = ({
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             <img src={teamsIcon} alt="Teams" width={28} height={28} />
-            <h2 style={{ margin: 0, fontSize: '18px', fontWeight: '600', color: '#111827' }}>
+            <h2 style={{ margin: 0, fontSize: '18px', fontWeight: '600', color: 'var(--app-text, #111827)' }}>
               Post to Microsoft Teams
             </h2>
           </div>
           <button
             onClick={onClose}
-            style={{ background: 'none', border: 'none', fontSize: '24px', cursor: 'pointer', color: '#6B7280', padding: '0', lineHeight: '1' }}
+            style={{ background: 'none', border: 'none', fontSize: '24px', cursor: 'pointer', color: 'var(--app-text-secondary, #6B7280)', padding: '0', lineHeight: '1' }}
           >
             <IconX size={24} />
           </button>
@@ -1555,7 +1555,7 @@ const TeamsModal: React.FC<TeamsModalProps> = ({
           <div style={{ marginTop: '20px' }}>
             {/* Team ID */}
             <div style={{ marginBottom: '14px' }}>
-              <label style={{ display: 'block', marginBottom: '6px', fontSize: '13px', fontWeight: '500', color: '#374151' }}>
+              <label style={{ display: 'block', marginBottom: '6px', fontSize: '13px', fontWeight: '500', color: 'var(--app-text, #374151)' }}>
                 Team ID <span style={{ color: '#EF4444' }}>*</span>
               </label>
               <input
@@ -1563,13 +1563,13 @@ const TeamsModal: React.FC<TeamsModalProps> = ({
                 value={teamId}
                 onChange={(e) => setTeamId(e.target.value)}
                 placeholder="e.g. 19:abc123..."
-                style={{ width: '100%', padding: '9px 12px', border: '1px solid #D1D5DB', borderRadius: '8px', fontSize: '14px', outline: 'none', boxSizing: 'border-box' }}
+                style={{ width: '100%', padding: '9px 12px', border: '1px solid var(--app-border, #D1D5DB)', borderRadius: '8px', fontSize: '14px', outline: 'none', boxSizing: 'border-box' }}
               />
             </div>
 
             {/* Channel ID */}
             <div style={{ marginBottom: '14px' }}>
-              <label style={{ display: 'block', marginBottom: '6px', fontSize: '13px', fontWeight: '500', color: '#374151' }}>
+              <label style={{ display: 'block', marginBottom: '6px', fontSize: '13px', fontWeight: '500', color: 'var(--app-text, #374151)' }}>
                 Channel ID <span style={{ color: '#EF4444' }}>*</span>
               </label>
               <input
@@ -1577,27 +1577,27 @@ const TeamsModal: React.FC<TeamsModalProps> = ({
                 value={channelId}
                 onChange={(e) => setChannelId(e.target.value)}
                 placeholder="e.g. 19:xyz789..."
-                style={{ width: '100%', padding: '9px 12px', border: '1px solid #D1D5DB', borderRadius: '8px', fontSize: '14px', outline: 'none', boxSizing: 'border-box' }}
+                style={{ width: '100%', padding: '9px 12px', border: '1px solid var(--app-border, #D1D5DB)', borderRadius: '8px', fontSize: '14px', outline: 'none', boxSizing: 'border-box' }}
               />
             </div>
 
             {/* Subject (optional) */}
             <div style={{ marginBottom: '14px' }}>
-              <label style={{ display: 'block', marginBottom: '6px', fontSize: '13px', fontWeight: '500', color: '#374151' }}>
-                Subject <span style={{ color: '#9CA3AF', fontWeight: '400' }}>(optional)</span>
+              <label style={{ display: 'block', marginBottom: '6px', fontSize: '13px', fontWeight: '500', color: 'var(--app-text, #374151)' }}>
+                Subject <span style={{ color: 'var(--app-text-muted, #9CA3AF)', fontWeight: '400' }}>(optional)</span>
               </label>
               <input
                 type="text"
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
                 placeholder="Message subject..."
-                style={{ width: '100%', padding: '9px 12px', border: '1px solid #D1D5DB', borderRadius: '8px', fontSize: '14px', outline: 'none', boxSizing: 'border-box' }}
+                style={{ width: '100%', padding: '9px 12px', border: '1px solid var(--app-border, #D1D5DB)', borderRadius: '8px', fontSize: '14px', outline: 'none', boxSizing: 'border-box' }}
               />
             </div>
 
             {/* Message */}
             <div style={{ marginBottom: '20px' }}>
-              <label style={{ display: 'block', marginBottom: '6px', fontSize: '13px', fontWeight: '500', color: '#374151' }}>
+              <label style={{ display: 'block', marginBottom: '6px', fontSize: '13px', fontWeight: '500', color: 'var(--app-text, #374151)' }}>
                 Message <span style={{ color: '#EF4444' }}>*</span>
               </label>
               <textarea
@@ -1605,7 +1605,7 @@ const TeamsModal: React.FC<TeamsModalProps> = ({
                 onChange={(e) => setMessage(e.target.value)}
                 placeholder="Type your message here... Markdown is supported."
                 rows={5}
-                style={{ width: '100%', padding: '9px 12px', border: '1px solid #D1D5DB', borderRadius: '8px', fontSize: '14px', outline: 'none', boxSizing: 'border-box', resize: 'vertical', fontFamily: 'inherit' }}
+                style={{ width: '100%', padding: '9px 12px', border: '1px solid var(--app-border, #D1D5DB)', borderRadius: '8px', fontSize: '14px', outline: 'none', boxSizing: 'border-box', resize: 'vertical', fontFamily: 'inherit' }}
               />
             </div>
 
@@ -1621,7 +1621,7 @@ const TeamsModal: React.FC<TeamsModalProps> = ({
               <button
                 onClick={onClose}
                 disabled={isSending}
-                style={{ padding: '10px 20px', border: '1px solid #D1D5DB', borderRadius: '8px', backgroundColor: '#F9FAFB', color: '#374151', fontSize: '14px', fontWeight: '500', cursor: isSending ? 'not-allowed' : 'pointer', opacity: isSending ? 0.5 : 1 }}
+                style={{ padding: '10px 20px', border: '1px solid var(--app-border, #D1D5DB)', borderRadius: '8px', backgroundColor: 'var(--app-hover, #F9FAFB)', color: 'var(--app-text, #374151)', fontSize: '14px', fontWeight: '500', cursor: isSending ? 'not-allowed' : 'pointer', opacity: isSending ? 0.5 : 1 }}
               >
                 Cancel
               </button>
@@ -1677,7 +1677,7 @@ const TeamsModal: React.FC<TeamsModalProps> = ({
               alignItems: 'center',
               gap: '12px',
               padding: '16px',
-              backgroundColor: '#F9FAFB',
+              backgroundColor: 'var(--app-hover, #F9FAFB)',
               borderRadius: '12px',
               border: '1px solid #E5E7EB',
               marginBottom: '24px',
@@ -1696,7 +1696,7 @@ const TeamsModal: React.FC<TeamsModalProps> = ({
                 <div style={{
                   width: '16px',
                   height: '16px',
-                  backgroundColor: 'white',
+                  backgroundColor: 'var(--app-surface, white)',
                   borderRadius: '50%',
                   position: 'absolute',
                   top: '2px',
@@ -1705,7 +1705,7 @@ const TeamsModal: React.FC<TeamsModalProps> = ({
                   boxShadow: '0 1px 2px rgba(0,0,0,0.1)',
                 }} />
               </div>
-              <span style={{ fontSize: '14px', fontWeight: '500', color: '#374151' }}>
+              <span style={{ fontSize: '14px', fontWeight: '500', color: 'var(--app-text, #374151)' }}>
                 Enable Teams MCP Server
               </span>
             </div>
@@ -1715,10 +1715,10 @@ const TeamsModal: React.FC<TeamsModalProps> = ({
                 onClick={onClose}
                 style={{
                   padding: '10px 20px',
-                  border: '1px solid #D1D5DB',
+                  border: '1px solid var(--app-border, #D1D5DB)',
                   borderRadius: '8px',
-                  backgroundColor: 'white',
-                  color: '#374151',
+                  backgroundColor: 'var(--app-surface, white)',
+                  color: 'var(--app-text, #374151)',
                   fontSize: '14px',
                   fontWeight: '500',
                   cursor: 'pointer',
@@ -1791,7 +1791,7 @@ Please draft this email and ask for my confirmation before sending.`;
     >
       <div
         style={{
-          backgroundColor: 'white',
+          backgroundColor: 'var(--app-surface, white)',
           borderRadius: '12px',
           padding: '24px',
           maxWidth: '560px',
@@ -1803,9 +1803,9 @@ Please draft this email and ask for my confirmation before sending.`;
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
             <img src={outlookIcon} alt="Outlook" width={28} height={28} />
-            <h2 style={{ margin: 0, fontSize: '18px', fontWeight: '600', color: '#111827' }}>Outlook Integration</h2>
+            <h2 style={{ margin: 0, fontSize: '18px', fontWeight: '600', color: 'var(--app-text, #111827)' }}>Outlook Integration</h2>
           </div>
-          <button onClick={onClose} style={{ background: 'none', border: 'none', fontSize: '24px', cursor: 'pointer', color: '#9CA3AF', padding: 0 }}>
+          <button onClick={onClose} style={{ background: 'none', border: 'none', fontSize: '24px', cursor: 'pointer', color: 'var(--app-text-muted, #9CA3AF)', padding: 0 }}>
             <IconX size={24} />
           </button>
         </div>
@@ -1848,7 +1848,7 @@ Please draft this email and ask for my confirmation before sending.`;
           <>
             {/* To */}
             <div style={{ marginBottom: '14px' }}>
-              <label style={{ display: 'block', marginBottom: '6px', fontSize: '13px', fontWeight: '500', color: '#374151' }}>
+              <label style={{ display: 'block', marginBottom: '6px', fontSize: '13px', fontWeight: '500', color: 'var(--app-text, #374151)' }}>
                 To <span style={{ color: '#EF4444' }}>*</span>
               </label>
               <input
@@ -1856,27 +1856,27 @@ Please draft this email and ask for my confirmation before sending.`;
                 value={to}
                 onChange={(e) => setTo(e.target.value)}
                 placeholder="recipient@example.com"
-                style={{ width: '100%', padding: '9px 12px', border: '1px solid #D1D5DB', borderRadius: '8px', fontSize: '14px', outline: 'none', boxSizing: 'border-box' }}
+                style={{ width: '100%', padding: '9px 12px', border: '1px solid var(--app-border, #D1D5DB)', borderRadius: '8px', fontSize: '14px', outline: 'none', boxSizing: 'border-box' }}
               />
             </div>
 
             {/* CC */}
             <div style={{ marginBottom: '14px' }}>
-              <label style={{ display: 'block', marginBottom: '6px', fontSize: '13px', fontWeight: '500', color: '#374151' }}>
-                CC <span style={{ color: '#9CA3AF', fontWeight: '400' }}>(optional)</span>
+              <label style={{ display: 'block', marginBottom: '6px', fontSize: '13px', fontWeight: '500', color: 'var(--app-text, #374151)' }}>
+                CC <span style={{ color: 'var(--app-text-muted, #9CA3AF)', fontWeight: '400' }}>(optional)</span>
               </label>
               <input
                 type="text"
                 value={cc}
                 onChange={(e) => setCc(e.target.value)}
                 placeholder="cc@example.com"
-                style={{ width: '100%', padding: '9px 12px', border: '1px solid #D1D5DB', borderRadius: '8px', fontSize: '14px', outline: 'none', boxSizing: 'border-box' }}
+                style={{ width: '100%', padding: '9px 12px', border: '1px solid var(--app-border, #D1D5DB)', borderRadius: '8px', fontSize: '14px', outline: 'none', boxSizing: 'border-box' }}
               />
             </div>
 
             {/* Subject */}
             <div style={{ marginBottom: '14px' }}>
-              <label style={{ display: 'block', marginBottom: '6px', fontSize: '13px', fontWeight: '500', color: '#374151' }}>
+              <label style={{ display: 'block', marginBottom: '6px', fontSize: '13px', fontWeight: '500', color: 'var(--app-text, #374151)' }}>
                 Subject <span style={{ color: '#EF4444' }}>*</span>
               </label>
               <input
@@ -1884,13 +1884,13 @@ Please draft this email and ask for my confirmation before sending.`;
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
                 placeholder="Email subject..."
-                style={{ width: '100%', padding: '9px 12px', border: '1px solid #D1D5DB', borderRadius: '8px', fontSize: '14px', outline: 'none', boxSizing: 'border-box' }}
+                style={{ width: '100%', padding: '9px 12px', border: '1px solid var(--app-border, #D1D5DB)', borderRadius: '8px', fontSize: '14px', outline: 'none', boxSizing: 'border-box' }}
               />
             </div>
 
             {/* Body */}
             <div style={{ marginBottom: '20px' }}>
-              <label style={{ display: 'block', marginBottom: '6px', fontSize: '13px', fontWeight: '500', color: '#374151' }}>
+              <label style={{ display: 'block', marginBottom: '6px', fontSize: '13px', fontWeight: '500', color: 'var(--app-text, #374151)' }}>
                 Body <span style={{ color: '#EF4444' }}>*</span>
               </label>
               <textarea
@@ -1898,7 +1898,7 @@ Please draft this email and ask for my confirmation before sending.`;
                 onChange={(e) => setBody(e.target.value)}
                 placeholder="Write your email body here... Markdown is supported."
                 rows={6}
-                style={{ width: '100%', padding: '9px 12px', border: '1px solid #D1D5DB', borderRadius: '8px', fontSize: '14px', outline: 'none', boxSizing: 'border-box', resize: 'vertical', fontFamily: 'inherit' }}
+                style={{ width: '100%', padding: '9px 12px', border: '1px solid var(--app-border, #D1D5DB)', borderRadius: '8px', fontSize: '14px', outline: 'none', boxSizing: 'border-box', resize: 'vertical', fontFamily: 'inherit' }}
               />
             </div>
 
@@ -1912,7 +1912,7 @@ Please draft this email and ask for my confirmation before sending.`;
               <button
                 onClick={onClose}
                 disabled={isSending}
-                style={{ padding: '10px 20px', border: '1px solid #D1D5DB', borderRadius: '8px', backgroundColor: '#F9FAFB', color: '#374151', fontSize: '14px', fontWeight: '500', cursor: isSending ? 'not-allowed' : 'pointer', opacity: isSending ? 0.5 : 1 }}
+                style={{ padding: '10px 20px', border: '1px solid var(--app-border, #D1D5DB)', borderRadius: '8px', backgroundColor: 'var(--app-hover, #F9FAFB)', color: 'var(--app-text, #374151)', fontSize: '14px', fontWeight: '500', cursor: isSending ? 'not-allowed' : 'pointer', opacity: isSending ? 0.5 : 1 }}
               >
                 Cancel
               </button>
@@ -1952,7 +1952,7 @@ Please draft this email and ask for my confirmation before sending.`;
                 alignItems: 'center',
                 gap: '12px',
                 padding: '16px',
-                backgroundColor: '#F9FAFB',
+                backgroundColor: 'var(--app-hover, #F9FAFB)',
                 borderRadius: '12px',
                 border: '1px solid #E5E7EB',
                 marginBottom: '24px',
@@ -1961,13 +1961,13 @@ Please draft this email and ask for my confirmation before sending.`;
               onClick={() => setEnableMcp(!enableMcp)}
             >
               <div style={{ width: '40px', height: '20px', backgroundColor: enableMcp ? '#0078D4' : '#D1D5DB', borderRadius: '20px', position: 'relative', transition: 'background-color 0.2s' }}>
-                <div style={{ width: '16px', height: '16px', backgroundColor: 'white', borderRadius: '50%', position: 'absolute', top: '2px', left: enableMcp ? '22px' : '2px', transition: 'left 0.2s', boxShadow: '0 1px 2px rgba(0,0,0,0.1)' }} />
+                <div style={{ width: '16px', height: '16px', backgroundColor: 'var(--app-surface, white)', borderRadius: '50%', position: 'absolute', top: '2px', left: enableMcp ? '22px' : '2px', transition: 'left 0.2s', boxShadow: '0 1px 2px rgba(0,0,0,0.1)' }} />
               </div>
-              <span style={{ fontSize: '14px', fontWeight: '500', color: '#374151' }}>Enable Outlook MCP Server</span>
+              <span style={{ fontSize: '14px', fontWeight: '500', color: 'var(--app-text, #374151)' }}>Enable Outlook MCP Server</span>
             </div>
 
             <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-              <button onClick={onClose} style={{ padding: '10px 20px', border: '1px solid #D1D5DB', borderRadius: '8px', backgroundColor: 'white', color: '#374151', fontSize: '14px', fontWeight: '500', cursor: 'pointer' }}>
+              <button onClick={onClose} style={{ padding: '10px 20px', border: '1px solid var(--app-border, #D1D5DB)', borderRadius: '8px', backgroundColor: 'var(--app-surface, white)', color: 'var(--app-text, #374151)', fontSize: '14px', fontWeight: '500', cursor: 'pointer' }}>
                 Close
               </button>
             </div>
@@ -2025,7 +2025,7 @@ List the files and provide a summary of the contents.`;
     >
       <div
         style={{
-          backgroundColor: 'white',
+          backgroundColor: 'var(--app-surface, white)',
           borderRadius: '16px',
           padding: '24px',
           maxWidth: '560px',
@@ -2037,9 +2037,9 @@ List the files and provide a summary of the contents.`;
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
             <img src={sharepointIcon} alt="SharePoint" width={28} height={28} />
-            <h2 style={{ margin: 0, fontSize: '18px', fontWeight: '600', color: '#111827' }}>SharePoint Integration</h2>
+            <h2 style={{ margin: 0, fontSize: '18px', fontWeight: '600', color: 'var(--app-text, #111827)' }}>SharePoint Integration</h2>
           </div>
-          <button onClick={onClose} style={{ background: 'none', border: 'none', fontSize: '24px', cursor: 'pointer', color: '#9CA3AF', padding: 0 }}>
+          <button onClick={onClose} style={{ background: 'none', border: 'none', fontSize: '24px', cursor: 'pointer', color: 'var(--app-text-muted, #9CA3AF)', padding: 0 }}>
             <IconX size={24} />
           </button>
         </div>
@@ -2081,7 +2081,7 @@ List the files and provide a summary of the contents.`;
         {activeTab === 'analyze' ? (
           <div>
             <div style={{ marginBottom: '16px' }}>
-              <label style={{ display: 'block', marginBottom: '8px', fontSize: '14px', fontWeight: '500', color: '#374151' }}>
+              <label style={{ display: 'block', marginBottom: '8px', fontSize: '14px', fontWeight: '500', color: 'var(--app-text, #374151)' }}>
                 SharePoint Folder URL
               </label>
               <input
@@ -2089,12 +2089,12 @@ List the files and provide a summary of the contents.`;
                 value={folderUrl}
                 onChange={(e) => setFolderUrl(e.target.value)}
                 placeholder="https://yourcompany.sharepoint.com/sites/yoursite/Shared Documents/folder"
-                style={{ width: '100%', padding: '10px 12px', border: '1px solid #D1D5DB', borderRadius: '8px', fontSize: '14px', outline: 'none', boxSizing: 'border-box' }}
+                style={{ width: '100%', padding: '10px 12px', border: '1px solid var(--app-border, #D1D5DB)', borderRadius: '8px', fontSize: '14px', outline: 'none', boxSizing: 'border-box' }}
               />
             </div>
 
-            <div style={{ padding: '12px', backgroundColor: '#F3F4F6', borderRadius: '8px', marginBottom: '20px' }}>
-              <p style={{ margin: 0, fontSize: '13px', color: '#6B7280', lineHeight: '1.5' }}>
+            <div style={{ padding: '12px', backgroundColor: 'var(--app-hover, #F3F4F6)', borderRadius: '8px', marginBottom: '20px' }}>
+              <p style={{ margin: 0, fontSize: '13px', color: 'var(--app-text-secondary, #6B7280)', lineHeight: '1.5' }}>
                 Enter a SharePoint folder URL to analyze the public documents, structure, and content within the folder.
               </p>
             </div>
@@ -2103,7 +2103,7 @@ List the files and provide a summary of the contents.`;
               <button
                 onClick={onClose}
                 disabled={isAnalyzing}
-                style={{ padding: '10px 20px', border: '1px solid #D1D5DB', borderRadius: '8px', backgroundColor: 'white', color: '#374151', fontSize: '14px', fontWeight: '500', cursor: 'pointer' }}
+                style={{ padding: '10px 20px', border: '1px solid var(--app-border, #D1D5DB)', borderRadius: '8px', backgroundColor: 'var(--app-surface, white)', color: 'var(--app-text, #374151)', fontSize: '14px', fontWeight: '500', cursor: 'pointer' }}
               >
                 Cancel
               </button>
@@ -2140,7 +2140,7 @@ List the files and provide a summary of the contents.`;
                 alignItems: 'center',
                 gap: '12px',
                 padding: '16px',
-                backgroundColor: '#F9FAFB',
+                backgroundColor: 'var(--app-hover, #F9FAFB)',
                 borderRadius: '12px',
                 border: '1px solid #E5E7EB',
                 marginBottom: '24px',
@@ -2149,13 +2149,13 @@ List the files and provide a summary of the contents.`;
               onClick={() => setEnableMcp(!enableMcp)}
             >
               <div style={{ width: '40px', height: '20px', backgroundColor: enableMcp ? '#7C3AED' : '#D1D5DB', borderRadius: '20px', position: 'relative', transition: 'background-color 0.2s' }}>
-                <div style={{ width: '16px', height: '16px', backgroundColor: 'white', borderRadius: '50%', position: 'absolute', top: '2px', left: enableMcp ? '22px' : '2px', transition: 'left 0.2s', boxShadow: '0 1px 2px rgba(0,0,0,0.1)' }} />
+                <div style={{ width: '16px', height: '16px', backgroundColor: 'var(--app-surface, white)', borderRadius: '50%', position: 'absolute', top: '2px', left: enableMcp ? '22px' : '2px', transition: 'left 0.2s', boxShadow: '0 1px 2px rgba(0,0,0,0.1)' }} />
               </div>
-              <span style={{ fontSize: '14px', fontWeight: '500', color: '#374151' }}>Enable SharePoint MCP Server</span>
+              <span style={{ fontSize: '14px', fontWeight: '500', color: 'var(--app-text, #374151)' }}>Enable SharePoint MCP Server</span>
             </div>
 
             <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-              <button onClick={onClose} style={{ padding: '10px 20px', border: '1px solid #D1D5DB', borderRadius: '8px', backgroundColor: 'white', color: '#374151', fontSize: '14px', fontWeight: '500', cursor: 'pointer' }}>
+              <button onClick={onClose} style={{ padding: '10px 20px', border: '1px solid var(--app-border, #D1D5DB)', borderRadius: '8px', backgroundColor: 'var(--app-surface, white)', color: 'var(--app-text, #374151)', fontSize: '14px', fontWeight: '500', cursor: 'pointer' }}>
                 Close
               </button>
             </div>
@@ -2216,7 +2216,7 @@ ${message}`;
     >
       <div
         style={{
-          backgroundColor: 'white',
+          backgroundColor: 'var(--app-surface, white)',
           borderRadius: '16px',
           padding: '24px',
           maxWidth: '560px',
@@ -2228,9 +2228,9 @@ ${message}`;
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
             <img src={slackIcon} alt="Slack" width={28} height={28} />
-            <h2 style={{ margin: 0, fontSize: '18px', fontWeight: '600', color: '#111827' }}>Slack Integration</h2>
+            <h2 style={{ margin: 0, fontSize: '18px', fontWeight: '600', color: 'var(--app-text, #111827)' }}>Slack Integration</h2>
           </div>
-          <button onClick={onClose} style={{ background: 'none', border: 'none', fontSize: '24px', cursor: 'pointer', color: '#9CA3AF', padding: 0 }}>
+          <button onClick={onClose} style={{ background: 'none', border: 'none', fontSize: '24px', cursor: 'pointer', color: 'var(--app-text-muted, #9CA3AF)', padding: 0 }}>
             <IconX size={24} />
           </button>
         </div>
@@ -2272,23 +2272,23 @@ ${message}`;
         {activeTab === 'message' ? (
           <div>
             <div style={{ marginBottom: '16px' }}>
-              <label style={{ display: 'block', marginBottom: '8px', fontSize: '14px', fontWeight: '500', color: '#374151' }}>
+              <label style={{ display: 'block', marginBottom: '8px', fontSize: '14px', fontWeight: '500', color: 'var(--app-text, #374151)' }}>
                 Channel Name
               </label>
               <div style={{ position: 'relative' }}>
-                <span style={{ position: 'absolute', left: '12px', top: '10px', color: '#9CA3AF', fontSize: '14px' }}>#</span>
+                <span style={{ position: 'absolute', left: '12px', top: '10px', color: 'var(--app-text-muted, #9CA3AF)', fontSize: '14px' }}>#</span>
                 <input
                   type="text"
                   value={channel}
                   onChange={(e) => setChannel(e.target.value)}
                   placeholder="general"
-                  style={{ width: '100%', padding: '10px 12px 10px 28px', border: '1px solid #D1D5DB', borderRadius: '8px', fontSize: '14px', outline: 'none', boxSizing: 'border-box' }}
+                  style={{ width: '100%', padding: '10px 12px 10px 28px', border: '1px solid var(--app-border, #D1D5DB)', borderRadius: '8px', fontSize: '14px', outline: 'none', boxSizing: 'border-box' }}
                 />
               </div>
             </div>
 
             <div style={{ marginBottom: '20px' }}>
-              <label style={{ display: 'block', marginBottom: '8px', fontSize: '14px', fontWeight: '500', color: '#374151' }}>
+              <label style={{ display: 'block', marginBottom: '8px', fontSize: '14px', fontWeight: '500', color: 'var(--app-text, #374151)' }}>
                 Message
               </label>
               <textarea
@@ -2296,7 +2296,7 @@ ${message}`;
                 onChange={(e) => setMessage(e.target.value)}
                 placeholder="Type your message here..."
                 rows={4}
-                style={{ width: '100%', padding: '12px', border: '1px solid #D1D5DB', borderRadius: '8px', fontSize: '14px', outline: 'none', resize: 'vertical', boxSizing: 'border-box' }}
+                style={{ width: '100%', padding: '12px', border: '1px solid var(--app-border, #D1D5DB)', borderRadius: '8px', fontSize: '14px', outline: 'none', resize: 'vertical', boxSizing: 'border-box' }}
               />
             </div>
 
@@ -2304,7 +2304,7 @@ ${message}`;
               <button
                 onClick={onClose}
                 disabled={isSending}
-                style={{ padding: '10px 20px', border: '1px solid #D1D5DB', borderRadius: '8px', backgroundColor: 'white', color: '#374151', fontSize: '14px', fontWeight: '500', cursor: 'pointer' }}
+                style={{ padding: '10px 20px', border: '1px solid var(--app-border, #D1D5DB)', borderRadius: '8px', backgroundColor: 'var(--app-surface, white)', color: 'var(--app-text, #374151)', fontSize: '14px', fontWeight: '500', cursor: 'pointer' }}
               >
                 Cancel
               </button>
@@ -2341,7 +2341,7 @@ ${message}`;
                 alignItems: 'center',
                 gap: '12px',
                 padding: '16px',
-                backgroundColor: '#F9FAFB',
+                backgroundColor: 'var(--app-hover, #F9FAFB)',
                 borderRadius: '12px',
                 border: '1px solid #E5E7EB',
                 marginBottom: '24px',
@@ -2350,13 +2350,13 @@ ${message}`;
               onClick={() => setEnableMcp(!enableMcp)}
             >
               <div style={{ width: '40px', height: '20px', backgroundColor: enableMcp ? '#7C3AED' : '#D1D5DB', borderRadius: '20px', position: 'relative', transition: 'background-color 0.2s' }}>
-                <div style={{ width: '16px', height: '16px', backgroundColor: 'white', borderRadius: '50%', position: 'absolute', top: '2px', left: enableMcp ? '22px' : '2px', transition: 'left 0.2s', boxShadow: '0 1px 2px rgba(0,0,0,0.1)' }} />
+                <div style={{ width: '16px', height: '16px', backgroundColor: 'var(--app-surface, white)', borderRadius: '50%', position: 'absolute', top: '2px', left: enableMcp ? '22px' : '2px', transition: 'left 0.2s', boxShadow: '0 1px 2px rgba(0,0,0,0.1)' }} />
               </div>
-              <span style={{ fontSize: '14px', fontWeight: '500', color: '#374151' }}>Enable Slack MCP Server</span>
+              <span style={{ fontSize: '14px', fontWeight: '500', color: 'var(--app-text, #374151)' }}>Enable Slack MCP Server</span>
             </div>
 
             <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-              <button onClick={onClose} style={{ padding: '10px 20px', border: '1px solid #D1D5DB', borderRadius: '8px', backgroundColor: 'white', color: '#374151', fontSize: '14px', fontWeight: '500', cursor: 'pointer' }}>
+              <button onClick={onClose} style={{ padding: '10px 20px', border: '1px solid var(--app-border, #D1D5DB)', borderRadius: '8px', backgroundColor: 'var(--app-surface, white)', color: 'var(--app-text, #374151)', fontSize: '14px', fontWeight: '500', cursor: 'pointer' }}>
                 Close
               </button>
             </div>
@@ -2718,10 +2718,10 @@ const Dashboard: React.FC = () => {
                                                     </svg>
           </div>
         </div>
-        <h1 style={{ fontSize: 28, fontWeight: 700, color: "#262626", margin: "0 0 8px" }}>
+        <h1 style={{ fontSize: 28, fontWeight: 700, color: "var(--app-text, #262626)", margin: "0 0 8px" }}>
           {t.welcome}{firstName ? `, ${firstName}` : ""} ! 👋
         </h1>
-        <p style={{ fontSize: 18, color: "#595959", margin: 0 }}>{t.subtitle}</p>
+        <p style={{ fontSize: 18, color: "var(--app-text-secondary, #595959)", margin: 0 }}>{t.subtitle}</p>
       </div>
 
       {/* ── Input box ── */}
@@ -2748,7 +2748,7 @@ const Dashboard: React.FC = () => {
           {/* Selected file preview above input */}
           {selectedFile && (
             <div style={{ padding: "8px 12px", borderBottom: "1px solid #E5E5E5", display: "flex", alignItems: "center", gap: 8 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 10px", background: "#F5F5F5", border: "1px solid #D9D9D9", borderRadius: 10, fontSize: 13, color: "#262626", flex: 1 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 10px", background: "var(--app-hover, #F5F5F5)", border: "1px solid var(--app-border, #D9D9D9)", borderRadius: 10, fontSize: 13, color: "var(--app-text, #262626)", flex: 1 }}>
                 <FileIcon type={mapToUntitledType(selectedFile)} />
                 <span style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{selectedFile.name}</span>
                 <span style={{ color: "#8C8C8C", fontSize: 11 }}>({(selectedFile.size / 1024).toFixed(1)} KB)</span>
@@ -2801,8 +2801,8 @@ const Dashboard: React.FC = () => {
                   left: 12,
                   right: 12,
                   marginBottom: 4,
-                  background: "#fff",
-                  border: "1px solid #D9D9D9",
+                  background: "var(--app-surface, #fff)",
+                  border: "1px solid var(--app-border, #D9D9D9)",
                   borderRadius: 12,
                   boxShadow: "0 4px 12px rgba(0,0,0,0.1)",
                   maxHeight: 200,
@@ -2828,17 +2828,17 @@ const Dashboard: React.FC = () => {
                       style={{
                         padding: "10px 12px",
                         cursor: "pointer",
-                        borderBottom: "1px solid #F5F5F5",
+                        borderBottom: "1px solid var(--app-border, #F5F5F5)",
                         display: "flex",
                         alignItems: "center",
                         gap: 8,
                       }}
-                      onMouseEnter={e => (e.currentTarget.style.background = "#F5F5F5")}
+                      onMouseEnter={e => (e.currentTarget.style.background = "var(--app-hover, #F5F5F5)")}
                       onMouseLeave={e => (e.currentTarget.style.background = "transparent")}
                     >
                       <div style={{ width: 8, height: 8, borderRadius: "50%", background: "#7A1ECB" }} />
                       <div style={{ flex: 1 }}>
-                        <div style={{ fontSize: 13, fontWeight: 500, color: "#262626" }}>{agent.name}</div>
+                        <div style={{ fontSize: 13, fontWeight: 500, color: "var(--app-text, #262626)" }}>{agent.name}</div>
                         {agent.description && (
                           <div style={{ fontSize: 11, color: "#8C8C8C", marginTop: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                             {agent.description}
@@ -2947,16 +2947,16 @@ const Dashboard: React.FC = () => {
                   background: "transparent",
                   borderRadius: 10,
                   cursor: "pointer",
-                  color: "#595959",
+                  color: "var(--app-text-secondary, #595959)",
                   transition: "all 0.2s",
                 }}
                 onMouseEnter={e => {
-                  e.currentTarget.style.background = "#F5F5F5";
+                  e.currentTarget.style.background = "var(--app-hover, #F5F5F5)";
                   e.currentTarget.style.color = "#7A1ECB";
                 }}
                 onMouseLeave={e => {
                   e.currentTarget.style.background = "transparent";
-                  e.currentTarget.style.color = "#595959";
+                  e.currentTarget.style.color = "var(--app-text-secondary, #595959)";
                 }}
               >
                 <IntegrationsGridIcon />
@@ -3028,8 +3028,8 @@ const Dashboard: React.FC = () => {
             style={{
               marginTop: 12,
               padding: "16px 20px",
-              background: "#fff",
-              border: "1px solid #D9D9D9",
+              background: "var(--app-surface, #fff)",
+              border: "1px solid var(--app-border, #D9D9D9)",
               borderRadius: 16,
               boxShadow: "0 2px 8px rgba(0,0,0,0.08)",
             }}
@@ -3044,17 +3044,17 @@ const Dashboard: React.FC = () => {
                   animation: isRecording ? "pulse 1.5s ease-in-out infinite" : "none",
                 }}
               />
-              <span style={{ fontSize: 13, fontWeight: 500, color: "#262626" }}>
+              <span style={{ fontSize: 13, fontWeight: 500, color: "var(--app-text, #262626)" }}>
                 {isRecording ? t.speechPlaceholder : "Speech recorded"}
               </span>
             </div>
             <div
               style={{
                 padding: "12px 16px",
-                background: "#F5F5F5",
+                background: "var(--app-hover, #F5F5F5)",
                 borderRadius: 10,
                 fontSize: 14,
-                color: "#262626",
+                color: "var(--app-text, #262626)",
                 minHeight: 60,
                 marginBottom: 12,
               }}
@@ -3066,12 +3066,12 @@ const Dashboard: React.FC = () => {
                 onClick={cancelSpeechText}
                 style={{
                   padding: "8px 16px",
-                  background: "#fff",
-                  border: "1px solid #D9D9D9",
+                  background: "var(--app-surface, #fff)",
+                  border: "1px solid var(--app-border, #D9D9D9)",
                   borderRadius: 10,
                   fontSize: 13,
                   fontWeight: 500,
-                  color: "#595959",
+                  color: "var(--app-text-secondary, #595959)",
                   cursor: "pointer",
                 }}
               >
@@ -3105,9 +3105,9 @@ const Dashboard: React.FC = () => {
           <button
             key={i}
             onClick={() => { setInput(qa.label); inputRef.current?.focus(); }}
-            style={{ display: "flex", alignItems: "center", gap: 6, padding: "8px 14px", background: "#FAFAFA", border: "1px solid #E8E8E8", borderRadius: 20, fontSize: 13, color: "#595959", cursor: "pointer", fontWeight: 500, transition: "all 0.15s ease", whiteSpace: "nowrap" }}
+            style={{ display: "flex", alignItems: "center", gap: 6, padding: "8px 14px", background: "var(--app-hover, #FAFAFA)", border: "1px solid var(--app-border, #E8E8E8)", borderRadius: 20, fontSize: 13, color: "var(--app-text-secondary, #595959)", cursor: "pointer", fontWeight: 500, transition: "all 0.15s ease", whiteSpace: "nowrap" }}
             onMouseEnter={e => { e.currentTarget.style.borderColor = "#7A1ECB"; e.currentTarget.style.color = "#7A1ECB"; }}
-            onMouseLeave={e => { e.currentTarget.style.borderColor = "#E8E8E8"; e.currentTarget.style.color = "#595959"; }}
+            onMouseLeave={e => { e.currentTarget.style.borderColor = "var(--app-border, #E8E8E8)"; e.currentTarget.style.color = "var(--app-text-secondary, #595959)"; }}
           >
             <span>{qa.icon}</span><span>{qa.label}</span>
           </button>
@@ -3116,7 +3116,7 @@ const Dashboard: React.FC = () => {
 
       {/* ── Integrations ── */}
       <div style={{ marginBottom: 48, textAlign: "center" }}>
-        <h2 style={{ fontSize: 18, fontWeight: 600, color: "#262626", margin: "0 0 8px" }}>{t.integrationsTitle}</h2>
+        <h2 style={{ fontSize: 18, fontWeight: 600, color: "var(--app-text, #262626)", margin: "0 0 8px" }}>{t.integrationsTitle}</h2>
         <p style={{ fontSize: 14, color: "#8C8C8C", margin: "0 0 20px" }}>{t.integrationsSubtitle}</p>
         <div style={{ display: "flex", gap: 16, justifyContent: "center", flexWrap: "wrap" }}>
           {[
@@ -3129,7 +3129,7 @@ const Dashboard: React.FC = () => {
             <div
               key={alt}
               title={alt}
-              style={{ width: 56, height: 56, borderRadius: 14, border: "1px solid #F0F0F0", background: "#fff", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", transition: "box-shadow 0.2s ease, transform 0.2s ease", boxShadow: "0 1px 4px rgba(0,0,0,0.06)" }}
+              style={{ width: 56, height: 56, borderRadius: 14, border: "1px solid var(--app-border, #F0F0F0)", background: "var(--app-surface, #fff)", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", transition: "box-shadow 0.2s ease, transform 0.2s ease", boxShadow: "0 1px 4px rgba(0,0,0,0.06)" }}
               onMouseEnter={e => { e.currentTarget.style.boxShadow = "0 4px 12px rgba(122,30,203,0.15)"; e.currentTarget.style.transform = "translateY(-2px)"; }}
               onMouseLeave={e => { e.currentTarget.style.boxShadow = "0 1px 4px rgba(0,0,0,0.06)"; e.currentTarget.style.transform = "none"; }}
             >
@@ -3142,7 +3142,7 @@ const Dashboard: React.FC = () => {
       {/* ── Agents ── */}
       <div style={{ marginBottom: 48 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-          <h2 style={{ fontSize: 18, fontWeight: 600, color: "#262626", margin: 0 }}>{t.agentsTitle}</h2>
+          <h2 style={{ fontSize: 18, fontWeight: 600, color: "var(--app-text, #262626)", margin: 0 }}>{t.agentsTitle}</h2>
           <button onClick={() => navigate("/agents")} style={{ background: "none", border: "none", color: "#7A1ECB", fontSize: 14, fontWeight: 600, cursor: "pointer" }}>{t.seeAll}</button>
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 16 }}>
@@ -3152,8 +3152,8 @@ const Dashboard: React.FC = () => {
               onClick={() => setIsAgentModalOpen(true)}
               style={{
                 height: 220,
-                background: "#F8F0FF",
-                border: "2px solid #E0C0FF",
+                background: "var(--create-agent-bg, #F8F0FF)",
+                border: "2px solid var(--create-agent-border, #E0C0FF)",
                 borderRadius: 16,
                 padding: 16,
                 display: "flex",
@@ -3212,7 +3212,7 @@ const Dashboard: React.FC = () => {
               <div style={{
                 fontWeight: 600,
                 fontSize: 14,
-                color: "#1A1A1A",
+                color: "var(--app-text, #1A1A1A)",
                 marginBottom: 6,
                 lineHeight: 1.3
               }}>
@@ -3222,7 +3222,7 @@ const Dashboard: React.FC = () => {
               {/* Description */}
               <div style={{
                 fontSize: 11,
-                color: "#595959",
+                color: "var(--app-text-secondary, #595959)",
                 lineHeight: 1.4,
                 display: "-webkit-box",
                 WebkitLineClamp: 2,
@@ -3242,8 +3242,8 @@ const Dashboard: React.FC = () => {
                 style={{
                   alignSelf: "flex-start",
                   padding: "6px 14px",
-                  background: "white",
-                  border: "1px solid #D9D9D9",
+                  background: "var(--app-surface, white)",
+                  border: "1px solid var(--app-border, #D9D9D9)",
                   borderRadius: 10,
                   fontSize: 12,
                   fontWeight: 600,
@@ -3254,10 +3254,10 @@ const Dashboard: React.FC = () => {
                   gap: 4,
                 }}
                 onMouseEnter={e => {
-                  e.currentTarget.style.background = "#F5F5F5";
+                  e.currentTarget.style.background = "var(--app-hover, #F5F5F5)";
                 }}
                 onMouseLeave={e => {
-                  e.currentTarget.style.background = "white";
+                  e.currentTarget.style.background = "var(--app-surface, white)";
                 }}
             >
               {t.createAgentBtn} →
@@ -3278,7 +3278,7 @@ const Dashboard: React.FC = () => {
           <div
             onClick={() => navigate("/bank-agent")}
             className="agent-card2"
-            style={{ height: 220, background: "#fff", border: "1px solid #E8E8E8", borderRadius: 16, padding: 16, display: "flex", flexDirection: "column", justifyContent: "space-between", cursor: "pointer", transition: "all 0.2s ease", boxSizing: "border-box" }}
+            style={{ height: 220, background: "var(--app-surface, #fff)", border: "1px solid var(--app-border, #E8E8E8)", borderRadius: 16, padding: 16, display: "flex", flexDirection: "column", justifyContent: "space-between", cursor: "pointer", transition: "all 0.2s ease", boxSizing: "border-box" }}
             {...cardHover}
           >
             <div className="agent-card2-arrow">
@@ -3308,17 +3308,17 @@ const Dashboard: React.FC = () => {
                   <path d="M25.3333 22.1667V26.9167" stroke="#1D4ED8" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
               </div>
-              <div style={{ fontWeight: 600, fontSize: 14, color: "#1A1A1A", marginBottom: 6, lineHeight: 1.3 }}>{t.bankAgent}</div>
-              <div style={{ fontSize: 11, color: "#595959", lineHeight: 1.4, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" } as React.CSSProperties}>{t.bankAgentDesc}</div>
+              <div style={{ fontWeight: 600, fontSize: 14, color: "var(--app-text, #1A1A1A)", marginBottom: 6, lineHeight: 1.3 }}>{t.bankAgent}</div>
+              <div style={{ fontSize: 11, color: "var(--app-text-secondary, #595959)", lineHeight: 1.4, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" } as React.CSSProperties}>{t.bankAgentDesc}</div>
             </div>
-            <span style={{ alignSelf: "flex-start", padding: "6px 14px", background: "#F5F5F5", border: "1px solid #E8E8E8", borderRadius: 10, fontSize: 12, fontWeight: 600, color: "#595959" }}>{t.bankAgentLabel}</span>
+            <span style={{ alignSelf: "flex-start", padding: "6px 14px", background: "var(--app-hover, #F5F5F5)", border: "1px solid var(--app-border, #E8E8E8)", borderRadius: 10, fontSize: 12, fontWeight: 600, color: "var(--app-text-secondary, #595959)" }}>{t.bankAgentLabel}</span>
           </div>
 
           {/* Recruiter */}
           <div
             onClick={() => navigate("/recruiter")}
             className="agent-card2"
-            style={{ height: 220, background: "#fff", border: "1px solid #E8E8E8", borderRadius: 16, padding: 16, display: "flex", flexDirection: "column", justifyContent: "space-between", cursor: "pointer", transition: "all 0.2s ease", boxSizing: "border-box" }}
+            style={{ height: 220, background: "var(--app-surface, #fff)", border: "1px solid var(--app-border, #E8E8E8)", borderRadius: 16, padding: 16, display: "flex", flexDirection: "column", justifyContent: "space-between", cursor: "pointer", transition: "all 0.2s ease", boxSizing: "border-box" }}
             {...cardHover}
           >
             <div className="agent-card2-arrow">
@@ -3342,17 +3342,17 @@ const Dashboard: React.FC = () => {
                   <path d="M9.5 33.25v-3.17c0-1.68.67-3.29 1.86-4.48 1.18-1.18 2.79-1.85 4.47-1.85h6.34c1.68 0 3.29.67 4.47 1.85 1.19 1.19 1.86 2.8 1.86 4.48v3.17" stroke="#7A1ECB" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
               </div>
-              <div style={{ fontWeight: 600, fontSize: 14, color: "#1A1A1A", marginBottom: 6, lineHeight: 1.3 }}>{t.recruiterAgent}</div>
-              <div style={{ fontSize: 11, color: "#595959", lineHeight: 1.4, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" } as React.CSSProperties}>{t.recruiterAgentDesc}</div>
+              <div style={{ fontWeight: 600, fontSize: 14, color: "var(--app-text, #1A1A1A)", marginBottom: 6, lineHeight: 1.3 }}>{t.recruiterAgent}</div>
+              <div style={{ fontSize: 11, color: "var(--app-text-secondary, #595959)", lineHeight: 1.4, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" } as React.CSSProperties}>{t.recruiterAgentDesc}</div>
             </div>
-            <span style={{ alignSelf: "flex-start", padding: "6px 14px", background: "#F5F5F5", border: "1px solid #E8E8E8", borderRadius: 10, fontSize: 12, fontWeight: 600, color: "#595959" }}>{t.recruiterAgentLabel}</span>
+            <span style={{ alignSelf: "flex-start", padding: "6px 14px", background: "var(--app-hover, #F5F5F5)", border: "1px solid var(--app-border, #E8E8E8)", borderRadius: 10, fontSize: 12, fontWeight: 600, color: "var(--app-text-secondary, #595959)" }}>{t.recruiterAgentLabel}</span>
           </div>
 
           {/* Market Agent */}
           <div
             onClick={() => navigate("/market-analysis")}
             className="agent-card2"
-            style={{ height: 220, background: "#fff", border: "1px solid #E8E8E8", borderRadius: 16, padding: 16, display: "flex", flexDirection: "column", justifyContent: "space-between", cursor: "pointer", transition: "all 0.2s ease", boxSizing: "border-box" }}
+            style={{ height: 220, background: "var(--app-surface, #fff)", border: "1px solid var(--app-border, #E8E8E8)", borderRadius: 16, padding: 16, display: "flex", flexDirection: "column", justifyContent: "space-between", cursor: "pointer", transition: "all 0.2s ease", boxSizing: "border-box" }}
             {...cardHover}
           >
             <div className="agent-card2-arrow">
@@ -3382,10 +3382,10 @@ const Dashboard: React.FC = () => {
                   <path d="M11 14H29" stroke="#00A86B" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
               </div>
-              <div style={{ fontWeight: 600, fontSize: 14, color: "#1A1A1A", marginBottom: 6, lineHeight: 1.3 }}>{t.marketAgent}</div>
-              <div style={{ fontSize: 11, color: "#595959", lineHeight: 1.4, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" } as React.CSSProperties}>{t.marketAgentDesc}</div>
+              <div style={{ fontWeight: 600, fontSize: 14, color: "var(--app-text, #1A1A1A)", marginBottom: 6, lineHeight: 1.3 }}>{t.marketAgent}</div>
+              <div style={{ fontSize: 11, color: "var(--app-text-secondary, #595959)", lineHeight: 1.4, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" } as React.CSSProperties}>{t.marketAgentDesc}</div>
             </div>
-            <span style={{ alignSelf: "flex-start", padding: "6px 14px", background: "#F5F5F5", border: "1px solid #E8E8E8", borderRadius: 10, fontSize: 12, fontWeight: 600, color: "#595959" }}>{t.marketAgentLabel}</span>
+            <span style={{ alignSelf: "flex-start", padding: "6px 14px", background: "var(--app-hover, #F5F5F5)", border: "1px solid var(--app-border, #E8E8E8)", borderRadius: 10, fontSize: 12, fontWeight: 600, color: "var(--app-text-secondary, #595959)" }}>{t.marketAgentLabel}</span>
           </div>
         </div>
       </div>
@@ -3393,7 +3393,7 @@ const Dashboard: React.FC = () => {
       {/* ── Recent Conversations ── */}
       <div>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-          <h2 style={{ fontSize: 18, fontWeight: 600, color: "#262626", margin: 0 }}>{t.conversationsTitle}</h2>
+          <h2 style={{ fontSize: 18, fontWeight: 600, color: "var(--app-text, #262626)", margin: 0 }}>{t.conversationsTitle}</h2>
           <button onClick={() => navigate("/convers")} style={{ background: "none", border: "none", color: "#7A1ECB", fontSize: 14, fontWeight: 600, cursor: "pointer" }}>{t.seeAllConversations}</button>
         </div>
         {conversations.length === 0 ? (
@@ -3404,9 +3404,9 @@ const Dashboard: React.FC = () => {
               <div
                 key={conv.id}
                 onClick={() => navigate("/convers", { state: { conversationId: conv.id } })}
-                style={{ background: "#FCFCFC", border: "1px solid #F0F0F0", borderRadius: 16, padding: 16, cursor: "pointer", transition: "all 0.2s ease", boxSizing: "border-box", display: "flex", flexDirection: "column", gap: 10, minHeight: 120 }}
+                style={{ background: "var(--app-bg, #FCFCFC)", border: "1px solid var(--app-border, #F0F0F0)", borderRadius: 16, padding: 16, cursor: "pointer", transition: "all 0.2s ease", boxSizing: "border-box", display: "flex", flexDirection: "column", gap: 10, minHeight: 120 }}
                 onMouseEnter={e => { e.currentTarget.style.borderColor = "#E0C0FF"; e.currentTarget.style.boxShadow = "0 4px 12px rgba(122,30,203,0.10)"; e.currentTarget.style.transform = "translateY(-2px)"; }}
-                onMouseLeave={e => { e.currentTarget.style.borderColor = "#F0F0F0"; e.currentTarget.style.boxShadow = "none"; e.currentTarget.style.transform = "none"; }}
+                onMouseLeave={e => { e.currentTarget.style.borderColor = "var(--app-border, #F0F0F0)"; e.currentTarget.style.boxShadow = "none"; e.currentTarget.style.transform = "none"; }}
               >
                 {/* Icon */}
                 <svg width="36" height="36" viewBox="0 0 40 40" fill="none">
@@ -3415,7 +3415,7 @@ const Dashboard: React.FC = () => {
                   <path d="M20 11c5.52 0 9 3.5 9 9 0 5.52-3.48 9-9 9-1.8 0-3.5-.5-4.9-1.4l-4.1 1.4 1.4-4.1C11.5 23.5 11 21.8 11 20c0-5.5 3.5-9 9-9z" stroke="#7A1ECB" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
                 {/* Title */}
-                <div style={{ fontSize: 13, fontWeight: 600, color: "#262626", lineHeight: 1.4, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" } as React.CSSProperties}>
+                <div style={{ fontSize: 13, fontWeight: 600, color: "var(--app-text, #262626)", lineHeight: 1.4, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" } as React.CSSProperties}>
                   {conv.title || "Conversation sans titre"}
                 </div>
                 {/* Time */}

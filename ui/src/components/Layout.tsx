@@ -27,7 +27,7 @@ export default function Layout({children}: LayoutProps) {
     }, []);
 
     return (
-        <div className="h-screen w-full flex flex-row bg-[#FCFCFC] overflow-hidden">  {/* fixed viewport, no page scroll */}
+        <div className="h-screen w-full flex flex-row overflow-hidden" style={{ background: 'var(--app-bg)' }}>  {/* fixed viewport, no page scroll */}
             {/* Sidebar */}
             {!hideSidebar && <Sidebar/>}
 

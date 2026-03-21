@@ -10,6 +10,7 @@ import lastFavImage from '../assets/lastfav.png';
 import {getUser} from "../api/users";
 import {useKeycloakUser} from "../auth/KeycloakProvider";
 import {User} from "../types";
+import {useThemeContext} from "../hooks/ThemeContext";
 
 const Sidebar: React.FC = () => {
     const navigate = useNavigate();
@@ -25,6 +26,7 @@ const Sidebar: React.FC = () => {
     const [showProfileDropdown, setShowProfileDropdown] = useState(false);
     const [showLanguageDropdown, setShowLanguageDropdown] = useState(false);
     const [selectedLanguage, setSelectedLanguage] = useState<string>("Français");
+    const { theme, toggleTheme } = useThemeContext();
 
     // ref for profile section to compute dropdown fixed position
     const profileSectionRef = useRef<HTMLDivElement>(null);
@@ -427,6 +429,44 @@ const Sidebar: React.FC = () => {
                                                     <path d="M9 18L15 12L9 6" stroke="#666666" strokeWidth="1.5"
                                                           strokeLinecap="round" strokeLinejoin="round"/>
                                                 </svg>
+                                            </div>
+                                        </div>
+
+                                        {/* Dark Mode Toggle */}
+                                        <div className="dropdown-item" onClick={toggleTheme} style={{ justifyContent: 'space-between' }}>
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                                                {theme === 'dark' ? (
+                                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                                                        <circle cx="12" cy="12" r="5"/>
+                                                        <line x1="12" y1="1" x2="12" y2="3"/>
+                                                        <line x1="12" y1="21" x2="12" y2="23"/>
+                                                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
+                                                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+                                                        <line x1="1" y1="12" x2="3" y2="12"/>
+                                                        <line x1="21" y1="12" x2="23" y2="12"/>
+                                                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/>
+                                                        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+                                                    </svg>
+                                                ) : (
+                                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                                                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                                                    </svg>
+                                                )}
+                                                <span>{theme === 'dark' ? 'Light Mode' : 'Dark Mode'}</span>
+                                            </div>
+                                            <div style={{
+                                                width: 40, height: 22, borderRadius: 11,
+                                                background: theme === 'dark' ? '#8B5CF6' : '#d1d5db',
+                                                position: 'relative', transition: 'background 0.3s ease',
+                                                flexShrink: 0
+                                            }}>
+                                                <div style={{
+                                                    width: 18, height: 18, borderRadius: '50%',
+                                                    background: '#fff', position: 'absolute', top: 2,
+                                                    left: theme === 'dark' ? 20 : 2,
+                                                    transition: 'left 0.3s ease',
+                                                    boxShadow: '0 1px 3px rgba(0,0,0,0.2)'
+                                                }}/>
                                             </div>
                                         </div>
 
