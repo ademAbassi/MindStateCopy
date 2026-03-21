@@ -2575,6 +2575,19 @@ export default function ChatInterface({
         cloneContainer.innerHTML = "";
         const clone = original.cloneNode(true) as HTMLElement;
 
+        // --- Detect orientation: landscape if conversation has tables or code blocks ---
+        const hasTables = clone.querySelectorAll("table").length > 0;
+        const hasCodeBlocks = clone.querySelectorAll("pre, .code-block-wrapper").length > 2;
+        const orientation = (hasTables || hasCodeBlocks) ? "landscape" : "portrait";
+
+        // Load Syne font for Intelligo! branding
+        const fontLink = document.createElement('link');
+        fontLink.href = "https://fonts.googleapis.com/css2?family=Syne:wght@700;800&display=swap";
+        fontLink.rel = "stylesheet";
+        document.head.appendChild(fontLink);
+        // Allow font to load
+        await new Promise(resolve => setTimeout(resolve, 500));
+
         // Remove animations and reset styles for PDF
         clone.querySelectorAll("*").forEach((el) => {
             const element = el as HTMLElement;
@@ -2583,53 +2596,105 @@ export default function ChatInterface({
             element.style.transition = "none";
         });
 
-        // Style the container
-        (clone as HTMLElement).style.maxHeight = "none";
-        (clone as HTMLElement).style.overflow = "visible";
-        (clone as HTMLElement).style.padding = "16px 20px";
-        (clone as HTMLElement).style.boxSizing = "border-box";
-        (clone as HTMLElement).style.background = "white";
+        // Remove streaming cursor if present
+        clone.querySelectorAll(".streaming-cursor").forEach((el) => el.remove());
 
-        // Fix bubbles generally
+        // Style the container
+        clone.style.maxHeight = "none";
+        clone.style.overflow = "visible";
+        clone.style.padding = "0";
+        clone.style.boxSizing = "border-box";
+        clone.style.background = "white";
+        clone.style.fontFamily = "'DM Sans', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif";
+
+        // Fix message rows — protect from being cut
+        const messageRows = clone.querySelectorAll(".message-row-modern");
+        messageRows.forEach((node, index) => {
+            const el = node as HTMLElement;
+            // User messages are always short → avoid splitting
+            const isUser = el.classList.contains("message-row-user-modern");
+            if (isUser) {
+                el.style.pageBreakInside = "avoid";
+                el.style.breakInside = "avoid";
+            } else {
+                // Assistant messages: let them split naturally between paragraphs
+                el.style.pageBreakInside = "auto";
+                el.style.breakInside = "auto";
+            }
+            el.style.marginBottom = "6px";
+            el.style.paddingBottom = "6px";
+        });
+
+        // Fix bubbles — reset layout
         clone.querySelectorAll(".message-bubble-modern").forEach((bubble) => {
             const el = bubble as HTMLElement;
             el.style.maxWidth = "100%";
             el.style.width = "auto";
             el.style.display = "block";
-            el.style.boxShadow = "0 1px 3px rgba(0,0,0,0.1)";
+            el.style.boxShadow = "none";
             el.style.overflow = "visible";
             el.style.wordWrap = "break-word";
             el.style.whiteSpace = "normal";
             el.style.height = "auto";
             el.style.maxHeight = "none";
-            el.style.pageBreakInside = "avoid";
+            el.style.borderRadius = "8px";
+            el.style.padding = "10px 14px";
+            // Allow page breaks inside long bubbles — paragraphs individually protected
+            el.style.pageBreakInside = "auto";
+            el.style.breakInside = "auto";
         });
 
-        // Specific fix for user messages (solid color to bypass gradient issues)
+        // User messages styling — no background frame, just text aligned right
         clone.querySelectorAll('.message-user-modern').forEach((el) => {
             const bubbleEl = el as HTMLElement;
-            bubbleEl.style.background = '#7C3AED'; // Solid purple to replace gradient
+            bubbleEl.style.background = 'transparent';
+            bubbleEl.style.padding = '0';
+            bubbleEl.style.border = 'none';
+            bubbleEl.style.boxShadow = 'none';
+            bubbleEl.style.pageBreakInside = 'avoid';
+            bubbleEl.style.breakInside = 'avoid';
         });
-        // Fix code blocks for PDF (remove any oklch colors)
-        clone.querySelectorAll(".code-block-wrapper, pre, code").forEach((el) => {
-            const element = el as HTMLElement;
 
-            // Force PDF-safe colors
-            const computedStyle = window.getComputedStyle(element);
-            const bgColor = computedStyle.backgroundColor;
-            const textColor = computedStyle.color;
-
-            // Convert oklch to rgb if needed (fallback to defaults)
-            if (bgColor.includes('oklch') || bgColor === 'transparent') {
-                element.style.backgroundColor = '#1e1e1e';
-            }
-            if (textColor.includes('oklch')) {
-                element.style.color = '#d4d4d4';
-            }
-
-            element.style.pageBreakInside = "auto";
+        // Style the inner user bubble for PDF — no visible frame
+        clone.querySelectorAll('.user-msg-row').forEach((el) => {
+            const rowEl = el as HTMLElement;
+            rowEl.style.display = 'flex';
+            rowEl.style.justifyContent = 'flex-end';
         });
-        // Fix text content (enforce wrapping and visibility)
+
+        clone.querySelectorAll('.user-msg-bubble').forEach((el) => {
+            const bubbleEl = el as HTMLElement;
+            bubbleEl.style.background = 'transparent';
+            bubbleEl.style.color = '#374151';
+            bubbleEl.style.borderRadius = '0';
+            bubbleEl.style.padding = '4px 0';
+            bubbleEl.style.fontSize = '13px';
+            bubbleEl.style.fontWeight = '500';
+            bubbleEl.style.lineHeight = '1.5';
+            bubbleEl.style.maxWidth = '100%';
+            bubbleEl.style.width = 'auto';
+            bubbleEl.style.textAlign = 'right';
+            bubbleEl.style.whiteSpace = 'normal';
+            bubbleEl.style.pageBreakInside = 'avoid';
+            bubbleEl.style.breakInside = 'avoid';
+        });
+
+        // Assistant messages styling — allow breaks for long responses
+        clone.querySelectorAll('.message-assistant-modern').forEach((el) => {
+            const bubbleEl = el as HTMLElement;
+            bubbleEl.style.background = '#f8f9fa';
+            bubbleEl.style.borderRadius = '12px 12px 12px 2px';
+            bubbleEl.style.padding = '10px 16px';
+            bubbleEl.style.border = '1px solid #e9ecef';
+            // Long assistant messages: allow page breaks inside but keep paragraphs intact
+            const childCount = bubbleEl.querySelectorAll('p, pre, ul, ol, table, h1, h2, h3, h4, h5, h6').length;
+            if (childCount > 3) {
+                bubbleEl.style.pageBreakInside = 'auto';
+                bubbleEl.style.breakInside = 'auto';
+            }
+        });
+
+        // Fix text content
         clone.querySelectorAll(".message-text-modern").forEach((text) => {
             const el = text as HTMLElement;
             el.style.whiteSpace = "normal";
@@ -2642,56 +2707,60 @@ export default function ChatInterface({
             el.style.breakInside = "auto";
             el.style.height = "auto";
             el.style.maxHeight = "none";
+            el.style.fontSize = "13px";
+            el.style.lineHeight = "1.6";
         });
 
-        // Keep inline source pills aligned with paragraph baseline in PDF output
+        // Source pills
         clone.querySelectorAll('.message-assistant-modern .message-text-modern a[href^="http"]').forEach((link) => {
             const el = link as HTMLElement;
-            // Use simple inline display — html2canvas misrenders inline-flex vertical alignment
             el.style.display = "inline";
             el.style.position = "static";
             el.style.top = "auto";
             el.style.verticalAlign = "baseline";
             el.style.transform = "none";
             el.style.lineHeight = "1.6";
-            el.style.padding = "3px 10px";
+            el.style.padding = "2px 8px";
             el.style.background = "#F0ECFF";
             el.style.color = "#6D28D9";
-            el.style.fontSize = "12px";
+            el.style.fontSize = "11px";
             el.style.borderRadius = "999px";
             el.style.textDecoration = "none";
             el.style.whiteSpace = "nowrap";
-            // Hide the ::before bullet via content override — not possible inline,
-            // so zero-out its dimensions instead
         });
-        // Remove ::before bullet dimensions so it doesn't take space (html2canvas renders it)
+
+        // Remove ::before bullet
         const bulletStyleTag = document.createElement('style');
         bulletStyleTag.textContent = `
             #pdf-clone .message-assistant-modern .message-text-modern a[href^="http"]::before {
                 display: none !important;
-                width: 0 !important;
-                height: 0 !important;
                 content: none !important;
             }
         `;
         document.head.appendChild(bulletStyleTag);
 
-        // Allow natural page splitting at text block boundaries to avoid clipped lines
-        clone.querySelectorAll(".message-row-modern, .message-bubble-modern").forEach((node) => {
-            const el = node as HTMLElement;
-            el.style.pageBreakInside = "auto";
-            el.style.breakInside = "auto";
+        // Fix code blocks for PDF (oklch → safe colors)
+        clone.querySelectorAll(".code-block-wrapper, pre, code").forEach((el) => {
+            const element = el as HTMLElement;
+            const computedStyle = window.getComputedStyle(element);
+            const bgColor = computedStyle.backgroundColor;
+            const textColor = computedStyle.color;
+            if (bgColor.includes('oklch') || bgColor === 'transparent') {
+                element.style.backgroundColor = '#1e1e1e';
+            }
+            if (textColor.includes('oklch')) {
+                element.style.color = '#d4d4d4';
+            }
         });
 
-        // Fix code blocks for PDF - BEFORE other pre/code fixes
-        clone.querySelectorAll("pre, code, .code-block-wrapper").forEach((el) => {
+        clone.querySelectorAll("pre, .code-block-wrapper").forEach((el) => {
             const element = el as HTMLElement;
             element.style.backgroundColor = '#1e1e1e';
             element.style.color = '#d4d4d4';
             element.style.border = '1px solid #3e3e42';
+            element.style.borderRadius = '6px';
         });
 
-        // Fix code blocks
         clone.querySelectorAll("pre").forEach((pre) => {
             const el = pre as HTMLElement;
             el.style.whiteSpace = "pre-wrap";
@@ -2699,8 +2768,9 @@ export default function ChatInterface({
             el.style.overflow = "visible";
             el.style.maxWidth = "100%";
             el.style.fontSize = "10px";
-            el.style.padding = "8px";
+            el.style.padding = "10px 12px";
             el.style.pageBreakInside = "auto";
+            el.style.margin = "6px 0";
         });
 
         clone.querySelectorAll("code").forEach((code) => {
@@ -2714,86 +2784,125 @@ export default function ChatInterface({
         clone.querySelectorAll("table").forEach((table) => {
             const el = table as HTMLElement;
             el.style.width = "100%";
-            el.style.fontSize = "9px";
+            el.style.fontSize = "10px";
             el.style.pageBreakInside = "auto";
+            el.style.borderCollapse = "collapse";
+            el.style.margin = "8px 0";
         });
 
-        clone.querySelectorAll("th, td").forEach((cell) => {
+        clone.querySelectorAll("th").forEach((cell) => {
             const el = cell as HTMLElement;
-            el.style.padding = "6px 8px";
-            el.style.fontSize = "9px";
+            el.style.padding = "6px 10px";
+            el.style.fontSize = "10px";
+            el.style.background = "#f3f4f6";
+            el.style.fontWeight = "600";
+            el.style.borderBottom = "2px solid #e5e7eb";
+            el.style.textAlign = "left";
         });
 
-        // Prevent paragraph-level elements from being cut in half at page boundaries
+        clone.querySelectorAll("td").forEach((cell) => {
+            const el = cell as HTMLElement;
+            el.style.padding = "6px 10px";
+            el.style.fontSize = "10px";
+            el.style.borderBottom = "1px solid #f3f4f6";
+        });
+
+        // Prevent paragraph-level elements from being cut in half
         clone.querySelectorAll("p, li, h1, h2, h3, h4, h5, h6, blockquote").forEach((el) => {
             const element = el as HTMLElement;
             element.style.pageBreakInside = "avoid";
             element.style.breakInside = "avoid";
         });
 
-        // --- ADD HEADER WITH LOGO + COPYRIGHT TEXT ---
-        // --- ADD HEADER WITH BIGGER LOGO (NO OVERLAP) ---
+        // --- HEADER: intelligo by MindState AI ---
         const header = document.createElement("div");
         header.setAttribute("aria-hidden", "true");
-
         header.style.display = "flex";
         header.style.alignItems = "center";
-        header.style.justifyContent = "center";
-        header.style.gap = "16px"; // espace clair entre logo et texte
-        header.style.marginBottom = "18px";
-        header.style.paddingBottom = "10px";
-        header.style.borderBottom = "1px solid #e5e7eb";
+        header.style.justifyContent = "space-between";
+        header.style.marginBottom = "20px";
+        header.style.paddingBottom = "14px";
+        header.style.borderBottom = "2px solid #7C3AED";
         header.style.pageBreakInside = "avoid";
         header.style.breakInside = "avoid";
         header.style.width = "100%";
 
-        // LOGO (PLUS GRAND)
-        const img = document.createElement("img");
-        img.src = "/MSAI.svg";
-        img.alt = "MindState AI";
+        // Brand name — "Intelligo!" with Syne font (matching original logo)
+        const brandContainer = document.createElement("div");
+        brandContainer.style.display = "flex";
+        brandContainer.style.alignItems = "baseline";
+        brandContainer.style.gap = "10px";
 
-        // ✅ logo plus grand mais stable
-        img.style.height = "80px";   // ← augmente ici si tu veux encore plus
-        img.style.width = "auto";
-        img.style.objectFit = "contain";
-        img.style.flexShrink = "0"; // empêche le texte de pousser le logo
-        (img as any).crossOrigin = "anonymous";
+        const brandName = document.createElement("span");
+        brandName.textContent = "Intelligo!";
+        brandName.style.fontFamily = "'Syne', sans-serif";
+        brandName.style.fontSize = "26px";
+        brandName.style.fontWeight = "800";
+        brandName.style.color = "#7C3AED";
+        brandName.style.letterSpacing = "-0.5px";
 
-        // TEXTE COPYRIGHT
-        const text = document.createElement("div");
-        text.textContent =
-            "© Ce document a été généré par MindState AI - The Agentic AI Platform";
+        const brandSub = document.createElement("span");
+        brandSub.textContent = "by MindState AI";
+        brandSub.style.fontFamily = "'DM Sans', sans-serif";
+        brandSub.style.fontSize = "12px";
+        brandSub.style.fontWeight = "400";
+        brandSub.style.color = "#9ca3af";
 
-        text.style.fontSize = "12px";
-        text.style.lineHeight = "1.4";
-        text.style.color = "#6b7280";
-        text.style.maxWidth = "480px";
-        text.style.marginBottom = "6px"; // 🔥 ajuste visuellement la ligne
-        text.style.whiteSpace = "normal";
-        text.style.wordBreak = "break-word";
+        brandContainer.appendChild(brandName);
+        brandContainer.appendChild(brandSub);
 
-        // assemble
-        header.appendChild(img);
-        header.appendChild(text);
+        // Date
+        const dateEl = document.createElement("span");
+        const now = new Date();
+        dateEl.textContent = now.toLocaleDateString("fr-FR", {
+            year: "numeric",
+            month: "long",
+            day: "numeric",
+            hour: "2-digit",
+            minute: "2-digit",
+        });
+        dateEl.style.fontSize = "11px";
+        dateEl.style.color = "#9ca3af";
 
-        // 👉 header en haut du PDF
+        header.appendChild(brandContainer);
+        header.appendChild(dateEl);
+
         clone.prepend(header);
+
+        // --- FOOTER: copyright (will appear at end of content) ---
+        const footer = document.createElement("div");
+        footer.setAttribute("aria-hidden", "true");
+        footer.style.marginTop = "24px";
+        footer.style.paddingTop = "12px";
+        footer.style.borderTop = "1px solid #e5e7eb";
+        footer.style.textAlign = "center";
+        footer.style.pageBreakInside = "avoid";
+        footer.style.breakInside = "avoid";
+
+        const footerText = document.createElement("span");
+        footerText.textContent = "© " + now.getFullYear() + " MindState AI — Intelligo! The Agentic AI Platform";
+        footerText.style.fontSize = "10px";
+        footerText.style.color = "#9ca3af";
+
+        footer.appendChild(footerText);
+        clone.appendChild(footer);
 
         // Append clone to hidden container
         cloneContainer.appendChild(clone);
 
-        const pdfWindowWidth = Math.max(1200, clone.scrollWidth + 40);
-
+        const pdfWindowWidth = orientation === "landscape"
+            ? Math.max(1200, clone.scrollWidth + 40)
+            : Math.max(800, clone.scrollWidth + 40);
 
         const opt: any = {
-            margin: 12,
-            filename: `conversation-${activeConversationId || "chat"}.pdf`,
+            margin: [15, 12, 20, 12], // top, right, bottom, left — extra bottom for page numbers
+            filename: `intelligo-conversation-${activeConversationId || "chat"}.pdf`,
             image: {
                 type: "jpeg" as const,
-                quality: 0.98, // Increased for better quality
+                quality: 0.98,
             },
             html2canvas: {
-                scale: 2, // Increased for sharper rendering and better dynamic content handling
+                scale: 2,
                 useCORS: true,
                 logging: false,
                 letterRendering: true,
@@ -2804,22 +2913,60 @@ export default function ChatInterface({
             jsPDF: {
                 unit: "mm",
                 format: "a4",
-                orientation: "landscape" as const,
+                orientation: orientation as "portrait" | "landscape",
             },
             pagebreak: {
                 mode: ["css", "legacy"],
-                avoid: [".code-block-wrapper", "pre", "table", "tr", "img", "svg", ".chart-container-modern", ".table-wrapper-modern", "p", "li", "h1", "h2", "h3", "h4", "h5", "h6", "blockquote"],
+                avoid: [
+                    ".user-msg-bubble",
+                    ".message-row-user-modern",
+                    ".code-block-wrapper",
+                    "table", "tr",
+                    "img", "svg",
+                    ".chart-container-modern",
+                    ".table-wrapper-modern",
+                    "p", "li", "h1", "h2", "h3", "h4", "h5", "h6", "blockquote",
+                ],
             },
         };
 
         try {
-            await html2pdf().set(opt).from(clone).save();
+            // Generate PDF with page numbering
+            const worker = html2pdf().set(opt).from(clone);
+            await worker.toPdf().get('pdf').then((pdf: any) => {
+                const totalPages = pdf.internal.getNumberOfPages();
+                const pageWidth = pdf.internal.pageSize.getWidth();
+
+                for (let i = 1; i <= totalPages; i++) {
+                    pdf.setPage(i);
+                    pdf.setFontSize(9);
+                    pdf.setTextColor(156, 163, 175); // #9ca3af
+
+                    // Page number centered at bottom
+                    const pageNumText = `${i} / ${totalPages}`;
+                    pdf.text(
+                        pageNumText,
+                        pageWidth / 2,
+                        pdf.internal.pageSize.getHeight() - 8,
+                        { align: "center" }
+                    );
+
+                    // Brand on bottom-left
+                    pdf.setFontSize(8);
+                    pdf.text(
+                        "Intelligo! by MindState AI",
+                        12,
+                        pdf.internal.pageSize.getHeight() - 8
+                    );
+                }
+            }).save();
         } catch (error) {
             console.error("Error generating PDF:", error);
             setError(t.pdfError);
         } finally {
             cloneContainer.innerHTML = "";
             bulletStyleTag.remove();
+            fontLink.remove();
         }
     };
 
@@ -3710,85 +3857,9 @@ export default function ChatInterface({
                                                             );
                                                         })()
                                                     ) : (
-                                                        <div style={{
-                                                            alignSelf: 'stretch',
-                                                            flexDirection: 'column',
-                                                            justifyContent: 'flex-start',
-                                                            alignItems: 'flex-end',
-                                                            gap: 8,
-                                                            display: 'inline-flex'
-                                                        }}>
-                                                            <div style={{
-                                                                justifyContent: 'flex-end',
-                                                                alignItems: 'flex-start',
-                                                                gap: 8,
-                                                                display: 'inline-flex'
-                                                            }}>
-                                                                <div style={{
-                                                                    flexDirection: 'column',
-                                                                    justifyContent: 'flex-start',
-                                                                    alignItems: 'flex-start',
-                                                                    gap: 10,
-                                                                    display: 'inline-flex'
-                                                                }}>
-                                                                    <div style={{
-                                                                        paddingLeft: 16,
-                                                                        paddingRight: 16,
-                                                                        paddingTop: 12,
-                                                                        paddingBottom: 12,
-                                                                        background: '#F5F5F5',
-                                                                        borderRadius: 16,
-                                                                        justifyContent: 'center',
-                                                                        alignItems: 'center',
-                                                                        gap: 10,
-                                                                        display: 'inline-flex'
-                                                                    }}>
-                                                                        <div style={{
-                                                                            color: '#454545',
-                                                                            fontSize: 16,
-                                                                            fontFamily: 'Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial',
-                                                                            fontWeight: 500,
-                                                                            lineHeight: '20px',
-                                                                            wordWrap: 'break-word'
-                                                                        }}>
-                                                                            {msg.text}
-                                                                        </div>
-                                                                    </div>
-                                                                </div>
-                                                                <div style={{
-                                                                    justifyContent: 'flex-start',
-                                                                    alignItems: 'center',
-                                                                    gap: 8,
-                                                                    display: 'flex'
-                                                                }}>
-                                                                    {profileImage ? (
-                                                                        <img src={profileImage} alt="Profile" style={{
-                                                                            width: 28,
-                                                                            height: 28,
-                                                                            position: 'relative',
-                                                                            borderRadius: 1000
-                                                                        }} />
-                                                                    ) : (
-                                                                        <div
-                                                                            aria-label={`User initials: ${initials}`}
-                                                                            style={{
-                                                                                width: 28,
-                                                                                height: 28,
-                                                                                fontSize: 12,
-                                                                                display: 'flex',
-                                                                                alignItems: 'center',
-                                                                                justifyContent: 'center',
-                                                                                borderRadius: 1000,
-                                                                                background: '#E5E7EB',
-                                                                                color: '#374151',
-                                                                                fontWeight: 600,
-                                                                                userSelect: 'none',
-                                                                            }}
-                                                                        >
-                                                                            {initials}
-                                                                        </div>
-                                                                    )}
-                                                                </div>
+                                                        <div className="user-msg-row">
+                                                            <div className="user-msg-bubble">
+                                                                {msg.text}
                                                             </div>
                                                         </div>
                                                     )}

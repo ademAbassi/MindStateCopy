@@ -1107,6 +1107,11 @@
     background: #a78bfa;
 }
 
+[data-theme="dark"] .user-msg-bubble {
+    background: #2d2d44;
+    color: #e2e8f0;
+}
+
 [data-theme="dark"] .typing-indicator-modern span {
     background-color: #4a4a6a;
 }
