@@ -1271,6 +1271,48 @@
     color: #6b7280;
 }
 
+/* Smart Tool Suggestion Card — dark mode */
+[data-theme="dark"] .tool-suggestion-card {
+    background: linear-gradient(135deg, #1a1a2e 0%, #1e1635 100%);
+    border-color: #2d2d44;
+}
+
+[data-theme="dark"] .tool-suggestion-title {
+    color: #c4b5fd;
+}
+
+[data-theme="dark"] .tool-suggestion-tool-name {
+    color: #e2e8f0;
+}
+
+[data-theme="dark"] .tool-suggestion-reason {
+    color: #9ca3af;
+}
+
+[data-theme="dark"] .tool-suggestion-accept {
+    background: #7C3AED;
+    color: #fff;
+}
+
+[data-theme="dark"] .tool-suggestion-accept:hover {
+    background: #6D28D9;
+}
+
+[data-theme="dark"] .tool-suggestion-refuse {
+    background: #2d2d44;
+    color: #9ca3af;
+    border-color: #3d3d5c;
+}
+
+[data-theme="dark"] .tool-suggestion-refuse:hover {
+    background: #3d3d5c;
+    color: #e2e8f0;
+}
+
+[data-theme="dark"] .tool-suggestion-icon {
+    background: #6D28D9;
+}
+
 [data-theme="dark"] .chart-container-modern {
     background: #1a1a2e;
     border-color: #2d2d44;

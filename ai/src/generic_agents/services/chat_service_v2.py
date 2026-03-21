@@ -2,6 +2,7 @@
 import base64
 import json
 import os
+import re
 import time
 from typing import List, Optional
 from fastapi import UploadFile
@@ -15,6 +16,92 @@ from ..services import file_service
 from ..services.agent import create_generic_agent, get_chat_history
 from ..services.summarizer import LIVE_BUFFER_SIZE
 from ..utils.logger import log
+
+
+# ── Smart Tool Suggestion Detection ──────────────────────────────
+
+# Patterns that suggest web search would be helpful
+_WEB_SEARCH_PATTERNS = [
+    # Temporal / current info (FR + EN)
+    r"\b(actualit[ée]s?|derni[eè]res?\s+nouvelles|en\s+20\d{2}|aujourd'?hui|récemment|cette\s+semaine|ce\s+mois)\b",
+    r"\b(latest|recent|current|today|this\s+week|this\s+month|in\s+20\d{2}|breaking\s+news|trending)\b",
+    # Explicit search intent
+    r"\b(cherche[rz]?|recherche[rz]?|trouve[rz]?|search|find|look\s+up|google)\b",
+    # Real-time data
+    r"\b(prix|cours|taux|météo|weather|stock\s+price|exchange\s+rate|score|résultat[s]?)\b",
+    r"\b(combien\s+coûte|quel\s+est\s+le\s+prix|how\s+much|what\s+is\s+the\s+price)\b",
+    # News / events
+    r"\b(news|nouvelles|événement[s]?|event[s]?|annonce[s]?|announcement)\b",
+    # Specific factual queries about current state
+    r"\b(qui\s+est\s+le\s+président|who\s+is\s+the|quel\s+est\s+le\s+dernier|what\s+is\s+the\s+latest)\b",
+    # Comparison with real data
+    r"\b(compar[eé]|compare|versus|vs\.?|benchmark)\b.*\b(march[ée]|market|produit|product)\b",
+]
+
+# Patterns that suggest code interpreter would be helpful
+_CODE_INTERPRETER_PATTERNS = [
+    # Math / calculations (FR + EN)
+    r"\b(calcul[eé]|calculer|compute|calculate|résou[ds]|solve)\b",
+    r"\b(statistique[s]?|statistics|régression|regression|corrélation|correlation|écart[- ]type|standard\s+deviation)\b",
+    # Data analysis
+    r"\b(analyse[rz]?\s+(les\s+)?données|analyze?\s+data|data\s+analysis|traite[rz]?\s+les\s+données)\b",
+    # Charts / visualization
+    r"\b(graphique|graph|chart|plot|visualis|histogram|diagramme|courbe)\b",
+    # Code execution
+    r"\b(exécute[rz]?|execute|run\s+code|lance[rz]?\s+le\s+code|test\s+this\s+code)\b",
+    r"\b(script\s+python|code\s+python|programme|algorithm)\b",
+    # Numerical / tabular
+    r"\b(tableau|table|csv|excel|spreadsheet|matrice|matrix)\b",
+    # Mathematical expressions
+    r"\b(intégral[e]?|integral|dérivé[e]?|derivative|équation|equation|formule|formula)\b",
+    r"\d+[\s]*[\+\-\*\/\^][\s]*\d+",  # Simple math expressions like "25 * 30"
+]
+
+
+def detect_tool_suggestions(
+    message: str,
+    enable_web_search: bool,
+    enable_code_interpreter: bool,
+) -> List[dict]:
+    """
+    Analyze user message to detect if disabled tools would be useful.
+
+    Returns a list of suggestion dicts:
+    [{"tool": "web_search", "reason": "..."}, {"tool": "code_interpreter", "reason": "..."}]
+    """
+    suggestions = []
+    msg_lower = message.lower().strip()
+
+    # Skip very short messages or greetings
+    if len(msg_lower) < 10:
+        return suggestions
+
+    # Check web search
+    if not enable_web_search:
+        for pattern in _WEB_SEARCH_PATTERNS:
+            if re.search(pattern, msg_lower, re.IGNORECASE):
+                suggestions.append({
+                    "tool": "web_search",
+                    "reason": "Votre question semble nécessiter des informations actuelles ou en temps réel.",
+                    "reason_en": "Your question seems to require current or real-time information.",
+                })
+                break
+
+    # Check code interpreter
+    if not enable_code_interpreter:
+        for pattern in _CODE_INTERPRETER_PATTERNS:
+            if re.search(pattern, msg_lower, re.IGNORECASE):
+                suggestions.append({
+                    "tool": "code_interpreter",
+                    "reason": "Votre demande pourrait bénéficier d'un calcul ou d'une analyse de données.",
+                    "reason_en": "Your request could benefit from computation or data analysis.",
+                })
+                break
+
+    if suggestions:
+        log.info(f"[TOOL_SUGGEST] Detected suggestions: {[s['tool'] for s in suggestions]} for message: {msg_lower[:80]}...")
+
+    return suggestions
 
 
 IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".gif"}
@@ -311,6 +398,28 @@ def _tool_label(name: str, phase: str = "start") -> str:
     # end phase — tool completed
     base = _TOOL_LABELS.get(name, name)
     return base.rstrip(".").rstrip(" ") if base else name
+
+
+async def stream_tool_suggestions(
+    suggestions: List[dict],
+):
+    """
+    Async generator that emits tool suggestion events as NDJSON.
+
+    The frontend will display suggestion cards with Accept/Refuse buttons.
+    No agent is run — we wait for the user's decision.
+
+    Event type:
+      {"type": "suggestion", "tool": "web_search", "reason": "..."}
+    """
+    for suggestion in suggestions:
+        yield _emit({
+            "type": "suggestion",
+            "tool": suggestion["tool"],
+            "reason": suggestion.get("reason", ""),
+            "reason_en": suggestion.get("reason_en", ""),
+        })
+    yield _emit({"type": "done"})
 
 
 async def stream_agent_response(

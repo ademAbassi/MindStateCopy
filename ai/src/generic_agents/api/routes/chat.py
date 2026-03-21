@@ -80,6 +80,7 @@ async def start_chat(
     enable_teams_mcp: Optional[bool] = Form(False),
     enable_sharepoint_mcp: Optional[bool] = Form(False),
     streaming: Optional[bool] = Form(True),
+    skip_suggestions: Optional[bool] = Form(False),
     background_tasks: BackgroundTasks = None,
     db: Session = Depends(get_db),
 ):
@@ -140,8 +141,23 @@ async def start_chat(
                 enable_workspace_files=enable_workspace_files,
                 db=db
             )
-        
-        # 6. Create LangChain agent
+
+        # 6. Smart Tool Suggestion — detect if disabled tools would help
+        if streaming and not skip_suggestions and message.strip():
+            suggestions = chat_service_v2.detect_tool_suggestions(
+                message=message,
+                enable_web_search=enable_web_search,
+                enable_code_interpreter=enable_code_interpreter,
+            )
+            if suggestions:
+                log.info(f"[CHAT] Tool suggestions detected: {[s['tool'] for s in suggestions]}")
+                return StreamingResponse(
+                    chat_service_v2.stream_tool_suggestions(suggestions),
+                    media_type="application/x-ndjson",
+                    headers={"X-Conversation-Id": conversation.id}
+                )
+
+        # 7. Create LangChain agent
         agent_instance = await chat_service_v2.create_agent_instance(
             agent=agent,
             model=model,
@@ -151,12 +167,12 @@ async def start_chat(
             db=db,
             streaming=streaming,
         )
-        
-        # 7. Set tool context (e.g. email sender)
+
+        # 8. Set tool context (e.g. email sender)
         sender_email, sender_info = _resolve_sender_context(request, user_id, db)
         set_sender_context(sender_email, sender_info)
 
-        # 8. Run agent - streaming or regular
+        # 9. Run agent - streaming or regular
         if streaming:
             log.info(f"[CHAT] Returning streaming response")
             return StreamingResponse(
@@ -178,7 +194,7 @@ async def start_chat(
                 db=db,
                 file_metadata=file_metadata,
             )
-            
+
             log.info(f"[CHAT] Conversation completed successfully")
             
             # Trigger background summarization for non-streaming
@@ -216,6 +232,7 @@ async def continue_chat(
     enable_teams_mcp: Optional[bool] = Form(False),
     enable_sharepoint_mcp: Optional[bool] = Form(False),
     streaming: Optional[bool] = Form(True),
+    skip_suggestions: Optional[bool] = Form(False),
     background_tasks: BackgroundTasks = None,
     db: Session = Depends(get_db),
 ):
@@ -270,8 +287,23 @@ async def continue_chat(
             enable_workspace_files=enable_workspace_files,
             db=db
         )
-        
-        # 6. Create LangChain agent
+
+        # 6. Smart Tool Suggestion — detect if disabled tools would help
+        if streaming and not skip_suggestions and message.strip():
+            suggestions = chat_service_v2.detect_tool_suggestions(
+                message=message,
+                enable_web_search=enable_web_search,
+                enable_code_interpreter=enable_code_interpreter,
+            )
+            if suggestions:
+                log.info(f"[CHAT] Tool suggestions detected: {[s['tool'] for s in suggestions]}")
+                return StreamingResponse(
+                    chat_service_v2.stream_tool_suggestions(suggestions),
+                    media_type="application/x-ndjson",
+                    headers={"X-Conversation-Id": conversation.id}
+                )
+
+        # 7. Create LangChain agent
         agent_instance = await chat_service_v2.create_agent_instance(
             agent=agent,
             model=model,
@@ -281,12 +313,12 @@ async def continue_chat(
             db=db,
             streaming=streaming,
         )
-        
-        # 7. Set tool context (e.g. email sender)
+
+        # 8. Set tool context (e.g. email sender)
         sender_email, sender_info = _resolve_sender_context(request, user_id, db)
         set_sender_context(sender_email, sender_info)
 
-        # 8. Run agent - streaming or regular
+        # 9. Run agent - streaming or regular
         if streaming:
             log.info(f"[CHAT] Returning streaming response")
             return StreamingResponse(

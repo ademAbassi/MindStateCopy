@@ -12,7 +12,7 @@ import { createPortal } from "react-dom";
 import toast from "react-hot-toast";
 import { IconX } from "@tabler/icons-react";
 import { FaCheck, FaCopy, FaDownload, FaRobot, FaStop, FaTimes, FaUsers } from "react-icons/fa";
-import { createAgent, getAgentsByUser, sendMessage, type ActivityStep } from "../../api/agents";
+import { createAgent, getAgentsByUser, sendMessage, type ActivityStep, type ToolSuggestion } from "../../api/agents";
 import { getTeamsByUser } from "../../api/agentTeams";
 import { STATIC_AGENTS_BASE, translateStaticAgent } from "../../constants/staticAgents";
 import { useRealtimeVoice } from "../../hooks/useRealtimeVoice";
@@ -20,7 +20,7 @@ import { deleteConversation, forkConversation, getConversationMessages, shareCon
 import { getLLMs, getUserEffectiveDefault, setDefaultLLM } from "../../api/llms";
 import { getUser } from "../../api/users";
 import { useKeycloakUser } from "../../auth/KeycloakProvider";
-import { Zap, ChevronDown, Loader2, Check } from "lucide-react";
+import { Zap, ChevronDown, Loader2, Check, Search, Code, X } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import html2pdf from "html2pdf.js";
@@ -2075,6 +2075,11 @@ export default function ChatInterface({
     const [activitySteps, setActivitySteps] = useState<TrackedStep[]>([]);
     const [showActivity, setShowActivity] = useState(true);
 
+    // Smart Tool Suggestion state
+    const [pendingSuggestions, setPendingSuggestions] = useState<ToolSuggestion[]>([]);
+    const [pendingSuggestionMessage, setPendingSuggestionMessage] = useState<string>("");
+    const [pendingSuggestionFile, setPendingSuggestionFile] = useState<File | null>(null);
+
     // GitHub integration modal state
     const [isGitHubModalOpen, setIsGitHubModalOpen] = useState(false);
     const [gitHubActiveTab, setGitHubActiveTab] = useState<'analyze' | 'pr' | 'mcp'>('analyze');
@@ -3307,7 +3312,7 @@ export default function ChatInterface({
     });
 
     /* ----------------------------- Send Message ----------------------------- */
-    const handleSend = async (promptOverride?: string) => {
+    const handleSend = async (promptOverride?: string, skipSuggestions?: boolean, toolOverrides?: { webSearch?: boolean; codeInterpreter?: boolean }) => {
         const textToSend = promptOverride ?? input;
         console.log("🔴 handleSend called");
         console.log("🔴 promptOverride:", promptOverride);
@@ -3367,6 +3372,10 @@ export default function ChatInterface({
         // Reset activity tracking
         setActivitySteps([]);
         setShowActivity(true);
+        // Clear any previous tool suggestions
+        setPendingSuggestions([]);
+        setPendingSuggestionMessage("");
+        setPendingSuggestionFile(null);
         setError(null);
 
         // Reset textarea height after sending
@@ -3382,6 +3391,10 @@ export default function ChatInterface({
             const currentLanguage = getSelectedLanguage();
             const languageCode = getLanguageCode(currentLanguage);
 
+            // Use toolOverrides if provided (from Accept suggestion), otherwise use current state
+            const effectiveWebSearch = toolOverrides?.webSearch ?? webSearchEnabled;
+            const effectiveCodeInterpreter = toolOverrides?.codeInterpreter ?? codeIntegratorEnabled;
+
             const res = await sendMessage(
                 agentIdToUse,
                 userId,
@@ -3390,8 +3403,8 @@ export default function ChatInterface({
                 activeConversationId,
                 workspaceIdToUse,
                 fileToSend,
-                webSearchEnabled,
-                codeIntegratorEnabled,
+                effectiveWebSearch,
+                effectiveCodeInterpreter,
                 enableWorkspaceFiles,
                 enableGithubMcp,
                 enableOutlookMcp,
@@ -3435,7 +3448,26 @@ export default function ChatInterface({
                         );
                     });
                 },
+                skipSuggestions ?? false,  // Skip tool suggestions if re-sending
+                // Smart Tool Suggestion callback
+                (suggestion) => {
+                    setPendingSuggestions(prev => [...prev, suggestion]);
+                    setPendingSuggestionMessage(textToSend);
+                    setPendingSuggestionFile(fileToSend);
+                },
             );
+
+            // If tool suggestions were returned, don't process as a normal response
+            if (res?.has_suggestions) {
+                // Suggestions are already in state via onToolSuggestion callback
+                // Don't add any assistant message — wait for user decision
+                if (!activeConversationId && res.conversation_id) {
+                    skipNextLoadRef.current = res.conversation_id;
+                    setActiveConversationId(res.conversation_id);
+                    onConversationCreatedRef.current?.(res.conversation_id);
+                }
+                return;
+            }
 
             // If the streaming produced no chunks, try to use any final content from the response
             const finalFromResponse = (res && (res.content || res.text || res.message)) || "";
@@ -3508,6 +3540,85 @@ export default function ChatInterface({
             setIsAssistantTyping(false);
             setIsStreaming(false);
         }
+    };
+
+    // ── Smart Tool Suggestion handlers ──────────────────────────────
+    const handleAcceptSuggestion = (tool: string) => {
+        // Enable the suggested tool in UI state (for future messages)
+        if (tool === "web_search") {
+            setWebSearchEnabled(true);
+        } else if (tool === "code_interpreter") {
+            setCodeIntegratorEnabled(true);
+        }
+
+        const msgToResend = pendingSuggestionMessage;
+        const fileToResend = pendingSuggestionFile;
+
+        // Build tool overrides — pass explicitly to avoid React state timing issues
+        const toolOverrides: { webSearch?: boolean; codeInterpreter?: boolean } = {};
+        if (tool === "web_search") toolOverrides.webSearch = true;
+        if (tool === "code_interpreter") toolOverrides.codeInterpreter = true;
+
+        // Clear suggestions
+        setPendingSuggestions([]);
+        setPendingSuggestionMessage("");
+        setPendingSuggestionFile(null);
+
+        // Remove the user message that was added optimistically (we'll re-add via handleSend)
+        setMessages(prev => {
+            const updated = [...prev];
+            if (updated.length > 0 && updated[updated.length - 1].from === "user") {
+                updated.pop();
+            }
+            return updated;
+        });
+
+        // Re-send with the tool enabled via explicit overrides + skip_suggestions=true
+        setTimeout(() => {
+            if (fileToResend) {
+                setSelectedFile(fileToResend);
+            }
+            handleSend(msgToResend, true, toolOverrides);
+        }, 100);
+    };
+
+    const handleRefuseSuggestion = () => {
+        const msgToResend = pendingSuggestionMessage;
+        const fileToResend = pendingSuggestionFile;
+
+        // Clear suggestions
+        setPendingSuggestions([]);
+        setPendingSuggestionMessage("");
+        setPendingSuggestionFile(null);
+
+        // Remove the user message that was added optimistically (we'll re-add via handleSend)
+        setMessages(prev => {
+            const updated = [...prev];
+            if (updated.length > 0 && updated[updated.length - 1].from === "user") {
+                updated.pop();
+            }
+            return updated;
+        });
+
+        // Re-send without tool but skip suggestions this time
+        setTimeout(() => {
+            if (fileToResend) {
+                setSelectedFile(fileToResend);
+            }
+            handleSend(msgToResend, true);
+        }, 100);
+    };
+
+    const getToolSuggestionIcon = (tool: string) => {
+        if (tool === "web_search") return <Search size={18} />;
+        if (tool === "code_interpreter") return <Code size={18} />;
+        return <Zap size={18} />;
+    };
+
+    const getToolSuggestionLabel = (tool: string) => {
+        if (tool === "web_search") return "Recherche Web";
+        if (tool === "code_interpreter") return "Code Interpreter";
+        return tool;
     };
 
 
@@ -4035,6 +4146,74 @@ export default function ChatInterface({
                                             </div>
                                         </div>
                                     ))}
+
+                                    {/* Smart Tool Suggestion Card */}
+                                    {pendingSuggestions.length > 0 && (
+                                        <div className="message-row-modern message-row-assistant-modern">
+                                            <div style={{ marginRight: '10px', flexShrink: 0, marginTop: '2px' }}>
+                                                <svg width="28" height="28" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                                    <g filter="url(#filter0_i_995_15198)">
+                                                        <rect width="64" height="64" rx="32" fill="url(#paint0_linear_995_15198)" />
+                                                        <path d="M47.4664 27.3796C47.003 25.6139 46.2225 23.9951 45.0761 22.5408C42.4572 19.0181 38.9144 16.9057 34.4845 16.2036C32.7924 15.9333 31.082 15.9421 29.3685 16.1712C26.0453 16.6149 23.219 17.9957 20.8165 20.2198C18.1854 22.6524 16.5695 25.608 16.1152 29.0836C15.9018 30.7113 15.8622 32.3888 17.1091 33.7668C18.0787 35.2122 19.5818 35.7117 21.2373 35.7499C24.0544 35.8145 26.8746 35.7734 29.6948 35.7734C30.8137 35.7734 31.7893 35.4091 32.6796 34.7422C33.6247 34.0341 34.2253 33.0411 35.0546 32.239C35.8016 31.5163 36.5272 30.8728 37.6309 30.6319C39.7468 30.1677 41.5913 30.6496 43.2194 31.9393C44.3017 32.7972 44.6341 34.04 44.1615 35.1711C43.756 36.1494 43.0426 36.8986 42.1035 37.4333C40.9175 38.1091 39.5913 38.206 38.262 38.2119C34.3808 38.2266 30.4996 38.2178 26.6185 38.2207C25.7038 38.2207 25.1215 38.632 24.9904 39.4223C24.8745 40.1098 24.9965 40.7621 25.5727 41.2556C26.152 41.7492 26.7465 42.2281 27.338 42.7099C29.3045 44.3023 31.2679 45.8976 33.2436 47.4812C33.4753 47.6663 33.7467 47.8279 34.0271 47.9307C34.6705 48.1687 35.3503 47.7662 35.5607 47.1433C35.8199 46.3736 35.5363 45.8124 34.9723 45.313C33.5515 44.0585 32.1277 42.8069 30.71 41.5494C30.6033 41.4554 30.399 41.4114 30.457 41.1704C30.7801 41.1704 31.1033 41.1704 31.4295 41.1704C34.1247 41.1704 36.8229 41.1734 39.5181 41.1763C43.2743 41.1763 46.1646 38.87 47.2713 35.6706C48.2134 32.9471 48.2012 30.1677 47.4695 27.3884L47.4664 27.3796ZM42.9297 25.0557C42.884 25.038 42.8261 25.0263 42.7651 25.0204C42.8261 25.0263 42.881 25.038 42.9297 25.0557ZM44.3353 28.7957C43.1096 28.164 41.8566 27.647 40.4541 27.5911C37.7711 27.1269 35.3595 27.6235 33.3229 29.4509C32.5515 30.0414 31.9966 30.8288 31.3228 31.5075C30.6033 32.2331 29.7679 32.5857 28.7191 32.5739C26.7404 32.5504 24.7648 32.5592 22.7861 32.5739C22.1092 32.5798 21.4507 32.4887 20.7982 32.3301C20.7464 32.3242 20.6976 32.3213 20.6458 32.3154C20.6031 32.2155 20.533 32.145 20.4141 32.1391L20.2068 32.0187C20.1549 32.051 20.1122 32.0657 20.0818 32.0686C20.1153 32.0657 20.1549 32.051 20.2068 32.0187C20.1549 31.9158 20.0726 31.8659 19.9568 31.8571C19.9171 31.8071 19.8775 31.7572 19.8409 31.7072C19.1061 30.6613 19.2281 29.5508 19.5696 28.4226C21.036 23.6102 24.3501 20.6399 29.3929 19.5205C33.1704 18.6832 36.5577 19.688 39.6126 21.8827C40.7468 22.6994 41.7133 23.6778 42.5547 24.7707L42.6493 24.8911C42.6858 24.9352 42.7224 24.9763 42.759 25.0145C42.8017 25.1967 42.884 25.3495 43.0852 25.4112L43.07 25.4347C43.4602 26.3278 43.9938 27.1651 44.259 28.1112C44.317 28.3139 44.4237 28.5078 44.3322 28.7898L44.3353 28.7957Z" fill="white" />
+                                                    </g>
+                                                    <defs>
+                                                        <filter id="filter0_i_995_15198" x="0" y="0" width="72" height="64" filterUnits="userSpaceOnUse" colorInterpolationFilters="sRGB">
+                                                            <feFlood floodOpacity="0" result="BackgroundImageFix" />
+                                                            <feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape" />
+                                                            <feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha" />
+                                                            <feOffset dx="8" />
+                                                            <feGaussianBlur stdDeviation="4" />
+                                                            <feComposite in2="hardAlpha" operator="arithmetic" k2="-1" k3="1" />
+                                                            <feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.25 0" />
+                                                            <feBlend mode="normal" in2="shape" result="effect1_innerShadow_995_15198" />
+                                                        </filter>
+                                                        <linearGradient id="paint0_linear_995_15198" x1="31.6091" y1="2.45782" x2="32.4131" y2="64.1208" gradientUnits="userSpaceOnUse">
+                                                            <stop stopColor="#F68B46" />
+                                                            <stop offset="0.47" stopColor="#EE5A87" />
+                                                            <stop offset="1" stopColor="#C24F9D" />
+                                                        </linearGradient>
+                                                    </defs>
+                                                </svg>
+                                            </div>
+                                            <div className="tool-suggestion-card">
+                                                <div className="tool-suggestion-header">
+                                                    <Zap size={14} className="tool-suggestion-zap" />
+                                                    <span className="tool-suggestion-title">Suggestion d'outil</span>
+                                                </div>
+                                                {pendingSuggestions.map((suggestion, idx) => (
+                                                    <div key={idx} className="tool-suggestion-item">
+                                                        <div className="tool-suggestion-icon">
+                                                            {getToolSuggestionIcon(suggestion.tool)}
+                                                        </div>
+                                                        <div className="tool-suggestion-content">
+                                                            <div className="tool-suggestion-tool-name">
+                                                                {getToolSuggestionLabel(suggestion.tool)}
+                                                            </div>
+                                                            <div className="tool-suggestion-reason">
+                                                                {suggestion.reason}
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                ))}
+                                                <div className="tool-suggestion-actions">
+                                                    <button
+                                                        className="tool-suggestion-btn tool-suggestion-accept"
+                                                        onClick={() => handleAcceptSuggestion(pendingSuggestions[0]?.tool)}
+                                                    >
+                                                        <Check size={14} />
+                                                        Activer
+                                                    </button>
+                                                    <button
+                                                        className="tool-suggestion-btn tool-suggestion-refuse"
+                                                        onClick={handleRefuseSuggestion}
+                                                    >
+                                                        <X size={14} />
+                                                        Continuer sans
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    )}
 
                                     {/* Live Activity Timeline */}
                                     {(isStreaming || isAssistantTyping) && activitySteps.length > 0 && (

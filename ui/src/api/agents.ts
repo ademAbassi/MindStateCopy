@@ -43,6 +43,13 @@ export interface ActivityStep {
     duration_ms?: number;
 }
 
+// Smart Tool Suggestion from NDJSON stream
+export interface ToolSuggestion {
+    tool: "web_search" | "code_interpreter";
+    reason: string;
+    reason_en: string;
+}
+
 export async function sendMessage(
     agentId: string,
     userId: string,
@@ -64,6 +71,8 @@ export async function sendMessage(
     onStreamChunk?: (chunk: string) => void,
     language?: string | null,
     onActivityStep?: (step: ActivityStep) => void,
+    skipSuggestions?: boolean,
+    onToolSuggestion?: (suggestion: ToolSuggestion) => void,
 ) {
     const form = new FormData();
 
@@ -81,6 +90,7 @@ export async function sendMessage(
         form.append("github_repo_url", githubRepoUrl);
     }
     form.append("streaming", String(streaming ?? false));
+    form.append("skip_suggestions", String(skipSuggestions ?? false));
 
     if (workspaceId) {
         form.append("workspace_id", workspaceId);
@@ -139,6 +149,7 @@ export async function sendMessage(
             let fullResponse = "";
             let lineBuffer = "";
             let isNdjson: boolean | null = null; // auto-detect on first chunk
+            let hasSuggestions = false;
 
             while (true) {
                 const { done, value } = await reader.read();
@@ -177,6 +188,9 @@ export async function sendMessage(
                             onStreamChunk(data.content);
                         } else if (data.type === "step" && onActivityStep) {
                             onActivityStep(data as ActivityStep);
+                        } else if (data.type === "suggestion" && onToolSuggestion) {
+                            hasSuggestions = true;
+                            onToolSuggestion(data as ToolSuggestion);
                         } else if (data.type === "error") {
                             throw new Error(data.message || "Streaming error");
                         }
@@ -202,6 +216,9 @@ export async function sendMessage(
                         onStreamChunk(data.content);
                     } else if (data.type === "step" && onActivityStep) {
                         onActivityStep(data as ActivityStep);
+                    } else if (data.type === "suggestion" && onToolSuggestion) {
+                        hasSuggestions = true;
+                        onToolSuggestion(data as ToolSuggestion);
                     }
                 } catch {
                     // Not JSON — treat as plain text
@@ -211,7 +228,7 @@ export async function sendMessage(
             }
 
             // Return a compatible response structure with conversation_id
-            return { reply: fullResponse, conversation_id: streamConversationId };
+            return { reply: fullResponse, conversation_id: streamConversationId, has_suggestions: hasSuggestions };
         } else {
             // Original axios behavior
             const response = await apiClient.post(
