@@ -11,7 +11,7 @@ import { FileIcon } from "@untitledui/file-icons";
 import { createPortal } from "react-dom";
 import toast from "react-hot-toast";
 import { IconX } from "@tabler/icons-react";
-import { FaCheck, FaCopy, FaDownload, FaStop, FaTimes, FaUsers } from "react-icons/fa";
+import { FaCheck, FaCopy, FaDownload, FaRobot, FaStop, FaTimes, FaUsers } from "react-icons/fa";
 import { createAgent, getAgentsByUser, sendMessage } from "../../api/agents";
 import { getTeamsByUser } from "../../api/agentTeams";
 import { STATIC_AGENTS_BASE, translateStaticAgent } from "../../constants/staticAgents";
@@ -2350,6 +2350,7 @@ export default function ChatInterface({
     // @mention functionality
     const [showAgentDropdown, setShowAgentDropdown] = useState(false);
     const [mentionSearch, setMentionSearch] = useState("");
+    const [dropdownTab, setDropdownTab] = useState<"agents" | "teams">("agents");
     const [mentionStartIndex, setMentionStartIndex] = useState(-1);
 
     const messagesEndRef = useRef<HTMLDivElement | null>(null);
@@ -3287,9 +3288,11 @@ export default function ChatInterface({
         }
     };
 
-    const filteredAgents = agents.filter((agent) =>
-        (agent.name || `Agent ${agent.id}`).toLowerCase().includes(mentionSearch)
-    );
+    const filteredAgents = agents.filter((agent) => {
+        const matchesSearch = (agent.name || `Agent ${agent.id}`).toLowerCase().includes(mentionSearch);
+        if (dropdownTab === "teams") return matchesSearch && agent.isTeam;
+        return matchesSearch && !agent.isTeam;
+    });
 
     /* ----------------------------- Send Message ----------------------------- */
     const handleSend = async (promptOverride?: string) => {
@@ -4104,23 +4107,45 @@ export default function ChatInterface({
                             {/* Textarea / Input area */}
                             <div className="input-textarea-wrapper">
                                 {/* @Mention Dropdown */}
-                                {showAgentDropdown && filteredAgents.length > 0 && (
+                                {showAgentDropdown && agents.length > 0 && (
                                     <div className="agent-dropdown-modern">
-                                        {filteredAgents.map((agent) => (
-                                            <div
-                                                key={String(agent.id)}
-                                                className={`agent-dropdown-item-modern ${agent.isTeam ? "agent-dropdown-team" : ""}`}
-                                                onClick={() => selectAgent(agent)}
+                                        <div className="agent-dropdown-tabs">
+                                            <button
+                                                className={`agent-dropdown-tab ${dropdownTab === "agents" ? "active" : ""}`}
+                                                onClick={() => setDropdownTab("agents")}
                                             >
-                                                <span className={`agent-avatar-modern ${agent.isTeam ? "agent-avatar-team" : ""}`}>
-                                                    {agent.isTeam ? <FaUsers size={14} /> : (agent.name || `Agent ${agent.id}`)[0].toUpperCase()}
-                                                </span>
-                                                <span className="agent-name-modern">
-                                                    {agent.name || `Agent ${agent.id}`}
-                                                </span>
-                                                {agent.isTeam && <span className="agent-team-badge">Team</span>}
+                                                <FaRobot size={11} />
+                                                Agents
+                                            </button>
+                                            <button
+                                                className={`agent-dropdown-tab ${dropdownTab === "teams" ? "active" : ""}`}
+                                                onClick={() => setDropdownTab("teams")}
+                                            >
+                                                <FaUsers size={11} />
+                                                Teams
+                                            </button>
+                                        </div>
+                                        {filteredAgents.length > 0 ? (
+                                            filteredAgents.map((agent) => (
+                                                <div
+                                                    key={String(agent.id)}
+                                                    className={`agent-dropdown-item-modern ${agent.isTeam ? "agent-dropdown-team" : ""}`}
+                                                    onClick={() => selectAgent(agent)}
+                                                >
+                                                    <span className={`agent-avatar-modern ${agent.isTeam ? "agent-avatar-team" : ""}`}>
+                                                        {agent.isTeam ? <FaUsers size={14} /> : (agent.name || `Agent ${agent.id}`)[0].toUpperCase()}
+                                                    </span>
+                                                    <span className="agent-name-modern">
+                                                        {agent.name || `Agent ${agent.id}`}
+                                                    </span>
+                                                    {agent.isTeam && <span className="agent-team-badge">Team</span>}
+                                                </div>
+                                            ))
+                                        ) : (
+                                            <div className="agent-dropdown-empty">
+                                                {dropdownTab === "teams" ? "Aucune team" : "Aucun agent"}
                                             </div>
-                                        ))}
+                                        )}
                                     </div>
                                 )}
 
