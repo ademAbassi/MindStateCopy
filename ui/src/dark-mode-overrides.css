@@ -1103,6 +1103,14 @@
     color: #ddd6fe;
 }
 
+[data-theme="dark"] .streaming-cursor {
+    background: #a78bfa;
+}
+
+[data-theme="dark"] .typing-indicator-modern span {
+    background-color: #4a4a6a;
+}
+
 [data-theme="dark"] .input-section-new {
     background: #0f0f1a;
 }
