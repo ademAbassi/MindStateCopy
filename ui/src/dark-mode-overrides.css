@@ -1207,11 +1207,11 @@
 [data-theme="dark"] .agent-dropdown-modern {
     background: #1e1e32;
     border-color: #2d2d44;
-    box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.4);
+    box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.4);
 }
 
-[data-theme="dark"] .agent-dropdown-item-modern {
-    border-bottom-color: #2d2d44;
+[data-theme="dark"] .agent-dropdown-modern::-webkit-scrollbar-thumb {
+    background: #4a4a6a;
 }
 
 [data-theme="dark"] .agent-dropdown-item-modern:hover {
@@ -1220,6 +1220,11 @@
 
 [data-theme="dark"] .agent-name-modern {
     color: #e2e8f0;
+}
+
+[data-theme="dark"] .agent-team-badge {
+    background: #2d2050;
+    color: #c4b5fd;
 }
 
 [data-theme="dark"] .chart-container-modern {
