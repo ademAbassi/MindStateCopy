@@ -77,46 +77,51 @@
     justify-content: center;
 }
 
-/* Logo MindState - AUGMENTÉ ET CLIQUABLE */
-.sidebar-logo-container img:first-child {
-    height: 48px;
+/* ── intelligo! logo (expanded sidebar) ── */
+.intelligo-logo-expanded {
+    display: flex;
+    align-items: baseline;
+    gap: 0;
+    flex-wrap: wrap;
     transition: opacity 0.2s ease, transform 0.2s ease;
-    object-fit: contain;
-    flex-shrink: 0;
-    cursor: pointer;
-    /* Curseur pointeur pour indiquer que c'est cliquable */
-    margin-top: -2px;
-    /* AJOUTÉ: Décalé légèrement vers le haut */
+    user-select: none;
+    padding: 2px 0;
 }
 
-/* Effet hover pour logo MindState */
-.sidebar-logo-container img:first-child:hover {
-    transform: scale(1.05);
-    /* Léger effet d'agrandissement au survol */
-    opacity: 0.9;
+.intelligo-logo-expanded:hover {
+    opacity: 0.85;
+    transform: scale(1.02);
 }
 
-/* Logo Inetum - BEAUCOUP PLUS GRAND ET CLIQUABLE */
-.sidebar-logo-container img:last-child {
-    height: 48px;
-    max-width: 160px;
-    transition: opacity 0.2s ease, transform 0.2s ease;
-    object-fit: contain;
-    flex-shrink: 0;
-    cursor: pointer;
-    /* Curseur pointeur pour indiquer que c'est cliquable */
-    margin-top: -4px;
-    /* AJOUTÉ: Décalé légèrement vers le haut */
+.intelligo-logo-name {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 22px;
+    letter-spacing: -0.5px;
+    color: #1a1a2e;
+    line-height: 1;
 }
 
-/* Effet hover pour logo Inetum */
-.sidebar-logo-container img:last-child:hover {
-    transform: scale(1.05);
-    /* Léger effet d'agrandissement au survol */
-    opacity: 0.9;
+.intelligo-logo-dot {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 22px;
+    color: #7C3AED;
+    line-height: 1;
+    margin-right: 6px;
 }
 
-/* Les images sont maintenant gérées par le JSX conditionnel */
+.intelligo-logo-by {
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 400;
+    font-size: 11px;
+    color: #718096;
+    letter-spacing: 0.2px;
+    line-height: 1;
+    white-space: nowrap;
+}
+
+/* Collapsed state: keep MindState icon as before */
 .sidebar-logo-container.collapsed img {
     display: block;
     opacity: 1;
@@ -818,6 +823,21 @@ html {
 [data-theme="dark"] .sidebar-logo-container {
     background: var(--bg-white);
     border-color: var(--border-color);
+}
+
+[data-theme="dark"] .sidebar-logo-container.collapsed .bg-white {
+    background: #ffffff !important;
+}
+
+/* intelligo! logo dark mode */
+[data-theme="dark"] .intelligo-logo-name {
+    color: #e2e8f0;
+}
+[data-theme="dark"] .intelligo-logo-dot {
+    color: #a78bfa;
+}
+[data-theme="dark"] .intelligo-logo-by {
+    color: #718096;
 }
 
 [data-theme="dark"] .sidebar {
