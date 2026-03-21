@@ -22,6 +22,7 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import html2pdf from "html2pdf.js";
 import "./ChatInterface.css";
+import VoiceAssistantOverlay from "./VoiceAssistantOverlay";
 import NoMessages from "../../../lastfav.png";
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import {
@@ -1893,6 +1894,8 @@ export default function ChatInterface({
             }
         }
     });
+    const [isVoiceOverlayOpen, setIsVoiceOverlayOpen] = useState(false);
+
     const [input, setInput] = useState("");
     const [isSending, setIsSending] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -2025,6 +2028,23 @@ export default function ChatInterface({
     const [enableTeamsMcp, setEnableTeamsMcp] = useState<boolean>(initialTeamsMcp);
     const [enableSharePointMcp, setEnableSharePointMcp] = useState<boolean>(initialSharePointMcp);
     const [gitHubRepoUrl, setGitHubRepoUrl] = useState<string>(initialGithubRepoUrl || "");
+
+    const handleStartVoice = useCallback(() => {
+        const agentId = selectedAgent ? String(selectedAgent) : "1";
+        if (userId) {
+            startVoice(
+                agentId,
+                userId,
+                effectiveWorkspaceId || undefined,
+                conversationId || null,
+                {
+                    enable_web_search: webSearchEnabled,
+                    enable_code_interpreter: codeIntegratorEnabled,
+                    enable_workspace_files: enableWorkspaceFiles,
+                }
+            );
+        }
+    }, [selectedAgent, userId, effectiveWorkspaceId, conversationId, webSearchEnabled, codeIntegratorEnabled, enableWorkspaceFiles, startVoice]);
 
     // Header dropdown states
     const [showLLMDropdown, setShowLLMDropdown] = useState(false);
@@ -3660,25 +3680,7 @@ export default function ChatInterface({
 
 
 
-                            {/* Live Voice Transcript */}
-                            {isVoiceActive && (userTranscript || aiTranscript) && (
-                                <div className="voice-transcript-container">
-                                    <div className="voice-transcript-label">
-                                        <span className="voice-transcript-dot" />
-                                        <span>Live Voice</span>
-                                    </div>
-                                    {userTranscript && (
-                                        <div className="voice-transcript-text user">
-                                            🎤 {userTranscript}
-                                        </div>
-                                    )}
-                                    {aiTranscript && (
-                                        <div className="voice-transcript-text ai">
-                                            🤖 {aiTranscript}
-                                        </div>
-                                    )}
-                                </div>
-                            )}
+                            {/* Voice Assistant Overlay (replaces inline transcript) */}
 
                             {/* Fork Banner — shown in read-only mode */}
                             {isReadOnly && activeConversationId && (
@@ -3951,38 +3953,10 @@ export default function ChatInterface({
                                 <div className="input-right-controls">
                                     <button
                                         className={`microphone-btn-new ${isVoiceActive ? 'recording' : ''}`}
-                                        onClick={() => {
-                                            if (isVoiceActive) {
-                                                stopVoice();
-                                            } else if (selectedAgent && userId) {
-                                                startVoice(
-                                                    String(selectedAgent),
-                                                    userId,
-                                                    effectiveWorkspaceId || undefined,
-                                                    conversationId || null,
-                                                    {
-                                                        enable_web_search: webSearchEnabled,
-                                                        enable_code_interpreter: codeIntegratorEnabled,
-                                                        enable_workspace_files: enableWorkspaceFiles,
-                                                    }
-                                                );
-                                            } else if (userId) {
-                                                startVoice(
-                                                    "1",
-                                                    userId,
-                                                    effectiveWorkspaceId || undefined,
-                                                    conversationId || null,
-                                                    {
-                                                        enable_web_search: webSearchEnabled,
-                                                        enable_code_interpreter: codeIntegratorEnabled,
-                                                        enable_workspace_files: enableWorkspaceFiles,
-                                                    }
-                                                );
-                                            }
-                                        }}
+                                        onClick={() => setIsVoiceOverlayOpen(true)}
                                         disabled={isSending}
                                         type="button"
-                                        title={isVoiceActive ? 'Stop voice chat' : 'Start voice chat'}
+                                        title={isVoiceActive ? 'Ouvrir l\'assistant vocal' : 'Démarrer l\'assistant vocal'}
                                     >
                                         {isVoiceActive ? <FaStop /> : <MicrophoneIcon />}
                                     </button>
@@ -5492,6 +5466,20 @@ export default function ChatInterface({
                     document.body
                 )
             }
+            {/* ── Voice Assistant Overlay ────────────────────────────── */}
+            <VoiceAssistantOverlay
+                isOpen={isVoiceOverlayOpen}
+                isVoiceActive={isVoiceActive}
+                userTranscript={userTranscript}
+                aiTranscript={aiTranscript}
+                isAiSpeaking={isAiSpeaking}
+                onStart={handleStartVoice}
+                onStop={stopVoice}
+                onClose={() => {
+                    stopVoice();
+                    setIsVoiceOverlayOpen(false);
+                }}
+            />
         </div >
     );
 }
