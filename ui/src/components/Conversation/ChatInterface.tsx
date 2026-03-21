@@ -4239,10 +4239,33 @@ export default function ChatInterface({
                                                                         a: ({ href, children, ...props }: any) => (
                                                                             <a href={href} target="_blank" rel="noopener noreferrer" {...props}>{children}</a>
                                                                         ),
-                                                                        li: ({ children, ...props }: any) => {
-                                                                            // Also show cursor at end of last list item if streaming ends there
-                                                                            return <li {...props}>{children}</li>;
-                                                                        },
+                                                                        ul: ({ node, ...props }: any) => (
+                                                                            <ul className="list-modern ul-modern" {...props} />
+                                                                        ),
+                                                                        ol: ({ node, ...props }: any) => (
+                                                                            <ol className="list-modern ol-modern" {...props} />
+                                                                        ),
+                                                                        li: ({ node, children, ...props }: any) => (
+                                                                            <li className="list-item-modern" {...props}>{children}</li>
+                                                                        ),
+                                                                        blockquote: ({ node, ...props }: any) => (
+                                                                            <blockquote className="blockquote-modern" {...props} />
+                                                                        ),
+                                                                        h1: ({ node, children, ...props }: any) => (
+                                                                            <h1 className="heading-modern h1-modern" {...props}>{children}</h1>
+                                                                        ),
+                                                                        h2: ({ node, children, ...props }: any) => (
+                                                                            <h2 className="heading-modern h2-modern" {...props}>{children}</h2>
+                                                                        ),
+                                                                        h3: ({ node, children, ...props }: any) => (
+                                                                            <h3 className="heading-modern h3-modern" {...props}>{children}</h3>
+                                                                        ),
+                                                                        hr: ({ node, ...props }: any) => (
+                                                                            <hr className="hr-modern" {...props} />
+                                                                        ),
+                                                                        strong: ({ node, ...props }: any) => (
+                                                                            <strong className="strong-modern" {...props} />
+                                                                        ),
                                                                     }}
                                                                 >
                                                                     {normalizeNewlines(msg.text)}

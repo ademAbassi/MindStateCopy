@@ -572,43 +572,61 @@
     margin: 1.5em 0;
 }
 
-/* Lists — Premium */
-.list-modern {
+/* Lists — Premium (high specificity to override fallback styles) */
+.message-text-modern .list-modern {
     margin: 0.5em 0;
-    padding-left: 0.5em;
 }
-.ul-modern {
-    list-style-type: none;
+.message-text-modern .ul-modern {
+    list-style-type: disc !important;
+    padding-left: 1.6em !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 2px !important;
 }
-.ul-modern > .list-item-modern {
-    position: relative;
-    padding-left: 18px;
-    display: flex;
-    align-items: baseline;
+.message-text-modern .ul-modern > .list-item-modern {
+    padding-left: 0.4em !important;
+    list-style: inherit !important;
+    display: list-item !important;
 }
-.ul-modern > .list-item-modern::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    top: 0.55em;
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: #7C3AED;
-    flex-shrink: 0;
+.message-text-modern .ul-modern > .list-item-modern::marker {
+    color: #7C3AED;
+    font-size: 1.1em;
+    font-weight: bold;
 }
-.ol-modern {
-    list-style-type: decimal;
-    padding-left: 1.5em;
+/* Nested sub-bullets */
+.message-text-modern .ul-modern .ul-modern {
+    margin-top: 0.15em;
+    list-style-type: circle !important;
 }
-.ol-modern > .list-item-modern {
-    padding-left: 0.25em;
+.message-text-modern .ul-modern .ul-modern > .list-item-modern::marker {
+    color: #a78bfa;
+    font-weight: normal;
 }
-.list-item-modern {
-    padding: 3px 0;
+/* Third level */
+.message-text-modern .ul-modern .ul-modern .ul-modern {
+    list-style-type: square !important;
+}
+.message-text-modern .ol-modern {
+    list-style-type: decimal !important;
+    padding-left: 1.8em !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 2px !important;
+}
+.message-text-modern .ol-modern > .list-item-modern {
+    padding-left: 0.3em !important;
+    display: list-item !important;
+}
+.message-text-modern .ol-modern > .list-item-modern::marker {
+    color: #7C3AED;
+    font-weight: 600;
+}
+.message-text-modern .list-item-modern {
+    padding-top: 3px;
+    padding-bottom: 3px;
     line-height: 1.65;
 }
-.list-item-modern p {
+.message-text-modern .list-item-modern p {
     margin: 0;
     display: inline;
 }
