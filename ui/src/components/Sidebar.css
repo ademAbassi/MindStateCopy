@@ -961,22 +961,6 @@ html {
     min-width: 320px;
 }
 
-.sidebar.sidebar--conversations .sidebar-link {
-    width: 100%;
-    padding: 10px 12px;
-    gap: 10px;
-    font-size: 13px;
-}
-
-.sidebar.sidebar--conversations .sidebar-link span {
-    font-size: 13px;
-}
-
-.sidebar.sidebar--conversations .create-agent-btn {
-    padding: 8px 10px;
-    font-size: 13px;
-}
-
 /* Nav should not grow when conversation panel is present */
 .sidebar--conversations .sidebar-nav {
     flex: 0 0 auto;
