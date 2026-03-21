@@ -8,8 +8,7 @@ function getInitialTheme(): Theme {
     if (typeof window === "undefined") return "light";
     const stored = localStorage.getItem(STORAGE_KEY);
     if (stored === "dark" || stored === "light") return stored;
-    // respect OS preference
-    if (window.matchMedia?.("(prefers-color-scheme: dark)").matches) return "dark";
+    // Default to light mode (classic) for new users
     return "light";
 }
 
@@ -24,18 +23,6 @@ export function useTheme() {
     useEffect(() => {
         applyTheme(theme);
     }, [theme, applyTheme]);
-
-    // listen for OS preference changes
-    useEffect(() => {
-        const mq = window.matchMedia("(prefers-color-scheme: dark)");
-        const handler = (e: MediaQueryListEvent) => {
-            if (!localStorage.getItem(STORAGE_KEY)) {
-                setThemeState(e.matches ? "dark" : "light");
-            }
-        };
-        mq.addEventListener("change", handler);
-        return () => mq.removeEventListener("change", handler);
-    }, []);
 
     const toggleTheme = useCallback(() => {
         setThemeState((prev) => (prev === "light" ? "dark" : "light"));
