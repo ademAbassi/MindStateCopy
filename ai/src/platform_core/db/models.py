@@ -158,6 +158,47 @@ class UserCreate(BaseModel):
     prefer_original_language: bool | None = True
 
 
+class AgentTeam(Base, TimestampMixin):
+    __tablename__ = "agent_teams"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    name = Column(String, nullable=False)
+    description = Column(Text)
+    user_id = Column(String, nullable=False, index=True)
+    workspace_id = Column(String, nullable=True)
+
+    members = relationship("AgentTeamMember", back_populates="team", cascade="all, delete-orphan")
+    connections = relationship("AgentTeamConnection", back_populates="team", cascade="all, delete-orphan")
+
+
+class AgentTeamMember(Base, TimestampMixin):
+    __tablename__ = "agent_team_members"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    team_id = Column(Integer, ForeignKey("agent_teams.id", ondelete="CASCADE"), nullable=False, index=True)
+    agent_id = Column(Integer, ForeignKey("agents.id", ondelete="CASCADE"), nullable=False)
+    position_x = Column(Float, default=0.0)
+    position_y = Column(Float, default=0.0)
+    role = Column(String, nullable=True)
+    execution_order = Column(Integer, default=0)
+
+    team = relationship("AgentTeam", back_populates="members")
+    agent = relationship("Agent")
+
+
+class AgentTeamConnection(Base, TimestampMixin):
+    __tablename__ = "agent_team_connections"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    team_id = Column(Integer, ForeignKey("agent_teams.id", ondelete="CASCADE"), nullable=False, index=True)
+    from_member_id = Column(Integer, ForeignKey("agent_team_members.id", ondelete="CASCADE"), nullable=False)
+    to_member_id = Column(Integer, ForeignKey("agent_team_members.id", ondelete="CASCADE"), nullable=False)
+
+    team = relationship("AgentTeam", back_populates="connections")
+    from_member = relationship("AgentTeamMember", foreign_keys=[from_member_id])
+    to_member = relationship("AgentTeamMember", foreign_keys=[to_member_id])
+
+
 class MessageRequest(BaseModel):
     user_id: str
     user_message: str

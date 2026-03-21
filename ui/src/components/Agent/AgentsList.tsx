@@ -7,7 +7,8 @@ import Recruiter from "../Specialized/Recruiter/Recruiter";
 import { FiEdit3, FiTrash2, FiSearch, FiArrowUpRight } from "react-icons/fi";
 import EditAgentModal from "./EditAgentModal";
 import { useKeycloakUser } from "../../auth/KeycloakProvider";
-import { Building2, Rocket } from "lucide-react";
+import { Bot, Building2, Rocket } from "lucide-react";
+import { STATIC_AGENTS_BASE } from "../../constants/staticAgents";
 import toast from "react-hot-toast";
 import { listWorkspaces } from "../../api/workspaces";
 
@@ -101,7 +102,8 @@ const AgentsList: React.FC = () => {
             financeSubtitle: "Maîtriser votre performance financière",
             govFlowSubtitle: "Optimiser votre conformité fiscale",
             travelSubtitle: "Planifier vos déplacements et logements",
-            scrapperSubtitle: "Veille automatisée des appels d'offres", // NOUVEAU
+            scrapperSubtitle: "Veille automatisée des appels d'offres",
+            customAgentSubtitle: "Agent IA personnalisé",
 
             // Traductions pour le formulaire
             createTitle: "Créer un agent",
@@ -173,7 +175,8 @@ const AgentsList: React.FC = () => {
             financeSubtitle: "Master your financial performance",
             govFlowSubtitle: "Optimize your tax compliance",
             travelSubtitle: "Plan your travel and accommodation",
-            scrapperSubtitle: "Automated tender monitoring", // NEW
+            scrapperSubtitle: "Automated tender monitoring",
+            customAgentSubtitle: "Custom AI Agent",
 
             // Form translations
             createTitle: "Create an agent",
@@ -246,6 +249,7 @@ const AgentsList: React.FC = () => {
             govFlowSubtitle: "Optimizar su cumplimiento fiscal",
             travelSubtitle: "Planificar sus viajes y alojamientos",
             scrapperSubtitle: "Monitoreo automatizado de licitaciones",
+            customAgentSubtitle: "Agente IA personalizado",
 
             // Traductions pour le formulaire
             createTitle: "Crear un agente",
@@ -318,6 +322,7 @@ const AgentsList: React.FC = () => {
             govFlowSubtitle: "Optimieren Sie Ihre Steuerkonformität",
             travelSubtitle: "Planen Sie Ihre Reisen und Unterkünfte",
             scrapperSubtitle: "Automatisierte Ausschreibungsüberwachung",
+            customAgentSubtitle: "Benutzerdefinierter KI-Agent",
 
             // Form translations
             createTitle: "Agent erstellen",
@@ -401,18 +406,7 @@ const AgentsList: React.FC = () => {
         "Veille et Analyse": ["scrapper"] // NOUVELLE CATÉGORIE
     };
 
-    const STATIC_AGENTS_BASE: Omit<AgentConfig, "name" | "description">[] = [
-        { id: "static-recruiter", agentKey: "recruiter", basePrompt: "", temperature: 0 },
-        { id: "static-qatester", agentKey: "qaTester", basePrompt: "", temperature: 0 },
-        { id: "static-bankchat", agentKey: "bankChat", basePrompt: "", temperature: 0 },
-        { id: "static-insurancechat", agentKey: "insuranceChat", basePrompt: "", temperature: 0 },
-        { id: "static-smartdocs", agentKey: "smartDocs", basePrompt: "", temperature: 0 },
-        { id: "static-legal", agentKey: "legal", basePrompt: "", temperature: 0 },
-        { id: "static-finance", agentKey: "finance", basePrompt: "", temperature: 0 },
-        { id: "static-govflow", agentKey: "govFlow", basePrompt: "", temperature: 0 },
-        { id: "static-travel", agentKey: "travel", basePrompt: "", temperature: 0 },
-        { id: "static-scrapper", agentKey: "scrapper", basePrompt: "", temperature: 0 }, // NOUVEAU
-    ];
+    // STATIC_AGENTS_BASE imported from ../../constants/staticAgents
 
     const translateAgent = (agent: AgentConfig): AgentConfig => {
         switch (agent.agentKey) {
@@ -732,11 +726,11 @@ const AgentsList: React.FC = () => {
 
     const getAgentConfig = (agentKey?: AgentKey) =>
         (agentKey ? AGENT_CONFIGS[agentKey] : undefined) ?? {
-            iconBgColor: "bg-gray-100",
-            iconColor: "text-gray-600",
-            buttonBg: "bg-gray-50",
-            buttonHoverBg: "hover:bg-gray-100",
-            icon: <div className="w-6 h-6" />,
+            iconBgColor: "bg-purple-100",
+            iconColor: "text-purple-600",
+            buttonBg: "bg-purple-50",
+            buttonHoverBg: "hover:bg-purple-100",
+            icon: <Bot size={24} className="text-purple-600" />,
         };
 
     const STATIC_AGENT_COMPONENTS: Record<string, JSX.Element> = {
@@ -921,7 +915,7 @@ const AgentsList: React.FC = () => {
             case "scrapper": // NOUVEAU
                 return t.scrapperSubtitle;
             default:
-                return "";
+                return t.customAgentSubtitle || "Custom AI Agent";
         }
     };
 

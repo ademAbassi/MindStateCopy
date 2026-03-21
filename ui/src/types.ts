@@ -32,6 +32,39 @@ export interface AgentConfig {
     | "scrapper";
 }
 
+export interface AgentTeam {
+    id: number;
+    name: string;
+    description?: string;
+    user_id: string;
+    workspace_id?: string;
+    created_at?: string;
+    updated_at?: string;
+    member_count?: number;
+}
+
+export interface AgentTeamMember {
+    id: number;
+    agent_id: number;
+    agent_name?: string;
+    agent_description?: string;
+    position_x: number;
+    position_y: number;
+    role?: string;
+    execution_order: number;
+}
+
+export interface AgentTeamConnection {
+    id: number;
+    from_member_id: number;
+    to_member_id: number;
+}
+
+export interface AgentTeamFull extends AgentTeam {
+    members: AgentTeamMember[];
+    connections: AgentTeamConnection[];
+}
+
 export interface User {
     id?: string;
     first_name: string;

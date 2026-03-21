@@ -1399,6 +1399,29 @@
     color: #1f2937;
 }
 
+/* Team items in dropdown */
+.agent-dropdown-team {
+    background: rgba(124, 58, 237, 0.04);
+}
+.agent-dropdown-team:hover {
+    background: linear-gradient(135deg, rgba(124, 58, 237, 0.1), rgba(139, 92, 246, 0.1)) !important;
+}
+.agent-avatar-team {
+    background: linear-gradient(135deg, #7C3AED, #9333EA) !important;
+    font-size: 1rem !important;
+}
+.agent-team-badge {
+    margin-left: auto;
+    padding: 2px 8px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #7C3AED, #9333EA);
+    color: #fff;
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
 /* ========== Speech Recording Overlay ========== */
 .speech-recording-overlay {
     position: absolute;

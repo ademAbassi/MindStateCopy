@@ -3306,6 +3306,173 @@
 [data-theme="dark"] .text-stone-300 { color: #718096 !important; }
 
 
+/* ═══════════════════════════════════════════════════════════════
+   Agent Team Builder — Dark Mode
+   ═══════════════════════════════════════════════════════════════ */
+[data-theme="dark"] .team-builder {
+    background: var(--bg-light, #0f0f1a);
+}
+[data-theme="dark"] .team-builder-sidebar,
+[data-theme="dark"] .team-builder-agents {
+    background: #1a1a2e;
+    border-color: #2d2d44;
+}
+[data-theme="dark"] .team-builder-sidebar-header,
+[data-theme="dark"] .team-builder-agents-header {
+    border-color: #2d2d44;
+}
+[data-theme="dark"] .team-builder-sidebar-title,
+[data-theme="dark"] .team-builder-agents-header {
+    color: #e2e8f0;
+}
+[data-theme="dark"] .team-builder-team-item:hover {
+    background: #2a2045;
+}
+[data-theme="dark"] .team-builder-team-item.active {
+    background: #2a2045;
+    border-color: #7C3AED;
+}
+[data-theme="dark"] .team-item-icon {
+    background: #2a2045;
+}
+[data-theme="dark"] .team-item-name {
+    color: #e2e8f0;
+}
+[data-theme="dark"] .team-item-count {
+    color: #718096;
+}
+[data-theme="dark"] .team-builder-canvas {
+    background: #0f0f1a;
+}
+[data-theme="dark"] .team-builder-toolbar {
+    background: #1a1a2e;
+    border-color: #2d2d44;
+}
+[data-theme="dark"] .team-builder-name-input {
+    color: #e2e8f0;
+}
+[data-theme="dark"] .team-builder-name-input:focus {
+    background: #2a2045;
+}
+[data-theme="dark"] .team-toolbar-btn.delete {
+    background: #2d1b1b;
+    color: #fc8181;
+}
+[data-theme="dark"] .team-toolbar-btn.delete:hover {
+    background: #3d2222;
+}
+[data-theme="dark"] .team-builder-agents-search {
+    background: #1e1e32;
+    border-color: #2d2d44;
+}
+[data-theme="dark"] .team-builder-agents-search input {
+    color: #e2e8f0;
+}
+[data-theme="dark"] .team-agent-card {
+    background: #1a1a2e;
+    border-color: #2d2d44;
+}
+[data-theme="dark"] .team-agent-card:hover {
+    border-color: #7C3AED;
+    background: #2a2045;
+}
+[data-theme="dark"] .team-agent-name {
+    color: #e2e8f0;
+}
+[data-theme="dark"] .team-agent-desc {
+    color: #718096;
+}
+[data-theme="dark"] .team-agent-grip {
+    color: #3d3d5c;
+}
+[data-theme="dark"] .team-builder-drag-hint {
+    border-color: #2d2d44;
+    color: #5a5a80;
+}
+[data-theme="dark"] .team-builder-empty {
+    color: #5a5a80;
+}
+[data-theme="dark"] .team-builder-placeholder {
+    color: #5a5a80;
+}
+[data-theme="dark"] .team-builder-placeholder p {
+    color: #5a5a80;
+}
+
+/* Agent Node — dark */
+[data-theme="dark"] .agent-node {
+    background: #1a1a2e;
+    border-color: #2d2d44;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+[data-theme="dark"] .agent-node:hover {
+    border-color: #7C3AED;
+    box-shadow: 0 4px 16px rgba(124, 58, 237, 0.2);
+}
+[data-theme="dark"] .agent-node-name {
+    color: #e2e8f0;
+}
+[data-theme="dark"] .agent-node-desc {
+    color: #718096;
+}
+[data-theme="dark"] .agent-node-handle {
+    border-color: #1a1a2e !important;
+}
+
+/* React Flow controls — dark */
+[data-theme="dark"] .team-flow .react-flow__controls {
+    border-color: #2d2d44;
+}
+[data-theme="dark"] .team-flow .react-flow__controls-button {
+    background: #1a1a2e;
+    border-color: #2d2d44;
+    fill: #e2e8f0;
+}
+[data-theme="dark"] .team-flow .react-flow__controls-button:hover {
+    background: #2a2045;
+}
+[data-theme="dark"] .team-flow .react-flow__controls-button svg {
+    fill: #e2e8f0;
+}
+[data-theme="dark"] .team-flow .react-flow__minimap {
+    border-color: #2d2d44;
+    background: #1a1a2e;
+}
+[data-theme="dark"] .team-flow .react-flow__background pattern circle {
+    fill: #3d3d5c;
+}
+[data-theme="dark"] .react-flow__panel {
+    color: #e2e8f0;
+}
+
+/* Create Team Modal — dark */
+[data-theme="dark"] .team-modal {
+    background: #1a1a2e;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+}
+[data-theme="dark"] .team-modal h3 {
+    color: #e2e8f0;
+}
+[data-theme="dark"] .team-modal-input,
+[data-theme="dark"] .team-modal-textarea {
+    background: #0f0f1a;
+    border-color: #2d2d44;
+    color: #e2e8f0;
+}
+[data-theme="dark"] .team-modal-input:focus,
+[data-theme="dark"] .team-modal-textarea:focus {
+    border-color: #7C3AED;
+    box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.2);
+}
+[data-theme="dark"] .team-modal-cancel {
+    background: #1e1e32;
+    border-color: #2d2d44;
+    color: #a0aec0;
+}
+[data-theme="dark"] .team-modal-cancel:hover {
+    background: #2d2d44;
+}
+
 /* ── Smooth transition for theme switch ── */
 [data-theme="dark"] *,
 [data-theme="dark"] *::before,

@@ -237,6 +237,7 @@ const Sidebar: React.FC = () => {
                 conversations: "Conversations",
                 workspaces: "Workspaces",
                 agents: "Agents",
+                agentTeams: "Agent Teams",
                 translator: "AI Translator",
                 admin: "Admin",
                 superAdmin: "SuperAdmin",
@@ -252,6 +253,7 @@ const Sidebar: React.FC = () => {
                 conversations: "Conversaciones",
                 workspaces: "Espacios de trabajo",
                 agents: "Agentes",
+                agentTeams: "Teams de Agentes",
                 translator: "Traductor IA",
                 admin: "Admin",
                 superAdmin: "SuperAdmin",
@@ -267,6 +269,7 @@ const Sidebar: React.FC = () => {
                 conversations: "Konversationen",
                 workspaces: "Arbeitsbereiche",
                 agents: "Agenten",
+                agentTeams: "Agenten-Teams",
                 translator: "KI-Übersetzer",
                 admin: "Admin",
                 superAdmin: "SuperAdmin",
@@ -282,6 +285,7 @@ const Sidebar: React.FC = () => {
                 conversations: "Conversations",
                 workspaces: "Espaces de travail",
                 agents: "Agents",
+                agentTeams: "Teams d'Agents",
                 translator: "Traducteur IA",
                 admin: "Admin",
                 superAdmin: "SuperAdmin",
@@ -665,6 +669,20 @@ const Sidebar: React.FC = () => {
                                 </defs>
                             </svg>
                             <span>{translatedText.agents}</span>
+                        </Link>
+
+                        <Link to="/agent-teams" className={`sidebar-link ${isActive("/agent-teams") ? "active" : ""}`} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.agentTeams)} onMouseLeave={handleTooltipLeave}>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
+                                 fill="none" className="nav-icon" stroke="currentColor" strokeWidth="1.5"
+                                 strokeLinecap="round" strokeLinejoin="round">
+                                <circle cx="12" cy="5" r="2" />
+                                <circle cx="5" cy="19" r="2" />
+                                <circle cx="19" cy="19" r="2" />
+                                <line x1="12" y1="7" x2="5" y2="17" />
+                                <line x1="12" y1="7" x2="19" y2="17" />
+                                <line x1="5" y1="19" x2="19" y2="19" />
+                            </svg>
+                            <span>{translatedText.agentTeams}</span>
                         </Link>
 
                         <Link to="/translate" className={`sidebar-link ${isActive("/translate") ? "active" : ""}`} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.translator)} onMouseLeave={handleTooltipLeave}>

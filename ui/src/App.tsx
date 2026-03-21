@@ -42,6 +42,7 @@ import Insurance from "./components/Specialized/InsuranceAgent/insurance";
 import InsightAgentChat from "./components/Specialized/Insight/InsightAgentChat";
 import OCRScannerPage from "./components/Specialized/OCRCardScanner";
 import ScrapperAgentInterface from "./components/Specialized/Scrapper/ScrapperAgentInterface";
+import AgentTeamBuilder from "./components/AgentTeam/AgentTeamBuilder";
 const PageTransition: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
@@ -197,6 +198,15 @@ const AnimatedRoutes: React.FC = () => {
               element={
                 <PageTransition>
                   <AgentsList />
+                </PageTransition>
+              }
+            />
+
+            <Route
+              path="/agent-teams"
+              element={
+                <PageTransition>
+                  <AgentTeamBuilder />
                 </PageTransition>
               }
             />

@@ -11,8 +11,10 @@ import { FileIcon } from "@untitledui/file-icons";
 import { createPortal } from "react-dom";
 import toast from "react-hot-toast";
 import { IconX } from "@tabler/icons-react";
-import { FaCheck, FaCopy, FaDownload, FaStop, FaTimes } from "react-icons/fa";
+import { FaCheck, FaCopy, FaDownload, FaStop, FaTimes, FaUsers } from "react-icons/fa";
 import { createAgent, getAgentsByUser, sendMessage } from "../../api/agents";
+import { getTeamsByUser } from "../../api/agentTeams";
+import { STATIC_AGENTS_BASE, translateStaticAgent } from "../../constants/staticAgents";
 import { useRealtimeVoice } from "../../hooks/useRealtimeVoice";
 import { deleteConversation, forkConversation, getConversationMessages, shareConversation, updateConversationMcpSettings } from "../../api/conversations";
 import { getLLMs, getUserEffectiveDefault, setDefaultLLM } from "../../api/llms";
@@ -174,6 +176,17 @@ const chatTranslations = {
         outlookLabel: "Outlook",
         sharepointLabel: "SharePoint",
         outlookMCPMenu: "Outils Outlook avancés (MCP)",
+        // Static agent names
+        Recruiter: "Recruteur", recruiterDescription: "Assistant recrutement",
+        QaTester: "QA Testeur", qaTesterDescription: "Tests et assurance qualité",
+        BankChat: "Agent Bancaire", bankChatDescription: "Assistant bancaire",
+        InsuranceChat: "Agent Assurance", insuranceChatDescription: "Assistant assurance",
+        SmartDocs: "Smart Docs", smartDocsDescription: "Gestion documentaire",
+        LegalAgent: "Agent Juridique", legalDescription: "Conformité et contrats",
+        FinanceBot: "Agent Finance", financeDescription: "Performance financière",
+        GovFlow: "GovFlow", govFlowDescription: "Conformité fiscale",
+        Travel: "Agent Voyage", travelDescription: "Voyages et hébergements",
+        Scrapper: "Scrapper", scrapperDescription: "Veille automatisée",
     },
     English: {
         agentModalTitle: "Create an agent",
@@ -244,6 +257,16 @@ const chatTranslations = {
         outlookLabel: "Outlook",
         sharepointLabel: "SharePoint",
         outlookMCPMenu: "Advanced Outlook Tools (MCP)",
+        Recruiter: "Recruiter", recruiterDescription: "Recruitment assistant",
+        QaTester: "QA Tester", qaTesterDescription: "Testing & quality assurance",
+        BankChat: "Bank Agent", bankChatDescription: "Banking assistant",
+        InsuranceChat: "Insurance Agent", insuranceChatDescription: "Insurance assistant",
+        SmartDocs: "Smart Docs", smartDocsDescription: "Document management",
+        LegalAgent: "Legal Agent", legalDescription: "Compliance & contracts",
+        FinanceBot: "Finance Agent", financeDescription: "Financial performance",
+        GovFlow: "GovFlow", govFlowDescription: "Tax compliance",
+        Travel: "Travel Agent", travelDescription: "Travel & accommodation",
+        Scrapper: "Scrapper", scrapperDescription: "Automated monitoring",
     },
     Espagnol: {
         agentModalTitle: "Crear un agente",
@@ -314,6 +337,16 @@ const chatTranslations = {
         teamsMCPMenu: "Herramientas avanzadas de Teams (MCP)",
         sharePointMCPMenu: "Herramientas avanzadas de SharePoint (MCP)",
         outlookMCPMenu: "Herramientas avanzadas de Outlook (MCP)",
+        Recruiter: "Reclutador", recruiterDescription: "Asistente de reclutamiento",
+        QaTester: "QA Tester", qaTesterDescription: "Pruebas y calidad",
+        BankChat: "Agente Bancario", bankChatDescription: "Asistente bancario",
+        InsuranceChat: "Agente de Seguros", insuranceChatDescription: "Asistente de seguros",
+        SmartDocs: "Smart Docs", smartDocsDescription: "Gestión documental",
+        LegalAgent: "Agente Legal", legalDescription: "Cumplimiento y contratos",
+        FinanceBot: "Agente Finanzas", financeDescription: "Rendimiento financiero",
+        GovFlow: "GovFlow", govFlowDescription: "Cumplimiento fiscal",
+        Travel: "Agente de Viajes", travelDescription: "Viajes y alojamientos",
+        Scrapper: "Scrapper", scrapperDescription: "Monitoreo automatizado",
     },
     Deutsch: {
         agentModalTitle: "Agent erstellen",
@@ -384,6 +417,16 @@ const chatTranslations = {
         teamsMCPMenu: "Erweiterte Teams-Tools (MCP)",
         sharePointMCPMenu: "Erweiterte SharePoint-Tools (MCP)",
         outlookMCPMenu: "Erweiterte Outlook-Tools (MCP)",
+        Recruiter: "Recruiter", recruiterDescription: "Rekrutierungsassistent",
+        QaTester: "QA Tester", qaTesterDescription: "Tests & Qualitätssicherung",
+        BankChat: "Bankagent", bankChatDescription: "Bankassistent",
+        InsuranceChat: "Versicherungsagent", insuranceChatDescription: "Versicherungsassistent",
+        SmartDocs: "Smart Docs", smartDocsDescription: "Dokumentenmanagement",
+        LegalAgent: "Rechtsagent", legalDescription: "Compliance & Verträge",
+        FinanceBot: "Finanzagent", financeDescription: "Finanzleistung",
+        GovFlow: "GovFlow", govFlowDescription: "Steuerkonformität",
+        Travel: "Reiseagent", travelDescription: "Reisen & Unterkünfte",
+        Scrapper: "Scrapper", scrapperDescription: "Automatisierte Überwachung",
     },
 };
 
@@ -825,6 +868,7 @@ interface Message {
 interface Agent {
     id: string | number;
     name?: string;
+    isTeam?: boolean;
 }
 
 interface LLM {
@@ -2467,14 +2511,38 @@ export default function ChatInterface({
 
         const fetchAgents = async () => {
             try {
-                const raw = await getAgentsByUser(userId, effectiveWorkspaceId);
-                const list = normalizeAgents(raw);
-                setAgents(list);
+                // Load custom agents (all workspaces) + merge with static agents
+                const raw = await getAgentsByUser(userId);
+                const dynamicAgents = normalizeAgents(raw);
+
+                // Translate static agents with current language
+                const staticAgents = STATIC_AGENTS_BASE.map(a =>
+                    translateStaticAgent(a, t as any)
+                );
+
+                // Load user teams
+                let teamItems: Agent[] = [];
+                try {
+                    const teamsData = await getTeamsByUser(userId);
+                    const teams = teamsData.teams || teamsData || [];
+                    teamItems = teams.map((t: any) => ({
+                        id: `team-${t.id}`,
+                        name: t.name,
+                        isTeam: true,
+                    }));
+                } catch { /* teams loading is optional */ }
+
+                // Merge: static agents first, then custom agents, then teams
+                const allAgents: Agent[] = [
+                    ...staticAgents.map(a => ({ id: a.id || "", name: a.name })),
+                    ...dynamicAgents.map((a: any) => ({ id: String(a.id), name: a.name || `Agent ${a.id}` })),
+                    ...teamItems,
+                ];
+                setAgents(allAgents);
 
                 if (selectedAgent) {
-                    const found = list.find(a => String(a.id) === String(selectedAgent));
+                    const found = allAgents.find(a => String(a.id) === String(selectedAgent));
                     if (found && found.name) {
-                        // preserve lock state — only mirror the resolved name into input
                         if (agentLocked) {
                             //setInput(`@${found.name} `);
                         }
@@ -2482,7 +2550,11 @@ export default function ChatInterface({
                 }
             } catch {
                 setError(t.agentsLoadError);
-                setAgents([]);
+                // Fallback to static agents only
+                const staticAgents = STATIC_AGENTS_BASE.map(a =>
+                    translateStaticAgent(a, t as any)
+                );
+                setAgents(staticAgents.map(a => ({ id: a.id || "", name: a.name })));
             }
         };
 
@@ -4037,15 +4109,16 @@ export default function ChatInterface({
                                         {filteredAgents.map((agent) => (
                                             <div
                                                 key={String(agent.id)}
-                                                className="agent-dropdown-item-modern"
+                                                className={`agent-dropdown-item-modern ${agent.isTeam ? "agent-dropdown-team" : ""}`}
                                                 onClick={() => selectAgent(agent)}
                                             >
-                                                <span className="agent-avatar-modern">
-                                                    {(agent.name || `Agent ${agent.id}`)[0].toUpperCase()}
+                                                <span className={`agent-avatar-modern ${agent.isTeam ? "agent-avatar-team" : ""}`}>
+                                                    {agent.isTeam ? <FaUsers size={14} /> : (agent.name || `Agent ${agent.id}`)[0].toUpperCase()}
                                                 </span>
                                                 <span className="agent-name-modern">
                                                     {agent.name || `Agent ${agent.id}`}
                                                 </span>
+                                                {agent.isTeam && <span className="agent-team-badge">Team</span>}
                                             </div>
                                         ))}
                                     </div>
