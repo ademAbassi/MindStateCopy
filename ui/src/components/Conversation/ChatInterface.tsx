@@ -2572,6 +2572,13 @@ export default function ChatInterface({
         const cloneContainer = document.getElementById("pdf-clone");
         if (!cloneContainer) return;
 
+        // Temporarily force light mode on the entire document for html2canvas
+        const htmlEl = document.documentElement;
+        const savedTheme = htmlEl.getAttribute("data-theme");
+        const savedBodyClass = document.body.className;
+        htmlEl.setAttribute("data-theme", "light");
+        document.body.classList.remove("dark");
+
         cloneContainer.innerHTML = "";
         const clone = original.cloneNode(true) as HTMLElement;
 
@@ -2599,25 +2606,68 @@ export default function ChatInterface({
         // Remove streaming cursor if present
         clone.querySelectorAll(".streaming-cursor").forEach((el) => el.remove());
 
+        // Force light mode on clone — override dark mode completely
+        clone.setAttribute("data-theme", "light");
+        clone.style.colorScheme = "light";
+
+        // Strip all dark mode inherited colors from every element
+        clone.querySelectorAll("*").forEach((el) => {
+            const element = el as HTMLElement;
+            const computed = window.getComputedStyle(element);
+            const bg = computed.backgroundColor;
+            const color = computed.color;
+
+            // If background is dark (rgb values below threshold), force white/transparent
+            if (bg && bg !== 'transparent' && bg !== 'rgba(0, 0, 0, 0)') {
+                const match = bg.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+                if (match) {
+                    const r = parseInt(match[1]);
+                    const g = parseInt(match[2]);
+                    const b = parseInt(match[3]);
+                    const brightness = (r * 299 + g * 587 + b * 114) / 1000;
+                    // Dark backgrounds (except code blocks) → force white
+                    if (brightness < 50 && !element.closest('pre') && !element.closest('.code-block-wrapper') && !element.closest('code')) {
+                        element.style.backgroundColor = 'transparent';
+                    }
+                }
+            }
+
+            // If text color is very light (white-ish), force dark
+            if (color) {
+                const match = color.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+                if (match) {
+                    const r = parseInt(match[1]);
+                    const g = parseInt(match[2]);
+                    const b = parseInt(match[3]);
+                    const brightness = (r * 299 + g * 587 + b * 114) / 1000;
+                    if (brightness > 200 && !element.closest('pre') && !element.closest('.code-block-wrapper') && !element.closest('code')) {
+                        element.style.color = '#1a1a1a';
+                    }
+                }
+            }
+        });
+
         // Style the container
         clone.style.maxHeight = "none";
         clone.style.overflow = "visible";
         clone.style.padding = "0";
         clone.style.boxSizing = "border-box";
         clone.style.background = "white";
+        clone.style.color = "#1a1a1a";
         clone.style.fontFamily = "'DM Sans', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif";
 
-        // Fix message rows — protect from being cut
+        // Fix message rows — protect from being cut, force light mode
         const messageRows = clone.querySelectorAll(".message-row-modern");
         messageRows.forEach((node, index) => {
             const el = node as HTMLElement;
+            el.style.background = "transparent";
+            el.style.backgroundColor = "transparent";
             // User messages are always short → avoid splitting
             const isUser = el.classList.contains("message-row-user-modern");
             if (isUser) {
                 el.style.pageBreakInside = "avoid";
                 el.style.breakInside = "avoid";
             } else {
-                // Assistant messages: let them split naturally between paragraphs
                 el.style.pageBreakInside = "auto";
                 el.style.breakInside = "auto";
             }
@@ -2694,7 +2744,7 @@ export default function ChatInterface({
             }
         });
 
-        // Fix text content
+        // Fix text content — force light mode colors
         clone.querySelectorAll(".message-text-modern").forEach((text) => {
             const el = text as HTMLElement;
             el.style.whiteSpace = "normal";
@@ -2709,6 +2759,8 @@ export default function ChatInterface({
             el.style.maxHeight = "none";
             el.style.fontSize = "13px";
             el.style.lineHeight = "1.6";
+            el.style.color = "#1a1a1a";
+            el.style.background = "transparent";
         });
 
         // Source pills
@@ -2887,6 +2939,11 @@ export default function ChatInterface({
         footer.appendChild(footerText);
         clone.appendChild(footer);
 
+        // Force light mode on clone container so CSS vars resolve to light values
+        cloneContainer.setAttribute("data-theme", "light");
+        cloneContainer.style.background = "white";
+        cloneContainer.style.color = "#1a1a1a";
+
         // Append clone to hidden container
         cloneContainer.appendChild(clone);
 
@@ -2967,6 +3024,14 @@ export default function ChatInterface({
             cloneContainer.innerHTML = "";
             bulletStyleTag.remove();
             fontLink.remove();
+
+            // Restore original theme
+            if (savedTheme) {
+                htmlEl.setAttribute("data-theme", savedTheme);
+            } else {
+                htmlEl.removeAttribute("data-theme");
+            }
+            document.body.className = savedBodyClass;
         }
     };
 
