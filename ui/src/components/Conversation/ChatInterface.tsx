@@ -30,6 +30,8 @@ import VoiceAssistantOverlay from "./VoiceAssistantOverlay";
 import NoMessages from "../../../lastfav.png";
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import {
+    Area,
+    AreaChart,
     Bar,
     BarChart,
     CartesianGrid,
@@ -1570,7 +1572,58 @@ function escapeHtml(text: string): string {
     return text.replace(/[&<>"']/g, (m) => map[m]);
 }
 
-// Chart Renderer Component
+// ── Professional Chart Helpers ──────────────────────────────────────
+const formatNumber = (value: number): string => {
+    if (Math.abs(value) >= 1_000_000_000) return `${(value / 1_000_000_000).toFixed(1)}B`;
+    if (Math.abs(value) >= 1_000_000) return `${(value / 1_000_000).toFixed(1)}M`;
+    if (Math.abs(value) >= 1_000) return `${(value / 1_000).toFixed(1)}K`;
+    return value.toLocaleString();
+};
+
+const CustomTooltip = ({ active, payload, label }: any) => {
+    if (!active || !payload?.length) return null;
+    return (
+        <div className="chart-tooltip-pro">
+            <div className="chart-tooltip-label">{label}</div>
+            {payload.map((entry: any, i: number) => (
+                <div key={i} className="chart-tooltip-row">
+                    <span className="chart-tooltip-dot" style={{ background: entry.color }} />
+                    <span className="chart-tooltip-name">{entry.name}</span>
+                    <span className="chart-tooltip-value">{formatNumber(entry.value)}</span>
+                </div>
+            ))}
+        </div>
+    );
+};
+
+const PieTooltip = ({ active, payload }: any) => {
+    if (!active || !payload?.length) return null;
+    const item = payload[0];
+    return (
+        <div className="chart-tooltip-pro">
+            <div className="chart-tooltip-row">
+                <span className="chart-tooltip-dot" style={{ background: item.payload.fill }} />
+                <span className="chart-tooltip-name">{item.name}</span>
+                <span className="chart-tooltip-value">{formatNumber(item.value)}</span>
+            </div>
+        </div>
+    );
+};
+
+const renderPieLabel = ({ cx, cy, midAngle, innerRadius, outerRadius, percent, name }: any) => {
+    const RADIAN = Math.PI / 180;
+    const radius = outerRadius + 28;
+    const x = cx + radius * Math.cos(-midAngle * RADIAN);
+    const y = cy + radius * Math.sin(-midAngle * RADIAN);
+    if (percent < 0.04) return null;
+    return (
+        <text x={x} y={y} fill="#374151" textAnchor={x > cx ? 'start' : 'end'} dominantBaseline="central" fontSize={12} fontWeight={500}>
+            {`${name} ${(percent * 100).toFixed(0)}%`}
+        </text>
+    );
+};
+
+// ── Chart Renderer Component (Professional) ────────────────────────
 const ChartRenderer: React.FC<{ type: string; data: any[] }> = ({ type, data }) => {
     if (!data || data.length === 0) return null;
 
@@ -1578,7 +1631,7 @@ const ChartRenderer: React.FC<{ type: string; data: any[] }> = ({ type, data }) 
     const nameKey = keys[0];
     const valueKeys = keys.slice(1);
 
-    // For pie charts, we need name and value
+    // ── Pie Chart ──
     if (type === 'pie') {
         const pieData = data.map(item => ({
             name: item[nameKey],
@@ -1592,96 +1645,145 @@ const ChartRenderer: React.FC<{ type: string; data: any[] }> = ({ type, data }) 
                         <Pie
                             data={pieData}
                             cx="50%"
-                            cy="45%"
-                            labelLine={false}
-                            label={({ name, percent }) => `${name}: ${((percent || 0) * 100).toFixed(0)}%`}
-                            outerRadius={100}
+                            cy="48%"
+                            labelLine={true}
+                            label={renderPieLabel}
+                            outerRadius={110}
+                            innerRadius={55}
                             fill="#8884d8"
                             dataKey="value"
+                            stroke="none"
+                            paddingAngle={2}
+                            animationDuration={800}
+                            animationBegin={100}
                         >
-                            {pieData.map((entry, index) => (
+                            {pieData.map((_entry, index) => (
                                 <Cell key={`cell-${index}`} fill={CHART_COLORS[index % CHART_COLORS.length]} />
                             ))}
                         </Pie>
-                        <Tooltip />
-
+                        <Tooltip content={<PieTooltip />} />
+                        <Legend
+                            layout="horizontal"
+                            verticalAlign="bottom"
+                            iconType="circle"
+                            iconSize={8}
+                            formatter={(value: string) => <span style={{ color: '#4B5563', fontSize: 13, fontWeight: 500 }}>{value}</span>}
+                        />
                     </PieChart>
                 </ResponsiveContainer>
             </div>
         );
     }
 
-    // Line chart
+    // ── Line / Area Chart ──
     if (type === 'line') {
         return (
             <div className="chart-container-modern">
                 <ResponsiveContainer width="100%" height={400}>
-                    <LineChart data={data} margin={{ top: 20, right: 30, left: 20, bottom: 80 }}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+                    <AreaChart data={data} margin={{ top: 20, right: 30, left: 10, bottom: 60 }}>
+                        <defs>
+                            {valueKeys.map((key, index) => (
+                                <linearGradient key={`grad-${key}`} id={`gradient-${index}`} x1="0" y1="0" x2="0" y2="1">
+                                    <stop offset="0%" stopColor={CHART_COLORS[index % CHART_COLORS.length]} stopOpacity={0.3} />
+                                    <stop offset="95%" stopColor={CHART_COLORS[index % CHART_COLORS.length]} stopOpacity={0.02} />
+                                </linearGradient>
+                            ))}
+                        </defs>
+                        <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" strokeOpacity={0.6} vertical={false} />
                         <XAxis
                             dataKey={nameKey}
-                            stroke="#6b7280"
-                            angle={0}
-                            textAnchor="middle"
+                            stroke="#9CA3AF"
+                            tick={{ fontSize: 12, fill: '#6B7280' }}
+                            axisLine={{ stroke: '#E5E7EB' }}
+                            tickLine={false}
+                            angle={data.length > 8 ? -35 : 0}
+                            textAnchor={data.length > 8 ? 'end' : 'middle'}
                             interval={0}
-                            tick={{ fontSize: 12 }}
                             height={60}
                         />
-                        <YAxis stroke="#6b7280" />
-                        <Tooltip
-                            contentStyle={{
-                                background: 'white',
-                                border: '1px solid #e5e7eb',
-                                borderRadius: '8px'
-                            }}
+                        <YAxis
+                            stroke="#9CA3AF"
+                            tick={{ fontSize: 12, fill: '#6B7280' }}
+                            axisLine={false}
+                            tickLine={false}
+                            tickFormatter={formatNumber}
+                            width={55}
                         />
-                        <Legend layout="horizontal" verticalAlign="bottom" height={36} />
+                        <Tooltip content={<CustomTooltip />} />
+                        <Legend
+                            layout="horizontal"
+                            verticalAlign="bottom"
+                            height={36}
+                            iconType="circle"
+                            iconSize={8}
+                            formatter={(value: string) => <span style={{ color: '#4B5563', fontSize: 13, fontWeight: 500 }}>{value}</span>}
+                        />
                         {valueKeys.map((key, index) => (
-                            <Line
+                            <Area
                                 key={key}
                                 type="monotone"
                                 dataKey={key}
                                 stroke={CHART_COLORS[index % CHART_COLORS.length]}
-                                strokeWidth={2}
-                                dot={{ fill: CHART_COLORS[index % CHART_COLORS.length], r: 4 }}
+                                strokeWidth={2.5}
+                                fill={`url(#gradient-${index})`}
+                                dot={{ fill: '#fff', stroke: CHART_COLORS[index % CHART_COLORS.length], strokeWidth: 2, r: 4 }}
+                                activeDot={{ r: 6, stroke: CHART_COLORS[index % CHART_COLORS.length], strokeWidth: 2, fill: '#fff' }}
+                                animationDuration={800}
                             />
                         ))}
-                    </LineChart>
+                    </AreaChart>
                 </ResponsiveContainer>
             </div>
         );
     }
 
-    // Bar chart (default)
+    // ── Bar Chart (default) ──
     return (
         <div className="chart-container-modern">
             <ResponsiveContainer width="100%" height={380}>
-                <BarChart data={data} margin={{ top: 20, right: 30, left: 20, bottom: 60 }} barCategoryGap="20%">
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+                <BarChart data={data} margin={{ top: 20, right: 30, left: 10, bottom: 60 }} barCategoryGap="25%">
+                    <defs>
+                        {valueKeys.map((key, index) => (
+                            <linearGradient key={`barGrad-${key}`} id={`barGradient-${index}`} x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stopColor={CHART_COLORS[index % CHART_COLORS.length]} stopOpacity={1} />
+                                <stop offset="100%" stopColor={CHART_COLORS[index % CHART_COLORS.length]} stopOpacity={0.7} />
+                            </linearGradient>
+                        ))}
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" strokeOpacity={0.6} vertical={false} />
                     <XAxis
                         dataKey={nameKey}
-                        stroke="#6b7280"
-                        angle={0}
-                        textAnchor="middle"
+                        stroke="#9CA3AF"
+                        tick={{ fontSize: 12, fill: '#6B7280' }}
+                        axisLine={{ stroke: '#E5E7EB' }}
+                        tickLine={false}
+                        angle={data.length > 6 ? -35 : 0}
+                        textAnchor={data.length > 6 ? 'end' : 'middle'}
                         interval={0}
-                        tick={{ fontSize: 12 }}
                         height={60}
                     />
-                    <YAxis stroke="#6b7280" />
-                    <Tooltip
-                        contentStyle={{
-                            background: 'white',
-                            border: '1px solid #e5e7eb',
-                            borderRadius: '8px'
-                        }}
+                    <YAxis
+                        stroke="#9CA3AF"
+                        tick={{ fontSize: 12, fill: '#6B7280' }}
+                        axisLine={false}
+                        tickLine={false}
+                        tickFormatter={formatNumber}
+                        width={55}
                     />
-                    <Legend layout="horizontal" />
+                    <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(124, 58, 237, 0.05)' }} />
+                    <Legend
+                        layout="horizontal"
+                        iconType="circle"
+                        iconSize={8}
+                        formatter={(value: string) => <span style={{ color: '#4B5563', fontSize: 13, fontWeight: 500 }}>{value}</span>}
+                    />
                     {valueKeys.map((key, index) => (
                         <Bar
                             key={key}
                             dataKey={key}
-                            fill={CHART_COLORS[index % CHART_COLORS.length]}
-                            radius={[8, 8, 0, 0]}
+                            fill={`url(#barGradient-${index})`}
+                            radius={[6, 6, 0, 0]}
+                            animationDuration={800}
                         />
                     ))}
                 </BarChart>

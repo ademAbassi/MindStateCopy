@@ -583,16 +583,19 @@
 .ul-modern > .list-item-modern {
     position: relative;
     padding-left: 18px;
+    display: flex;
+    align-items: baseline;
 }
 .ul-modern > .list-item-modern::before {
     content: "";
     position: absolute;
     left: 0;
-    top: 10px;
+    top: 0.55em;
     width: 6px;
     height: 6px;
     border-radius: 50%;
     background: #7C3AED;
+    flex-shrink: 0;
 }
 .ol-modern {
     list-style-type: decimal;
@@ -634,14 +637,14 @@
 .message-assistant-modern .message-text-modern ul,
 .message-assistant-modern .message-text-modern ol {
     margin: 0.5rem 0;
-    padding-left: 0.5em;
+    padding-left: 1.25em;
     display: flex;
     flex-direction: column;
     gap: 3px;
 }
 
 .message-assistant-modern .message-text-modern ul {
-    list-style-type: none;
+    list-style-type: disc;
 }
 
 .message-assistant-modern .message-text-modern ol {
@@ -652,8 +655,8 @@
 .message-assistant-modern .message-text-modern li {
     margin: 0;
     display: list-item;
-    line-height: 1.65;
-    padding-left: 0.25rem;
+    line-height: 1.7;
+    padding-left: 0.35rem;
     white-space: normal;
 }
 
@@ -668,12 +671,12 @@
 }
 
 .message-assistant-modern .message-text-modern ul ul {
-    list-style-type: none;
+    list-style-type: circle;
     margin-top: 0.25rem;
 }
 
 .message-assistant-modern .message-text-modern ul ul ul {
-    list-style-type: none;
+    list-style-type: square;
 }
 
 /* ========== Citation Pills (Web Search Sources) ========== */
@@ -2009,11 +2012,52 @@
 /* ========== Chart Container ========== */
 .chart-container-modern {
     margin: 1.5rem 0;
-    padding: 1rem;
+    padding: 1.25rem;
     background: white;
-    border-radius: 12px;
+    border-radius: 14px;
     border: 1px solid #e5e7eb;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.05);
+}
+
+/* ── Professional Tooltip ── */
+.chart-tooltip-pro {
+    background: rgba(255, 255, 255, 0.97);
+    backdrop-filter: blur(8px);
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    padding: 10px 14px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+    min-width: 140px;
+}
+.chart-tooltip-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: #374151;
+    margin-bottom: 6px;
+    padding-bottom: 5px;
+    border-bottom: 1px solid #F3F4F6;
+}
+.chart-tooltip-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 0;
+    font-size: 13px;
+}
+.chart-tooltip-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+.chart-tooltip-name {
+    color: #6B7280;
+    flex: 1;
+}
+.chart-tooltip-value {
+    font-weight: 600;
+    color: #111827;
+    font-variant-numeric: tabular-nums;
 }
 .chart-container-modern .recharts-legend-wrapper ul {
     display: flex !important;
