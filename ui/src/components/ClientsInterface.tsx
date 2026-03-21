@@ -569,7 +569,7 @@ const ClientsInterface: React.FC = () => {
   );
 
   return (
-    <div className="min-h-screen bg-[#EEF2F6] px-6 py-7 font-['Inter'] text-slate-900">
+    <div className="superadmin-root min-h-screen bg-[#EEF2F6] px-6 py-7 font-['Inter'] text-slate-900">
       <div className="mx-auto max-w-[1180px]">
         <div className="mb-8 flex items-start justify-between gap-6">
           <div className="w-full max-w-[330px] rounded-2xl bg-white/70 shadow-sm ring-1 ring-black/5 backdrop-blur-sm">
