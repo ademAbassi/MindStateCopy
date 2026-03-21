@@ -1059,30 +1059,70 @@
     color: #e2e8f0;
 }
 
+/* ========== Premium Dark Mode — Headings & Strong ========== */
 [data-theme="dark"] .message-assistant-modern .message-text-modern strong,
+[data-theme="dark"] .strong-modern,
 [data-theme="dark"] .message-assistant-modern .message-text-modern h1,
 [data-theme="dark"] .message-assistant-modern .message-text-modern h2,
 [data-theme="dark"] .message-assistant-modern .message-text-modern h3,
-[data-theme="dark"] .message-assistant-modern .message-text-modern h4 {
+[data-theme="dark"] .message-assistant-modern .message-text-modern h4,
+[data-theme="dark"] .heading-modern {
     color: #f7fafc;
 }
 
-[data-theme="dark"] .message-assistant-modern .message-text-modern code {
-    background: #252540;
-    color: #e2e8f0;
+[data-theme="dark"] .h2-modern::after {
+    background: linear-gradient(to right, #7C3AED, #a78bfa);
 }
 
+/* ========== Premium Dark Mode — Inline Code ========== */
+[data-theme="dark"] .message-assistant-modern .message-text-modern code,
+[data-theme="dark"] .inline-code-modern {
+    background: #252540;
+    color: #c4b5fd;
+    border-color: #2d2d44;
+}
+
+/* ========== Premium Dark Mode — Blockquote ========== */
+[data-theme="dark"] .blockquote-modern {
+    background: linear-gradient(135deg, #1a1a2e 0%, #1e1b30 100%);
+    border-left-color: #a78bfa;
+    color: #c4b5fd;
+}
+
+/* ========== Premium Dark Mode — HR ========== */
+[data-theme="dark"] .hr-modern {
+    background: linear-gradient(to right, transparent, #6D28D9, transparent);
+}
+
+/* ========== Premium Dark Mode — Lists ========== */
+[data-theme="dark"] .ul-modern > .list-item-modern::before {
+    background: #a78bfa;
+}
+[data-theme="dark"] .message-assistant-modern .message-text-modern li::marker {
+    color: #a78bfa;
+}
+
+/* ========== Premium Dark Mode — Tables ========== */
 [data-theme="dark"] .message-assistant-modern .message-text-modern table {
     background: #1a1a2e;
 }
 
+[data-theme="dark"] .message-assistant-modern .message-text-modern table thead {
+    background: linear-gradient(135deg, rgba(124, 58, 237, 0.1), rgba(167, 139, 250, 0.08));
+}
+
 [data-theme="dark"] .message-assistant-modern .message-text-modern table th {
-    color: #e2e8f0;
+    color: #c4b5fd;
+    border-bottom-color: #7C3AED;
 }
 
 [data-theme="dark"] .message-assistant-modern .message-text-modern table td {
     color: #cbd5e0;
     border-bottom-color: #2d2d44;
+}
+
+[data-theme="dark"] .message-assistant-modern .message-text-modern table tbody tr:nth-child(even) {
+    background: #1e1e30;
 }
 
 [data-theme="dark"] .message-assistant-modern .message-text-modern table tbody tr:hover {
@@ -1091,8 +1131,10 @@
 
 [data-theme="dark"] .table-wrapper-modern {
     border-color: #2d2d44;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
 }
 
+/* ========== Premium Dark Mode — Citation Pills ========== */
 [data-theme="dark"] .message-assistant-modern .message-text-modern a[href^="http"] {
     background: #252540;
     color: #c4b5fd;
@@ -1101,6 +1143,22 @@
 [data-theme="dark"] .message-assistant-modern .message-text-modern a[href^="http"]:hover {
     background: #2d2d50;
     color: #ddd6fe;
+}
+
+/* ========== Premium Dark Mode — Code Block Header ========== */
+[data-theme="dark"] .code-block-header {
+    background: #0f0f1a;
+    border-bottom-color: #1a1a2e;
+}
+
+[data-theme="dark"] .code-block-btn {
+    background: #1a1a2e;
+    color: #8888a8;
+}
+
+[data-theme="dark"] .code-block-btn:hover {
+    background: #2d2d44;
+    color: #c4b5fd;
 }
 
 [data-theme="dark"] .streaming-cursor {

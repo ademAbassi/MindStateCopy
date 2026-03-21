@@ -438,10 +438,11 @@
 }
 .message-text-modern {
     font-size: 15px;
-    line-height: 1.6;
+    line-height: 1.7;
     font-family: 'Inter', sans-serif;
     font-weight: 400;
     color: #262626;
+    letter-spacing: -0.01em;
     white-space: pre-wrap;
     word-wrap: break-word;
     overflow-wrap: break-word;
@@ -463,40 +464,150 @@
     white-space: pre-line;
 }
 
-.message-assistant-modern .message-text-modern strong {
-    font-weight: 600;          /* AJOUTER: semi-bold pour les textes gras */
-    color: #262626;
+/* ========== Premium Markdown Styling ========== */
+
+/* Strong / Bold */
+.message-assistant-modern .message-text-modern strong,
+.strong-modern {
+    font-weight: 650;
+    color: #1a1a2e;
 }
-/* Markdown Styling */
+
+/* Headings — base */
+.heading-modern {
+    font-weight: 700;
+    line-height: 1.35;
+    color: #1a1a2e;
+    margin-block-start: 1.25em;
+    margin-block-end: 0.4em;
+}
+
+.h1-modern { font-size: 1.5em; }
+.h2-modern {
+    font-size: 1.3em;
+    padding-bottom: 0.3em;
+    position: relative;
+}
+.h2-modern::after {
+    content: "";
+    display: block;
+    width: 40px;
+    height: 3px;
+    background: linear-gradient(to right, #7C3AED, #a78bfa);
+    border-radius: 2px;
+    margin-top: 6px;
+}
+.h3-modern { font-size: 1.15em; }
+
+/* Fallback for unclassed headings */
 .message-assistant-modern .message-text-modern h1,
 .message-assistant-modern .message-text-modern h2,
 .message-assistant-modern .message-text-modern h3,
 .message-assistant-modern .message-text-modern h4 {
     font-weight: 700;
-    margin-block-start: 0.5rem;
-    margin-block-end: 0.25rem;
-    line-height: 1.4;
-    color: #262626;
+    margin-block-start: 1.25em;
+    margin-block-end: 0.4em;
+    line-height: 1.35;
+    color: #1a1a2e;
 }
 
+/* Paragraphs */
+.paragraph-modern {
+    margin: 0.4em 0;
+    line-height: 1.7;
+}
 .message-assistant-modern .message-text-modern p {
-   margin-block-start: 0;
-    margin-block-end: 0rem; 
-
+    margin-block-start: 0;
+    margin-block-end: 0.4em;
 }
-
 .message-assistant-modern .message-text-modern p:last-child {
-    margin-bottom: 0;          /* AJOUTER: pas de marge pour dernier paragraphe */
+    margin-bottom: 0;
 }
 
+/* Inline Code — Premium */
+.inline-code-modern {
+    background: #f3f0ff;
+    color: #6D28D9;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-family: 'JetBrains Mono', 'Fira Code', 'Courier New', monospace;
+    font-size: 0.88em;
+    font-weight: 500;
+    border: 1px solid #ede9fe;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+}
 .message-assistant-modern .message-text-modern code {
-    background: #e5e7eb;
-    padding: 0.2rem 0.5rem;
-    border-radius: 6px;
-    font-family: 'Courier New', monospace;
-    font-size: 0.9em;
+    background: #f3f0ff;
+    color: #6D28D9;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-family: 'JetBrains Mono', 'Fira Code', 'Courier New', monospace;
+    font-size: 0.88em;
+    font-weight: 500;
+    border: 1px solid #ede9fe;
     word-wrap: break-word;
     white-space: pre-wrap;
+}
+
+/* Blockquote — Premium callout */
+.blockquote-modern {
+    margin: 1em 0;
+    padding: 12px 16px;
+    border-left: 3px solid #7C3AED;
+    background: linear-gradient(135deg, #faf5ff 0%, #f5f3ff 100%);
+    border-radius: 0 8px 8px 0;
+    color: #4a3a6b;
+    font-style: normal;
+}
+.blockquote-modern p {
+    margin: 0.25em 0;
+}
+
+/* Horizontal Rule */
+.hr-modern {
+    border: none;
+    height: 1px;
+    background: linear-gradient(to right, transparent, #d8b4fe, transparent);
+    margin: 1.5em 0;
+}
+
+/* Lists — Premium */
+.list-modern {
+    margin: 0.5em 0;
+    padding-left: 0.5em;
+}
+.ul-modern {
+    list-style-type: none;
+}
+.ul-modern > .list-item-modern {
+    position: relative;
+    padding-left: 18px;
+}
+.ul-modern > .list-item-modern::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 10px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #7C3AED;
+}
+.ol-modern {
+    list-style-type: decimal;
+    padding-left: 1.5em;
+}
+.ol-modern > .list-item-modern {
+    padding-left: 0.25em;
+}
+.list-item-modern {
+    padding: 3px 0;
+    line-height: 1.65;
+}
+.list-item-modern p {
+    margin: 0;
+    display: inline;
 }
 
 .message-assistant-modern .message-text-modern pre {
@@ -514,33 +625,34 @@
     background: transparent;
     color: inherit;
     padding: 0;
+    border: none;
     word-wrap: break-word;
     white-space: pre-wrap;
 }
 
+/* Fallback list styles (overridden by .list-modern classes when present) */
 .message-assistant-modern .message-text-modern ul,
 .message-assistant-modern .message-text-modern ol {
     margin: 0.5rem 0;
-    padding-left: 1.5rem;
+    padding-left: 0.5em;
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 3px;
 }
 
 .message-assistant-modern .message-text-modern ul {
-    list-style-type: disc;
-    list-style-position: outside;
+    list-style-type: none;
 }
 
 .message-assistant-modern .message-text-modern ol {
     list-style-type: decimal;
-    list-style-position: outside;
+    padding-left: 1.5em;
 }
 
 .message-assistant-modern .message-text-modern li {
     margin: 0;
     display: list-item;
-    line-height: 1.6;
+    line-height: 1.65;
     padding-left: 0.25rem;
     white-space: normal;
 }
@@ -552,15 +664,16 @@
 
 .message-assistant-modern .message-text-modern li::marker {
     font-weight: 600;
+    color: #7C3AED;
 }
 
 .message-assistant-modern .message-text-modern ul ul {
-    list-style-type: circle;
+    list-style-type: none;
     margin-top: 0.25rem;
 }
 
 .message-assistant-modern .message-text-modern ul ul ul {
-    list-style-type: square;
+    list-style-type: none;
 }
 
 /* ========== Citation Pills (Web Search Sources) ========== */
@@ -600,44 +713,52 @@
     flex-shrink: 0;
 }
 
-/* Professional Table Styling */
+/* ========== Premium Table Styling ========== */
 .table-wrapper-modern {
     overflow-x: auto;
-    margin: 1rem 0;
-    border-radius: 8px;
+    margin: 1em 0;
+    border-radius: 10px;
     border: 1px solid #e5e7eb;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
 }
 
 .message-assistant-modern .message-text-modern table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 0.9rem;
+    font-size: 0.875rem;
     background: white;
     table-layout: auto;
 }
 
 .message-assistant-modern .message-text-modern table thead {
-    background: linear-gradient(135deg, rgba(231, 60, 126, 0.1), rgba(168, 85, 247, 0.1));
+    background: linear-gradient(135deg, rgba(124, 58, 237, 0.06), rgba(168, 85, 247, 0.08));
 }
 
 .message-assistant-modern .message-text-modern table th {
-    padding: 0.75rem 1rem;
+    padding: 0.7rem 1rem;
     text-align: left;
     font-weight: 700;
-    color: #1f2937;
-    border-bottom: 2px solid #E73C7E;
+    font-size: 0.8em;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #4a3a6b;
+    border-bottom: 2px solid #7C3AED;
     white-space: nowrap;
 }
 
 .message-assistant-modern .message-text-modern table td {
-    padding: 0.75rem 1rem;
-    border-bottom: 1px solid #e5e7eb;
+    padding: 0.65rem 1rem;
+    border-bottom: 1px solid #f0ecff;
     color: #374151;
     word-wrap: break-word;
 }
 
+.message-assistant-modern .message-text-modern table tbody tr:nth-child(even) {
+    background: #faf8ff;
+}
+
 .message-assistant-modern .message-text-modern table tbody tr:hover {
-    background: #f9fafb;
+    background: #f0ecff;
 }
 
 .message-assistant-modern .message-text-modern table tbody tr:last-child td {
@@ -2585,4 +2706,61 @@
 .agent-card2:hover .agent-card2-arrow {
     opacity: 1;
     transform: translateY(0) scale(1);
+}
+
+/* ========== Premium Code Block Header ========== */
+.code-block-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 16px;
+    background: #1a1a2e;
+    border-bottom: 1px solid #2d2d44;
+    border-radius: 8px 8px 0 0;
+}
+
+.code-block-language-badge {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #a78bfa;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.code-block-language-badge::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #7C3AED;
+    flex-shrink: 0;
+}
+
+.code-block-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.code-block-btn {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 500;
+    border: none;
+    border-radius: 4px;
+    background: #2d2d44;
+    color: #a0a0b8;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.code-block-btn:hover {
+    background: #3d3d5c;
+    color: #c4b5fd;
 }

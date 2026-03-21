@@ -1178,11 +1178,41 @@ const renderTextWithInterleavedCharts = (
             return match ? (
                 <CodeBlock className={className}>{children}</CodeBlock>
             ) : (
-                <code className={className} {...props}>{children}</code>
+                <code className="inline-code-modern" {...props}>{children}</code>
             );
         },
         a: ({ href, children, ...props }: any) => (
             <a href={href} target="_blank" rel="noopener noreferrer" {...props}>{children}</a>
+        ),
+        blockquote: ({ node, ...props }: any) => (
+            <blockquote className="blockquote-modern" {...props} />
+        ),
+        h1: ({ node, children, ...props }: any) => (
+            <h1 className="heading-modern h1-modern" {...props}>{children}</h1>
+        ),
+        h2: ({ node, children, ...props }: any) => (
+            <h2 className="heading-modern h2-modern" {...props}>{children}</h2>
+        ),
+        h3: ({ node, children, ...props }: any) => (
+            <h3 className="heading-modern h3-modern" {...props}>{children}</h3>
+        ),
+        hr: ({ node, ...props }: any) => (
+            <hr className="hr-modern" {...props} />
+        ),
+        p: ({ node, children, ...props }: any) => (
+            <p className="paragraph-modern" {...props}>{children}</p>
+        ),
+        ul: ({ node, ...props }: any) => (
+            <ul className="list-modern ul-modern" {...props} />
+        ),
+        ol: ({ node, ...props }: any) => (
+            <ol className="list-modern ol-modern" {...props} />
+        ),
+        li: ({ node, children, ...props }: any) => (
+            <li className="list-item-modern" {...props}>{children}</li>
+        ),
+        strong: ({ node, ...props }: any) => (
+            <strong className="strong-modern" {...props} />
         ),
     };
 
@@ -1457,34 +1487,14 @@ const CodeBlock: React.FC<{ children: any; className?: string }> = ({
     return (
         <div className="relative group my-4 rounded-lg overflow-hidden">
             {/* Language badge */}
-            <div
-                className="flex items-center justify-between px-4 py-2 border-b"
-                style={{
-                    backgroundColor: '#252526',
-                    borderBottomColor: '#3e3e42'
-                }}
-            >
-                <span
-                    className="text-xs font-semibold uppercase"
-                    style={{ color: '#858585' }}
-                >
+            <div className="code-block-header">
+                <span className="code-block-language-badge">
                     {language}
                 </span>
-                {/* 🆕 Button group */}
-                <div className="flex items-center gap-2">
+                <div className="code-block-actions">
                     {/* Copy button */}
                     <button
-                        className="flex items-center gap-2 px-3 py-1 text-xs rounded transition-colors"
-                        style={{
-                            backgroundColor: '#3e3e42',
-                            color: '#cccccc'
-                        }}
-                        onMouseEnter={(e) => {
-                            e.currentTarget.style.backgroundColor = '#505050';
-                        }}
-                        onMouseLeave={(e) => {
-                            e.currentTarget.style.backgroundColor = '#3e3e42';
-                        }}
+                        className="code-block-btn"
                         onClick={handleCopy}
                         title={copied ? t.copiedTitle : t.copyCodeTitle}
                     >
@@ -1501,19 +1511,9 @@ const CodeBlock: React.FC<{ children: any; className?: string }> = ({
                         )}
                     </button>
 
-                    {/* 🆕 Download button */}
+                    {/* Download button */}
                     <button
-                        className="flex items-center gap-2 px-3 py-1 text-xs rounded transition-colors"
-                        style={{
-                            backgroundColor: '#3e3e42',
-                            color: '#cccccc'
-                        }}
-                        onMouseEnter={(e) => {
-                            e.currentTarget.style.backgroundColor = '#505050';
-                        }}
-                        onMouseLeave={(e) => {
-                            e.currentTarget.style.backgroundColor = '#3e3e42';
-                        }}
+                        className="code-block-btn"
                         onClick={handleDownload}
                         title={downloaded ? t.downloadedTitle : t.downloadCodeTitle}
                     >
