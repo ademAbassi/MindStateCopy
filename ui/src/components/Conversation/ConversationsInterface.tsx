@@ -156,18 +156,7 @@ const ConversationItem: React.FC<{
 
     return (
         <div
-            style={{
-                alignSelf: 'stretch',
-                display: 'flex',
-                justifyContent: 'flex-start',
-                alignItems: 'center',
-                gap: 12,
-                paddingTop: 12,
-                paddingBottom: 12,
-                cursor: 'pointer',
-                background: isActive ? '#F5EDFF' : 'transparent',
-                borderRadius: 12,
-            }}
+            className={`conversation-history__item ${isActive ? 'active' : ''}`}
             onClick={onSelect}
         >
             <div className="conversation-history__item-content">

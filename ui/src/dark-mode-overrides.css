@@ -261,6 +261,14 @@
     background: #252540;
 }
 
+[data-theme="dark"] .conversation-history__sidebar-content {
+    background: #1a1a2e;
+}
+
+[data-theme="dark"] .conversation-history__sidebar-collapsed {
+    background: #1a1a2e;
+}
+
 [data-theme="dark"] .conversation-history__search-box {
     background: #1e1e32;
     border-color: #2d2d44;
@@ -304,7 +312,7 @@
 }
 
 [data-theme="dark"] .conversation-history__item.active {
-    background: #1e1e32;
+    background: #252540;
 }
 
 [data-theme="dark"] .conversation-history__item-title {
