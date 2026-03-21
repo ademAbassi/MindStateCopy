@@ -3622,6 +3622,30 @@
     background: #2d2d44;
 }
 
+/* ========== Quota Indicator — Dark Mode ========== */
+[data-theme="dark"] .quota-details-popover {
+    background: #1a1a2e;
+    border-color: #2d2d44;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+[data-theme="dark"] .quota-details-title { color: #e2e8f0; }
+[data-theme="dark"] .quota-stat { background: #252540; }
+[data-theme="dark"] .quota-stat-label { color: #8888a8; }
+[data-theme="dark"] .quota-stat-value { color: #f7fafc; }
+[data-theme="dark"] .quota-model-name { color: #8888a8; }
+[data-theme="dark"] .quota-model-pct { color: #e2e8f0; }
+[data-theme="dark"] .quota-progress-bar { background: #2d2d44; }
+[data-theme="dark"] .quota-model-bar-container { background: #2d2d44; }
+[data-theme="dark"] .quota-breakdown { border-top-color: #2d2d44; }
+[data-theme="dark"] .quota-breakdown-title { color: #6b7280; }
+[data-theme="dark"] .quota-warning {
+    background: #2d1515;
+    border-color: #5c2020;
+    color: #fca5a5;
+}
+[data-theme="dark"] .quota-alert-dot { border-color: #1a1a2e; }
+[data-theme="dark"] .quota-circle-btn svg circle:first-child { stroke: #2d2d44; }
+
 /* ── Smooth transition for theme switch ── */
 [data-theme="dark"] *,
 [data-theme="dark"] *::before,

@@ -25,6 +25,7 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import html2pdf from "html2pdf.js";
 import "./ChatInterface.css";
+import QuotaIndicator from "./QuotaIndicator";
 import VoiceAssistantOverlay from "./VoiceAssistantOverlay";
 import NoMessages from "../../../lastfav.png";
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
@@ -2075,6 +2076,9 @@ export default function ChatInterface({
     const [activitySteps, setActivitySteps] = useState<TrackedStep[]>([]);
     const [showActivity, setShowActivity] = useState(true);
 
+    // Quota indicator refresh trigger
+    const [quotaRefresh, setQuotaRefresh] = useState(0);
+
     // Smart Tool Suggestion state
     const [pendingSuggestions, setPendingSuggestions] = useState<ToolSuggestion[]>([]);
     const [pendingSuggestionMessage, setPendingSuggestionMessage] = useState<string>("");
@@ -3539,6 +3543,8 @@ export default function ChatInterface({
             setIsSending(false);
             setIsAssistantTyping(false);
             setIsStreaming(false);
+            // Refresh quota indicator after each message exchange
+            setQuotaRefresh(prev => prev + 1);
         }
     };
 
@@ -4610,8 +4616,11 @@ export default function ChatInterface({
                                     )}
                                 </div>
 
-                                {/* Right Controls: Voice + Send */}
+                                {/* Right Controls: Quota + Voice + Send */}
                                 <div className="input-right-controls">
+                                    {userId && (
+                                        <QuotaIndicator userId={userId} refreshTrigger={quotaRefresh} />
+                                    )}
                                     <button
                                         className={`microphone-btn-new ${isVoiceActive ? 'recording' : ''}`}
                                         onClick={() => setIsVoiceOverlayOpen(true)}
