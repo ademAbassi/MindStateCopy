@@ -365,7 +365,7 @@ export default function WorkspaceHeader({
                         {/* Dropdown Menu */}
                         {openMenuId === "header" && (
                             <div 
-                                className="absolute right-0 top-10 z-50 bg-white py-1"
+                                className="workspace-header-dropdown absolute right-0 top-10 z-50 bg-white py-1"
                                 style={{
                                     borderRadius: 12,
                                     boxShadow: '0px 0px 20px rgba(0, 0, 0, 0.10)',

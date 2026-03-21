@@ -3159,6 +3159,132 @@
 }
 
 
+/* ══════════════════════════════════════════════════════════════
+   WORKSPACE PAGES - Dark Mode Overrides
+   WorkspaceInterface, WorkspaceDefault, WorkspaceHeader,
+   DeleteWorkspaceModal, workspace.css
+   ══════════════════════════════════════════════════════════════ */
+
+/* workspace.css overrides */
+[data-theme="dark"] .workspace-card {
+  background: #1e1e32 !important;
+  border-color: #2d2d44 !important;
+}
+[data-theme="dark"] .workspace-card:hover {
+  border-color: #a78bfa !important;
+}
+[data-theme="dark"] .create-workspace-box {
+  background: #1e1e32 !important;
+}
+[data-theme="dark"] .create-workspace-box .close-btn {
+  background: #252540 !important;
+  color: #a0aec0 !important;
+}
+[data-theme="dark"] .create-workspace-form input,
+[data-theme="dark"] .create-workspace-form textarea {
+  background: #1a1a2e !important;
+  border-color: #2d2d44 !important;
+  color: #e2e8f0 !important;
+}
+
+/* WorkspaceInterface.tsx — page container */
+[data-theme="dark"] .workspace-page-root {
+  background: var(--app-surface) !important;
+  outline-color: var(--app-border) !important;
+}
+
+/* Workspace cards (Tailwind bg-white) */
+[data-theme="dark"] .workspace-card-item {
+  background: #1e1e32 !important;
+  outline-color: #2d2d44 !important;
+}
+[data-theme="dark"] .workspace-card-item:hover {
+  outline-color: #7A1ECB !important;
+}
+
+/* Workspace card icon bg */
+[data-theme="dark"] .bg-\[\#F5EDFF\] {
+  background: rgba(122, 30, 203, 0.15) !important;
+}
+
+/* Card text */
+[data-theme="dark"] .text-\[\#525252\] { color: #a0aec0 !important; }
+[data-theme="dark"] .text-\[\#595959\] { color: #a0aec0 !important; }
+[data-theme="dark"] .text-\[\#8C8C8C\] { color: #718096 !important; }
+[data-theme="dark"] .text-black { color: #e2e8f0 !important; }
+
+/* Workspace dropdown menu */
+[data-theme="dark"] .workspace-dropdown-menu {
+  background: #1e1e32 !important;
+  outline-color: #2d2d44 !important;
+}
+
+/* Empty state */
+[data-theme="dark"] .bg-\[\#FCFCFC\] {
+  background: #1a1a2e !important;
+}
+
+/* Modal bg-white */
+[data-theme="dark"] .workspace-modal-content {
+  background: #1e1e32 !important;
+  border-color: #2d2d44 !important;
+  outline-color: #2d2d44 !important;
+}
+
+/* Modal text */
+[data-theme="dark"] .text-\[\#262626\] { color: #e2e8f0 !important; }
+
+/* Modal input containers */
+[data-theme="dark"] .workspace-modal-content .bg-white {
+  background: #1a1a2e !important;
+}
+[data-theme="dark"] .workspace-modal-content .border-\[\#D9D9D9\] {
+  border-color: #3d3d5c !important;
+}
+[data-theme="dark"] .workspace-modal-content .outline-\[\#D9D9D9\] {
+  outline-color: #3d3d5c !important;
+}
+[data-theme="dark"] .workspace-modal-content input,
+[data-theme="dark"] .workspace-modal-content textarea {
+  color: #e2e8f0 !important;
+}
+
+/* Modal cancel button */
+[data-theme="dark"] .workspace-modal-content .bg-\[\#FCFCFC\] {
+  background: #252540 !important;
+}
+[data-theme="dark"] .workspace-modal-content .border-\[\#D9D9D9\] {
+  border-color: #3d3d5c !important;
+}
+
+/* Hover states */
+[data-theme="dark"] .hover\:bg-gray-100:hover {
+  background: #252540 !important;
+}
+[data-theme="dark"] .hover\:bg-zinc-50:hover {
+  background: #252540 !important;
+}
+[data-theme="dark"] .hover\:bg-zinc-100:hover {
+  background: #252540 !important;
+}
+[data-theme="dark"] .hover\:bg-neutral-100:hover {
+  background: #252540 !important;
+}
+
+/* WorkspaceHeader dropdown */
+[data-theme="dark"] .workspace-header-dropdown {
+  background: #1e1e32 !important;
+}
+
+/* WorkspaceDefault page — has violet bg so mostly fine, but the white card */
+[data-theme="dark"] .workspace-default-card {
+  background: #1e1e32 !important;
+}
+[data-theme="dark"] .text-neutral-800 { color: #e2e8f0 !important; }
+[data-theme="dark"] .outline-zinc-300 { outline-color: #3d3d5c !important; }
+[data-theme="dark"] .text-stone-300 { color: #718096 !important; }
+
+
 /* ── Smooth transition for theme switch ── */
 [data-theme="dark"] *,
 [data-theme="dark"] *::before,
