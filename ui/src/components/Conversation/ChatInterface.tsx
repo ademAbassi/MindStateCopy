@@ -12,7 +12,7 @@ import { createPortal } from "react-dom";
 import toast from "react-hot-toast";
 import { IconX } from "@tabler/icons-react";
 import { FaCheck, FaCopy, FaDownload, FaRobot, FaStop, FaTimes, FaUsers } from "react-icons/fa";
-import { createAgent, getAgentsByUser, sendMessage } from "../../api/agents";
+import { createAgent, getAgentsByUser, sendMessage, type ActivityStep } from "../../api/agents";
 import { getTeamsByUser } from "../../api/agentTeams";
 import { STATIC_AGENTS_BASE, translateStaticAgent } from "../../constants/staticAgents";
 import { useRealtimeVoice } from "../../hooks/useRealtimeVoice";
@@ -20,6 +20,7 @@ import { deleteConversation, forkConversation, getConversationMessages, shareCon
 import { getLLMs, getUserEffectiveDefault, setDefaultLLM } from "../../api/llms";
 import { getUser } from "../../api/users";
 import { useKeycloakUser } from "../../auth/KeycloakProvider";
+import { Zap, ChevronDown, Loader2, Check } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import html2pdf from "html2pdf.js";
@@ -2063,6 +2064,17 @@ export default function ChatInterface({
     const [isStreaming, setIsStreaming] = useState(false);
     const [isLoadingMessages, setIsLoadingMessages] = useState(!!conversationId);
 
+    // Live activity tracking
+    interface TrackedStep {
+        id: string;
+        name: string;
+        label: string;
+        status: "running" | "done" | "error";
+        duration_ms?: number;
+    }
+    const [activitySteps, setActivitySteps] = useState<TrackedStep[]>([]);
+    const [showActivity, setShowActivity] = useState(true);
+
     // GitHub integration modal state
     const [isGitHubModalOpen, setIsGitHubModalOpen] = useState(false);
     const [gitHubActiveTab, setGitHubActiveTab] = useState<'analyze' | 'pr' | 'mcp'>('analyze');
@@ -3352,6 +3364,9 @@ export default function ChatInterface({
         setIsAssistantTyping(true);
         // don't mark streaming true yet — show typing indicator first
         setIsStreaming(false);
+        // Reset activity tracking
+        setActivitySteps([]);
+        setShowActivity(true);
         setError(null);
 
         // Reset textarea height after sending
@@ -3406,7 +3421,20 @@ export default function ChatInterface({
                         });
                     }
                 },
-                languageCode  // Pass language code to backend
+                languageCode,  // Pass language code to backend
+                // Live activity step callback
+                (step) => {
+                    setActivitySteps(prev => {
+                        if (step.event === "start") {
+                            return [...prev, { id: step.id, name: step.name, label: step.label, status: "running" as const }];
+                        }
+                        // event === "end" — update existing step
+                        return prev.map(s => s.id === step.id
+                            ? { ...s, status: "done" as const, label: step.label, duration_ms: step.duration_ms }
+                            : s
+                        );
+                    });
+                },
             );
 
             // If the streaming produced no chunks, try to use any final content from the response
@@ -4007,6 +4035,54 @@ export default function ChatInterface({
                                             </div>
                                         </div>
                                     ))}
+
+                                    {/* Live Activity Timeline */}
+                                    {(isStreaming || isAssistantTyping) && activitySteps.length > 0 && (
+                                        <div className="message-row-modern message-row-assistant-modern">
+                                            <div style={{ width: '28px', flexShrink: 0 }} />
+                                            <div className={`activity-timeline ${showActivity ? "expanded" : "collapsed"}`}>
+                                                <button
+                                                    className="activity-toggle"
+                                                    onClick={() => setShowActivity(!showActivity)}
+                                                >
+                                                    <Zap size={12} />
+                                                    <span>
+                                                        {activitySteps.length} {activitySteps.length > 1 ? "steps" : "step"}
+                                                    </span>
+                                                    <ChevronDown
+                                                        size={12}
+                                                        className={showActivity ? "rotated" : ""}
+                                                    />
+                                                </button>
+                                                {showActivity && (
+                                                    <div className="activity-steps">
+                                                        {activitySteps.map((step) => (
+                                                            <div
+                                                                key={step.id}
+                                                                className={`activity-step ${step.status}`}
+                                                            >
+                                                                <span className="activity-step-icon">
+                                                                    {step.status === "running" ? (
+                                                                        <Loader2 size={12} className="spinning" />
+                                                                    ) : (
+                                                                        <Check size={12} />
+                                                                    )}
+                                                                </span>
+                                                                <span className="activity-step-label">
+                                                                    {step.label}
+                                                                </span>
+                                                                {step.duration_ms != null && (
+                                                                    <span className="activity-step-duration">
+                                                                        {(step.duration_ms / 1000).toFixed(1)}s
+                                                                    </span>
+                                                                )}
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </div>
+                                    )}
 
                                     {isAssistantTyping && !isStreaming && (
                                         <div className="message-row-modern message-row-assistant-modern">

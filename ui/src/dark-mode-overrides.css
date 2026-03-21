@@ -1249,6 +1249,28 @@
     color: #6b7280;
 }
 
+/* Live Activity Timeline */
+[data-theme="dark"] .activity-timeline {
+    background: #1a1a2e;
+    border-color: #2d2d44;
+}
+
+[data-theme="dark"] .activity-toggle {
+    color: #c4b5fd;
+}
+
+[data-theme="dark"] .activity-toggle:hover {
+    background: rgba(196, 181, 253, 0.08);
+}
+
+[data-theme="dark"] .activity-step {
+    color: #9ca3af;
+}
+
+[data-theme="dark"] .activity-step-duration {
+    color: #6b7280;
+}
+
 [data-theme="dark"] .chart-container-modern {
     background: #1a1a2e;
     border-color: #2d2d44;

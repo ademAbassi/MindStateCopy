@@ -1460,6 +1460,103 @@
     font-size: 12px;
 }
 
+/* ========== Live Activity Timeline ========== */
+.activity-timeline {
+    margin-bottom: 8px;
+    border-radius: 8px;
+    background: #faf9ff;
+    border: 1px solid #ede9fe;
+    overflow: hidden;
+    font-size: 12px;
+    max-width: 320px;
+}
+
+.activity-toggle {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    width: 100%;
+    padding: 6px 10px;
+    border: none;
+    background: transparent;
+    color: #7C3AED;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s;
+}
+
+.activity-toggle:hover {
+    background: rgba(124, 58, 237, 0.06);
+}
+
+.activity-toggle .rotated {
+    transform: rotate(180deg);
+    transition: transform 0.2s;
+}
+
+.activity-toggle svg:last-child {
+    transition: transform 0.2s;
+}
+
+.activity-steps {
+    padding: 0 10px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.activity-step {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 0;
+    color: #6b7280;
+    font-size: 12px;
+    animation: stepFadeIn 0.2s ease-out;
+}
+
+@keyframes stepFadeIn {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.activity-step-icon {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.activity-step.done .activity-step-icon {
+    color: #10b981;
+}
+
+.activity-step.running .activity-step-icon {
+    color: #7C3AED;
+}
+
+.activity-step.error .activity-step-icon {
+    color: #ef4444;
+}
+
+.activity-step-label {
+    flex: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.activity-step-duration {
+    color: #9ca3af;
+    font-size: 10px;
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+}
+
+.spinning {
+    animation: spin 1s linear infinite;
+}
+
 /* ========== Speech Recording Overlay ========== */
 .speech-recording-overlay {
     position: absolute;

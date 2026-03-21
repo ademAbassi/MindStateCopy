@@ -167,7 +167,7 @@ async def start_chat(
                     db=db,
                     file_metadata=file_metadata,
                 ),
-                media_type="text/plain",
+                media_type="application/x-ndjson",
                 headers={"X-Conversation-Id": conversation.id}
             )
         else:
@@ -297,7 +297,7 @@ async def continue_chat(
                     db=db,
                     file_metadata=file_metadata,
                 ),
-                media_type="text/plain",
+                media_type="application/x-ndjson",
                 headers={"X-Conversation-Id": conversation.id}
             )
         else:

@@ -1,6 +1,8 @@
 # ai/src/generic_agents/services/chat_service_v2.py
 import base64
+import json
 import os
+import time
 from typing import List, Optional
 from fastapi import UploadFile
 from sqlalchemy.orm import Session
@@ -273,6 +275,44 @@ def run_agent_with_history(
     return ai_reply
 
 
+# ── NDJSON helpers for live activity tracking ──────────────────────
+
+# Tool name → human-readable label mapping
+_TOOL_LABELS = {
+    "tavily_search_results_json": "Recherche web...",
+    "web_search": "Recherche web...",
+    "tavily_search": "Recherche web...",
+    "file_search": "Recherche dans les fichiers...",
+    "code_interpreter": "Exécution de code...",
+    "send_email": "Envoi d'email...",
+    "email_tool": "Envoi d'email...",
+    "teams_tool": "Envoi via Teams...",
+    "slack_tool": "Envoi via Slack...",
+    "github_tools": "Appel GitHub...",
+}
+
+# Internal LangChain chain names to ignore
+_INTERNAL_CHAINS = {
+    "RunnableSequence", "RunnableLambda", "ChatPromptTemplate",
+    "RunnableParallel", "ChannelWrite", "ChannelRead",
+    "RunnablePassthrough", "RunnableAssign",
+}
+
+
+def _emit(data: dict) -> str:
+    """Serialize a dict to a NDJSON line."""
+    return json.dumps(data, ensure_ascii=False) + "\n"
+
+
+def _tool_label(name: str, phase: str = "start") -> str:
+    """Get human-readable label for a tool."""
+    if phase == "start":
+        return _TOOL_LABELS.get(name, f"Exécution : {name}...")
+    # end phase — tool completed
+    base = _TOOL_LABELS.get(name, name)
+    return base.rstrip(".").rstrip(" ") if base else name
+
+
 async def stream_agent_response(
     agent_instance,
     conversation_id: str,
@@ -281,19 +321,25 @@ async def stream_agent_response(
     file_metadata: Optional[dict] = None,
 ):
     """
-    Async generator that streams agent response tokens.
+    Async generator that streams agent response as NDJSON events.
+
+    Event types:
+      {"type": "token", "content": "..."}           — LLM text token
+      {"type": "step", "event": "start|end", ...}   — tool/activity step
+      {"type": "done"}                               — stream complete
+      {"type": "error", "message": "..."}            — error occurred
+
     Uses sliding window context: [Summary] + [Last N Messages]
     Saves user message before streaming, AI response after.
     """
     # Get chat history
     chat_history = get_chat_history(conversation_id)
-    
+
     # Default prompt for image-only uploads
     image_prompt = message if message.strip() else "Analyze this image."
-    
+
     # Add user message to DB history BEFORE streaming
     if file_metadata and file_metadata.get("is_image"):
-        # Save text-only placeholder (no base64 in DB!)
         placeholder = f'{message}' if message.strip() else f'[Attached image: {file_metadata["filename"]}]'
         chat_history.add_message(HumanMessage(
             content=placeholder,
@@ -311,10 +357,10 @@ async def stream_agent_response(
         chat_history.add_message(human_msg)
     else:
         chat_history.add_user_message(message)
-    
+
     # Build sliding window context: [Summary] + [Last N Messages]
     context = build_agent_context(conversation_id, db)
-    
+
     # Inject multimodal image into live context (replaces text placeholder)
     if file_metadata and file_metadata.get("is_image"):
         mime = file_metadata["content_type"]
@@ -328,40 +374,102 @@ async def stream_agent_response(
                 },
             ]
         )
-    
-    log.info(f"[CHAT_SERVICE] Streaming agent response for message: {(message or '[image-only]')[:50]}...")
+
+    log.info(f"[CHAT_SERVICE] Streaming agent response (NDJSON) for message: {(message or '[image-only]')[:50]}...")
 
     # Accumulate full response for DB save
     full_response = ""
-    
-    # Stream tokens using astream_events with windowed context
-    async for event in agent_instance.astream_events(
-        {"messages": context},
-        version="v2"
-    ):
-        if event["event"] == "on_chat_model_stream":
-            chunk = event["data"].get("chunk")
-            if chunk and hasattr(chunk, "content") and chunk.content:
-                # Handle both string (OpenAI) and list (Claude/Anthropic) content types
-                content = chunk.content
-                if isinstance(content, list):
-                    # Claude returns content blocks as list, extract text from each
-                    text_content = "".join(
-                        block.get("text", "") if isinstance(block, dict) else str(block)
-                        for block in content
-                    )
-                else:
-                    text_content = content
-                
-                if text_content:
-                    full_response += text_content
-                    yield text_content
-    
+    # Track tool start times for duration calculation
+    step_start_times: dict[str, float] = {}
+
+    try:
+        # Stream tokens using astream_events with windowed context
+        async for event in agent_instance.astream_events(
+            {"messages": context},
+            version="v2"
+        ):
+            kind = event["event"]
+
+            if kind == "on_chat_model_stream":
+                chunk = event["data"].get("chunk")
+                if chunk and hasattr(chunk, "content") and chunk.content:
+                    content = chunk.content
+                    if isinstance(content, list):
+                        text_content = "".join(
+                            block.get("text", "") if isinstance(block, dict) else str(block)
+                            for block in content
+                        )
+                    else:
+                        text_content = content
+
+                    if text_content:
+                        full_response += text_content
+                        yield _emit({"type": "token", "content": text_content})
+
+            elif kind == "on_tool_start":
+                run_id = str(event.get("run_id", ""))
+                tool_name = event.get("name", "unknown")
+                step_start_times[run_id] = time.time()
+                yield _emit({
+                    "type": "step",
+                    "event": "start",
+                    "id": run_id,
+                    "name": tool_name,
+                    "label": _tool_label(tool_name, "start"),
+                })
+
+            elif kind == "on_tool_end":
+                run_id = str(event.get("run_id", ""))
+                tool_name = event.get("name", "unknown")
+                started = step_start_times.pop(run_id, None)
+                duration_ms = int((time.time() - started) * 1000) if started else None
+                yield _emit({
+                    "type": "step",
+                    "event": "end",
+                    "id": run_id,
+                    "name": tool_name,
+                    "label": _tool_label(tool_name, "end"),
+                    "duration_ms": duration_ms,
+                })
+
+            elif kind == "on_retriever_start":
+                run_id = str(event.get("run_id", ""))
+                step_start_times[run_id] = time.time()
+                yield _emit({
+                    "type": "step",
+                    "event": "start",
+                    "id": run_id,
+                    "name": "retriever",
+                    "label": "Recherche dans les documents...",
+                })
+
+            elif kind == "on_retriever_end":
+                run_id = str(event.get("run_id", ""))
+                started = step_start_times.pop(run_id, None)
+                duration_ms = int((time.time() - started) * 1000) if started else None
+                docs = event.get("data", {}).get("output", [])
+                doc_count = len(docs) if isinstance(docs, list) else 0
+                yield _emit({
+                    "type": "step",
+                    "event": "end",
+                    "id": run_id,
+                    "name": "retriever",
+                    "label": f"{doc_count} document{'s' if doc_count != 1 else ''} trouvé{'s' if doc_count != 1 else ''}",
+                    "duration_ms": duration_ms,
+                })
+
+        # Signal stream completion
+        yield _emit({"type": "done"})
+
+    except Exception as e:
+        log.error(f"[CHAT_SERVICE] Streaming error: {str(e)}")
+        yield _emit({"type": "error", "message": str(e)})
+
     # Save AI response to history AFTER streaming completes
     if full_response:
         chat_history.add_ai_message(full_response)
         log.info(f"[CHAT_SERVICE] Stream complete, saved {len(full_response)} chars to history")
-        
+
         # Trigger summarization check (inline since we're already async)
         from ..services.summarizer import maybe_summarize_conversation
         try:
