@@ -531,38 +531,22 @@ const Sidebar: React.FC = () => {
                         {/* Tableau de bord – container carré avec bordure et fond blanc QUAND DÉPLIÉ */}
                         <Link
                             to="/home"
-                            className={`sidebar-link ${isActive("/home") ? "active" : ""}`}
+                            className={`sidebar-link dashboard-link ${isCollapsed ? "" : "expanded"} ${isActive("/home") ? "active" : ""}`}
                             onMouseEnter={(e) => handleTooltipEnter(e, translatedText.dashboard)}
                             onMouseLeave={handleTooltipLeave}
-                            style={
-                                !isCollapsed
-                                    ? {
-                                        display: "flex",
-                                        alignItems: "center",
-                                        gap: "12px",
-                                        padding: "16px 12px",
-                                        background: "#FFFFFF",
-                                        border: "1px solid #F0F0F0",
-                                        borderRadius: "12px",
-                                        color: "#7A1ECB",
-                                        fontWeight: "500",
-                                        boxShadow: "0px 1px 3px rgba(0, 0, 0, 0.05)",
-                                    }
-                                    : undefined
-                            }
                         >
                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
-                                   fill="none" className="nav-icon">
+                                   fill="none" className="nav-icon dashboard-icon">
                                 <g clipPath="url(#clip0_766_1557)">
-                                    <path d="M5 12H3L12 3L21 12H19" stroke="#7A1ECB" strokeWidth="1.5"
+                                    <path d="M5 12H3L12 3L21 12H19" stroke="currentColor" strokeWidth="1.5"
                                           strokeLinecap="round" strokeLinejoin="round"/>
                                     <path
                                         d="M5 12V19C5 19.5304 5.21071 20.0391 5.58579 20.4142C5.96086 20.7893 6.46957 21 7 21H17C17.5304 21 18.0391 20.7893 18.4142 20.4142C18.7893 20.0391 19 19.5304 19 19V12"
-                                        stroke="#7A1ECB" strokeWidth="1.5" strokeLinecap="round"
+                                        stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"
                                         strokeLinejoin="round"/>
                                     <path
                                         d="M9 21V15C9 14.4696 9.21071 13.9609 9.58579 13.5858C9.96086 13.2107 10.4696 13 11 13H13C13.5304 13 14.0391 13.2107 14.4142 13.5858C14.7893 13.9609 15 14.4696 15 15V21"
-                                        stroke="#7A1ECB" strokeWidth="1.5" strokeLinecap="round"
+                                        stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"
                                         strokeLinejoin="round"/>
                                 </g>
                                 <defs>

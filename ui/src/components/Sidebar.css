@@ -127,6 +127,31 @@
     opacity: 1;
 }
 
+/* ── Dashboard link expanded state ── */
+.dashboard-link.expanded {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 12px;
+    background: #FFFFFF;
+    border: 1px solid #F0F0F0;
+    border-radius: 12px;
+    color: #7A1ECB;
+    font-weight: 500;
+    box-shadow: 0px 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+[data-theme="dark"] .dashboard-link.expanded {
+    background: var(--bg-white) !important;
+    border-color: var(--border-color) !important;
+    color: #a78bfa !important;
+    box-shadow: 0px 1px 3px rgba(0, 0, 0, 0.2) !important;
+}
+
+[data-theme="dark"] .dashboard-link .dashboard-icon {
+    color: #a78bfa !important;
+}
+
 /* Logo de retour dans le container */
 .sidebar-logo-container::after {
     content: '';
