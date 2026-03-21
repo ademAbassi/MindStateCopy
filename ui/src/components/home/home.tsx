@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from "react";
+import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { createPortal } from "react-dom";
 import keycloak from "../../auth/keycloak";
@@ -293,6 +293,100 @@ const homeTranslations = {
     sharePointMCPMenu: "Erweiterte SharePoint-Tools (MCP)",
     outlookMCPMenu: "Erweiterte Outlook-Tools (MCP)",
   },
+};
+
+/* ── Time-based dynamic greeting for dashboard ── */
+const getHomeTimeGreeting = (language?: string, name?: string): { welcome: string; subtitle: string } => {
+    const hour = new Date().getHours();
+    const lang = language || "Français";
+
+    type TimePeriod = 'morning' | 'afternoon' | 'evening' | 'night';
+    let period: TimePeriod;
+    if (hour >= 5 && hour < 12) period = 'morning';
+    else if (hour >= 12 && hour < 17) period = 'afternoon';
+    else if (hour >= 17 && hour < 21) period = 'evening';
+    else period = 'night';
+
+    const greetings: Record<string, Record<TimePeriod, { greeting: string; subtitle: string }>> = {
+        Français: {
+            morning: {
+                greeting: 'Bonjour',
+                subtitle: 'Prêt à démarrer la journée ? Décrivez votre automatisation.',
+            },
+            afternoon: {
+                greeting: 'Bon après-midi',
+                subtitle: 'Que souhaitez-vous accomplir cet après-midi ?',
+            },
+            evening: {
+                greeting: 'Bonsoir',
+                subtitle: 'Comment puis-je vous aider ce soir ?',
+            },
+            night: {
+                greeting: 'Bonsoir',
+                subtitle: 'Encore au travail ? Je suis là pour vous accompagner.',
+            },
+        },
+        English: {
+            morning: {
+                greeting: 'Good morning',
+                subtitle: 'Ready to start the day? Describe your automation.',
+            },
+            afternoon: {
+                greeting: 'Good afternoon',
+                subtitle: 'What would you like to accomplish this afternoon?',
+            },
+            evening: {
+                greeting: 'Good evening',
+                subtitle: 'How can I help you tonight?',
+            },
+            night: {
+                greeting: 'Hello',
+                subtitle: 'Still working? I\'m here to help you.',
+            },
+        },
+        Espagnol: {
+            morning: {
+                greeting: 'Buenos días',
+                subtitle: '¿Listo para empezar el día? Describa su automatización.',
+            },
+            afternoon: {
+                greeting: 'Buenas tardes',
+                subtitle: '¿Qué desea lograr esta tarde?',
+            },
+            evening: {
+                greeting: 'Buenas noches',
+                subtitle: '¿Cómo puedo ayudarle esta noche?',
+            },
+            night: {
+                greeting: 'Buenas noches',
+                subtitle: '¿Aún trabajando? Estoy aquí para acompañarle.',
+            },
+        },
+        Deutsch: {
+            morning: {
+                greeting: 'Guten Morgen',
+                subtitle: 'Bereit, den Tag zu starten? Beschreiben Sie Ihre Automatisierung.',
+            },
+            afternoon: {
+                greeting: 'Guten Tag',
+                subtitle: 'Was möchten Sie heute Nachmittag erreichen?',
+            },
+            evening: {
+                greeting: 'Guten Abend',
+                subtitle: 'Wie kann ich Ihnen heute Abend helfen?',
+            },
+            night: {
+                greeting: 'Hallo',
+                subtitle: 'Noch wach? Ich bin hier, um Ihnen zu helfen.',
+            },
+        },
+    };
+
+    const langGreetings = greetings[lang] || greetings.Français;
+    const { greeting, subtitle } = langGreetings[period];
+
+    const welcome = name ? `${greeting}, ${name}` : greeting;
+    return { welcome, subtitle };
 };
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -2394,6 +2488,12 @@ const Dashboard: React.FC = () => {
     if (keycloak.tokenParsed) setFirstName(keycloak.tokenParsed.given_name || keycloak.tokenParsed.preferred_username || "");
   }, []);
 
+  // Dynamic time-based greeting
+  const homeGreeting = useMemo(
+    () => getHomeTimeGreeting(currentLanguage, firstName),
+    [currentLanguage, firstName]
+  );
+
   // Default workspace
   const [defaultWorkspace, setDefaultWorkspace] = useState<Workspace | null>(null);
   useEffect(() => {
@@ -2719,9 +2819,9 @@ const Dashboard: React.FC = () => {
           </div>
         </div>
         <h1 style={{ fontSize: 28, fontWeight: 700, color: "var(--app-text, #262626)", margin: "0 0 8px" }}>
-          {t.welcome}{firstName ? `, ${firstName}` : ""} ! 👋
+          {homeGreeting.welcome} ! 👋
         </h1>
-        <p style={{ fontSize: 18, color: "var(--app-text-secondary, #595959)", margin: 0 }}>{t.subtitle}</p>
+        <p style={{ fontSize: 18, color: "var(--app-text-secondary, #595959)", margin: 0 }}>{homeGreeting.subtitle}</p>
       </div>
 
       {/* ── Input box ── */}

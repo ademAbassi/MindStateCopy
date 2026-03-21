@@ -392,6 +392,122 @@ const getChatTranslations = (language?: string) => {
     return chatTranslations[key as keyof typeof chatTranslations] || chatTranslations.Français;
 };
 
+/* ── Time-based dynamic greeting ── */
+const getTimeBasedGreeting = (language?: string, firstName?: string): { title: string; subtitle: string } => {
+    const hour = new Date().getHours();
+    const lang = language || getSelectedLanguage();
+    const name = firstName || '';
+
+    // Determine time period
+    // 5-12: morning, 12-17: afternoon, 17-21: evening, 21-5: night
+    type TimePeriod = 'morning' | 'afternoon' | 'evening' | 'night';
+    let period: TimePeriod;
+    if (hour >= 5 && hour < 12) period = 'morning';
+    else if (hour >= 12 && hour < 17) period = 'afternoon';
+    else if (hour >= 17 && hour < 21) period = 'evening';
+    else period = 'night';
+
+    const greetings: Record<string, Record<TimePeriod, { greeting: string; question: string; subtitle: string }>> = {
+        Français: {
+            morning: {
+                greeting: 'Bonjour',
+                question: 'Comment puis-je vous aider ce matin ?',
+                subtitle: 'Sélectionnez un agent et commençons la journée ensemble.',
+            },
+            afternoon: {
+                greeting: 'Bon après-midi',
+                question: 'Que souhaitez-vous accomplir ?',
+                subtitle: 'Je suis prêt à vous accompagner sur n\'importe quel sujet.',
+            },
+            evening: {
+                greeting: 'Bonsoir',
+                question: 'Sur quoi puis-je vous aider ce soir ?',
+                subtitle: 'Discutons ensemble avant la fin de journée.',
+            },
+            night: {
+                greeting: 'Bonsoir',
+                question: 'Encore au travail ? Je suis là pour vous.',
+                subtitle: 'Posez-moi n\'importe quelle question, je veille avec vous.',
+            },
+        },
+        English: {
+            morning: {
+                greeting: 'Good morning',
+                question: 'How can I help you this morning?',
+                subtitle: 'Select an agent and let\'s kick off the day together.',
+            },
+            afternoon: {
+                greeting: 'Good afternoon',
+                question: 'What would you like to work on?',
+                subtitle: 'I\'m ready to assist you with anything you need.',
+            },
+            evening: {
+                greeting: 'Good evening',
+                question: 'How can I help you tonight?',
+                subtitle: 'Let\'s wrap up the day with a productive conversation.',
+            },
+            night: {
+                greeting: 'Hello',
+                question: 'Still working? I\'m here for you.',
+                subtitle: 'Ask me anything, I\'m here with you.',
+            },
+        },
+        Espagnol: {
+            morning: {
+                greeting: 'Buenos días',
+                question: '¿Cómo puedo ayudarle esta mañana?',
+                subtitle: 'Seleccione un agente y comencemos el día juntos.',
+            },
+            afternoon: {
+                greeting: 'Buenas tardes',
+                question: '¿En qué desea trabajar?',
+                subtitle: 'Estoy listo para acompañarle en cualquier tema.',
+            },
+            evening: {
+                greeting: 'Buenas noches',
+                question: '¿En qué puedo ayudarle esta noche?',
+                subtitle: 'Conversemos antes de terminar el día.',
+            },
+            night: {
+                greeting: 'Buenas noches',
+                question: '¿Aún trabajando? Estoy aquí para usted.',
+                subtitle: 'Pregúnteme lo que necesite, le acompaño.',
+            },
+        },
+        Deutsch: {
+            morning: {
+                greeting: 'Guten Morgen',
+                question: 'Wie kann ich Ihnen heute Morgen helfen?',
+                subtitle: 'Wählen Sie einen Agenten und starten wir den Tag gemeinsam.',
+            },
+            afternoon: {
+                greeting: 'Guten Tag',
+                question: 'Woran möchten Sie arbeiten?',
+                subtitle: 'Ich bin bereit, Sie bei jedem Thema zu unterstützen.',
+            },
+            evening: {
+                greeting: 'Guten Abend',
+                question: 'Wie kann ich Ihnen heute Abend helfen?',
+                subtitle: 'Lassen Sie uns den Tag mit einem Gespräch abrunden.',
+            },
+            night: {
+                greeting: 'Hallo',
+                question: 'Noch wach? Ich bin für Sie da.',
+                subtitle: 'Fragen Sie mich alles, ich bin bei Ihnen.',
+            },
+        },
+    };
+
+    const langGreetings = greetings[lang] || greetings.Français;
+    const { greeting, question, subtitle } = langGreetings[period];
+
+    const title = name
+        ? `${greeting}, ${name} ! ${question}`
+        : `${greeting} ! ${question}`;
+
+    return { title, subtitle };
+};
+
 //agent config modal
 
 interface AgentModalProps {
@@ -1983,6 +2099,13 @@ export default function ChatInterface({
         return (first + last).toUpperCase() || 'U';
     };
     const initials = useMemo(() => getInitialsFromName(), [userProfile.firstName, userProfile.lastName]);
+
+    // Dynamic time-based greeting
+    const dynamicGreeting = useMemo(
+        () => getTimeBasedGreeting(currentLanguage, userProfile.firstName),
+        [currentLanguage, userProfile.firstName]
+    );
+
     const fetchUserProfile = useCallback(async () => {
         if (!isAuthenticated || !userId) return;
         try {
@@ -3432,8 +3555,8 @@ export default function ChatInterface({
                                             </defs>
                                         </svg>
                                     </div>
-                                    <h3 className="empty-title-modern">{t.emptyStateTitle}</h3>
-                                    <p className="empty-subtitle-modern">{t.emptyStateSubtitle}</p>
+                                    <h3 className="empty-title-modern">{dynamicGreeting.title}</h3>
+                                    <p className="empty-subtitle-modern">{dynamicGreeting.subtitle}</p>
                                 </div>
                             ) : (
                                 <>

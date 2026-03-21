@@ -6,20 +6,18 @@ import {KeycloakTokenParsed} from "keycloak-js";
 import "./Sidebar.css";
 import lastFavImage from '../assets/lastfav.png';
 
-// <-- NEW imports
 import {getUser} from "../api/users";
 import {useKeycloakUser} from "../auth/KeycloakProvider";
 import {User} from "../types";
 import {useThemeContext} from "../hooks/ThemeContext";
+import ConversationPanel from "./Sidebar/ConversationPanel";
+import {useConversationSidebar} from "../contexts/ConversationSidebarContext";
 
 const Sidebar: React.FC = () => {
     const navigate = useNavigate();
     const location = useLocation();
     const [isMobile, setIsMobile] = useState(false);
-    // keep original keycloak token state (used for roles fallback)
     const [userProfile, setUserProfile] = useState<KeycloakTokenParsed | null>(null);
-
-    // API user (backend) state — contains first_name, last_name, role, profile_image_url
     const [apiUser, setApiUser] = useState<User | null>(null);
 
     const [isCollapsed, setIsCollapsed] = useState(true);
@@ -27,6 +25,15 @@ const Sidebar: React.FC = () => {
     const [showLanguageDropdown, setShowLanguageDropdown] = useState(false);
     const [selectedLanguage, setSelectedLanguage] = useState<string>("Français");
     const { theme, toggleTheme } = useThemeContext();
+
+    const { isConversationRoute } = useConversationSidebar();
+
+    // Auto-expand sidebar when on conversation route
+    useEffect(() => {
+        if (isConversationRoute && isCollapsed && !isMobile) {
+            setIsCollapsed(false);
+        }
+    }, [isConversationRoute]);
 
     // ref for profile section to compute dropdown fixed position
     const profileSectionRef = useRef<HTMLDivElement>(null);
@@ -304,7 +311,7 @@ const Sidebar: React.FC = () => {
         <>
 
             {/* Sidebar */}
-            <aside className={`sidebar ${isCollapsed ? "collapsed" : ""}`}>
+            <aside className={`sidebar ${isCollapsed ? "collapsed" : ""} ${isConversationRoute && !isCollapsed ? "sidebar--conversations" : ""}`}>
                 {/* Container du logo */}
                 <div className={`sidebar-logo-container ${isCollapsed ? "collapsed" : ""}`}>
                     {isCollapsed ? (
@@ -716,6 +723,47 @@ const Sidebar: React.FC = () => {
 
                         {/* Bouton de collapse */}
                     </nav>
+
+                    {/* Resizable splitter + Conversation panel — only on conversation routes */}
+                    {isConversationRoute && !isCollapsed && (
+                        <>
+                            <div
+                                className="sidebar-splitter"
+                                onMouseDown={(e) => {
+                                    e.preventDefault();
+                                    const startY = e.clientY;
+                                    const nav = e.currentTarget.previousElementSibling as HTMLElement;
+                                    const startHeight = nav.getBoundingClientRect().height;
+
+                                    const onMouseMove = (ev: MouseEvent) => {
+                                        const delta = ev.clientY - startY;
+                                        const newHeight = Math.max(80, Math.min(startHeight + delta, window.innerHeight * 0.6));
+                                        nav.style.maxHeight = `${newHeight}px`;
+                                        nav.style.minHeight = `${newHeight}px`;
+                                    };
+
+                                    const onMouseUp = () => {
+                                        document.removeEventListener('mousemove', onMouseMove);
+                                        document.removeEventListener('mouseup', onMouseUp);
+                                        document.body.style.cursor = '';
+                                        document.body.style.userSelect = '';
+                                    };
+
+                                    document.body.style.cursor = 'row-resize';
+                                    document.body.style.userSelect = 'none';
+                                    document.addEventListener('mousemove', onMouseMove);
+                                    document.addEventListener('mouseup', onMouseUp);
+                                }}
+                            >
+                                <div className="sidebar-splitter__handle" />
+                            </div>
+                            <ConversationPanel
+                                onSelectConversation={() => {
+                                    if (isMobile) setIsCollapsed(true);
+                                }}
+                            />
+                        </>
+                    )}
                 </div>
 
                 {/* Collapse toggle — outside scrollable area so always visible */}
