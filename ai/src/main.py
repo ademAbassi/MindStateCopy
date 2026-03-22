@@ -28,6 +28,7 @@ from .generic_agents.api.routes import llms, files_v2, agents, chat, conversatio
 
 from .platform_core.api.routes import profile
 from .platform_core.api.routes import clients, users, workspaces
+from .platform_core.api.routes import microsoft_auth
 
 from .routes import documents, email_relay, notifications, embed, usage, registration_emails
 from .routes.introspection import KeycloakIntrospectionMiddleware
@@ -186,4 +187,11 @@ log.info("Scrapper Chat Agent API initialized")
 
 
 app.include_router(api_router)
+
+# Microsoft OAuth callback — mounted at root level (/ai/auth/microsoft/callback)
+# Must be accessible without Keycloak token (Microsoft redirects here)
+api_router_public = APIRouter(prefix="/ai")
+api_router_public.include_router(microsoft_auth.router)
+app.include_router(api_router_public)
+
 app.add_middleware(LlmMonitorMiddleware, db_session_factory=SessionLocal)

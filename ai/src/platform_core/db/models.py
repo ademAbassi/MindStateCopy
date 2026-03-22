@@ -145,6 +145,21 @@ class UserProfileModel(Base, TimestampMixin):
     default_model = Column(String)
     prefer_original_language = Column(Boolean, default=True)
 
+    # ── Connectors ──────────────────────────────────────────────────
+    connector_outlook = Column(Boolean, default=False)
+    connector_teams = Column(Boolean, default=False)
+    connector_sharepoint = Column(Boolean, default=False)
+    connector_slack = Column(Boolean, default=False)
+    connector_github = Column(Boolean, default=False)
+    connector_google_drive = Column(Boolean, default=False)
+    connector_gmail = Column(Boolean, default=False)
+
+    # ── Microsoft 365 OAuth tokens (per-user delegated access) ───
+    microsoft_access_token = Column(Text, nullable=True)
+    microsoft_refresh_token = Column(Text, nullable=True)
+    microsoft_token_expiry = Column(DateTime, nullable=True)
+    microsoft_email = Column(String, nullable=True)
+
 
 class UserCreate(BaseModel):
     """Schema for creating a user via the API."""

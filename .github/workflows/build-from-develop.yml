@@ -59,3 +59,28 @@ jobs:
           tags: ghcr.io/mindstateai/ai:latest
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      - name: Install kubectl
+        uses: azure/setup-kubectl@v4
+
+      - name: Deploy kubeconfig
+        run: |
+          mkdir -p $HOME/.kube
+          echo "${{ secrets.HETZNER_KUBECONFIG }}" > $HOME/.kube/config
+          chmod 600 $HOME/.kube/config
+
+      - name: Restart deployments and wait
+        run: |
+          kubectl --kubeconfig=$HOME/.kube/config -n mindstate-ai rollout restart deployment/ui deployment/ai
+
+          echo "Waiting for UI deployment to complete..."
+          kubectl --kubeconfig=$HOME/.kube/config -n mindstate-ai rollout status deployment/ui --timeout=300s
+
+          echo "Waiting for AI deployment to complete..."
+          kubectl --kubeconfig=$HOME/.kube/config -n mindstate-ai rollout status deployment/ai --timeout=300s
+
+          echo "Both deployments restarted successfully!"
+
+      - name: Cleanup kubeconfig
+        if: always()
+        run: rm -f $HOME/.kube/config
