@@ -9,16 +9,20 @@ from typing import Sequence, Union
 
 from alembic import op
 import sqlalchemy as sa
+from sqlalchemy import inspect
 
 # revision identifiers, used by Alembic.
 revision: str = 'a1b2c3d4e5f6'
-down_revision: Union[str, Sequence[str], None] = '3b15b67ad393'
+down_revision: Union[str, Sequence[str], None] = 'c3d4e5f6g7h8'
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
 
 def upgrade() -> None:
-    op.add_column('users', sa.Column('job_title', sa.String(), nullable=True))
+    bind = op.get_bind()
+    columns = [c['name'] for c in inspect(bind).get_columns('users')]
+    if 'job_title' not in columns:
+        op.add_column('users', sa.Column('job_title', sa.String(), nullable=True))
 
 
 def downgrade() -> None:
