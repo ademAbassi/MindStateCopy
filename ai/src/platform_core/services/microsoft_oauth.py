@@ -20,8 +20,8 @@ MICROSOFT_CLIENT_ID = os.getenv("MICROSOFT_CLIENT_ID", "")
 MICROSOFT_CLIENT_SECRET = os.getenv("MICROSOFT_CLIENT_SECRET", "")
 
 # Redirect URI — must match Azure AD app registration
-# In dev: http://localhost:8000/auth/microsoft/callback
-# In prod: https://api.yourdomain.com/auth/microsoft/callback
+# Dev fallback: http://localhost:8000/auth/microsoft/callback
+# Prod: https://ai.mindstate.tech/auth/microsoft/callback
 MICROSOFT_REDIRECT_URI = os.getenv(
     "MICROSOFT_REDIRECT_URI",
     "http://localhost:8000/auth/microsoft/callback"

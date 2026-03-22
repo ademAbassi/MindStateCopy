@@ -24,7 +24,7 @@ from sqlalchemy.orm import Session
 from ai.src.utils.cost import calculate_cost
 from ai.src.platform_core.db.models import LlmUsage
 from ai.src.generic_agents.services.llm_factory import (
-    is_openai_model, is_claude_model, is_grok_model
+    is_openai_model, is_claude_model, is_grok_model, is_nebius_model
 )
 from ai.src.generic_agents.api.routes.llms import AVAILABLE_MODELS
 
@@ -34,6 +34,8 @@ load_dotenv()
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY_GENERIC_AGENT")
 ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY")
 XAI_API_KEY = os.getenv("XAI_API_KEY")
+NEBIUS_API_KEY = os.getenv("NEBIUS_API_KEY")
+NEBIUS_BASE_URL = "https://api.tokenfactory.nebius.com/v1/"
 
 
 class LLMGateway:
@@ -84,6 +86,8 @@ class LLMGateway:
             return "anthropic"
         elif is_grok_model(model):
             return "xai"
+        elif is_nebius_model(model):
+            return "nebius"
         else:
             return "unknown"
     
@@ -125,6 +129,14 @@ class LLMGateway:
             return ChatXAI(
                 model=model,
                 api_key=XAI_API_KEY,
+                temperature=temperature,
+                streaming=streaming,
+            )
+        elif provider == "nebius":
+            return ChatOpenAI(
+                model=model,
+                api_key=NEBIUS_API_KEY,
+                base_url=NEBIUS_BASE_URL,
                 temperature=temperature,
                 streaming=streaming,
             )
