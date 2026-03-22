@@ -1076,15 +1076,32 @@ html, body, #root {
   color: #262626;
 }
 
-/* Titles: keep them subtle (no huge sizes) */
-.ixchat-markdown-core.ixchat-markdown-surface h1,
-.ixchat-markdown-core.ixchat-markdown-surface h2,
-.ixchat-markdown-core.ixchat-markdown-surface h3,
+/* Titles: differentiated hierarchy */
+.ixchat-markdown-core.ixchat-markdown-surface h1 {
+  font-size: 18px;
+  font-weight: 800;
+  margin: 20px 0 10px;
+  color: #1a1a2e;
+  border-bottom: 2px solid var(--insight-primary, #7C3AED);
+  padding-bottom: 6px;
+}
+.ixchat-markdown-core.ixchat-markdown-surface h2 {
+  font-size: 16px;
+  font-weight: 700;
+  margin: 18px 0 8px;
+  color: #1a1a2e;
+}
+.ixchat-markdown-core.ixchat-markdown-surface h3 {
+  font-size: 14.5px;
+  font-weight: 700;
+  margin: 14px 0 6px;
+  color: #333;
+}
 .ixchat-markdown-core.ixchat-markdown-surface h4 {
   font-size: 14px;
-  font-weight: 700;
-  margin: 14px 0 8px;
-  color: #262626;
+  font-weight: 600;
+  margin: 12px 0 6px;
+  color: #444;
 }
 
 /* Paragraph spacing like the screenshot */
@@ -1137,24 +1154,51 @@ html, body, #root {
   font-weight: 700;
 }
 
-/* Tables if ever present */
+/* Tables: professional benchmarking style */
 .ixchat-markdown-core.ixchat-markdown-surface table {
   width: 100%;
   border-collapse: collapse;
-  margin: 10px 0 14px;
+  margin: 12px 0 16px;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  border: 1px solid #e5e7eb;
 }
 
 .ixchat-markdown-core.ixchat-markdown-surface th,
 .ixchat-markdown-core.ixchat-markdown-surface td {
-  border: 1px solid #eee;
-  padding: 8px 10px;
+  border: 1px solid #e5e7eb;
+  padding: 10px 14px;
   text-align: left;
   font-size: 13px;
 }
 
 .ixchat-markdown-core.ixchat-markdown-surface th {
-  background: #fafafa;
+  background: linear-gradient(135deg, #f5f3ff 0%, #ede9fe 100%);
   font-weight: 700;
+  color: #4c1d95;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.ixchat-markdown-core.ixchat-markdown-surface tr:nth-child(even) {
+  background: #fafafa;
+}
+
+.ixchat-markdown-core.ixchat-markdown-surface tr:hover {
+  background: #f5f3ff;
+}
+
+/* Blockquotes for key insights */
+.ixchat-markdown-core.ixchat-markdown-surface blockquote {
+  border-left: 3px solid var(--insight-primary, #7C3AED);
+  background: #f9f7ff;
+  margin: 12px 0;
+  padding: 10px 16px;
+  border-radius: 0 8px 8px 0;
+  font-style: italic;
+  color: #4a4a6a;
 }
 
 .ixchat-markdown-core.ixchat-markdown-surface ul {
