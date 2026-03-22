@@ -1950,3 +1950,90 @@ html, body, #root {
   }
 }
 
+/* ─── Activity Timeline ─── */
+.ixchat-activity-timeline {
+  margin-bottom: 8px;
+  border-radius: 8px;
+  background: #faf9ff;
+  border: 1px solid #ede9fe;
+  overflow: hidden;
+  font-size: 12px;
+  max-width: 320px;
+}
+
+.ixchat-activity-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 6px 10px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  color: #7C3AED;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.ixchat-activity-toggle:hover {
+  background: #f3f0ff;
+}
+
+.ixchat-rotated {
+  transform: rotate(180deg);
+  transition: transform 0.2s ease;
+}
+
+.ixchat-activity-steps {
+  padding: 0 10px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ixchat-activity-step {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 0;
+  color: #6b7280;
+  font-size: 12px;
+  animation: ixchatStepFadeIn 0.2s ease-out;
+}
+
+@keyframes ixchatStepFadeIn {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.ixchat-activity-step.done .ixchat-activity-step-icon {
+  color: #10b981;
+}
+
+.ixchat-activity-step.running .ixchat-activity-step-icon {
+  color: #7C3AED;
+}
+
+.ixchat-activity-step-label {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ixchat-activity-step-duration {
+  color: #9ca3af;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.ixchat-spinning {
+  animation: ixchatSpin 1s linear infinite;
+}
+
+@keyframes ixchatSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+

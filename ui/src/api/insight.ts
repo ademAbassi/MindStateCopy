@@ -37,6 +37,14 @@ export interface HistoryResponse {
   messages: Message[];
 }
 
+export interface ActivityStep {
+  id: string;
+  event: "start" | "end";
+  name: string;
+  label: string;
+  duration_ms?: number;
+}
+
 const API_BASE = "/insight";
 
 export class InsightAgentService {
@@ -60,7 +68,8 @@ export class InsightAgentService {
     userId: string,
     question: string,
     streaming?: boolean,
-    onStreamChunk?: (chunk: string) => void
+    onStreamChunk?: (chunk: string) => void,
+    onActivityStep?: (step: ActivityStep) => void
   ): Promise<ChatResponse> {
     // Streaming mode with fetch
     if (streaming && onStreamChunk) {
@@ -100,14 +109,49 @@ export class InsightAgentService {
 
       const decoder = new TextDecoder();
       let fullResponse = "";
+      let lineBuffer = "";
+      let isNdjson: boolean | null = null;
 
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
 
         const text = decoder.decode(value, { stream: true });
-        fullResponse += text;
-        onStreamChunk(text);
+        if (!text) continue;
+
+        // Auto-detect format on first chunk
+        if (isNdjson === null) {
+          isNdjson = text.trimStart().startsWith("{");
+        }
+
+        if (!isNdjson) {
+          fullResponse += text;
+          onStreamChunk(text);
+          continue;
+        }
+
+        // NDJSON parsing
+        lineBuffer += text;
+        const lines = lineBuffer.split("\n");
+        lineBuffer = lines.pop() || "";
+
+        for (const line of lines) {
+          const trimmed = line.trim();
+          if (!trimmed) continue;
+          try {
+            const data = JSON.parse(trimmed);
+            if (data.type === "token") {
+              fullResponse += data.content;
+              onStreamChunk(data.content);
+            } else if (data.type === "step" && onActivityStep) {
+              onActivityStep(data as ActivityStep);
+            }
+          } catch {
+            // Non-JSON line, treat as plain text
+            fullResponse += trimmed;
+            onStreamChunk(trimmed);
+          }
+        }
       }
 
       console.log(`[INSIGHT] Streaming complete - ID: ${streamConversationId}`);
@@ -154,7 +198,8 @@ export class InsightAgentService {
     question: string,
     conversationId: string,
     streaming?: boolean,
-    onStreamChunk?: (chunk: string) => void
+    onStreamChunk?: (chunk: string) => void,
+    onActivityStep?: (step: ActivityStep) => void
   ): Promise<ChatResponse> {
     // Streaming mode with fetch
     if (streaming && onStreamChunk) {
@@ -190,17 +235,49 @@ export class InsightAgentService {
 
       const decoder = new TextDecoder();
       let fullResponse = "";
+      let lineBuffer = "";
+      let isNdjson: boolean | null = null;
 
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
 
         const text = decoder.decode(value, { stream: true });
-        fullResponse += text;
-        onStreamChunk(text);
+        if (!text) continue;
+
+        if (isNdjson === null) {
+          isNdjson = text.trimStart().startsWith("{");
+        }
+
+        if (!isNdjson) {
+          fullResponse += text;
+          onStreamChunk(text);
+          continue;
+        }
+
+        lineBuffer += text;
+        const lines = lineBuffer.split("\n");
+        lineBuffer = lines.pop() || "";
+
+        for (const line of lines) {
+          const trimmed = line.trim();
+          if (!trimmed) continue;
+          try {
+            const data = JSON.parse(trimmed);
+            if (data.type === "token") {
+              fullResponse += data.content;
+              onStreamChunk(data.content);
+            } else if (data.type === "step" && onActivityStep) {
+              onActivityStep(data as ActivityStep);
+            }
+          } catch {
+            fullResponse += trimmed;
+            onStreamChunk(trimmed);
+          }
+        }
       }
 
-      console.log("[INSIGHT] ✅ Streaming complete");
+      console.log("[INSIGHT] Streaming complete");
       return {
         conversation_id: conversationId,
         answer: fullResponse,

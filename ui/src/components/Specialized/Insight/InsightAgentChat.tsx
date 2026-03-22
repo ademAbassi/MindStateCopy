@@ -1,6 +1,7 @@
 import React, { Children, useEffect, useMemo, useRef, useState } from "react";
 import {
     AlertCircle,
+    Check,
     CheckCircle,
     ChevronDown,
     ChevronRight,
@@ -13,11 +14,12 @@ import {
     Send,
     Trash2,
     X,
+    Zap,
     BarChart3, LayoutGrid, TrendingUp, FileText, MessageCircle,
 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { insightAgentService } from "../../../api/insight";
+import { insightAgentService, ActivityStep } from "../../../api/insight";
 import { useKeycloakUser } from "../../../auth/KeycloakProvider";
 import { getUser } from "../../../api/users";
 import "./InsightAgentInterface.css";
@@ -320,6 +322,16 @@ const InsightAgentInterface: React.FC = () => {
     const [userProfile, setUserProfile] = useState<{ firstName?: string; lastName?: string }>({});
     const [profileImage, setProfileImage] = useState<string | null>(null);
 
+    interface TrackedStep {
+        id: string;
+        name: string;
+        label: string;
+        status: "running" | "done";
+        duration_ms?: number;
+    }
+    const [activitySteps, setActivitySteps] = useState<TrackedStep[]>([]);
+    const [showActivity, setShowActivity] = useState(true);
+
 
 
     const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -598,6 +610,7 @@ const InsightAgentInterface: React.FC = () => {
         setInput("");
         setThinking(true);
         setShowWelcome(false);
+        setActivitySteps([]);
 
         // user + placeholder assistant for streaming
         setMessages((prev) => [
@@ -618,9 +631,22 @@ const InsightAgentInterface: React.FC = () => {
                 });
             };
 
+            const onStep = (step: ActivityStep) => {
+                setActivitySteps((prev) => {
+                    if (step.event === "start") {
+                        return [...prev, { id: step.id, name: step.name, label: step.label, status: "running" as const }];
+                    }
+                    return prev.map((s) =>
+                        s.id === step.id
+                            ? { ...s, status: "done" as const, label: step.label, duration_ms: step.duration_ms }
+                            : s
+                    );
+                });
+            };
+
             const res = conversationId
-                ? await insightAgentService.continueConversation(userId, msg, conversationId, true, onChunk)
-                : await insightAgentService.createConversation(userId, msg, true, onChunk);
+                ? await insightAgentService.continueConversation(userId, msg, conversationId, true, onChunk, onStep)
+                : await insightAgentService.createConversation(userId, msg, true, onChunk, onStep);
 
             if (!conversationId && res.conversation_id) setConversationId(res.conversation_id);
 
@@ -966,13 +992,45 @@ const InsightAgentInterface: React.FC = () => {
                                                             <div className="ixchat-bubble-agent-wrap">
                                                                 <div className="ixchat-markdown-core ixchat-markdown-surface">
                                                                     {showTyping ? (
-                                                                        <div className="ixchat-typing-shell">
-                                                                            <div className="ixchat-typing-dotrow">
-                                                                                <div className="ixchat-typing-dot" />
-                                                                                <div className="ixchat-typing-dot" />
-                                                                                <div className="ixchat-typing-dot" />
+                                                                        <div>
+                                                                            {activitySteps.length > 0 && (
+                                                                                <div className={`ixchat-activity-timeline ${showActivity ? "expanded" : "collapsed"}`}>
+                                                                                    <button className="ixchat-activity-toggle" onClick={() => setShowActivity(!showActivity)}>
+                                                                                        <Zap size={12} />
+                                                                                        <span>{activitySteps.length} {activitySteps.length > 1 ? "steps" : "step"}</span>
+                                                                                        <ChevronDown size={12} className={showActivity ? "ixchat-rotated" : ""} />
+                                                                                    </button>
+                                                                                    {showActivity && (
+                                                                                        <div className="ixchat-activity-steps">
+                                                                                            {activitySteps.map((step) => (
+                                                                                                <div key={step.id} className={`ixchat-activity-step ${step.status}`}>
+                                                                                                    <span className="ixchat-activity-step-icon">
+                                                                                                        {step.status === "running" ? (
+                                                                                                            <Loader2 size={12} className="ixchat-spinning" />
+                                                                                                        ) : (
+                                                                                                            <Check size={12} />
+                                                                                                        )}
+                                                                                                    </span>
+                                                                                                    <span className="ixchat-activity-step-label">{step.label}</span>
+                                                                                                    {step.duration_ms != null && (
+                                                                                                        <span className="ixchat-activity-step-duration">
+                                                                                                            {(step.duration_ms / 1000).toFixed(1)}s
+                                                                                                        </span>
+                                                                                                    )}
+                                                                                                </div>
+                                                                                            ))}
+                                                                                        </div>
+                                                                                    )}
+                                                                                </div>
+                                                                            )}
+                                                                            <div className="ixchat-typing-shell">
+                                                                                <div className="ixchat-typing-dotrow">
+                                                                                    <div className="ixchat-typing-dot" />
+                                                                                    <div className="ixchat-typing-dot" />
+                                                                                    <div className="ixchat-typing-dot" />
+                                                                                </div>
+                                                                                <span>{t.thinking}</span>
                                                                             </div>
-                                                                            <span>{t.thinking}</span>
                                                                         </div>
                                                                     ) : (
                                                                         (() => {
@@ -1032,6 +1090,41 @@ const InsightAgentInterface: React.FC = () => {
                                             </div>
                                         );
                                     })}
+
+                                    {/* Activity timeline shown during streaming (when text is flowing) */}
+                                    {thinking && activitySteps.length > 0 && messages.length > 0 && messages[messages.length - 1].content.trim() !== "" && (
+                                        <div className="ixchat-message-lane ixchat-message-lane-agent">
+                                            <div style={{ width: '36px', flexShrink: 0 }} />
+                                            <div className={`ixchat-activity-timeline ${showActivity ? "expanded" : "collapsed"}`}>
+                                                <button className="ixchat-activity-toggle" onClick={() => setShowActivity(!showActivity)}>
+                                                    <Zap size={12} />
+                                                    <span>{activitySteps.length} {activitySteps.length > 1 ? "steps" : "step"}</span>
+                                                    <ChevronDown size={12} className={showActivity ? "ixchat-rotated" : ""} />
+                                                </button>
+                                                {showActivity && (
+                                                    <div className="ixchat-activity-steps">
+                                                        {activitySteps.map((step) => (
+                                                            <div key={step.id} className={`ixchat-activity-step ${step.status}`}>
+                                                                <span className="ixchat-activity-step-icon">
+                                                                    {step.status === "running" ? (
+                                                                        <Loader2 size={12} className="ixchat-spinning" />
+                                                                    ) : (
+                                                                        <Check size={12} />
+                                                                    )}
+                                                                </span>
+                                                                <span className="ixchat-activity-step-label">{step.label}</span>
+                                                                {step.duration_ms != null && (
+                                                                    <span className="ixchat-activity-step-duration">
+                                                                        {(step.duration_ms / 1000).toFixed(1)}s
+                                                                    </span>
+                                                                )}
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </div>
+                                    )}
 
                                     {/* sentinel for reliable scroll-to-bottom */}
                                     <div ref={messagesEndRef} />
