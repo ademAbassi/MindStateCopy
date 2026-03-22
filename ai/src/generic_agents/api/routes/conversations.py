@@ -1,6 +1,7 @@
 # ai/src/generic_agents/api/routes/conversations.py
 from uuid import uuid4
 from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import HTMLResponse, Response
 from sqlalchemy.orm import Session
 from sqlalchemy import text
 
@@ -8,6 +9,7 @@ from ai.src.data.db import get_db
 from ai.src.generic_agents.db.models import Conversation, GenericAgentHistory
 from ai.src.generic_agents.services.agent import get_chat_history
 from ai.src.generic_agents.services import file_service
+from ai.src.generic_agents.services.report_service import generate_discussion_report_pdf
 from ai.src.generic_agents.utils.logger import log
 
 router = APIRouter(prefix="/conversations", tags=["Conversations"])
@@ -428,3 +430,50 @@ def fork_conversation(
         log.error(f"[CONVERSATIONS] Failed to fork conversation: {str(e)}")
         db.rollback()
         raise HTTPException(status_code=500, detail=f"Fork failed: {str(e)}")
+
+
+@router.get("/{conversation_id}/report")
+async def get_conversation_report(
+    conversation_id: str,
+    user_id: str = Query(...),
+    db: Session = Depends(get_db),
+):
+    """
+    Generate a premium PDF discussion report for a conversation.
+
+    Returns a PDF file containing:
+    - Executive summary (LLM-generated)
+    - Topics discussed
+    - Key insights and results
+    - Tools used during the discussion
+    - Recommendations and advice
+    - Full conversation body
+
+    Access rules: same as get_conversation_messages (owner or shared).
+    """
+    try:
+        log.info(f"[REPORT] User {user_id} requesting PDF report for conversation: {conversation_id}")
+
+        pdf_bytes = await generate_discussion_report_pdf(
+            conversation_id=conversation_id,
+            user_id=user_id,
+            db=db,
+        )
+
+        filename = f"rapport-discussion-{conversation_id[:8]}.pdf"
+
+        return Response(
+            content=pdf_bytes,
+            media_type="application/pdf",
+            headers={
+                "Content-Disposition": f'attachment; filename="{filename}"',
+            },
+        )
+
+    except ValueError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except PermissionError as e:
+        raise HTTPException(status_code=403, detail=str(e))
+    except Exception as e:
+        log.error(f"[REPORT] Failed to generate report: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Report generation failed: {str(e)}")

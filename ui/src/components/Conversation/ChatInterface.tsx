@@ -17,7 +17,7 @@ import { getTeamsByUser } from "../../api/agentTeams";
 import { getContactsByUser, createContact, deleteContact, type EmailContact } from "../../api/contacts";
 import { STATIC_AGENTS_BASE, translateStaticAgent } from "../../constants/staticAgents";
 import { useRealtimeVoice } from "../../hooks/useRealtimeVoice";
-import { deleteConversation, forkConversation, getConversationMessages, shareConversation, updateConversationMcpSettings } from "../../api/conversations";
+import { deleteConversation, forkConversation, generateConversationReport, getConversationMessages, shareConversation, updateConversationMcpSettings } from "../../api/conversations";
 import { getLLMs, getUserEffectiveDefault, setDefaultLLM } from "../../api/llms";
 import { getUser } from "../../api/users";
 import { useKeycloakUser } from "../../auth/KeycloakProvider";
@@ -166,6 +166,9 @@ const chatTranslations = {
         downloadCodeTitle: "Télécharger le code",
         downloadedTitle: "Téléchargé !",
         downloadLabel: "Télécharger",
+        generateReportLabel: "Générer un rapport",
+        generatingReportLabel: "Génération en cours...",
+        reportError: "Erreur lors de la génération du rapport",
         deleteLabel: "Supprimer",
         workspaceFallback: "Pas d'espace sélectionné",
         emptyStateAlt: "Aucun message",
@@ -247,6 +250,9 @@ const chatTranslations = {
         downloadCodeTitle: "Download code",
         downloadedTitle: "Downloaded!",
         downloadLabel: "Download",
+        generateReportLabel: "Generate Report",
+        generatingReportLabel: "Generating...",
+        reportError: "Failed to generate report",
         deleteLabel: "Delete",
         workspaceFallback: "No workspace selected",
         emptyStateAlt: "No messages",
@@ -404,6 +410,9 @@ const chatTranslations = {
         downloadCodeTitle: "Code herunterladen",
         downloadedTitle: "Heruntergeladen!",
         downloadLabel: "Herunterladen",
+        generateReportLabel: "Bericht erstellen",
+        generatingReportLabel: "Wird erstellt...",
+        reportError: "Fehler beim Erstellen des Berichts",
         deleteLabel: "Löschen",
         workspaceFallback: "Kein Arbeitsbereich ausgewählt",
         emptyStateAlt: "Keine Nachrichten",
@@ -2182,6 +2191,9 @@ export default function ChatInterface({
     const [activitySteps, setActivitySteps] = useState<TrackedStep[]>([]);
     const [showActivity, setShowActivity] = useState(true);
 
+    // Report generation state
+    const [isGeneratingReport, setIsGeneratingReport] = useState(false);
+
     // Quota indicator refresh trigger
     const [quotaRefresh, setQuotaRefresh] = useState(0);
     const [quotaExceeded, setQuotaExceeded] = useState(false);
@@ -3247,6 +3259,31 @@ export default function ChatInterface({
         }
     };
 
+    /* ------------------------ Generate Discussion Report (PDF) ----------- */
+    const handleGenerateReport = async () => {
+        if (!activeConversationId || !userId) return;
+        setIsGeneratingReport(true);
+        setShowHeaderMenu(false);
+        try {
+            const pdfBlob = await generateConversationReport(activeConversationId, userId);
+
+            // Download the PDF
+            const url = URL.createObjectURL(pdfBlob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `rapport-discussion-${activeConversationId.slice(0, 8)}.pdf`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        } catch (err) {
+            console.error("Report generation error:", err);
+            toast.error(t.reportError);
+        } finally {
+            setIsGeneratingReport(false);
+        }
+    };
+
 
     /* ------------------------ Smart auto-scroll (ChatGPT-style) ----------- */
     const messagesContainerRef = useRef<HTMLDivElement | null>(null);
@@ -4065,6 +4102,26 @@ export default function ChatInterface({
                                                     <line x1="12" y1="15" x2="12" y2="3"></line>
                                                 </svg>
                                                 <span>{t.downloadLabel}</span>
+                                            </div>
+                                            <div
+                                                className={`header-menu-item${isGeneratingReport ? ' disabled' : ''}`}
+                                                onClick={!isGeneratingReport ? handleGenerateReport : undefined}
+                                                style={isGeneratingReport ? { opacity: 0.6, cursor: 'not-allowed' } : undefined}
+                                            >
+                                                {isGeneratingReport ? (
+                                                    <Loader2 size={20} className="spinning" style={{ color: '#6366f1' }} />
+                                                ) : (
+                                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6366f1" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                                                        <polyline points="14 2 14 8 20 8"></polyline>
+                                                        <line x1="16" y1="13" x2="8" y2="13"></line>
+                                                        <line x1="16" y1="17" x2="8" y2="17"></line>
+                                                        <polyline points="10 9 9 9 8 9"></polyline>
+                                                    </svg>
+                                                )}
+                                                <span style={{ color: isGeneratingReport ? '#6366f1' : undefined }}>
+                                                    {isGeneratingReport ? t.generatingReportLabel : t.generateReportLabel}
+                                                </span>
                                             </div>
                                             <div
                                                 className="header-menu-item delete"
