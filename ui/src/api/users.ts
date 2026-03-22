@@ -28,6 +28,7 @@ export interface AdminUpdateUserPayload {
   last_name?: string;
   email?: string;
   phone?: string;
+  job_title?: string;
   password?: string;
   role?: string;
   default_workspace_id?: string;

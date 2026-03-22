@@ -11,9 +11,10 @@ import { FileIcon } from "@untitledui/file-icons";
 import { createPortal } from "react-dom";
 import toast from "react-hot-toast";
 import { IconX } from "@tabler/icons-react";
-import { FaCheck, FaCopy, FaDownload, FaRobot, FaStop, FaTimes, FaUsers } from "react-icons/fa";
+import { FaAddressBook, FaCheck, FaCopy, FaDownload, FaEnvelope, FaPlus, FaRobot, FaStop, FaTimes, FaTrash, FaUsers } from "react-icons/fa";
 import { createAgent, getAgentsByUser, sendMessage, type ActivityStep, type ToolSuggestion } from "../../api/agents";
 import { getTeamsByUser } from "../../api/agentTeams";
+import { getContactsByUser, createContact, deleteContact, type EmailContact } from "../../api/contacts";
 import { STATIC_AGENTS_BASE, translateStaticAgent } from "../../constants/staticAgents";
 import { useRealtimeVoice } from "../../hooks/useRealtimeVoice";
 import { deleteConversation, forkConversation, getConversationMessages, shareConversation, updateConversationMcpSettings } from "../../api/conversations";
@@ -873,6 +874,9 @@ interface Agent {
     id: string | number;
     name?: string;
     isTeam?: boolean;
+    isContact?: boolean;
+    contactEmail?: string;
+    contactId?: number;
 }
 
 interface LLM {
@@ -2475,7 +2479,11 @@ export default function ChatInterface({
     // @mention functionality
     const [showAgentDropdown, setShowAgentDropdown] = useState(false);
     const [mentionSearch, setMentionSearch] = useState("");
-    const [dropdownTab, setDropdownTab] = useState<"agents" | "teams">("agents");
+    const [dropdownTab, setDropdownTab] = useState<"agents" | "teams" | "contacts">("agents");
+    const [contacts, setContacts] = useState<EmailContact[]>([]);
+    const [showAddContact, setShowAddContact] = useState(false);
+    const [newContactName, setNewContactName] = useState("");
+    const [newContactEmail, setNewContactEmail] = useState("");
     const [mentionStartIndex, setMentionStartIndex] = useState(-1);
 
     const messagesEndRef = useRef<HTMLDivElement | null>(null);
@@ -2657,6 +2665,12 @@ export default function ChatInterface({
                         isTeam: true,
                     }));
                 } catch { /* teams loading is optional */ }
+
+                // Load user contacts (address book)
+                try {
+                    const contactsData = await getContactsByUser(userId);
+                    setContacts(contactsData.contacts || []);
+                } catch { /* contacts loading is optional */ }
 
                 // Merge: static agents first, then custom agents, then teams
                 const allAgents: Agent[] = [
@@ -3415,9 +3429,62 @@ export default function ChatInterface({
 
     const filteredAgents = agents.filter((agent) => {
         const matchesSearch = (agent.name || `Agent ${agent.id}`).toLowerCase().includes(mentionSearch);
+        if (dropdownTab === "contacts") return false; // contacts handled separately
         if (dropdownTab === "teams") return matchesSearch && agent.isTeam;
         return matchesSearch && !agent.isTeam;
     });
+
+    const filteredContacts = contacts.filter((c) => {
+        if (dropdownTab !== "contacts") return false;
+        const search = mentionSearch.toLowerCase();
+        return (
+            (c.name || "").toLowerCase().includes(search) ||
+            c.email.toLowerCase().includes(search) ||
+            (c.company || "").toLowerCase().includes(search)
+        );
+    });
+
+    const handleAddContact = async () => {
+        if (!newContactEmail.trim() || !userId) return;
+        try {
+            await createContact({
+                userId,
+                name: newContactName.trim() || undefined,
+                email: newContactEmail.trim(),
+            });
+            // Reload contacts
+            const contactsData = await getContactsByUser(userId);
+            setContacts(contactsData.contacts || []);
+            setNewContactName("");
+            setNewContactEmail("");
+            setShowAddContact(false);
+        } catch {
+            // silently fail
+        }
+    };
+
+    const handleDeleteContact = async (contactId: number, e: React.MouseEvent) => {
+        e.stopPropagation();
+        try {
+            await deleteContact(contactId);
+            setContacts(prev => prev.filter(c => c.id !== contactId));
+        } catch { /* silent */ }
+    };
+
+    const selectContact = (contact: EmailContact) => {
+        // Insert the contact's email into the input for the chatbot to use
+        setInput(prev => {
+            if (mentionStartIndex >= 0) {
+                const before = prev.slice(0, mentionStartIndex);
+                const after = prev.slice(mentionStartIndex + (mentionSearch.length + 1));
+                return `${before}${contact.email} ${after}`.replace(/\s{2,}/g, ' ').trimStart();
+            }
+            return `${prev.trimEnd()} ${contact.email} `.trimStart();
+        });
+        setShowAgentDropdown(false);
+        setMentionSearch("");
+        inputRef.current?.focus();
+    };
 
     /* ----------------------------- Send Message ----------------------------- */
     const handleSend = async (promptOverride?: string, skipSuggestions?: boolean, toolOverrides?: { webSearch?: boolean; codeInterpreter?: boolean }) => {
@@ -4499,7 +4566,7 @@ export default function ChatInterface({
                             {/* Textarea / Input area */}
                             <div className="input-textarea-wrapper">
                                 {/* @Mention Dropdown */}
-                                {showAgentDropdown && agents.length > 0 && (
+                                {showAgentDropdown && (agents.length > 0 || contacts.length > 0) && (
                                     <div className="agent-dropdown-modern">
                                         <div className="agent-dropdown-tabs">
                                             <button
@@ -4516,26 +4583,122 @@ export default function ChatInterface({
                                                 <FaUsers size={11} />
                                                 Teams
                                             </button>
+                                            <button
+                                                className={`agent-dropdown-tab ${dropdownTab === "contacts" ? "active" : ""}`}
+                                                onClick={() => { setDropdownTab("contacts"); setShowAddContact(false); }}
+                                            >
+                                                <FaAddressBook size={11} />
+                                                Contacts
+                                            </button>
                                         </div>
-                                        {filteredAgents.length > 0 ? (
-                                            filteredAgents.map((agent) => (
-                                                <div
-                                                    key={String(agent.id)}
-                                                    className={`agent-dropdown-item-modern ${agent.isTeam ? "agent-dropdown-team" : ""}`}
-                                                    onClick={() => selectAgent(agent)}
-                                                >
-                                                    <span className={`agent-avatar-modern ${agent.isTeam ? "agent-avatar-team" : ""}`}>
-                                                        {agent.isTeam ? <FaUsers size={14} /> : (agent.name || `Agent ${agent.id}`)[0].toUpperCase()}
-                                                    </span>
-                                                    <span className="agent-name-modern">
-                                                        {agent.name || `Agent ${agent.id}`}
-                                                    </span>
-                                                    {agent.isTeam && <span className="agent-team-badge">Team</span>}
-                                                </div>
-                                            ))
-                                        ) : (
-                                            <div className="agent-dropdown-empty">
-                                                {dropdownTab === "teams" ? "Aucune team" : "Aucun agent"}
+
+                                        {/* Agents & Teams tab content */}
+                                        {dropdownTab !== "contacts" && (
+                                            <>
+                                                {filteredAgents.length > 0 ? (
+                                                    filteredAgents.map((agent) => (
+                                                        <div
+                                                            key={String(agent.id)}
+                                                            className={`agent-dropdown-item-modern ${agent.isTeam ? "agent-dropdown-team" : ""}`}
+                                                            onClick={() => selectAgent(agent)}
+                                                        >
+                                                            <span className={`agent-avatar-modern ${agent.isTeam ? "agent-avatar-team" : ""}`}>
+                                                                {agent.isTeam ? <FaUsers size={14} /> : (agent.name || `Agent ${agent.id}`)[0].toUpperCase()}
+                                                            </span>
+                                                            <span className="agent-name-modern">
+                                                                {agent.name || `Agent ${agent.id}`}
+                                                            </span>
+                                                            {agent.isTeam && <span className="agent-team-badge">Team</span>}
+                                                        </div>
+                                                    ))
+                                                ) : (
+                                                    <div className="agent-dropdown-empty">
+                                                        {dropdownTab === "teams" ? "Aucune team" : "Aucun agent"}
+                                                    </div>
+                                                )}
+                                            </>
+                                        )}
+
+                                        {/* Contacts tab content */}
+                                        {dropdownTab === "contacts" && (
+                                            <div className="contacts-tab-content">
+                                                {filteredContacts.length > 0 ? (
+                                                    filteredContacts.map((contact) => (
+                                                        <div
+                                                            key={contact.id}
+                                                            className="agent-dropdown-item-modern contact-item"
+                                                            onClick={() => selectContact(contact)}
+                                                        >
+                                                            <span className="agent-avatar-modern contact-avatar">
+                                                                <FaEnvelope size={12} />
+                                                            </span>
+                                                            <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0 }}>
+                                                                <span className="agent-name-modern" style={{ fontSize: 13 }}>
+                                                                    {contact.name || contact.email}
+                                                                </span>
+                                                                {contact.name && (
+                                                                    <span style={{ fontSize: 11, opacity: 0.6, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                                                        {contact.email}
+                                                                    </span>
+                                                                )}
+                                                            </div>
+                                                            {contact.label && (
+                                                                <span className="agent-team-badge" style={{ background: '#E0E7FF', color: '#4338CA', fontSize: 10 }}>
+                                                                    {contact.label}
+                                                                </span>
+                                                            )}
+                                                            <button
+                                                                className="contact-delete-btn"
+                                                                onClick={(e) => handleDeleteContact(contact.id, e)}
+                                                                title="Supprimer"
+                                                            >
+                                                                <FaTrash size={10} />
+                                                            </button>
+                                                        </div>
+                                                    ))
+                                                ) : (
+                                                    <div className="agent-dropdown-empty">
+                                                        Aucun contact
+                                                    </div>
+                                                )}
+
+                                                {/* Add contact form */}
+                                                {showAddContact ? (
+                                                    <div className="add-contact-form">
+                                                        <input
+                                                            type="text"
+                                                            placeholder="Nom (optionnel)"
+                                                            value={newContactName}
+                                                            onChange={(e) => setNewContactName(e.target.value)}
+                                                            className="add-contact-input"
+                                                            onClick={(e) => e.stopPropagation()}
+                                                        />
+                                                        <input
+                                                            type="email"
+                                                            placeholder="Email *"
+                                                            value={newContactEmail}
+                                                            onChange={(e) => setNewContactEmail(e.target.value)}
+                                                            className="add-contact-input"
+                                                            onClick={(e) => e.stopPropagation()}
+                                                            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleAddContact(); } }}
+                                                        />
+                                                        <div style={{ display: 'flex', gap: 6 }}>
+                                                            <button className="add-contact-save-btn" onClick={(e) => { e.stopPropagation(); handleAddContact(); }}>
+                                                                <FaCheck size={10} /> Ajouter
+                                                            </button>
+                                                            <button className="add-contact-cancel-btn" onClick={(e) => { e.stopPropagation(); setShowAddContact(false); }}>
+                                                                <FaTimes size={10} />
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                ) : (
+                                                    <button
+                                                        className="add-contact-btn"
+                                                        onClick={(e) => { e.stopPropagation(); setShowAddContact(true); }}
+                                                    >
+                                                        <FaPlus size={10} /> Nouveau contact
+                                                    </button>
+                                                )}
                                             </div>
                                         )}
                                     </div>

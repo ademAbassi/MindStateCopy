@@ -43,6 +43,7 @@ def serialize_user(record: UserModel, db_session: Session) -> dict:
         "last_name": record.last_name,
         "email": record.email,
         "phone": record.phone,
+        "job_title": record.job_title or "",
         "role": record.role,
         "status": record.status,
         "created_at": record.created_at.isoformat() if record.created_at else None,
@@ -645,6 +646,10 @@ def update_user(user_id: str, payload: AdminUpdateUser, request: Request, db: Se
         record.phone = payload.phone
         updated = True
 
+    if payload.job_title is not None:
+        record.job_title = payload.job_title
+        updated = True
+
     if payload.costs_limit is not None:
         record.costs_limit = payload.costs_limit
         updated = True
@@ -760,6 +765,10 @@ def update_own_profile(user_id: str, payload: AdminUpdateUser, request: Request,
 
     if payload.phone is not None:
         record.phone = payload.phone
+        updated = True
+
+    if payload.job_title is not None:
+        record.job_title = payload.job_title
         updated = True
 
     # NEW: allow user to set default_workspace_id (persist in DB)

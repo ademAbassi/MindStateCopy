@@ -68,12 +68,14 @@ def _resolve_sender_context(request, user_id: str, db: Session):
             
             info["role"] = getattr(user, "role", None)
             info["phone"] = getattr(user, "phone", None)
+            info["job_title"] = getattr(user, "job_title", None) or ""
             if not info.get("first_name"):
                 info["first_name"] = getattr(user, "first_name", "")
             if not info.get("last_name"):
                 info["last_name"] = getattr(user, "last_name", "")
             if email:
                 info["email"] = email
+                info["user_id"] = user_id
                 
     except Exception as e:
         log.warning(f"[CHAT_ROUTES] Failed to query user info from DB: {e}")
@@ -185,7 +187,11 @@ async def start_chat(
                     headers={"X-Conversation-Id": conversation.id}
                 )
 
-        # 7. Create LangChain agent
+        # 7. Resolve sender context (name, email, job_title)
+        sender_email, sender_info = _resolve_sender_context(request, user_id, db)
+        set_sender_context(sender_email, sender_info)
+
+        # 8. Create LangChain agent (with user context in system prompt)
         agent_instance = await chat_service_v2.create_agent_instance(
             agent=agent,
             model=model,
@@ -194,11 +200,8 @@ async def start_chat(
             enable_code_interpreter=enable_code_interpreter,
             db=db,
             streaming=streaming,
+            sender_info=sender_info,
         )
-
-        # 8. Set tool context (e.g. email sender)
-        sender_email, sender_info = _resolve_sender_context(request, user_id, db)
-        set_sender_context(sender_email, sender_info)
 
         # 9. Run agent - streaming or regular
         if streaming:
@@ -334,7 +337,11 @@ async def continue_chat(
                     headers={"X-Conversation-Id": conversation.id}
                 )
 
-        # 7. Create LangChain agent
+        # 7. Resolve sender context (name, email, job_title)
+        sender_email, sender_info = _resolve_sender_context(request, user_id, db)
+        set_sender_context(sender_email, sender_info)
+
+        # 8. Create LangChain agent (with user context in system prompt)
         agent_instance = await chat_service_v2.create_agent_instance(
             agent=agent,
             model=model,
@@ -343,11 +350,8 @@ async def continue_chat(
             enable_code_interpreter=enable_code_interpreter,
             db=db,
             streaming=streaming,
+            sender_info=sender_info,
         )
-
-        # 8. Set tool context (e.g. email sender)
-        sender_email, sender_info = _resolve_sender_context(request, user_id, db)
-        set_sender_context(sender_email, sender_info)
 
         # 9. Run agent - streaming or regular
         if streaming:

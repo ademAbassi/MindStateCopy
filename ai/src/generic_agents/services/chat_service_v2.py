@@ -254,6 +254,7 @@ async def create_agent_instance(
     enable_code_interpreter: bool,
     db: Session,
     streaming: bool = True,
+    sender_info: dict = None,
 ):
     """
     Create LangChain agent instance with configured tools.
@@ -287,6 +288,7 @@ async def create_agent_instance(
         github_repo_url=github_repo_url,
         conversation_id=conversation_id,
         streaming=streaming,
+        sender_info=sender_info,
     )
     
     return agent_instance

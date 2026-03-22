@@ -48,6 +48,38 @@ class EmailInput(BaseModel):
     )
 
 
+def _auto_save_contact(user_id: str, email: str):
+    """Auto-save recipient as a contact (fire-and-forget)."""
+    try:
+        from ai.src.data.db import SessionLocal
+        from ai.src.platform_core.db.models import EmailContact
+        from datetime import datetime
+
+        db = SessionLocal()
+        try:
+            existing = (
+                db.query(EmailContact)
+                .filter(EmailContact.user_id == user_id, EmailContact.email == email)
+                .first()
+            )
+            if existing:
+                existing.usage_count = (existing.usage_count or 0) + 1
+                existing.last_used_at = datetime.utcnow()
+            else:
+                db.add(EmailContact(
+                    user_id=user_id,
+                    email=email,
+                    usage_count=1,
+                    last_used_at=datetime.utcnow(),
+                ))
+            db.commit()
+            log.info(f"[EMAIL_TOOL] Auto-saved contact: {email}")
+        finally:
+            db.close()
+    except Exception as e:
+        log.warning(f"[EMAIL_TOOL] Failed to auto-save contact {email}: {e}")
+
+
 def email_sender(to: str, subject: str, body: str, cc: Optional[List[str]] = None, bcc: Optional[List[str]] = None):
     sender = get_sender_email()
     sender_info = get_sender_info()
@@ -67,6 +99,16 @@ def email_sender(to: str, subject: str, body: str, cc: Optional[List[str]] = Non
         sender_email=sender,
         sender_info=sender_info,
     )
+
+    # Auto-save recipients as contacts
+    if result.get("status") == "success" and sender_info:
+        user_id = sender_info.get("user_id", "")
+        if user_id:
+            _auto_save_contact(user_id, to)
+            for addr in (cc or []):
+                _auto_save_contact(user_id, addr)
+            for addr in (bcc or []):
+                _auto_save_contact(user_id, addr)
 
     return result
 

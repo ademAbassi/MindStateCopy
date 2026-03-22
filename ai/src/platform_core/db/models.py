@@ -37,6 +37,7 @@ class UserModel(Base, TimestampMixin):
     last_name = Column(String)
     email = Column(String, unique=True, index=True)
     phone = Column(String)
+    job_title = Column(String, nullable=True)   # e.g. "CEO", "CFO", "Directeur Commercial"
     status = Column(String, default="offline")
     last_connection = Column(DateTime, default=datetime.utcnow)
     role = Column(String, default="user")           # e.g. "user", "admin", ...
@@ -197,6 +198,22 @@ class AgentTeamConnection(Base, TimestampMixin):
     team = relationship("AgentTeam", back_populates="connections")
     from_member = relationship("AgentTeamMember", foreign_keys=[from_member_id])
     to_member = relationship("AgentTeamMember", foreign_keys=[to_member_id])
+
+
+class EmailContact(Base, TimestampMixin):
+    __tablename__ = "email_contacts"
+    __table_args__ = (
+        UniqueConstraint("user_id", "email", name="uq_user_email_contact"),
+    )
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    user_id = Column(String, nullable=False, index=True)
+    name = Column(String, nullable=True)
+    email = Column(String, nullable=False)
+    company = Column(String, nullable=True)
+    label = Column(String, nullable=True)          # e.g. "Client", "Fournisseur", "Interne"
+    usage_count = Column(Integer, nullable=False, default=0)
+    last_used_at = Column(DateTime, nullable=True)
 
 
 class MessageRequest(BaseModel):

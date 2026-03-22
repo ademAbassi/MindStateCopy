@@ -1602,6 +1602,126 @@
     font-size: 12px;
 }
 
+/* ========== Contacts Tab ========== */
+
+.contacts-tab-content {
+    display: flex;
+    flex-direction: column;
+}
+
+.contact-avatar {
+    background: #E0E7FF !important;
+    color: #4338CA !important;
+}
+
+.contact-item {
+    position: relative;
+}
+
+.contact-delete-btn {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    background: transparent;
+    color: #ef4444;
+    cursor: pointer;
+    padding: 4px;
+    border-radius: 4px;
+    opacity: 0.5;
+    transition: opacity 0.15s;
+    flex-shrink: 0;
+}
+
+.contact-item:hover .contact-delete-btn {
+    display: flex;
+}
+
+.contact-delete-btn:hover {
+    opacity: 1;
+    background: #fef2f2;
+}
+
+.add-contact-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px;
+    margin: 4px 0 2px;
+    border: 1px dashed #d1d5db;
+    background: transparent;
+    color: #7C3AED;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    border-radius: 6px;
+    transition: all 0.15s;
+}
+
+.add-contact-btn:hover {
+    background: #f5f3ff;
+    border-color: #7C3AED;
+}
+
+.add-contact-form {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 4px;
+    border-top: 1px solid #f3f4f6;
+    margin-top: 4px;
+}
+
+.add-contact-input {
+    padding: 6px 10px;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    font-size: 12px;
+    outline: none;
+    transition: border-color 0.15s;
+}
+
+.add-contact-input:focus {
+    border-color: #7C3AED;
+}
+
+.add-contact-save-btn {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 5px 12px;
+    border: none;
+    background: #7C3AED;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: background 0.15s;
+}
+
+.add-contact-save-btn:hover {
+    background: #6D28D9;
+}
+
+.add-contact-cancel-btn {
+    display: flex;
+    align-items: center;
+    padding: 5px 8px;
+    border: 1px solid #e5e7eb;
+    background: transparent;
+    color: #6b7280;
+    font-size: 11px;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: all 0.15s;
+}
+
+.add-contact-cancel-btn:hover {
+    background: #f3f4f6;
+}
+
 /* ========== Live Activity Timeline ========== */
 .activity-timeline {
     margin-bottom: 8px;

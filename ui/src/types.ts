@@ -71,6 +71,7 @@ export interface User {
     last_name: string;
     email: string;
     phone: string;
+    job_title?: string;
     prompt?: string;
     selected_agent?: string;
     status?: string;

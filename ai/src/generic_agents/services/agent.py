@@ -36,6 +36,7 @@ async def create_generic_agent(
     github_repo_url: Optional[str] = None,
     conversation_id: Optional[str] = None,
     streaming: bool = True,
+    sender_info: dict = None,
 ):
     """
     Create a generic LangChain agent with requested tools.
@@ -116,6 +117,7 @@ async def create_generic_agent(
         enable_sharepoint_mcp=enable_sharepoint_mcp,
         github_repo_url=github_repo_url,
         model_name=model,
+        sender_info=sender_info,
     )
     
     # Create agent

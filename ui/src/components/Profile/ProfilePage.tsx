@@ -25,6 +25,7 @@ export default function ProfilePage() {
     const { userId } = useKeycloakUser();
 
     const [phone, setPhone] = useState<string>("");
+    const [jobTitle, setJobTitle] = useState<string>("");
     const [givenName, setGivenName] = useState<string>("");
     const [familyName, setFamilyName] = useState<string>("");
     const [email, setEmail] = useState<string>("");
@@ -68,6 +69,8 @@ export default function ProfilePage() {
             copyIdTitle: "Copy ID",
             phoneLabel: "Phone",
             phonePlaceholder: "Phone",
+            jobTitleLabel: "Job Title / Function",
+            jobTitlePlaceholder: "e.g. CEO, CFO, Sales Director...",
             lastConnectionLabel: "Last connection",
             defaultPreferencesTitle: "Default preferences",
             languageLabel: "Language",
@@ -99,6 +102,8 @@ export default function ProfilePage() {
             copyIdTitle: "Copier ID",
             phoneLabel: "Téléphone",
             phonePlaceholder: "Téléphone",
+            jobTitleLabel: "Fonction / Titre",
+            jobTitlePlaceholder: "ex: CEO, CFO, Directeur Commercial...",
             lastConnectionLabel: "Dernière connexion",
             defaultPreferencesTitle: "Préférences par défaut",
             languageLabel: "Langue",
@@ -130,6 +135,8 @@ export default function ProfilePage() {
             copyIdTitle: "Copiar ID",
             phoneLabel: "Teléfono",
             phonePlaceholder: "Teléfono",
+            jobTitleLabel: "Cargo / Función",
+            jobTitlePlaceholder: "ej: CEO, CFO, Director Comercial...",
             lastConnectionLabel: "Última conexión",
             defaultPreferencesTitle: "Preferencias predeterminadas",
             languageLabel: "Idioma",
@@ -161,6 +168,8 @@ export default function ProfilePage() {
             copyIdTitle: "ID kopieren",
             phoneLabel: "Telefon",
             phonePlaceholder: "Telefon",
+            jobTitleLabel: "Funktion / Titel",
+            jobTitlePlaceholder: "z.B. CEO, CFO, Vertriebsleiter...",
             lastConnectionLabel: "Letzte Verbindung",
             defaultPreferencesTitle: "Standardeinstellungen",
             languageLabel: "Sprache",
@@ -235,6 +244,7 @@ export default function ProfilePage() {
             setFamilyName(data.last_name ?? "");
             setEmail(data.email ?? "");
             setPhone(data?.phone || "");
+            setJobTitle(data?.job_title || "");
             setAvailableLLMs(llmsData.llms);
             setDefaultModel(defaultLLMData.model);
             setDefaultWorkspaceId(data.default_workspace_id ?? "");
@@ -274,6 +284,7 @@ export default function ProfilePage() {
                 last_name: familyName,
                 email: email,
                 phone: phone,
+                job_title: jobTitle,
                 default_workspace_id: defaultWorkspaceId,
             });
             await updateProfile(userId, {
@@ -502,6 +513,19 @@ export default function ProfilePage() {
                                         value={phone}
                                         onChange={e => setPhone(e.target.value)}
                                         placeholder={t.phonePlaceholder}
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="info-row">
+                                <div className="info-col" style={{ flex: 1 }}>
+                                    <div className="field-label">{t.jobTitleLabel}</div>
+                                    <input
+                                        type="text"
+                                        className="field-input"
+                                        value={jobTitle}
+                                        onChange={e => setJobTitle(e.target.value)}
+                                        placeholder={t.jobTitlePlaceholder}
                                     />
                                 </div>
                             </div>

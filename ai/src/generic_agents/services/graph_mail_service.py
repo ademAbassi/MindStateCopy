@@ -63,9 +63,10 @@ def _build_html_body(body: str, sender_info: dict | None = None) -> str:
         name = name or "MindState AI Team"
         signature_html = signature_html.replace("{{SENDER_NAME}}", name)
         
-        role = sender_info.get("role") or "MindState Agent"
-        # Capitalize role nicely (e.g. "admin" -> "Admin")
-        signature_html = signature_html.replace("{{SENDER_ROLE}}", role.title())
+        job_title = sender_info.get("job_title") or ""
+        if not job_title:
+            job_title = "MindState AI"
+        signature_html = signature_html.replace("{{SENDER_ROLE}}", job_title)
         
         email = sender_info.get("email")
         signature_html = signature_html.replace("{{SENDER_EMAIL}}", email)
@@ -75,7 +76,7 @@ def _build_html_body(body: str, sender_info: dict | None = None) -> str:
             phone_row = f"""
         <tr>
           <td style="font-size: 13px; color: #333333; padding-bottom: 6px;">
-            &#9742;&nbsp;&nbsp;{phone}
+            <span style="font-weight:600;color:#555;">T&eacute;l:</span>&nbsp;&nbsp;{phone}
           </td>
         </tr>"""
             signature_html = signature_html.replace("{{SENDER_PHONE_ROW}}", phone_row)
