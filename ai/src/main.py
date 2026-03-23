@@ -14,7 +14,7 @@ from .agents.qa_automation.v1.api.routes.qa_routes import router as qa_router
 from .agents.qa_automation.v2.api.routes.qa_routes import router as qa_router_v2
 from .agents.insight_agent.api.routes.insight_agent import router as insight_router
 from .agents.travel_agent.api.routes.travel import router as travel_router
-
+from .agents.crm_agent.api.router import router as crm_router
 from .clients.llm_middleware import LlmMonitorMiddleware
 from .data.db import SessionLocal
 
@@ -31,10 +31,23 @@ from .translator.api.routes import router as translator
 from .utils.logger import log
 
 
+from contextlib import asynccontextmanager
+
+from .agents.crm_agent.services.scoring_scheduler import start_scoring_scheduler, stop_scoring_scheduler
+
+
+@asynccontextmanager
+async def lifespan(app):
+    """Démarrage et arrêt propre du CRM scoring scheduler."""
+    start_scoring_scheduler()
+    yield
+    stop_scoring_scheduler()
+
+
 load_dotenv()
 
 
-app = FastAPI(title="MindState AI FastAPI LLM Engine")
+app = FastAPI(title="MindState AI FastAPI LLM Engine", lifespan=lifespan)
 
 origins = [
     "http://localhost",
@@ -137,6 +150,10 @@ log.info("Insight Agent initialized")
 # travel agent
 api_router.include_router(travel_router)
 log.info("Travel Agent initialized")
+
+# crm agent
+api_router.include_router(crm_router)
+log.info("CRM Agent initialized")
 
 
 app.include_router(api_router)

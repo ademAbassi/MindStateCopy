@@ -58,6 +58,7 @@ plotly = "*"
 kaleido = "*"
 langchain-anthropic = "*"
 langchain-xai = "*"
+apscheduler = "*"
 
 [dev-packages]
 pytest = "*"
