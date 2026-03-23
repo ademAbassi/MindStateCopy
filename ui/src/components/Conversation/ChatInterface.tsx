@@ -7,6 +7,7 @@ import deepseekIcon from "/icons/deepseek.svg";
 import nvidiaIcon from "/icons/nvidia.svg";
 import minimaxIcon from "/icons/minimax.svg";
 import moonshotIcon from "/icons/moonshot.svg";
+import mindstateIcon from "../../assets/lastfav.png";
 import teamsIcon from "/icons/teams.png";
 import githubIcon from "/icons/github.png";
 import slackIcon from "/icons/slack.png";
@@ -1050,8 +1051,15 @@ const NvidiaIcon: React.FC<{ className?: string }> = ({ className }) => (
     <img className={className} src={nvidiaIcon} alt="NVIDIA" width={18} height={18} />
 );
 
+const MindStateIcon: React.FC<{ className?: string }> = ({ className }) => (
+    <img className={className} src={mindstateIcon} alt="MindState AI" width={18} height={18} style={{ borderRadius: 4 }} />
+);
+
 const getModelIcon = (llm: LLM) => {
     const source = `${llm.provider || llm.name || llm.id || ""}`.toLowerCase();
+    if (source.includes("mindstate")) {
+        return { node: <MindStateIcon />, color: "#7C3AED" };
+    }
     if (source.includes("anthropic") || source.includes("claude")) {
         return { node: <AnthropicIcon />, color: "#F97316" };
     }

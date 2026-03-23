@@ -53,8 +53,8 @@ const Sidebar: React.FC = () => {
     // profile image shown in sidebar (from backend when available)
     const [profileImage, setProfileImage] = useState<string | null>(null);
 
-    // Keycloak hook provides current user id & auth state
-    const {userId, isAuthenticated} = useKeycloakUser();
+    // Keycloak hook provides current user id, auth state & plan
+    const {userId, isAuthenticated, plan} = useKeycloakUser();
 
     // initialize keycloak tokenParsed and selected language only
     useEffect(() => {
@@ -165,6 +165,11 @@ const Sidebar: React.FC = () => {
     };
 
     const isActive = (path: string) => location.pathname.startsWith(path);
+
+    // Plan-based feature access (admins/super_admins bypass all restrictions)
+    const userPlan = plan || (canSeeAdmin ? null : 'starter'); // default to starter for SaaS users
+    const isPro = userPlan === 'pro' || userPlan === 'enterprise' || canSeeAdmin;
+    const isStarter = userPlan === 'starter' && !canSeeAdmin;
 
     // CHANGEMENT : on ouvre TOUJOURS le dropdown, même en mode collapsed
     const handleProfileClick = (e: React.MouseEvent) => {
@@ -531,11 +536,13 @@ const Sidebar: React.FC = () => {
                         )}
                     </div>
 
-                    {/* Bouton Créer un agent */}
+                    {/* Bouton Créer un agent — pro+ only */}
+                    {isPro && (
                     <button onClick={() => navigate("/agent")} className="create-agent-btn">
                         <Plus size={20}/>
                         <span className="create-text">{translatedText.createAgent}</span>
                     </button>
+                    )}
 
                     {/* Navigation */}
                     <nav className="sidebar-nav">
@@ -592,8 +599,8 @@ const Sidebar: React.FC = () => {
                             <span>{translatedText.conversations}</span>
                         </Link>
 
-                        {/* CHANGÉ : Market Analysis au lieu de Insight Agent */}
-                        <Link to="/market-analysis"
+                        {/* Market Analysis — pro+ only */}
+                        {isPro && <Link to="/market-analysis"
                               className={`sidebar-link ${isActive("/market-analysis") ? "active" : ""}`} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.marketAnalysis)} onMouseLeave={handleTooltipLeave}>
                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
                                  fill="none" className="nav-icon">
@@ -613,9 +620,9 @@ const Sidebar: React.FC = () => {
                                       strokeLinejoin="round"/>
                             </svg>
                             <span>{translatedText.marketAnalysis}</span>
-                        </Link>
+                        </Link>}
 
-                        <Link to="/workspaces" className={`sidebar-link ${isActive("/workspaces") ? "active" : ""}`} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.workspaces)} onMouseLeave={handleTooltipLeave}>
+                        {isPro && <Link to="/workspaces" className={`sidebar-link ${isActive("/workspaces") ? "active" : ""}`} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.workspaces)} onMouseLeave={handleTooltipLeave}>
                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
                                  fill="none" className="nav-icon">
                                 <g clipPath="url(#clip0_82_1737)">
@@ -631,9 +638,9 @@ const Sidebar: React.FC = () => {
                                 </defs>
                             </svg>
                             <span>{translatedText.workspaces}</span>
-                        </Link>
+                        </Link>}
 
-                        <Link to="/agents" className={`sidebar-link ${isActive("/agents") ? "active" : ""}`} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.agents)} onMouseLeave={handleTooltipLeave}>
+                        {isPro && <Link to="/agents" className={`sidebar-link ${isActive("/agents") ? "active" : ""}`} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.agents)} onMouseLeave={handleTooltipLeave}>
                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
                                  fill="none" className="nav-icon">
                                 <g clipPath="url(#clip0_82_1747)">
@@ -669,9 +676,9 @@ const Sidebar: React.FC = () => {
                                 </defs>
                             </svg>
                             <span>{translatedText.agents}</span>
-                        </Link>
+                        </Link>}
 
-                        <Link to="/agent-teams" className={`sidebar-link ${isActive("/agent-teams") ? "active" : ""}`} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.agentTeams)} onMouseLeave={handleTooltipLeave}>
+                        {isPro && <Link to="/agent-teams" className={`sidebar-link ${isActive("/agent-teams") ? "active" : ""}`} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.agentTeams)} onMouseLeave={handleTooltipLeave}>
                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
                                  fill="none" className="nav-icon" stroke="currentColor" strokeWidth="1.5"
                                  strokeLinecap="round" strokeLinejoin="round">
@@ -683,7 +690,7 @@ const Sidebar: React.FC = () => {
                                 <line x1="5" y1="19" x2="19" y2="19" />
                             </svg>
                             <span>{translatedText.agentTeams}</span>
-                        </Link>
+                        </Link>}
 
                         <Link to="/translate" className={`sidebar-link ${isActive("/translate") ? "active" : ""}`} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.translator)} onMouseLeave={handleTooltipLeave}>
                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"

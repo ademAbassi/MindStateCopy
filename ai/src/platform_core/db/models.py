@@ -49,6 +49,9 @@ class UserModel(Base, TimestampMixin):
         nullable=True
     )
 
+    # 📋 SaaS plan: "starter", "pro", "enterprise", or null (admin/internal)
+    plan = Column(String, nullable=True)
+
     # 🔐 ABAC / Usage control
     requests = Column(Integer, nullable=False, default=0)
     requests_limit = Column(Integer, nullable=False, default=1000, server_default=text("1000"))
