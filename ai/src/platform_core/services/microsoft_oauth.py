@@ -24,7 +24,7 @@ MICROSOFT_CLIENT_SECRET = os.getenv("MICROSOFT_CLIENT_SECRET", "")
 # Prod: https://ai.mindstate.tech/auth/microsoft/callback
 MICROSOFT_REDIRECT_URI = os.getenv(
     "MICROSOFT_REDIRECT_URI",
-    "http://localhost:8000/auth/microsoft/callback"
+    "https://ai.mindstate.tech/auth/microsoft/callback"
 )
 
 # Scopes for delegated access (user-level)
