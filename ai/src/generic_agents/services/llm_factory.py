@@ -14,11 +14,20 @@ load_dotenv()
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY_GENERIC_AGENT")
 ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY")
 XAI_API_KEY = os.getenv("XAI_API_KEY")
+NEBIUS_API_KEY = os.getenv("NEBIUS_API_KEY")
+
+NEBIUS_BASE_URL = "https://api.tokenfactory.nebius.com/v1/"
 
 # Model prefix mappings
 OPENAI_PREFIXES = ("gpt-",)
 ANTHROPIC_PREFIXES = ("claude-",)
 XAI_PREFIXES = ("grok-",)
+# Nebius models use their full org/model IDs
+NEBIUS_PREFIXES = (
+    "deepseek-ai/", "meta-llama/", "Qwen/", "google/", "mistralai/",
+    "nvidia/", "NousResearch/", "MiniMaxAI/", "moonshotai/",
+    "openai/gpt-oss", "zai-org/", "PrimeIntellect/",
+)
 
 
 def is_claude_model(model: str) -> bool:
@@ -36,6 +45,11 @@ def is_grok_model(model: str) -> bool:
     return model.startswith(XAI_PREFIXES)
 
 
+def is_nebius_model(model: str) -> bool:
+    """Check if model is a Nebius Token Factory model."""
+    return model.startswith(NEBIUS_PREFIXES)
+
+
 def get_llm(
     model: str,
     temperature: float = 0.7,
@@ -50,7 +64,7 @@ def get_llm(
             temperature=temperature,
             streaming=streaming,
         )
-    
+
     elif is_claude_model(model):
         log.info(f"[LLM_FACTORY] Creating Anthropic LLM: {model}")
         return ChatAnthropic(
@@ -59,7 +73,7 @@ def get_llm(
             temperature=temperature,
             streaming=streaming,
         )
-    
+
     elif is_grok_model(model):
         log.info(f"[LLM_FACTORY] Creating xAI Grok LLM: {model}")
         return ChatXAI(
@@ -68,7 +82,17 @@ def get_llm(
             temperature=temperature,
             streaming=streaming,
         )
-    
+
+    elif is_nebius_model(model):
+        log.info(f"[LLM_FACTORY] Creating Nebius Token Factory LLM: {model}")
+        return ChatOpenAI(
+            model=model,
+            api_key=NEBIUS_API_KEY,
+            base_url=NEBIUS_BASE_URL,
+            temperature=temperature,
+            streaming=streaming,
+        )
+
     else:
         # Default to OpenAI for unknown prefixes (backward compatibility)
         log.info(f"[LLM_FACTORY] Unknown model prefix, defaulting to OpenAI: {model}")

@@ -2,6 +2,11 @@ import React, { ChangeEvent, JSX, KeyboardEvent, useCallback, useEffect, useMemo
 import grokIcon from "/icons/grok.png";
 import claudeIcon from "/icons/claude.png";
 import openaiIcon from "/icons/openai.png";
+import qwenIcon from "/icons/qwen.svg";
+import deepseekIcon from "/icons/deepseek.svg";
+import nvidiaIcon from "/icons/nvidia.svg";
+import minimaxIcon from "/icons/minimax.svg";
+import moonshotIcon from "/icons/moonshot.svg";
 import teamsIcon from "/icons/teams.png";
 import githubIcon from "/icons/github.png";
 import slackIcon from "/icons/slack.png";
@@ -1008,6 +1013,43 @@ const CohereIcon: React.FC<{ className?: string }> = ({ className }) => (
     </svg>
 );
 
+const NebiusIcon: React.FC<{ className?: string }> = ({ className }) => (
+    <svg
+        className={className}
+        xmlns="http://www.w3.org/2000/svg"
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+    >
+        <path d="M4 4l8 8l8 -8" />
+        <path d="M4 20l8 -8l8 8" />
+    </svg>
+);
+
+const DeepSeekIcon: React.FC<{ className?: string }> = ({ className }) => (
+    <img className={className} src={deepseekIcon} alt="DeepSeek" width={18} height={18} />
+);
+
+const QwenIcon: React.FC<{ className?: string }> = ({ className }) => (
+    <img
+        className={className}
+        src={qwenIcon}
+        alt="Qwen"
+        width={18}
+        height={18}
+    />
+);
+
+const NvidiaIcon: React.FC<{ className?: string }> = ({ className }) => (
+    <img className={className} src={nvidiaIcon} alt="NVIDIA" width={18} height={18} />
+);
+
 const getModelIcon = (llm: LLM) => {
     const source = `${llm.provider || llm.name || llm.id || ""}`.toLowerCase();
     if (source.includes("anthropic") || source.includes("claude")) {
@@ -1015,6 +1057,21 @@ const getModelIcon = (llm: LLM) => {
     }
     if (source.includes("grok") || source.includes("xai")) {
         return { node: <GrokIcon />, color: "#111827" };
+    }
+    if (source.includes("deepseek")) {
+        return { node: <DeepSeekIcon />, color: "#4F46E5" };
+    }
+    if (source.includes("qwen")) {
+        return { node: <QwenIcon />, color: "#7C3AED" };
+    }
+    if (source.includes("nvidia") || source.includes("nemotron")) {
+        return { node: <NvidiaIcon />, color: "#76B900" };
+    }
+    if (source.includes("minimax")) {
+        return { node: <img src={minimaxIcon} alt="MiniMax" width={18} height={18} />, color: "#EC4899" };
+    }
+    if (source.includes("moonshot") || source.includes("kimi")) {
+        return { node: <img src={moonshotIcon} alt="Moonshot" width={18} height={18} />, color: "#06B6D4" };
     }
     if (source.includes("google") || source.includes("gemini")) {
         return { node: <GoogleIcon />, color: "#2563EB" };
@@ -1031,7 +1088,7 @@ const getModelIcon = (llm: LLM) => {
     if (source.includes("openai") || source.includes("gpt")) {
         return { node: <OpenAIIcon />, color: "#111827" };
     }
-    return { node: <OpenAIIcon />, color: "#6B7280" };
+    return { node: <NebiusIcon />, color: "#6B7280" };
 };
 
 
