@@ -30,10 +30,12 @@ export const KeycloakProvider: React.FC<{ children: React.ReactNode }> = ({child
         if (!keycloak.authenticated) return;
 
         // If the user just registered, redirect to payment before accessing the app
+        // Read from cookie (Keycloak on :8080 can't write to :80 localStorage)
         try {
-            const pending = localStorage.getItem('intelligo_pending_reg');
+            const cookieMatch = document.cookie.match(/intelligo_pending_reg=([^;]+)/);
+            const pending = cookieMatch ? decodeURIComponent(cookieMatch[1]) : null;
             if (pending) {
-                localStorage.removeItem('intelligo_pending_reg');
+                document.cookie = 'intelligo_pending_reg=;path=/;max-age=0';
                 const d = JSON.parse(pending);
                 const params = new URLSearchParams({
                     plan:    d.plan    || 'starter',

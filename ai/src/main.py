@@ -30,7 +30,7 @@ from .platform_core.api.routes import profile
 from .platform_core.api.routes import clients, users, workspaces
 from .platform_core.api.routes import microsoft_auth
 
-from .routes import documents, email_relay, notifications, embed, usage, registration_emails
+from .routes import documents, email_relay, notifications, embed, usage, registration_emails, admin_registrations
 from .routes.introspection import KeycloakIntrospectionMiddleware
 
 from .translator.api.routes import router as translator
@@ -96,6 +96,7 @@ api_router.include_router(embed.router)
 api_router.include_router(notifications.router)
 api_router.include_router(usage.router)
 api_router.include_router(registration_emails.router)
+api_router.include_router(admin_registrations.router)
 log.info("Email Relay API initialized")
 
 

@@ -231,6 +231,24 @@ class EmailContact(Base, TimestampMixin):
     last_used_at = Column(DateTime, nullable=True)
 
 
+class PendingRegistration(Base, TimestampMixin):
+    """Tracks SaaS signup requests pending payment verification."""
+    __tablename__ = "pending_registrations"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    first_name = Column(String, nullable=False)
+    last_name = Column(String, nullable=False)
+    email = Column(String, unique=True, nullable=False, index=True)
+    company = Column(String, nullable=True)
+    plan = Column(String, nullable=False, default="starter")
+    amount = Column(String, nullable=False, default="79")
+    payment_method = Column(String, nullable=True)       # "virement" or "especes"
+    status = Column(String, nullable=False, default="pending")  # pending, activated, rejected
+    keycloak_user_id = Column(String, nullable=True)
+    activated_at = Column(DateTime, nullable=True)
+    notes = Column(Text, nullable=True)                  # admin notes
+
+
 class MessageRequest(BaseModel):
     user_id: str
     user_message: str

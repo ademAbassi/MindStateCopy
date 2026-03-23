@@ -1,0 +1,1155 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Intelligo! — Plateforme IA Agentique Multi-LLM</title>
+  <meta name="description" content="Plateforme d'IA agentique multi-LLM : agents métier autonomes et souveraineté totale. Déployée sur vos serveurs ou en cloud privé."/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --purple: #534AB7;
+      --purple-dark: #3F3894;
+      --purple-light: #AFA9EC;
+      --purple-soft: #EEEDFE;
+      --teal: #1D9E75;
+      --teal-light: #5DCAA5;
+      --teal-soft: #E1F5EE;
+      --bg: #F4F3FF;
+      --white: #FFFFFF;
+      --text: #1A1A2E;
+      --text2: #4A4A5A;
+      --text3: #8A8A9A;
+      --border: #E8E7E3;
+      --danger: #E24B4A;
+      --font-display: 'Syne', sans-serif;
+      --font-body: 'DM Sans', sans-serif;
+      --font-mono: 'Space Mono', monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: var(--font-body);
+      background: var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.6;
+    }
+    a { color: var(--purple); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    img { max-width: 100%; }
+
+    /* ── LAYOUT ── */
+    .container { max-width: 1140px; margin: 0 auto; padding: 0 24px; }
+    .section { padding: 80px 0; }
+    .section-label {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 12px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 1.5px; color: var(--purple);
+      background: var(--purple-soft); padding: 6px 14px; border-radius: 999px;
+      margin-bottom: 16px;
+    }
+    .section-title {
+      font-family: var(--font-display); font-size: 36px; font-weight: 800;
+      letter-spacing: -0.5px; line-height: 1.2; margin-bottom: 16px;
+    }
+    .section-subtitle {
+      font-size: 17px; color: var(--text2); max-width: 600px; line-height: 1.7;
+    }
+    .text-center { text-align: center; }
+    .mx-auto { margin-left: auto; margin-right: auto; }
+
+    /* ── NAV ── */
+    .nav {
+      position: sticky; top: 0; z-index: 100;
+      background: rgba(244, 243, 255, 0.85);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+      padding: 0 24px;
+    }
+    .nav-inner {
+      max-width: 1140px; margin: 0 auto;
+      display: flex; align-items: center; justify-content: space-between;
+      height: 64px;
+    }
+    .nav-logo {
+      font-family: var(--font-display); font-size: 24px; font-weight: 800;
+      color: var(--text); letter-spacing: -0.5px;
+    }
+    .nav-logo span { color: var(--purple); }
+    .nav-links { display: flex; align-items: center; gap: 32px; }
+    .nav-link {
+      font-size: 14px; font-weight: 600; color: var(--text2);
+      text-decoration: none; transition: color 0.2s;
+    }
+    .nav-link:hover { color: var(--purple); text-decoration: none; }
+    .nav-cta {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 10px 22px; border-radius: 10px;
+      background: var(--purple); color: #fff;
+      font-size: 14px; font-weight: 700; text-decoration: none;
+      transition: all 0.2s; border: none; cursor: pointer;
+    }
+    .nav-cta:hover { background: var(--purple-dark); text-decoration: none; transform: translateY(-1px); }
+    .nav-toggle { display: none; background: none; border: none; cursor: pointer; padding: 8px; }
+    .nav-toggle svg { display: block; }
+
+    /* ── HERO ── */
+    .hero {
+      padding: 100px 0 80px;
+      text-align: center;
+      background: linear-gradient(180deg, var(--bg) 0%, #E8E6FF 100%);
+    }
+    .hero-title {
+      font-family: var(--font-display); font-size: 52px; font-weight: 800;
+      letter-spacing: -1px; line-height: 1.15; margin-bottom: 20px;
+      max-width: 700px; margin-left: auto; margin-right: auto;
+    }
+    .hero-title .accent { color: var(--purple); }
+    .hero-desc {
+      font-size: 18px; color: var(--text2); max-width: 620px;
+      margin: 0 auto 32px; line-height: 1.7;
+    }
+    .hero-btns { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+    .btn-primary {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 14px 30px; border-radius: 12px;
+      background: linear-gradient(135deg, var(--purple), #7B68EE);
+      color: #fff; font-size: 15px; font-weight: 700;
+      font-family: var(--font-body);
+      border: none; cursor: pointer; text-decoration: none;
+      transition: all 0.25s;
+      box-shadow: 0 6px 20px rgba(83, 74, 183, 0.3);
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(83, 74, 183, 0.4); text-decoration: none; }
+    .btn-secondary {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 14px 30px; border-radius: 12px;
+      background: var(--white); color: var(--purple);
+      font-size: 15px; font-weight: 700; font-family: var(--font-body);
+      border: 1.5px solid var(--border); cursor: pointer; text-decoration: none;
+      transition: all 0.25s;
+    }
+    .btn-secondary:hover { border-color: var(--purple); transform: translateY(-1px); text-decoration: none; }
+
+    .trust-badges {
+      display: flex; gap: 28px; justify-content: center; margin-top: 40px; flex-wrap: wrap;
+    }
+    .trust-badge {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 13px; font-weight: 600; color: var(--text3);
+    }
+    .trust-badge svg { color: var(--teal); flex-shrink: 0; }
+
+    /* ── STATS ── */
+    .stats {
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      gap: 20px; padding: 60px 0;
+    }
+    .stat-card {
+      background: var(--white); border-radius: 16px;
+      border: 1px solid var(--border); padding: 28px 24px;
+      text-align: center;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .stat-card:hover { transform: translateY(-4px); box-shadow: 0 12px 32px rgba(83,74,183,0.08); }
+    .stat-number {
+      font-family: var(--font-display); font-size: 36px; font-weight: 800;
+      color: var(--purple); margin-bottom: 6px;
+    }
+    .stat-label { font-size: 14px; color: var(--text2); font-weight: 500; }
+
+    /* ── FEATURES ── */
+    .features-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr);
+      gap: 20px; margin-top: 40px;
+    }
+    .feature-card {
+      background: var(--white); border-radius: 18px;
+      border: 1px solid var(--border); padding: 32px 28px;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .feature-card:hover { transform: translateY(-4px); box-shadow: 0 12px 32px rgba(83,74,183,0.08); }
+    .feature-icon {
+      width: 48px; height: 48px; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 16px; font-size: 22px;
+    }
+    .feature-icon.purple { background: var(--purple-soft); color: var(--purple); }
+    .feature-icon.teal { background: var(--teal-soft); color: var(--teal); }
+    .feature-card h3 {
+      font-family: var(--font-display); font-size: 18px; font-weight: 700;
+      margin-bottom: 8px; letter-spacing: -0.2px;
+    }
+    .feature-card p { font-size: 14px; color: var(--text2); line-height: 1.6; }
+
+    /* ── PLATFORM ── */
+    .platform-pills {
+      display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-top: 32px;
+    }
+    .platform-pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 12px 22px; border-radius: 999px;
+      background: var(--white); border: 1.5px solid var(--border);
+      font-size: 14px; font-weight: 600; color: var(--text2);
+      transition: all 0.2s;
+    }
+    .platform-pill:hover { border-color: var(--purple); color: var(--purple); }
+    .platform-pill svg { width: 18px; height: 18px; }
+
+    /* ── AGENTS ── */
+    .agents-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 16px; margin-top: 40px;
+    }
+    .agent-card {
+      background: var(--white); border-radius: 14px;
+      border: 1px solid var(--border); padding: 22px 18px;
+      text-align: center; transition: all 0.2s;
+    }
+    .agent-card:hover { transform: translateY(-4px); box-shadow: 0 8px 24px rgba(83,74,183,0.08); border-color: var(--purple-light); }
+    .agent-emoji { font-size: 32px; margin-bottom: 10px; display: block; }
+    .agent-name {
+      font-family: var(--font-display); font-size: 15px; font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .agent-tag {
+      font-size: 11px; font-weight: 600; color: var(--text3);
+      background: var(--bg); padding: 3px 10px; border-radius: 999px;
+      display: inline-block;
+    }
+
+    /* ── SOVEREIGNTY ── */
+    .sovereignty-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      gap: 16px; margin-top: 40px;
+    }
+    .sov-card {
+      background: var(--white); border-radius: 14px;
+      border: 1px solid var(--border); padding: 24px 20px;
+      transition: all 0.2s;
+    }
+    .sov-card:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(29,158,117,0.08); }
+    .sov-card h4 {
+      font-family: var(--font-display); font-size: 15px; font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .sov-card p { font-size: 13px; color: var(--text2); line-height: 1.6; }
+    .sov-icon {
+      width: 40px; height: 40px; border-radius: 10px;
+      background: var(--teal-soft); color: var(--teal);
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 14px; font-size: 18px;
+    }
+
+    /* ── PRICING ── */
+    .pricing-section { background: linear-gradient(180deg, var(--bg) 0%, #E8E6FF 50%, var(--bg) 100%); }
+    .pricing-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      gap: 24px; margin-top: 48px; align-items: start;
+    }
+    .pricing-card {
+      background: var(--white); border-radius: 20px;
+      border: 1px solid var(--border); padding: 36px 28px;
+      position: relative; transition: all 0.3s;
+    }
+    .pricing-card:hover { transform: translateY(-6px); box-shadow: 0 16px 48px rgba(83,74,183,0.12); }
+    .pricing-card.featured {
+      border: 2px solid var(--purple);
+      box-shadow: 0 12px 40px rgba(83,74,183,0.15);
+    }
+    .pricing-badge {
+      position: absolute; top: -13px; left: 50%; transform: translateX(-50%);
+      background: linear-gradient(135deg, var(--purple), #7B68EE);
+      color: #fff; font-size: 11px; font-weight: 700;
+      padding: 5px 16px; border-radius: 999px; white-space: nowrap;
+      letter-spacing: 0.5px;
+    }
+    .pricing-star {
+      position: absolute; top: -13px; right: 20px;
+      background: linear-gradient(135deg, #FFD700, #FFA500);
+      color: #fff; font-size: 11px; font-weight: 700;
+      padding: 5px 12px; border-radius: 999px; white-space: nowrap;
+    }
+    .pricing-plan {
+      font-family: var(--font-display); font-size: 22px; font-weight: 800;
+      margin-bottom: 6px;
+    }
+    .pricing-desc {
+      font-size: 13px; color: var(--text3); line-height: 1.5; margin-bottom: 20px;
+      min-height: 40px;
+    }
+    .pricing-old {
+      font-size: 14px; color: var(--text3); text-decoration: line-through;
+      margin-bottom: 2px;
+    }
+    .pricing-amount {
+      display: flex; align-items: baseline; gap: 4px; margin-bottom: 4px;
+    }
+    .pricing-amount .num {
+      font-family: var(--font-display); font-size: 48px; font-weight: 800;
+      color: var(--purple); line-height: 1;
+    }
+    .pricing-amount .unit {
+      font-size: 16px; font-weight: 700; color: var(--text2);
+    }
+    .pricing-note {
+      font-size: 12px; color: var(--text3); margin-bottom: 24px;
+    }
+    .pricing-features { list-style: none; margin-bottom: 28px; }
+    .pricing-features li {
+      display: flex; align-items: flex-start; gap: 10px;
+      font-size: 14px; color: var(--text2); padding: 7px 0;
+      border-bottom: 1px solid #F5F5F2;
+    }
+    .pricing-features li:last-child { border-bottom: none; }
+    .pricing-features li svg { flex-shrink: 0; margin-top: 2px; }
+    .pricing-features li.disabled { color: var(--text3); }
+    .check-icon { color: var(--teal); }
+    .dash-icon { color: var(--text3); }
+    .btn-pricing {
+      width: 100%; padding: 14px; border-radius: 12px;
+      font-size: 15px; font-weight: 700; font-family: var(--font-body);
+      border: none; cursor: pointer; text-decoration: none;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      transition: all 0.25s;
+    }
+    .btn-pricing.primary {
+      background: linear-gradient(135deg, var(--purple), #7B68EE);
+      color: #fff; box-shadow: 0 6px 18px rgba(83,74,183,0.3);
+    }
+    .btn-pricing.primary:hover { transform: translateY(-1px); box-shadow: 0 10px 28px rgba(83,74,183,0.4); text-decoration: none; }
+    .btn-pricing.outline {
+      background: transparent; color: var(--purple);
+      border: 2px solid var(--purple);
+    }
+    .btn-pricing.outline:hover { background: var(--purple-soft); text-decoration: none; }
+    .btn-pricing.dark {
+      background: var(--text); color: #fff;
+    }
+    .btn-pricing.dark:hover { background: #2a2a3e; text-decoration: none; }
+    .pricing-footer-note {
+      text-align: center; margin-top: 28px;
+      font-size: 13px; color: var(--text3);
+    }
+
+    /* ── ROI ── */
+    .roi-section { background: var(--white); }
+    .roi-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      gap: 20px; margin-top: 40px;
+    }
+    .roi-card {
+      background: var(--bg); border-radius: 16px;
+      padding: 28px 24px; text-align: center;
+    }
+    .roi-icon { font-size: 32px; margin-bottom: 12px; display: block; }
+    .roi-card h4 {
+      font-family: var(--font-display); font-size: 16px; font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .roi-card p { font-size: 13px; color: var(--text2); line-height: 1.6; }
+
+    /* ── ROI CALCULATOR ── */
+    .roi-calc {
+      max-width: 600px; margin: 40px auto 0;
+      background: var(--bg); border-radius: 18px;
+      border: 1px solid var(--border); padding: 32px;
+    }
+    .roi-calc h4 {
+      font-family: var(--font-display); font-size: 18px; font-weight: 700;
+      margin-bottom: 20px; text-align: center;
+    }
+    .roi-calc-row {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 16px; gap: 16px;
+    }
+    .roi-calc-row label { font-size: 14px; font-weight: 600; color: var(--text2); flex: 1; }
+    .roi-calc-row input[type="range"] { flex: 1; accent-color: var(--purple); }
+    .roi-calc-row .val {
+      min-width: 60px; text-align: right;
+      font-family: var(--font-mono); font-size: 14px; font-weight: 700;
+      color: var(--purple);
+    }
+    .roi-result {
+      text-align: center; margin-top: 20px; padding-top: 20px;
+      border-top: 1px solid var(--border);
+    }
+    .roi-result-num {
+      font-family: var(--font-display); font-size: 36px; font-weight: 800;
+      color: var(--teal);
+    }
+    .roi-result-label { font-size: 14px; color: var(--text2); margin-top: 4px; }
+
+    /* ── CONTACT ── */
+    .contact-grid {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 40px; margin-top: 40px;
+    }
+    .contact-info { display: flex; flex-direction: column; gap: 20px; }
+    .contact-item {
+      display: flex; align-items: flex-start; gap: 14px;
+    }
+    .contact-icon {
+      width: 42px; height: 42px; border-radius: 12px;
+      background: var(--purple-soft); color: var(--purple);
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .contact-item h4 { font-size: 14px; font-weight: 700; margin-bottom: 2px; }
+    .contact-item p { font-size: 13px; color: var(--text2); }
+    .contact-form {
+      background: var(--white); border-radius: 18px;
+      border: 1px solid var(--border); padding: 28px;
+    }
+    .contact-form .form-group { margin-bottom: 16px; }
+    .contact-form label {
+      display: block; font-size: 13px; font-weight: 600;
+      color: var(--text2); margin-bottom: 6px;
+    }
+    .contact-form input,
+    .contact-form textarea {
+      width: 100%; padding: 12px 15px; border-radius: 11px;
+      border: 1.5px solid var(--border); background: #FAFAF8;
+      font-size: 14px; font-family: var(--font-body);
+      color: var(--text); transition: all 0.2s; outline: none;
+    }
+    .contact-form input:focus,
+    .contact-form textarea:focus {
+      border-color: var(--purple); background: #fff;
+      box-shadow: 0 0 0 3px rgba(83,74,183,0.1);
+    }
+    .contact-form textarea { resize: vertical; min-height: 100px; }
+
+    /* ── FOOTER ── */
+    .footer {
+      background: var(--text); color: #fff; padding: 60px 0 30px;
+    }
+    .footer-grid {
+      display: grid; grid-template-columns: 2fr 1fr 1fr 1fr;
+      gap: 40px; margin-bottom: 40px;
+    }
+    .footer-brand {
+      font-family: var(--font-display); font-size: 24px; font-weight: 800;
+      margin-bottom: 12px;
+    }
+    .footer-brand span { color: var(--purple-light); }
+    .footer-desc { font-size: 13px; color: rgba(255,255,255,0.6); line-height: 1.7; max-width: 280px; }
+    .footer h5 {
+      font-size: 12px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 1px; color: rgba(255,255,255,0.4); margin-bottom: 16px;
+    }
+    .footer-links { list-style: none; }
+    .footer-links li { margin-bottom: 10px; }
+    .footer-links a {
+      font-size: 14px; color: rgba(255,255,255,0.7);
+      text-decoration: none; transition: color 0.2s;
+    }
+    .footer-links a:hover { color: #fff; text-decoration: none; }
+    .footer-bottom {
+      border-top: 1px solid rgba(255,255,255,0.1);
+      padding-top: 24px;
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 13px; color: rgba(255,255,255,0.4);
+    }
+    .footer-social { display: flex; gap: 16px; }
+    .footer-social a {
+      color: rgba(255,255,255,0.5); transition: color 0.2s;
+    }
+    .footer-social a:hover { color: #fff; }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 900px) {
+      .hero-title { font-size: 36px; }
+      .hero-desc { font-size: 16px; }
+      .stats { grid-template-columns: repeat(2, 1fr); }
+      .features-grid { grid-template-columns: 1fr; }
+      .pricing-grid { grid-template-columns: 1fr; max-width: 420px; margin-left: auto; margin-right: auto; }
+      .sovereignty-grid { grid-template-columns: 1fr; }
+      .roi-grid { grid-template-columns: 1fr; }
+      .contact-grid { grid-template-columns: 1fr; }
+      .footer-grid { grid-template-columns: 1fr 1fr; }
+      .nav-links { display: none; }
+      .nav-toggle { display: block; }
+    }
+    @media (max-width: 600px) {
+      .hero-title { font-size: 28px; }
+      .stats { grid-template-columns: 1fr 1fr; gap: 12px; }
+      .stat-number { font-size: 28px; }
+      .section { padding: 60px 0; }
+      .section-title { font-size: 28px; }
+      .footer-grid { grid-template-columns: 1fr; }
+      .agents-grid { grid-template-columns: 1fr 1fr; }
+    }
+
+    /* ── MOBILE NAV ── */
+    .nav-mobile {
+      display: none; position: fixed; top: 64px; left: 0; right: 0;
+      background: var(--white); border-bottom: 1px solid var(--border);
+      padding: 16px 24px; z-index: 99;
+      flex-direction: column; gap: 12px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+    }
+    .nav-mobile.open { display: flex; }
+    .nav-mobile a {
+      font-size: 15px; font-weight: 600; color: var(--text2);
+      padding: 8px 0; text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ══════════════════════════════ NAV ══════════════════════════════ -->
+<nav class="nav">
+  <div class="nav-inner">
+    <div class="nav-logo">Intelligo<span>!</span></div>
+    <div class="nav-links">
+      <a class="nav-link" href="#features">Fonctionnalites</a>
+      <a class="nav-link" href="#agents">Agents</a>
+      <a class="nav-link" href="#pricing">Tarifs</a>
+      <a class="nav-link" href="#contact">Contact</a>
+      <a class="nav-cta" href="#pricing">Commencer</a>
+    </div>
+    <button class="nav-toggle" onclick="document.getElementById('mobileNav').classList.toggle('open')" aria-label="Menu">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+    </button>
+  </div>
+</nav>
+<div class="nav-mobile" id="mobileNav">
+  <a href="#features" onclick="this.parentElement.classList.remove('open')">Fonctionnalites</a>
+  <a href="#agents" onclick="this.parentElement.classList.remove('open')">Agents</a>
+  <a href="#pricing" onclick="this.parentElement.classList.remove('open')">Tarifs</a>
+  <a href="#contact" onclick="this.parentElement.classList.remove('open')">Contact</a>
+</div>
+
+<!-- ══════════════════════════════ HERO ══════════════════════════════ -->
+<section class="hero">
+  <div class="container">
+    <div class="section-label">Plateforme IA Agentique</div>
+    <h1 class="hero-title">Votre <span class="accent">IA</span>, vos regles, vos <span class="accent">donnees</span>.</h1>
+    <p class="hero-desc">Plateforme d'IA agentique multi-LLM puissante, agents metier autonomes et souverainete totale &mdash; deployee sur vos serveurs ou en cloud prive.</p>
+    <div class="hero-btns">
+      <a class="btn-primary" href="#pricing">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        Inscrivez-vous gratuitement
+      </a>
+      <a class="btn-secondary" href="#contact">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8" fill="currentColor"/></svg>
+        Demander une demo
+      </a>
+    </div>
+    <div class="trust-badges">
+      <div class="trust-badge">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 3L4 7v6c0 5 3.5 8.5 8 10 4.5-1.5 8-5 8-10V7l-8-4z"/></svg>
+        Donnees souveraines
+      </div>
+      <div class="trust-badge">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+        Conforme RGPD
+      </div>
+      <div class="trust-badge">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+        Deploiement rapide
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════ STATS ══════════════════════════════ -->
+<section class="section">
+  <div class="container">
+    <div class="stats">
+      <div class="stat-card">
+        <div class="stat-number">10+</div>
+        <div class="stat-label">Agents metier disponibles</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number">5</div>
+        <div class="stat-label">LLM connectes (publics + prives)</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number">100%</div>
+        <div class="stat-label">Souverainete des donnees</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number">2 min</div>
+        <div class="stat-label">Pour demarrer en ligne</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════ FEATURES ══════════════════════════════ -->
+<section class="section" id="features" style="background: var(--white);">
+  <div class="container">
+    <div class="text-center">
+      <div class="section-label">Fonctionnalites</div>
+      <h2 class="section-title">Ce que vous obtenez</h2>
+      <p class="section-subtitle mx-auto">Une plateforme complete pour deployer l'IA dans votre entreprise, en toute securite.</p>
+    </div>
+    <div class="features-grid">
+      <div class="feature-card">
+        <div class="feature-icon purple">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+        </div>
+        <h3>Chat IA d'entreprise</h3>
+        <p>Interface intuitive avec historique, pieces jointes, generation de documents et collaboration en temps reel.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon teal">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+        </div>
+        <h3>Agents autonomes</h3>
+        <p>Catalogue d'agents metier specialises pour automatiser vos flux complexes : RH, finance, juridique, et plus.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon teal">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3L4 7v6c0 5 3.5 8.5 8 10 4.5-1.5 8-5 8-10V7l-8-4z"/></svg>
+        </div>
+        <h3>Donnees souveraines</h3>
+        <p>LLM prives on-premise, chiffrement de bout en bout, aucune fuite vers des serveurs externes.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon purple">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        </div>
+        <h3>Gouvernance &amp; KPI</h3>
+        <p>Tracabilite complete, tableaux de bord, audit integre et controle des couts par utilisateur.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════ PLATFORM ══════════════════════════════ -->
+<section class="section">
+  <div class="container text-center">
+    <div class="section-label">Plateforme</div>
+    <h2 class="section-title">Une plateforme, tout integre</h2>
+    <p class="section-subtitle mx-auto">Tout ce dont vous avez besoin pour deployer l'IA dans votre organisation.</p>
+    <div class="platform-pills">
+      <div class="platform-pill">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+        Chat IA
+      </div>
+      <div class="platform-pill">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2"/></svg>
+        Agents IA
+      </div>
+      <div class="platform-pill">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        Orchestration &amp; workflows
+      </div>
+      <div class="platform-pill">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+        Observabilite &amp; audit
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════ AGENTS ══════════════════════════════ -->
+<section class="section" id="agents" style="background: var(--white);">
+  <div class="container">
+    <div class="text-center">
+      <div class="section-label">Agents</div>
+      <h2 class="section-title">10+ agents metier disponibles</h2>
+      <p class="section-subtitle mx-auto">Des agents specialises, prets a l'emploi, pour chaque fonction de votre entreprise.</p>
+    </div>
+    <div class="agents-grid">
+      <div class="agent-card">
+        <span class="agent-emoji">&#x1F464;</span>
+        <div class="agent-name">Recruiter</div>
+        <div class="agent-tag">RH</div>
+      </div>
+      <div class="agent-card">
+        <span class="agent-emoji">&#x1F41B;</span>
+        <div class="agent-name">QA Tester</div>
+        <div class="agent-tag">Qualite &amp; IT</div>
+      </div>
+      <div class="agent-card">
+        <span class="agent-emoji">&#x1F3E6;</span>
+        <div class="agent-name">BankChat</div>
+        <div class="agent-tag">Banque &amp; Assurance</div>
+      </div>
+      <div class="agent-card">
+        <span class="agent-emoji">&#x1F6E1;</span>
+        <div class="agent-name">InsureBot</div>
+        <div class="agent-tag">Banque &amp; Assurance</div>
+      </div>
+      <div class="agent-card">
+        <span class="agent-emoji">&#x1F4C4;</span>
+        <div class="agent-name">SmartDocs</div>
+        <div class="agent-tag">Documents</div>
+      </div>
+      <div class="agent-card">
+        <span class="agent-emoji">&#x2696;</span>
+        <div class="agent-name">LegalAgent</div>
+        <div class="agent-tag">Juridique</div>
+      </div>
+      <div class="agent-card">
+        <span class="agent-emoji">&#x1F4B0;</span>
+        <div class="agent-name">FinanceBot</div>
+        <div class="agent-tag">Finance</div>
+      </div>
+      <div class="agent-card">
+        <span class="agent-emoji">&#x1F3DB;</span>
+        <div class="agent-name">GovFlow</div>
+        <div class="agent-tag">Finance</div>
+      </div>
+      <div class="agent-card">
+        <span class="agent-emoji">&#x2708;</span>
+        <div class="agent-name">TravelBot</div>
+        <div class="agent-tag">Services</div>
+      </div>
+      <div class="agent-card">
+        <span class="agent-emoji">&#x1F50D;</span>
+        <div class="agent-name">ScrapperBot</div>
+        <div class="agent-tag">Veille</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════ SOVEREIGNTY ══════════════════════════════ -->
+<section class="section" id="sovereignty">
+  <div class="container">
+    <div class="text-center">
+      <div class="section-label" style="background: var(--teal-soft); color: var(--teal);">Souverainete</div>
+      <h2 class="section-title">Vos donnees restent les votres</h2>
+      <p class="section-subtitle mx-auto">Deploiement flexible, conformite totale, controle absolu.</p>
+    </div>
+    <div class="sovereignty-grid">
+      <div class="sov-card">
+        <div class="sov-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+        </div>
+        <h4>LLM prives on-premise</h4>
+        <p>Deploiement de modeles prives sur votre infrastructure, sans aucune donnee envoyee a l'exterieur.</p>
+      </div>
+      <div class="sov-card">
+        <div class="sov-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3L4 7v6c0 5 3.5 8.5 8 10 4.5-1.5 8-5 8-10V7l-8-4z"/></svg>
+        </div>
+        <h4>Chiffrement &amp; isolation</h4>
+        <p>Chiffrement de bout en bout, isolation par tenant, et securite renforcee a chaque couche.</p>
+      </div>
+      <div class="sov-card">
+        <div class="sov-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>
+        </div>
+        <h4>Conformite reglementaire</h4>
+        <p>RGPD, BCT, normes europeennes : conformite native pour les secteurs reglementes.</p>
+      </div>
+      <div class="sov-card">
+        <div class="sov-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        </div>
+        <h4>Routage intelligent</h4>
+        <p>Routage automatique entre LLM publics et prives selon la sensibilite des donnees.</p>
+      </div>
+      <div class="sov-card">
+        <div class="sov-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+        </div>
+        <h4>Deploiement flexible</h4>
+        <p>Cloud prive, on-premise ou hybride : adaptez le deploiement a vos contraintes.</p>
+      </div>
+      <div class="sov-card">
+        <div class="sov-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+        </div>
+        <h4>Audit &amp; tracabilite</h4>
+        <p>Journalisation complete, tableaux de bord et rapports pour une gouvernance sans faille.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════ PRICING ══════════════════════════════ -->
+<section class="section pricing-section" id="pricing">
+  <div class="container">
+    <div class="text-center">
+      <div class="section-label">Tarifs</div>
+      <h2 class="section-title">Des offres adaptees a chaque besoin</h2>
+      <p class="section-subtitle mx-auto">Tarifs de lancement reserves aux premiers abonnes. Sans engagement.</p>
+    </div>
+    <div class="pricing-grid">
+
+      <!-- ── STARTER ── -->
+      <div class="pricing-card">
+        <div class="pricing-star">&#9733; Offre de lancement</div>
+        <div class="pricing-plan">Starter</div>
+        <p class="pricing-desc">Pour les independants et petites equipes qui veulent tester la puissance de l'IA agentique.</p>
+        <div class="pricing-old">129 DT/mois</div>
+        <div class="pricing-amount">
+          <span class="num">79</span>
+          <span class="unit">DT /mois</span>
+        </div>
+        <div class="pricing-note">Hors taxes &middot; Paiement mensuel</div>
+        <ul class="pricing-features">
+          <li>
+            <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            500 messages par mois
+          </li>
+          <li>
+            <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            Modele GPT-5
+          </li>
+          <li>
+            <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            2 agents inclus au choix
+          </li>
+          <li>
+            <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            1 utilisateur
+          </li>
+          <li>
+            <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            Envoi d'e-mails integre
+          </li>
+          <li>
+            <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            Historique des conversations
+          </li>
+          <li class="disabled">
+            <svg class="dash-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            LLM publics avances
+          </li>
+          <li class="disabled">
+            <svg class="dash-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Support prioritaire
+          </li>
+        </ul>
+        <a class="btn-pricing outline" href="payment.html?plan=starter&amount=79">S'abonner &rarr;</a>
+      </div>
+
+      <!-- ── PRO ── -->
+      <div class="pricing-card featured">
+        <div class="pricing-badge">Le plus populaire</div>
+        <div class="pricing-star">&#9733; Offre de lancement</div>
+        <div class="pricing-plan">Pro</div>
+        <p class="pricing-desc">Pour les PME qui veulent exploiter tout le potentiel de l'IA avec tous les modeles et agents.</p>
+        <div class="pricing-old">349 DT/mois</div>
+        <div class="pricing-amount">
+          <span class="num">199</span>
+          <span class="unit">DT /mois</span>
+        </div>
+        <div class="pricing-note">Hors taxes &middot; Paiement mensuel</div>
+        <ul class="pricing-features">
+          <li>
+            <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            5 000 messages par mois
+          </li>
+          <li>
+            <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            Tous les LLM publics (GPT-5 Pro, Claude, Grok)
+          </li>
+          <li>
+            <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            Tous les agents du catalogue
+          </li>
+          <li>
+            <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            Jusqu'a 10 utilisateurs
+          </li>
+          <li>
+            <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            Envoi d'e-mails integre
+          </li>
+          <li>
+            <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            Generation de documents
+          </li>
+          <li>
+            <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            Tableau de bord &amp; KPI
+          </li>
+          <li>
+            <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            Support prioritaire
+          </li>
+        </ul>
+        <a class="btn-pricing primary" href="payment.html?plan=pro&amount=199">S'abonner &rarr;</a>
+      </div>
+
+      <!-- ── ENTREPRISE ── -->
+      <div class="pricing-card">
+        <div class="pricing-plan">Entreprise</div>
+        <p class="pricing-desc">Solution sur mesure pour les grandes organisations avec deploiement dedie.</p>
+        <div class="pricing-old">&nbsp;</div>
+        <div class="pricing-amount">
+          <span class="num" style="font-size:32px;">Sur devis</span>
+        </div>
+        <div class="pricing-note">Deploiement dedie &middot; SLA garanti</div>
+        <ul class="pricing-features">
+          <li>
+            <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            Messages illimites
+          </li>
+          <li>
+            <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            LLM publics + LLM prives on-premise
+          </li>
+          <li>
+            <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            Agents sur mesure + catalogue complet
+          </li>
+          <li>
+            <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            Utilisateurs illimites
+          </li>
+          <li>
+            <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            Deploiement dedie (cloud prive / on-prem)
+          </li>
+          <li>
+            <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            Plateforme white-label
+          </li>
+          <li>
+            <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            Integrations SI (ERP, CRM, GED, SSO)
+          </li>
+          <li>
+            <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            Account manager dedie
+          </li>
+        </ul>
+        <a class="btn-pricing dark" href="#contact">Nous contacter &rarr;</a>
+      </div>
+
+    </div>
+    <p class="pricing-footer-note">Tous les prix sont en dinars tunisiens (TND), hors taxes. Paiement mensuel sans engagement.</p>
+  </div>
+</section>
+
+<!-- ══════════════════════════════ ROI ══════════════════════════════ -->
+<section class="section roi-section">
+  <div class="container">
+    <div class="text-center">
+      <div class="section-label" style="background: var(--teal-soft); color: var(--teal);">Retour sur investissement</div>
+      <h2 class="section-title">Mesurez votre impact</h2>
+      <p class="section-subtitle mx-auto">L'IA agentique genere un ROI mesurable des les premieres semaines.</p>
+    </div>
+    <div class="roi-grid">
+      <div class="roi-card">
+        <span class="roi-icon">&#9201;</span>
+        <h4>Temps operationnel</h4>
+        <p>Reduisez jusqu'a 70% le temps passe sur les taches repetitives grace a l'automatisation par agents.</p>
+      </div>
+      <div class="roi-card">
+        <span class="roi-icon">&#9989;</span>
+        <h4>Qualite &amp; erreurs</h4>
+        <p>Diminuez les erreurs humaines et standardisez la qualite de vos processus metier.</p>
+      </div>
+      <div class="roi-card">
+        <span class="roi-icon">&#x1F6E1;</span>
+        <h4>Risque &amp; conformite</h4>
+        <p>Assurez la tracabilite et la conformite de chaque action IA pour vos audits.</p>
+      </div>
+    </div>
+
+    <!-- ROI Calculator -->
+    <div class="roi-calc">
+      <h4>Estimez votre gain de temps</h4>
+      <div class="roi-calc-row">
+        <label>Nombre de personnes</label>
+        <input type="range" id="roiPersons" min="1" max="100" value="5" oninput="calcROI()"/>
+        <span class="val" id="roiPersonsVal">5</span>
+      </div>
+      <div class="roi-calc-row">
+        <label>Minutes gagnees / jour</label>
+        <input type="range" id="roiMinutes" min="5" max="120" value="30" oninput="calcROI()"/>
+        <span class="val" id="roiMinutesVal">30</span>
+      </div>
+      <div class="roi-calc-row">
+        <label>Jours ouvres / mois</label>
+        <input type="range" id="roiDays" min="10" max="25" value="22" oninput="calcROI()"/>
+        <span class="val" id="roiDaysVal">22</span>
+      </div>
+      <div class="roi-result">
+        <div class="roi-result-num" id="roiResult">55 h</div>
+        <div class="roi-result-label">heures gagnees par mois</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════ CONTACT ══════════════════════════════ -->
+<section class="section" id="contact" style="background: var(--white);">
+  <div class="container">
+    <div class="text-center">
+      <div class="section-label">Contact</div>
+      <h2 class="section-title">Parlons de votre projet</h2>
+      <p class="section-subtitle mx-auto">Une question ? Un besoin specifique ? Notre equipe vous repond sous 24h.</p>
+    </div>
+    <div class="contact-grid">
+      <div class="contact-info">
+        <div class="contact-item">
+          <div class="contact-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          </div>
+          <div>
+            <h4>Adresse</h4>
+            <p>Immeuble Harbour, Avenue de la Bourse<br/>Les Berges du Lac 2, Tunis</p>
+          </div>
+        </div>
+        <div class="contact-item">
+          <div class="contact-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/></svg>
+          </div>
+          <div>
+            <h4>Telephone</h4>
+            <p>+216 36 694 639<br/>+216 26 318 117</p>
+          </div>
+        </div>
+        <div class="contact-item">
+          <div class="contact-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+          </div>
+          <div>
+            <h4>Email</h4>
+            <p>contact@mindstate.tech</p>
+          </div>
+        </div>
+        <div class="contact-item">
+          <div class="contact-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M16 8a6 6 0 016 6v7h-4v-7a2 2 0 00-2-2 2 2 0 00-2 2v7h-4v-7a6 6 0 016-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg>
+          </div>
+          <div>
+            <h4>LinkedIn</h4>
+            <p>MindState AI</p>
+          </div>
+        </div>
+      </div>
+      <div class="contact-form">
+        <div class="form-group">
+          <label>Nom complet</label>
+          <input type="text" id="contactName" placeholder="Votre nom"/>
+        </div>
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" id="contactEmail" placeholder="votre@email.com"/>
+        </div>
+        <div class="form-group">
+          <label>Entreprise</label>
+          <input type="text" id="contactCompany" placeholder="Nom de votre entreprise"/>
+        </div>
+        <div class="form-group">
+          <label>Message</label>
+          <textarea id="contactMessage" placeholder="Decrivez votre besoin..."></textarea>
+        </div>
+        <button class="btn-primary" onclick="submitContact()" style="width:100%;justify-content:center;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+          Envoyer le message
+        </button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════ FOOTER ══════════════════════════════ -->
+<footer class="footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div>
+        <div class="footer-brand">Intelligo<span>!</span></div>
+        <p class="footer-desc">Plateforme d'IA agentique multi-LLM. Agents metier autonomes, souverainete totale et deploiement flexible.</p>
+      </div>
+      <div>
+        <h5>Plateforme</h5>
+        <ul class="footer-links">
+          <li><a href="#features">Fonctionnalites</a></li>
+          <li><a href="#agents">Agents</a></li>
+          <li><a href="#sovereignty">Souverainete</a></li>
+          <li><a href="#pricing">Tarifs</a></li>
+        </ul>
+      </div>
+      <div>
+        <h5>Entreprise</h5>
+        <ul class="footer-links">
+          <li><a href="#contact">Contact</a></li>
+          <li><a href="#">Mentions legales</a></li>
+          <li><a href="#">Politique de confidentialite</a></li>
+          <li><a href="#">CGV</a></li>
+        </ul>
+      </div>
+      <div>
+        <h5>Ressources</h5>
+        <ul class="footer-links">
+          <li><a href="#">Documentation</a></li>
+          <li><a href="#">Blog</a></li>
+          <li><a href="#">Changelog</a></li>
+          <li><a href="#">Status</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>&copy; 2025 MindState AI. Tous droits reserves.</span>
+      <div class="footer-social">
+        <a href="#" aria-label="LinkedIn">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M16 8a6 6 0 016 6v7h-4v-7a2 2 0 00-2-2 2 2 0 00-2 2v7h-4v-7a6 6 0 016-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg>
+        </a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script>
+  // ── ROI Calculator ──
+  function calcROI() {
+    const p = parseInt(document.getElementById('roiPersons').value);
+    const m = parseInt(document.getElementById('roiMinutes').value);
+    const d = parseInt(document.getElementById('roiDays').value);
+    document.getElementById('roiPersonsVal').textContent = p;
+    document.getElementById('roiMinutesVal').textContent = m;
+    document.getElementById('roiDaysVal').textContent = d;
+    const hours = Math.round((p * m * d) / 60);
+    document.getElementById('roiResult').textContent = hours + ' h';
+  }
+
+  // ── Contact form ──
+  async function submitContact() {
+    const name = document.getElementById('contactName').value;
+    const email = document.getElementById('contactEmail').value;
+    const company = document.getElementById('contactCompany').value;
+    const message = document.getElementById('contactMessage').value;
+
+    if (!name || !email || !message) {
+      alert('Veuillez remplir tous les champs obligatoires.');
+      return;
+    }
+
+    try {
+      await fetch('/ai/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email, company, message })
+      });
+      alert('Message envoye ! Nous vous repondrons sous 24h.');
+      document.getElementById('contactName').value = '';
+      document.getElementById('contactEmail').value = '';
+      document.getElementById('contactCompany').value = '';
+      document.getElementById('contactMessage').value = '';
+    } catch (e) {
+      alert('Erreur lors de l\'envoi. Veuillez reessayer.');
+    }
+  }
+
+  // ── Smooth scroll for nav links ──
+  document.querySelectorAll('a[href^="#"]').forEach(a => {
+    a.addEventListener('click', e => {
+      const target = document.querySelector(a.getAttribute('href'));
+      if (target) {
+        e.preventDefault();
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
+  });
+</script>
+
+</body>
+</html>

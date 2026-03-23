@@ -225,6 +225,13 @@
           </svg>
           Versement en agence
         </button>
+        <button class="pm-tab" onclick="switchPM('carte')" id="tab-carte" style="position:relative;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <rect x="1" y="4" width="22" height="16" rx="2"/>
+            <line x1="1" y1="10" x2="23" y2="10"/>
+          </svg>
+          Carte bancaire
+        </button>
       </div>
 
       <!-- ── PANEL: VIREMENT ── -->
@@ -255,8 +262,8 @@
         </div>
 
         <div class="info-box">
-          <div class="info-box-title">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+          <div class="info-box-title" style="gap:10px;">
+            <img src="ZITOUNA.webp" alt="Zitouna" style="height:20px;object-fit:contain;border-radius:4px;"/>
             Coordonnées bancaires — Banque Zitouna
           </div>
           <div class="rib-row">
@@ -269,8 +276,8 @@
           </div>
           <div class="rib-row">
             <span class="rib-label">RIB</span>
-            <div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px;justify-content:flex-end">
-              <span class="rib-value mono" id="ribDisplay">25 175 000 000 018 809 064</span>
+            <div style="display:flex;align-items:center;gap:6px;justify-content:flex-end">
+              <span class="rib-value mono" id="ribDisplay" style="white-space:nowrap;">25175000000018809064</span>
               <button class="copy-btn" onclick="copyRIB(this)">
                 <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
                 Copier
@@ -340,8 +347,8 @@
         </div>
 
         <div class="agence-box">
-          <div class="agence-title">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>
+          <div class="agence-title" style="gap:10px;">
+            <img src="ZITOUNA.webp" alt="Zitouna" style="height:20px;object-fit:contain;border-radius:4px;"/>
             Versement en agence — Banque Zitouna
           </div>
           <div class="agence-row">
@@ -354,8 +361,8 @@
           </div>
           <div class="agence-row">
             <span class="agence-label">Numéro de compte</span>
-            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end">
-              <span class="agence-value" style="font-family:var(--font-mono);color:var(--teal);font-size:13px">25 175 000 000 018 809 064</span>
+            <div style="display:flex;align-items:center;gap:8px;justify-content:flex-end">
+              <span class="agence-value" style="font-family:var(--font-mono);color:var(--teal);font-size:13px;white-space:nowrap;">25175000000018809064</span>
               <button class="copy-btn" onclick="copyRIB(this)" style="background:var(--teal-soft);color:var(--teal);">
                 <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
                 Copier
@@ -401,12 +408,42 @@
         <div class="form-note">Activation de votre compte sous 24h ouvrables</div>
       </div>
 
+      <!-- ── PANEL: CARTE BANCAIRE ── -->
+      <div class="pm-panel" id="panel-carte">
+        <div style="text-align:center;padding:40px 20px;">
+          <div style="width:80px;height:80px;border-radius:50%;background:#FFF3E0;display:flex;align-items:center;justify-content:center;margin:0 auto 20px;">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#E68A00" stroke-width="2" stroke-linecap="round">
+              <rect x="1" y="4" width="22" height="16" rx="2"/>
+              <line x1="1" y1="10" x2="23" y2="10"/>
+            </svg>
+          </div>
+          <h3 style="font-family:var(--font-display);font-size:20px;font-weight:800;color:var(--text);margin-bottom:10px;">Paiement par carte bancaire</h3>
+          <div style="display:inline-flex;align-items:center;gap:8px;background:#FFF3E0;border:1.5px solid #FFD180;border-radius:999px;padding:8px 18px;margin-bottom:16px;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#E68A00" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
+            <span style="font-size:13px;font-weight:700;color:#B36B00;">Actuellement indisponible</span>
+          </div>
+          <p style="font-size:14px;color:var(--text2);line-height:1.7;max-width:380px;margin:0 auto 20px;">
+            Le paiement par carte bancaire sera disponible très prochainement.
+            En attendant, vous pouvez régler par <strong>virement bancaire</strong> ou par <strong>versement en agence</strong>.
+          </p>
+          <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+            <button onclick="switchPM('virement')" style="padding:12px 24px;border-radius:10px;border:none;background:linear-gradient(135deg,var(--purple),#7B68EE);color:#fff;font-family:var(--font-body);font-size:14px;font-weight:700;cursor:pointer;transition:all .2s;">
+              Payer par virement
+            </button>
+            <button onclick="switchPM('especes')" style="padding:12px 24px;border-radius:10px;border:1.5px solid var(--border);background:var(--white);color:var(--text);font-family:var(--font-body);font-size:14px;font-weight:700;cursor:pointer;transition:all .2s;">
+              Verser en agence
+            </button>
+          </div>
+        </div>
+      </div>
+
       <div class="pm-footer">
         <span class="pm-footer-label">Modes de paiement</span>
         <div class="pm-logos">
           <div class="pm-logo" style="color:var(--purple)">Virement</div>
-          <div class="pm-logo" style="color:var(--teal)">Zitouna</div>
+          <div class="pm-logo" style="padding:2px 6px;"><img src="ZITOUNA.webp" alt="Banque Zitouna" style="height:22px;object-fit:contain;"/></div>
           <div class="pm-logo">Espèces</div>
+          <div class="pm-logo" style="opacity:.5">Carte</div>
         </div>
       </div>
 
@@ -424,7 +461,7 @@
   const company= p.get('company')|| '';
   const mat    = p.get('matricule')|| '';
 
-  const planNames = { starter:'Starter', pro:'Pro' };
+  const planNames = { starter:'Starter', pro:'Pro', entreprise:'Entreprise' };
 
   // Order summary
   document.getElementById('planName').textContent  = planNames[plan] || plan;
@@ -446,7 +483,7 @@
 
   // ── Switch tab ──
   function switchPM(mode) {
-    ['virement','especes'].forEach(m => {
+    ['virement','especes','carte'].forEach(m => {
       document.getElementById('tab-'+m).classList.toggle('active', m===mode);
       document.getElementById('panel-'+m).classList.toggle('active', m===mode);
     });
@@ -470,6 +507,14 @@
     });
   }
 
+  // ── Active payment method ──
+  let activeMethod = 'virement';
+  const origSwitchPM = switchPM;
+  switchPM = function(mode) {
+    activeMethod = mode;
+    origSwitchPM(mode);
+  };
+
   // ── Confirm ──
   async function confirmPayment(btn) {
     btn.classList.add('loading');
@@ -480,12 +525,12 @@
     const first_name = parts[0] || '';
     const last_name  = parts.slice(1).join(' ') || '';
 
-    // Notify backend → triggers welcome email + admin notification
+    // Notify backend → triggers welcome email + admin notification + saves pending registration
     try {
       await fetch('/ai/registration/notify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ first_name, last_name, email, company, plan, amount })
+        body: JSON.stringify({ first_name, last_name, email, company, plan, amount, payment_method: activeMethod })
       });
     } catch (e) { /* non-blocking */ }
 
