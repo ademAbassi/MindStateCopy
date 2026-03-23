@@ -13,6 +13,7 @@ import { IconX } from "@tabler/icons-react";
 import "../Conversation/ChatInterface.css";
 import claudeIcon from "/icons/claude.png";
 import openaiIcon from "/icons/openai.png";
+import mindstateIcon from "../../assets/lastfav.png";
 import grokIcon from "/icons/grok.png";
 import teamsIcon from "/icons/teams.png";
 import githubIcon from "/icons/github.png";
@@ -500,8 +501,13 @@ const MistralIcon: React.FC = () => (
   </svg>
 );
 
+const MindStateIcon: React.FC = () => (
+  <img src={mindstateIcon} alt="MindState AI" width={18} height={18} style={{ borderRadius: 4 }} />
+);
+
 const getModelIcon = (llm: LLM): { node: React.ReactNode; color: string } => {
   const source = `${llm.provider || llm.name || llm.id || ""}`.toLowerCase();
+  if (source.includes("mindstate")) return { node: <MindStateIcon />, color: "#7C3AED" };
   if (source.includes("anthropic") || source.includes("claude")) return { node: <AnthropicIcon />, color: "#F97316" };
   if (source.includes("grok") || source.includes("xai")) return { node: <GrokIconComp />, color: "#111827" };
   if (source.includes("google") || source.includes("gemini")) return { node: <GoogleIcon />, color: "#2563EB" };

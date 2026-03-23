@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState, useRef, ChangeEvent, forwardRef, u
 import grokIcon from "/icons/grok.png";
 import claudeIcon from "/icons/claude.png";
 import openaiIcon from "/icons/openai.png";
+import mindstateIcon from "../../assets/lastfav.png";
 import { createPortal } from "react-dom";
 import { useParams, useNavigate } from "react-router-dom";
 import { useKeycloakUser } from "../../auth/KeycloakProvider";
@@ -488,8 +489,15 @@ const CohereIcon: React.FC<{ className?: string }> = ({ className }) => (
   </svg>
 );
 
+const MindStateIcon: React.FC = () => (
+  <img src={mindstateIcon} alt="MindState AI" width={18} height={18} style={{ borderRadius: 4 }} />
+);
+
 const getModelIcon = (model: LLM) => {
   const source = `${model.provider || model.name || model.id || ""}`.toLowerCase();
+  if (source.includes("mindstate")) {
+    return { node: <MindStateIcon />, color: "#7C3AED" };
+  }
   if (source.includes("anthropic") || source.includes("claude")) {
     return { node: <AnthropicIcon />, color: "#F97316" };
   }

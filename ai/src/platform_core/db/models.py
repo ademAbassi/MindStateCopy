@@ -49,6 +49,9 @@ class UserModel(Base, TimestampMixin):
         nullable=True
     )
 
+    # 📋 SaaS plan: "starter", "pro", "enterprise", or null (admin/internal)
+    plan = Column(String, nullable=True)
+
     # 🔐 ABAC / Usage control
     requests = Column(Integer, nullable=False, default=0)
     requests_limit = Column(Integer, nullable=False, default=1000, server_default=text("1000"))
@@ -229,6 +232,24 @@ class EmailContact(Base, TimestampMixin):
     label = Column(String, nullable=True)          # e.g. "Client", "Fournisseur", "Interne"
     usage_count = Column(Integer, nullable=False, default=0)
     last_used_at = Column(DateTime, nullable=True)
+
+
+class PendingRegistration(Base, TimestampMixin):
+    """Tracks SaaS signup requests pending payment verification."""
+    __tablename__ = "pending_registrations"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    first_name = Column(String, nullable=False)
+    last_name = Column(String, nullable=False)
+    email = Column(String, unique=True, nullable=False, index=True)
+    company = Column(String, nullable=True)
+    plan = Column(String, nullable=False, default="starter")
+    amount = Column(String, nullable=False, default="79")
+    payment_method = Column(String, nullable=True)       # "virement" or "especes"
+    status = Column(String, nullable=False, default="pending")  # pending, activated, rejected
+    keycloak_user_id = Column(String, nullable=True)
+    activated_at = Column(DateTime, nullable=True)
+    notes = Column(Text, nullable=True)                  # admin notes
 
 
 class MessageRequest(BaseModel):
