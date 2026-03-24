@@ -1,7 +1,7 @@
 {
     "_meta": {
         "hash": {
-            "sha256": "0d64c21f4d19676de31d7eaf78f7b35d5493b696bc0ee663769ad9106b5e3f92"
+            "sha256": "5c389601f6b4c3960d9f51027e98dfdf6fe183bd4928d90fe521fea714958882"
         },
         "pipfile-spec": 6,
         "requires": {
@@ -1187,6 +1187,14 @@
             "markers": "python_version >= '3.10'",
             "version": "==2026.2.0"
         },
+        "googleapis-common-protos": {
+            "hashes": [
+                "sha256:778d07cd4fbeff84c6f7c72102f0daf98fa2bfd3fa8bea426edc545588da0b5a",
+                "sha256:dfdaaa2e860f242046be561e6d6cb5c5f1541ae02cfbcb034371aadb2942b4e8"
+            ],
+            "markers": "python_version >= '3.7'",
+            "version": "==1.73.0"
+        },
         "greenlet": {
             "hashes": [
                 "sha256:02b0a8682aecd4d3c6c18edf52bc8e51eacdd75c8eac52a790a210b06aa295fd",
@@ -1452,6 +1460,14 @@
             "markers": "python_version >= '3.10'",
             "version": "==2.3.0"
         },
+        "invoke": {
+            "hashes": [
+                "sha256:2413bc441b376e5cd3f55bb5d364f973ad8bdd7bf87e53c79de3c11bf3feecc8",
+                "sha256:515bf49b4a48932b79b024590348da22f39c4942dff991ad1fb8b8baea1be707"
+            ],
+            "markers": "python_version >= '3.6'",
+            "version": "==2.2.1"
+        },
         "ipython": {
             "hashes": [
                 "sha256:2a94bc4406b22ecc7e4cb95b98450f3ea493a76bec8896cda11b78d7752a6667",
@@ -1615,14 +1631,6 @@
             ],
             "markers": "python_version >= '2.7' and python_version not in '3.0, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6'",
             "version": "==1.33"
-        },
-        "jsonpath-python": {
-            "hashes": [
-                "sha256:a60315404d70a65e76c9a782c84e50600480221d94a58af47b7b4d437351cb4b",
-                "sha256:ceea2efd9e56add09330a2c9631ea3d55297b9619348c1055e5bfb9cb0b8c538"
-            ],
-            "markers": "python_version >= '3.8'",
-            "version": "==1.1.5"
         },
         "jsonpointer": {
             "hashes": [
@@ -2328,12 +2336,12 @@
         },
         "mistralai": {
             "hashes": [
-                "sha256:0c5de4855b043cd0582406d5c1ddfd91e176f484a158e6ee0b4a0054231be266",
-                "sha256:26daac3bdc69fc2dd58f2c421710eb34131be7883b44a9ea81904a6306e6a90a"
+                "sha256:7b69fcbc306436491ad3377fbdead527c9f3a0ce145ec029bf04c6308ff2cca6",
+                "sha256:e52b53bab58025dcd208eeac13e3c3df5778d4112eeca1f08124096c7738929f"
             ],
             "index": "pypi",
             "markers": "python_version >= '3.10'",
-            "version": "==2.1.3"
+            "version": "==1.12.4"
         },
         "msgspec": {
             "hashes": [
@@ -2681,19 +2689,51 @@
         },
         "opentelemetry-api": {
             "hashes": [
-                "sha256:2edd8463432a7f8443edce90972169b195e7d6a05500cd29e6d13898187c9950",
-                "sha256:fbde8c80e1b937a2c61f20347e91c0c18a1940cecf012d62e65a7caf08967c9c"
+                "sha256:159be641c0b04d11e9ecd576906462773eb97ae1b657730f0ecf64d32071569f",
+                "sha256:82dd69331ae74b06f6a874704be0cfaa49a1650e1537d4a813b86ecef7d0ecf9"
             ],
             "markers": "python_version >= '3.9'",
-            "version": "==1.39.1"
+            "version": "==1.40.0"
+        },
+        "opentelemetry-exporter-otlp-proto-common": {
+            "hashes": [
+                "sha256:1cbee86a4064790b362a86601ee7934f368b81cd4cc2f2e163902a6e7818a0fa",
+                "sha256:7081ff453835a82417bf38dccf122c827c3cbc94f2079b03bba02a3165f25149"
+            ],
+            "markers": "python_version >= '3.9'",
+            "version": "==1.40.0"
+        },
+        "opentelemetry-exporter-otlp-proto-http": {
+            "hashes": [
+                "sha256:a8d1dab28f504c5d96577d6509f80a8150e44e8f45f82cdbe0e34c99ab040069",
+                "sha256:db48f5e0f33217588bbc00274a31517ba830da576e59503507c839b38fa0869c"
+            ],
+            "markers": "python_version >= '3.9'",
+            "version": "==1.40.0"
+        },
+        "opentelemetry-proto": {
+            "hashes": [
+                "sha256:03f639ca129ba513f5819810f5b1f42bcb371391405d99c168fe6937c62febcd",
+                "sha256:266c4385d88923a23d63e353e9761af0f47a6ed0d486979777fe4de59dc9b25f"
+            ],
+            "markers": "python_version >= '3.9'",
+            "version": "==1.40.0"
+        },
+        "opentelemetry-sdk": {
+            "hashes": [
+                "sha256:18e9f5ec20d859d268c7cb3c5198c8d105d073714db3de50b593b8c1345a48f2",
+                "sha256:787d2154a71f4b3d81f20524a8ce061b7db667d24e46753f32a7bc48f1c1f3f1"
+            ],
+            "markers": "python_version >= '3.9'",
+            "version": "==1.40.0"
         },
         "opentelemetry-semantic-conventions": {
             "hashes": [
-                "sha256:87c228b5a0669b748c76d76df6c364c369c28f1c465e50f661e39737e84bc953",
-                "sha256:9fa8c8b0c110da289809292b0591220d3a7b53c1526a23021e977d68597893fb"
+                "sha256:072f65473c5d7c6dc0355b27d6c9d1a679d63b6d4b4b16a9773062cb7e31192a",
+                "sha256:fa530a96be229795f8cef353739b618148b0fe2b4b3f005e60e262926c4d38e2"
             ],
             "markers": "python_version >= '3.9'",
-            "version": "==0.60b1"
+            "version": "==0.61b0"
         },
         "orjson": {
             "hashes": [
@@ -3225,17 +3265,19 @@
         },
         "protobuf": {
             "hashes": [
-                "sha256:34b84ce27680df7cca9f231043ada0daa55d0c44a2ddfaa58ec1d0d89d8bf60a",
-                "sha256:403b093a6e28a960372b44e5eb081775c9b056e816a8029c61231743d63f881a",
-                "sha256:5185e0e948d07abe94bb76ec9b8416b604cfe5da6f871d67aad30cbf24c3110b",
-                "sha256:8ff40ce8cd688f7265326b38d5a1bed9bfdf5e6723d49961432f83e21d5713e4",
-                "sha256:9ce42245e704cc5027be797c1db1eb93184d44d1cdd71811fb2d9b25ad541280",
-                "sha256:bb3812cd53aefea2b028ef42bd780f5b96407247f20c6ef7c679807e9d188f11",
-                "sha256:d8b2cc79c4d8f62b293ad9b11ec3aebce9af481fa73e64556969f7345ebf9fc7",
-                "sha256:e97b55646e6ce5cbb0954a8c28cd39a5869b59090dfaa7df4598a7fba869468c"
+                "sha256:0cd27b587afca21b7cfa59a74dcbd48a50f0a6400cfb59391340ad729d91d326",
+                "sha256:77179e006c476e69bf8e8ce866640091ec42e1beb80b213c3900006ecfba6901",
+                "sha256:7d29d9b65f8afef196f8334e80d6bc1d5d4adedb449971fefd3723824e6e77d3",
+                "sha256:9720e6961b251bde64edfdab7d500725a2af5280f3f4c87e57c0208376aa8c3a",
+                "sha256:a6768d25248312c297558af96a9f9c929e8c4cee0659cb07e780731095f38135",
+                "sha256:bd56799fb262994b2c2faa1799693c95cc2e22c62f56fb43af311cae45d26f0e",
+                "sha256:c96c37eec15086b79762ed265d59ab204dabc53056e3443e702d2681f4b39ce3",
+                "sha256:e2afbae9b8e1825e3529f88d514754e094278bb95eadc0e199751cdd9a2e82a2",
+                "sha256:e9db7e292e0ab79dd108d7f1a94fe31601ce1ee3f7b79e0692043423020b0593",
+                "sha256:f443a394af5ed23672bc6c486be138628fbe5c651ccbc536873d7da23d1868cf"
             ],
-            "markers": "python_version >= '3.10'",
-            "version": "==7.34.1"
+            "markers": "python_version >= '3.9'",
+            "version": "==6.33.6"
         },
         "psycopg2-binary": {
             "hashes": [
