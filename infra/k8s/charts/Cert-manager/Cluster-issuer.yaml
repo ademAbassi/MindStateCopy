@@ -16,6 +16,7 @@ spec:
           config:
             apiKeySecretRef:
               name: godaddy-credentials
-              key: token  
+              key: key
+              secret: secret
             production: true
             ttl: 600  
