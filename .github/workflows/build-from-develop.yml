@@ -1,16 +1,7 @@
-name: Build & Deploy develop → prod
+name: Build back+front develop
 
 on:
   workflow_dispatch:
-    inputs:
-      deploy:
-        description: 'Deploy to prod after build?'
-        required: true
-        default: 'true'
-        type: choice
-        options:
-          - 'true'
-          - 'false'
 
 permissions:
   contents: read
@@ -18,7 +9,6 @@ permissions:
 
 jobs:
   build-and-push:
-    name: 🔨 Build & Push Images
     runs-on: ubuntu-latest
 
     if: github.actor == 'haouas6' || github.actor == 'hgara-AI'
@@ -66,39 +56,3 @@ jobs:
           tags: ghcr.io/mindstateai/ai:latest
           cache-from: type=gha
           cache-to: type=gha,mode=max
-
-  deploy-prod:
-    name: 🚀 Deploy to Prod
-    needs: build-and-push
-    runs-on: ubuntu-latest
-    if: inputs.deploy == 'true'
-
-    steps:
-      - name: Install kubectl
-        uses: azure/setup-kubectl@v4
-
-      - name: Configure kubeconfig
-        run: |
-          mkdir -p $HOME/.kube
-          echo "${{ secrets.HETZNER_KUBECONFIG }}" > $HOME/.kube/config
-          chmod 600 $HOME/.kube/config
-
-      - name: Restart deployments (pull new :latest images)
-        run: |
-          kubectl -n mindstate-ai rollout restart deployment/ui deployment/ai
-
-      - name: Wait for UI rollout
-        run: |
-          echo "⏳ Waiting for UI deployment..."
-          kubectl -n mindstate-ai rollout status deployment/ui --timeout=300s
-          echo "✅ UI deployed!"
-
-      - name: Wait for AI rollout
-        run: |
-          echo "⏳ Waiting for AI deployment..."
-          kubectl -n mindstate-ai rollout status deployment/ai --timeout=300s
-          echo "✅ AI deployed!"
-
-      - name: Cleanup kubeconfig
-        if: always()
-        run: rm -f $HOME/.kube/config
