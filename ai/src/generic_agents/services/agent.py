@@ -7,17 +7,17 @@ from langchain_core.messages import BaseMessage
 from langchain_community.chat_message_histories import SQLChatMessageHistory
 
 from ai.src.data.db import engine
-from ...generic_agents.prompt import BasePrompts
-from ...generic_agents.tools.web_search import web_search_tool
-from ...generic_agents.tools.code_interpreter import code_interpreter_tool
-from ...generic_agents.tools.file_search import create_file_search_tool
-from ...generic_agents.tools.email_tool import email_tool
-from ...generic_agents.tools.teams_tool import teams_tool
-from ...generic_agents.tools.slack_tool import slack_tool
-from ...generic_agents.tools.github_tool import github_tools
-from ...generic_agents.tools.document_generator import document_generator_tool
-from ...generic_agents.services.llm_factory import get_llm, is_claude_model, is_grok_model, is_nebius_model
-from ...generic_agents.utils.logger import log
+from ..prompt import BasePrompts
+from ..tools.web_search import web_search_tool
+from ..tools.code_interpreter import code_interpreter_tool
+from ..tools.file_search import create_file_search_tool
+from ..tools.email_tool import email_tool
+from ..tools.teams_tool import teams_tool
+from ..tools.slack_tool import slack_tool
+from ..tools.github_tool import github_tools
+from ..tools.document_generator import document_generator_tool
+from .llm_factory import get_llm, is_claude_model, is_grok_model, is_nebius_model
+from ..utils.logger import log
 
 load_dotenv()
 
@@ -42,7 +42,7 @@ async def create_generic_agent(
     """
     Create a generic LangChain agent with requested tools.
     """
-    from ...generic_agents.tools.github_mcp import get_github_mcp_tools_async
+    from ..tools.github_mcp import get_github_mcp_tools_async
     # Initialize LLM via factory
     llm = get_llm(model, temperature, streaming)
     
