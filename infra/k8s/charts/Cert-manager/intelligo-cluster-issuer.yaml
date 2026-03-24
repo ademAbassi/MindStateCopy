@@ -12,9 +12,9 @@ spec:
     - selector:
         dnsZones:
         - "intelligo.space"
-    - dns01:
+      dns01:
         cloudflare:
           email: "support@mindstate.tech"
-          apiKeySecretRef:
-            name: cloudflare-api-token-secret
-            key: api-token  
+          apiTokenSecretRef:          # ← Use apiTokenSecretRef (not apiKeySecretRef)
+            name: cloudflare-api-token-secret-intelligo
+            key: api-token
