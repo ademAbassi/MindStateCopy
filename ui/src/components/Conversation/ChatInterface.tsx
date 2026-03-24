@@ -4039,7 +4039,7 @@ export default function ChatInterface({
     return (
         <div className="chat-interface-modern">
             <div className="chat-main-modern">
-                <div className="chat-container-modern">
+                <div className={`chat-container-modern${messages.length === 0 && !isLoadingMessages ? ' chat-container-empty' : ''}`}>
                     {/* New Header Design */}
                     {/* New Header Design */}
                     {typeof headerSlot === 'boolean' && headerSlot === true ? (

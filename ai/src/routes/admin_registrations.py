@@ -66,7 +66,10 @@ class ChangePlanPayload(BaseModel):
 
 # ── Helpers ──────────────────────────────────────────────────────────────────
 
-def _enable_keycloak_user(keycloak_user_id: str, plan: str = "starter") -> bool:
+def _enable_keycloak_user(keycloak_user_id: str, plan: str = "starter") -> tuple[bool, str]:
+    """Enable a Keycloak user and set the plan attribute. Returns (success, error_message)."""
+    if not keycloak_user_id:
+        return False, "No Keycloak user ID"
     try:
         token = _kc_admin_token()
         headers = {"Authorization": f"Bearer {token}"}
@@ -86,10 +89,10 @@ def _enable_keycloak_user(keycloak_user_id: str, plan: str = "starter") -> bool:
             timeout=10,
         )
         r.raise_for_status()
-        return True
+        return True, ""
     except Exception as e:
-        print(f"[admin-reg] enable failed: {e}")
-        return False
+        print(f"[admin-reg] enable failed for {keycloak_user_id}: {e}")
+        return False, str(e)
 
 
 def _delete_keycloak_user(keycloak_user_id: str) -> bool:
@@ -178,10 +181,9 @@ def activate_registration(reg_id: int, payload: ActivatePayload = None, db: Sess
         raise HTTPException(status_code=400, detail="Already activated")
 
     # 1. Enable Keycloak and set plan attribute
-    if reg.keycloak_user_id:
-        enabled = _enable_keycloak_user(reg.keycloak_user_id, plan=reg.plan)
-        if not enabled:
-            raise HTTPException(status_code=500, detail="Failed to enable Keycloak account")
+    enabled, kc_error = _enable_keycloak_user(reg.keycloak_user_id, plan=reg.plan)
+    if not enabled:
+        raise HTTPException(status_code=500, detail=f"Failed to enable Keycloak account: {kc_error}")
 
     # 2. Apply plan quotas
     plan_cfg = PLAN_CONFIG.get(reg.plan, PLAN_CONFIG["starter"])

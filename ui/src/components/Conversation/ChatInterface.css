@@ -932,6 +932,42 @@
     z-index: -1;
 }
 
+/* ========== Empty State: centered input (Claude-style) ========== */
+.chat-container-empty {
+    justify-content: center;
+}
+
+.chat-container-empty .messages-wrapper-modern {
+    flex: 0 0 auto;
+    height: auto;
+    overflow: visible;
+}
+
+.chat-container-empty .messages-container-modern {
+    overflow: visible;
+    padding-bottom: 0;
+}
+
+.chat-container-empty .empty-state-modern {
+    height: auto;
+    padding: 0 3rem 24px;
+}
+
+.chat-container-empty .input-section-wrapper {
+    position: relative;
+    bottom: auto;
+    left: auto;
+    right: auto;
+    padding: 0 24px 32px;
+    max-width: 780px;
+    margin: 0 auto;
+    width: 100%;
+}
+
+.chat-container-empty .input-section-wrapper::before {
+    display: none;
+}
+
 /* ========== New Input Box ========== */
 .input-box-new {
     padding: 12px 16px;
