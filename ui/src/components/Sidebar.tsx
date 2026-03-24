@@ -167,8 +167,9 @@ const Sidebar: React.FC = () => {
     const isActive = (path: string) => location.pathname.startsWith(path);
 
     // Plan-based feature access (admins/super_admins bypass all restrictions)
-    const userPlan = plan || (canSeeAdmin ? null : 'starter'); // default to starter for SaaS users
-    const isPro = userPlan === 'pro' || userPlan === 'enterprise' || canSeeAdmin;
+    // Legacy users (no plan attribute) get full access — they predate SaaS
+    const userPlan = plan; // null/undefined = legacy user with full access
+    const isPro = !userPlan || userPlan === 'pro' || userPlan === 'enterprise' || canSeeAdmin;
     const isStarter = userPlan === 'starter' && !canSeeAdmin;
 
     // CHANGEMENT : on ouvre TOUJOURS le dropdown, même en mode collapsed

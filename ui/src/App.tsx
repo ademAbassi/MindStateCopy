@@ -106,7 +106,12 @@ const PlanProtectedRoute: React.FC<{
       setAllowed(true);
       return;
     }
-    const userPlan = parsed?.plan || "starter";
+    const userPlan = parsed?.plan;
+    // Legacy users (no plan attribute) get full access — they predate SaaS
+    if (!userPlan) {
+      setAllowed(true);
+      return;
+    }
     setAllowed(allowedPlans.includes(userPlan));
   }, [allowedPlans]);
 
