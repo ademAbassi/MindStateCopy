@@ -38,7 +38,7 @@ export const KeycloakProvider: React.FC<{ children: React.ReactNode }> = ({child
             const cookieMatch = document.cookie.match(/intelligo_pending_reg=([^;]+)/);
             const pending = cookieMatch ? decodeURIComponent(cookieMatch[1]) : null;
             if (pending) {
-                document.cookie = 'intelligo_pending_reg=;path=/;max-age=0';
+                document.cookie = 'intelligo_pending_reg=;path=/;max-age=0;domain=.mindstate.tech';
                 const d = JSON.parse(pending);
                 const params = new URLSearchParams({
                     plan:    d.plan    || 'starter',
