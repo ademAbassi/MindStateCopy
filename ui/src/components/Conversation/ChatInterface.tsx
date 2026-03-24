@@ -2113,7 +2113,7 @@ export default function ChatInterface({
     initialGithubRepoUrl = ""
 }: ChatInterfaceProps & { onPromptHandled?: () => void }) {
 
-    const { userId, isAuthenticated } = useKeycloakUser();
+    const { userId, isAuthenticated, token: kcToken } = useKeycloakUser();
     const [currentLanguage, setCurrentLanguage] = useState(getSelectedLanguage());
     const t = getChatTranslations(currentLanguage);
 
@@ -4425,9 +4425,76 @@ export default function ChatInterface({
                                                                                     className={className} {...props}>{children}</code>
                                                                             );
                                                                         },
-                                                                        a: ({ href, children, ...props }: any) => (
-                                                                            <a href={href} target="_blank" rel="noopener noreferrer" {...props}>{children}</a>
-                                                                        ),
+                                                                        a: ({ href, children, ...props }: any) => {
+                                                                            // Detect document download links
+                                                                            if (href && href.includes('/ai/documents/download/')) {
+                                                                                const filename = href.split('/').pop() || 'document';
+                                                                                const isDocx = filename.endsWith('.docx');
+                                                                                const handleDocDownload = async (e: React.MouseEvent) => {
+                                                                                    e.preventDefault();
+                                                                                    try {
+                                                                                        const token = kcToken;
+                                                                                        const res = await fetch(href, {
+                                                                                            headers: token ? { Authorization: `Bearer ${token}` } : {},
+                                                                                        });
+                                                                                        if (!res.ok) throw new Error('Download failed');
+                                                                                        const blob = await res.blob();
+                                                                                        const url = URL.createObjectURL(blob);
+                                                                                        const a = document.createElement('a');
+                                                                                        a.href = url;
+                                                                                        a.download = filename;
+                                                                                        a.click();
+                                                                                        URL.revokeObjectURL(url);
+                                                                                    } catch (err) {
+                                                                                        console.error('Document download error:', err);
+                                                                                    }
+                                                                                };
+                                                                                return (
+                                                                                    <button
+                                                                                        onClick={handleDocDownload}
+                                                                                        className="doc-download-btn"
+                                                                                        style={{
+                                                                                            display: 'inline-flex',
+                                                                                            alignItems: 'center',
+                                                                                            gap: '10px',
+                                                                                            padding: '12px 20px',
+                                                                                            marginTop: '8px',
+                                                                                            border: 'none',
+                                                                                            borderRadius: '12px',
+                                                                                            background: isDocx
+                                                                                                ? 'linear-gradient(135deg, #2b5797, #3a7bd5)'
+                                                                                                : 'linear-gradient(135deg, #c0392b, #e74c3c)',
+                                                                                            color: '#fff',
+                                                                                            textDecoration: 'none',
+                                                                                            fontWeight: 600,
+                                                                                            fontSize: '14px',
+                                                                                            boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
+                                                                                            transition: 'transform 0.15s, box-shadow 0.15s',
+                                                                                            cursor: 'pointer',
+                                                                                        }}
+                                                                                        onMouseEnter={(e) => {
+                                                                                            (e.target as HTMLElement).style.transform = 'translateY(-1px)';
+                                                                                            (e.target as HTMLElement).style.boxShadow = '0 4px 12px rgba(0,0,0,0.25)';
+                                                                                        }}
+                                                                                        onMouseLeave={(e) => {
+                                                                                            (e.target as HTMLElement).style.transform = 'translateY(0)';
+                                                                                            (e.target as HTMLElement).style.boxShadow = '0 2px 8px rgba(0,0,0,0.15)';
+                                                                                        }}
+                                                                                    >
+                                                                                        <span style={{ fontSize: '20px' }}>{isDocx ? '📄' : '📕'}</span>
+                                                                                        <span>{children}</span>
+                                                                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                                                                                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                                                                            <polyline points="7 10 12 15 17 10"/>
+                                                                                            <line x1="12" y1="15" x2="12" y2="3"/>
+                                                                                        </svg>
+                                                                                    </button>
+                                                                                );
+                                                                            }
+                                                                            return (
+                                                                                <a href={href} target="_blank" rel="noopener noreferrer" {...props}>{children}</a>
+                                                                            );
+                                                                        },
                                                                         ul: ({ node, ...props }: any) => (
                                                                             <ul className="list-modern ul-modern" {...props} />
                                                                         ),

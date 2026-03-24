@@ -105,19 +105,25 @@ def _enable_keycloak_user(keycloak_user_id: str, plan: str = "starter", email: s
         existing_attrs = user_data.get("attributes") or {}
         existing_attrs["plan"] = [plan]
 
-        # Keycloak requires email in PUT body (user-attribute-required)
+        # Build full user representation for PUT (Keycloak requires complete representation)
+        # Start from existing user data and only override what we need
+        update_payload = dict(user_data)
+        update_payload["enabled"] = True
+        update_payload["attributes"] = existing_attrs
+        # Remove read-only fields that Keycloak doesn't accept on PUT
+        for key in ["access", "notBefore", "totp", "disableableCredentialTypes",
+                     "requiredActions", "federatedIdentities", "socialLinks",
+                     "userProfileMetadata"]:
+            update_payload.pop(key, None)
+        print(f"[admin-reg] PUT payload for {keycloak_user_id}: {update_payload}")
         r = http_requests.put(
             f"{KEYCLOAK_URL}/admin/realms/{KEYCLOAK_REALM}/users/{keycloak_user_id}",
-            json={
-                "enabled": True,
-                "email": user_data.get("email", email),
-                "firstName": user_data.get("firstName", ""),
-                "lastName": user_data.get("lastName", ""),
-                "attributes": existing_attrs,
-            },
+            json=update_payload,
             headers=headers,
             timeout=10,
         )
+        if r.status_code >= 400:
+            print(f"[admin-reg] Keycloak PUT error {r.status_code}: {r.text}")
         r.raise_for_status()
         return True, keycloak_user_id
     except Exception as e:

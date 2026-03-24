@@ -378,6 +378,7 @@ _TOOL_LABELS = {
     "teams_tool": "Envoi via Teams...",
     "slack_tool": "Envoi via Slack...",
     "github_tools": "Appel GitHub...",
+    "generate_document": "Génération du document...",
 }
 
 # Internal LangChain chain names to ignore

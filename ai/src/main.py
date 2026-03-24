@@ -32,6 +32,7 @@ from .platform_core.api.routes import microsoft_auth
 
 from .routes import documents, email_relay, notifications, embed, usage, registration_emails, admin_registrations
 from .routes.introspection import KeycloakIntrospectionMiddleware
+from .generic_agents.api.routes.document_download import router as document_download_router
 
 from .translator.api.routes import router as translator
 
@@ -118,6 +119,7 @@ api_router.include_router(conv_v2.router)
 api_router.include_router(realtime.router)
 api_router.include_router(agent_teams.router)
 api_router.include_router(email_contacts.router)
+api_router.include_router(document_download_router)
 log.info("Generic agents API initialized")
 
 
