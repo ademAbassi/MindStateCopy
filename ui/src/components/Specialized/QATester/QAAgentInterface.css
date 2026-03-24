@@ -1397,20 +1397,101 @@
     }
 }
 
-/* Responsive */
+/* ===== Responsive ===== */
+
+/* Tablet */
 @media (max-width: 1024px) {
     .qa-testcases-grid {
         grid-template-columns: repeat(2, 1fr);
     }
 }
 
+/* Small tablet / large phone */
 @media (max-width: 768px) {
+    .qa-dialog-orbit {
+        padding: 8px;
+        padding-top: 12px;
+        gap: 4px;
+    }
+
+    .qa-topbar {
+        padding: 8px 12px !important;
+    }
+
+    .qa-topbar-grid {
+        grid-template-columns: auto 1fr auto;
+        column-gap: 8px;
+    }
+
+    .qa-brand-title {
+        font-size: 14px;
+    }
+
+    .qa-version-btn {
+        width: auto;
+        min-width: auto;
+        padding: 6px 10px;
+        height: 34px;
+        margin-left: 4px;
+    }
+
+    .qa-version-btn span {
+        font-size: 12px;
+    }
+
+    .qa-session-title {
+        font-size: 12px;
+        max-width: 30vw;
+        padding: 0 6px;
+    }
+
+    .qa-tabs-container {
+        width: calc(100% - 24px);
+        max-width: 100%;
+        overflow-x: auto;
+        margin-left: 12px;
+        margin-right: 12px;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+    }
+
+    .qa-tabs-container::-webkit-scrollbar {
+        display: none;
+    }
+
+    .qa-tab {
+        font-size: 13px;
+        padding: 0 10px;
+        min-width: 0;
+    }
+
+    .qa-scroll-region {
+        padding: 16px;
+    }
+
     .qa-message-payload {
         max-width: 90%;
     }
 
     .qa-stats-grid {
         grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+    }
+
+    .qa-welcome-canvas {
+        min-height: 50vh;
+        padding: 16px 12px 0;
+    }
+
+    .qa-welcome-aura {
+        width: 100%;
+        max-width: 400px;
+        height: 200px;
+    }
+
+    .qa-welcome-headline {
+        font-size: 13px;
+        max-width: 90%;
     }
 
     .qa-welcome-chiprow {
@@ -1420,35 +1501,367 @@
 
     .qa-welcome-chip {
         width: 100%;
+        max-width: 300px;
         justify-content: center;
     }
 
-    .qa-tabs-container {
-        width: 100%;
-        max-width: 394px;
-        overflow-x: auto;
-        margin-left: 12px;
+    .qa-input-shell {
+        margin: 0 8px 12px;
+        border-radius: 12px;
+        padding: 8px;
     }
 
-    .qa-version-btn {
-        width: auto;
-        min-width: 120px;
+    .qa-code-header {
+        flex-direction: column;
+        gap: 8px;
+        padding: 10px 12px;
+    }
+
+    .qa-code-actions {
+        flex-wrap: wrap;
+        gap: 6px;
+        width: 100%;
+    }
+
+    .qa-code-actions button {
+        padding: 5px 10px;
+        font-size: 11px;
+        min-width: 60px;
+        height: 30px;
+        flex: 1;
+    }
+
+    .qa-code-container {
+        min-height: 300px;
+    }
+
+    .qa-code-content {
+        min-height: 250px;
+    }
+
+    .qa-code-textarea {
+        min-height: 250px;
+        font-size: 12px;
+    }
+
+    .qa-testcase-card {
+        max-width: 100%;
+        height: auto;
+        min-height: 100px;
+    }
+
+    .qa-result-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
     }
 }
 
+/* Mobile */
 @media (max-width: 640px) {
     .qa-testcases-grid {
         grid-template-columns: 1fr;
+        padding: 12px;
+        gap: 12px;
     }
 }
 
+/* Small mobile */
 @media (max-width: 480px) {
+    .qa-dialog-orbit {
+        padding: 4px;
+        padding-top: 8px;
+        gap: 0;
+    }
+
+    .qa-main-pane {
+        border-radius: 12px;
+    }
+
+    .qa-topbar {
+        padding: 6px 10px !important;
+    }
+
+    .qa-topbar-grid {
+        grid-template-columns: 1fr auto;
+        column-gap: 6px;
+    }
+
+    .qa-session-title {
+        display: none;
+    }
+
+    .qa-brand-title {
+        font-size: 13px;
+    }
+
+    .qa-version-btn {
+        padding: 4px 8px;
+        height: 30px;
+        border-radius: 12px;
+        margin-left: 4px;
+    }
+
+    .qa-version-btn svg {
+        width: 16px;
+        height: 16px;
+    }
+
+    .qa-version-btn span {
+        font-size: 11px;
+    }
+
+    .qa-topbar-iconbtn {
+        width: 28px;
+        height: 28px;
+    }
+
+    .qa-tabs-container {
+        width: calc(100% - 16px);
+        margin-left: 8px;
+        margin-right: 8px;
+        height: 38px;
+        padding: 3px;
+        gap: 2px;
+    }
+
+    .qa-tab {
+        font-size: 11px;
+        padding: 0 6px;
+        height: 32px;
+        gap: 4px;
+    }
+
+    .qa-tab svg {
+        width: 14px;
+        height: 14px;
+    }
+
+    .qa-tab-count {
+        min-width: 16px;
+        height: 16px;
+        font-size: 9px;
+    }
+
+    .qa-scroll-region {
+        padding: 10px;
+    }
+
+    .qa-message-payload {
+        max-width: 95%;
+        gap: 8px;
+    }
+
+    .qa-avatar-shell {
+        width: 32px;
+        height: 32px;
+        border-radius: 16px;
+    }
+
+    .qa-agent-avatar {
+        width: 32px;
+        height: 32px;
+        border-radius: 16px;
+    }
+
+    .qa-agent-avatar svg {
+        width: 20px;
+        height: 20px;
+    }
+
+    .qa-bubble-wrap {
+        max-width: calc(100% - 40px);
+    }
+
+    .qa-bubble-user {
+        padding: 10px 12px;
+        border-radius: 12px;
+    }
+
+    .qa-bubble-usertext {
+        font-size: 13px;
+    }
+
+    .qa-markdown-core {
+        font-size: 13px;
+    }
+
+    .qa-welcome-canvas {
+        min-height: 40vh;
+        padding: 12px 8px 0;
+    }
+
+    .qa-welcome-emblem .qa-avatar-large {
+        width: 48px;
+        height: 48px;
+        border-radius: 24px;
+    }
+
+    .qa-welcome-headline {
+        font-size: 12px;
+        max-width: 95%;
+    }
+
+    .qa-welcome-subline {
+        font-size: 11px;
+    }
+
+    .qa-stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 8px;
+        margin-bottom: 16px;
+    }
+
+    .qa-stat-card {
+        padding: 10px;
+        border-radius: 10px;
+    }
+
+    .qa-stat-card p {
+        font-size: 12px;
+    }
+
+    .qa-stat-card h3 {
+        font-size: 20px;
+    }
+
+    .qa-input-shell {
+        margin: 0 4px 8px;
+        border-radius: 12px;
+        padding: 6px;
+    }
+
+    .qa-input-textarea {
+        font-size: 13px;
+    }
+
+    .qa-send-orb {
+        width: 36px;
+        height: 36px;
+        min-width: 36px;
+        max-width: 36px;
+    }
+
     .qa-drawer-panel {
+        left: 8px;
+        right: 8px;
+        width: auto;
+        top: 8px;
+        bottom: 8px;
+        border-radius: 14px;
+    }
+
+    .qa-drawer-panel-header {
+        padding: 14px;
+    }
+
+    .qa-drawer-panel-title {
+        font-size: 16px;
+    }
+
+    .qa-drawer-panel-body {
+        padding: 10px 14px 14px;
+    }
+
+    .qa-toast {
         left: 12px;
         right: 12px;
-        width: auto;
-        top: 12px;
+        top: auto;
         bottom: 12px;
+        padding: 10px 14px;
+        border-radius: 12px;
+        font-size: 13px;
+    }
+
+    .qa-empty-state {
+        min-height: 250px;
+        gap: 16px;
+        padding: 12px;
+    }
+
+    .qa-empty-state p {
+        font-size: 15px;
+    }
+
+    .qa-empty-state button {
+        width: auto;
+        min-width: 140px;
+        height: 38px;
+        font-size: 13px;
+        border-radius: 12px;
+    }
+
+    .qa-result-item {
+        padding: 12px;
+        border-radius: 10px;
+    }
+
+    .qa-result-item p {
+        font-size: 13px;
+    }
+
+    .qa-result-item pre {
+        font-size: 11px;
+        padding: 8px;
+    }
+
+    .qa-result-title span {
+        font-size: 13px;
+    }
+
+    .qa-code-header span {
+        font-size: 12px;
+    }
+
+    .line-number {
+        width: 30px;
+        margin-right: 8px;
+        padding-right: 6px;
+        font-size: 11px;
+    }
+
+    .code-with-line-numbers {
+        font-size: 11px;
+    }
+}
+
+/* Very small mobile (iPhone SE, etc.) */
+@media (max-width: 360px) {
+    .qa-topbar-left {
+        flex-wrap: nowrap;
+        overflow: hidden;
+    }
+
+    .qa-version-btn span {
+        display: none;
+    }
+
+    .qa-version-btn {
+        min-width: auto;
+        width: 36px;
+        padding: 4px;
+    }
+
+    .qa-tab {
+        font-size: 10px;
+        padding: 0 4px;
+    }
+
+    .qa-tab svg {
+        display: none;
+    }
+
+    .qa-stats-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+    }
+
+    .qa-stat-card h3 {
+        font-size: 18px;
+    }
+
+    .qa-welcome-cards {
+        padding: 0 8px;
     }
 }
 /* Welcome cards - avec icône de version */
@@ -1548,7 +1961,7 @@
     overflow: hidden;
 }
 
-/* Responsive */
+/* Responsive - Welcome cards */
 @media (max-width: 1024px) {
     .qa-welcome-cards {
         flex-direction: column;
@@ -1559,5 +1972,37 @@
     .qa-welcome-card {
         width: 100%;
         max-width: 400px;
+    }
+}
+
+@media (max-width: 480px) {
+    .qa-welcome-cards {
+        gap: 12px;
+        padding: 0 8px;
+        margin-top: 20px;
+    }
+
+    .qa-welcome-card {
+        width: 100%;
+        max-width: 100%;
+        height: auto;
+        min-height: 80px;
+        padding: 12px;
+    }
+
+    .qa-welcome-card-title {
+        font-size: 12px;
+    }
+
+    .qa-welcome-card-description {
+        font-size: 10px;
+    }
+
+    .qa-welcome-card-version {
+        padding: 3px 6px 3px 4px;
+    }
+
+    .qa-welcome-card-badge {
+        font-size: 10px;
     }
 }
