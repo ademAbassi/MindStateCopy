@@ -13,7 +13,6 @@ router = APIRouter(prefix="/documents", tags=["Documents"])
 MIME_TYPES = {
     ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     ".pdf": "application/pdf",
-    ".pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
 }
 
 

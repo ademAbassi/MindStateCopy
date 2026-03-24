@@ -180,17 +180,6 @@ def _extract_text_from_file(file_content: bytes, filename: str) -> str:
                 for row in ws.iter_rows(values_only=True):
                     parts.append(" | ".join(str(c) if c is not None else "" for c in row))
             text = "\n".join(parts)
-        elif ext == ".pptx":
-            from pptx import Presentation
-            import io
-            prs = Presentation(io.BytesIO(file_content))
-            parts = []
-            for i, slide in enumerate(prs.slides, 1):
-                parts.append(f"## Slide {i}")
-                for shape in slide.shapes:
-                    if shape.has_text_frame:
-                        parts.append(shape.text_frame.text)
-            text = "\n".join(parts)
         else:
             # Try as plain text
             text = file_content.decode("utf-8", errors="replace")
