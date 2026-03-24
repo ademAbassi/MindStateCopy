@@ -4386,6 +4386,73 @@ export default function ChatInterface({
                                                                 );
                                                             }
 
+                                                            // ── Email draft card detection ──
+                                                            const emailMatch = msg.text.match(
+                                                                /(?:^|\n).*?(?:To|À|Destinataire)\s*:\s*(.+?)[\n].*?(?:Subject|Objet|Sujet)\s*:\s*"?(.+?)"?\s*[\n](?:.*?(?:Body|Corps|Contenu|Message)\s*:\s*\n?)?([\s\S]+?)(?:\n\n(?:Do you|Voulez-vous|Souhaitez-vous|Shall I|Want me)|$)/i
+                                                            );
+                                                            if (emailMatch && !showCursor) {
+                                                                const emailTo = emailMatch[1].trim();
+                                                                const emailSubject = emailMatch[2].trim();
+                                                                const emailBody = emailMatch[3].trim();
+                                                                // Extract text before the email block
+                                                                const beforeEmail = msg.text.substring(0, msg.text.indexOf(emailMatch[0])).trim();
+                                                                // Extract text after the email block (confirmation question)
+                                                                const afterIdx = msg.text.indexOf(emailMatch[0]) + emailMatch[0].length;
+                                                                const afterEmail = msg.text.substring(afterIdx).trim();
+
+                                                                return (
+                                                                    <>
+                                                                        {beforeEmail && <ReactMarkdown remarkPlugins={[remarkGfm]}>{beforeEmail}</ReactMarkdown>}
+                                                                        <div className="email-card-modern">
+                                                                            <div className="email-card-header">
+                                                                                <div className="email-card-icon">
+                                                                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                                                                        <rect x="2" y="4" width="20" height="16" rx="2"/>
+                                                                                        <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
+                                                                                    </svg>
+                                                                                </div>
+                                                                                <div className="email-card-title">Brouillon d'email</div>
+                                                                            </div>
+                                                                            <div className="email-card-fields">
+                                                                                <div className="email-card-field">
+                                                                                    <span className="email-card-label">À</span>
+                                                                                    <span className="email-card-value">{emailTo}</span>
+                                                                                </div>
+                                                                                <div className="email-card-field">
+                                                                                    <span className="email-card-label">Objet</span>
+                                                                                    <span className="email-card-value email-card-subject">{emailSubject}</span>
+                                                                                </div>
+                                                                            </div>
+                                                                            <div className="email-card-divider" />
+                                                                            <div className="email-card-body">
+                                                                                <ReactMarkdown remarkPlugins={[remarkGfm]}>{emailBody}</ReactMarkdown>
+                                                                            </div>
+                                                                        </div>
+                                                                        {afterEmail && <ReactMarkdown remarkPlugins={[remarkGfm]}>{afterEmail}</ReactMarkdown>}
+                                                                    </>
+                                                                );
+                                                            }
+
+                                                            // ── Email sent confirmation badge ──
+                                                            const emailSentMatch = msg.text.match(
+                                                                /(?:email|e-mail|mail|courriel).*?(?:envoyé|sent|delivered|transmis).*?(?:à|to)\s+(\S+@\S+)/i
+                                                            );
+                                                            if (emailSentMatch && !showCursor) {
+                                                                const sentTo = emailSentMatch[1].replace(/[.,!]*$/, '');
+                                                                return (
+                                                                    <>
+                                                                        <div className="email-sent-badge">
+                                                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                                                                                <path d="M22 2 11 13"/>
+                                                                                <path d="m22 2-7 20-4-9-9-4z"/>
+                                                                            </svg>
+                                                                            <span>Email envoyé à <strong>{sentTo}</strong></span>
+                                                                        </div>
+                                                                        <ReactMarkdown remarkPlugins={[remarkGfm]}>{msg.text}</ReactMarkdown>
+                                                                    </>
+                                                                );
+                                                            }
+
                                                             // Track paragraph index so cursor appears inside the last <p>
                                                             const paragraphCountRef = { current: 0 };
                                                             // Count paragraphs in the markdown text for cursor placement
