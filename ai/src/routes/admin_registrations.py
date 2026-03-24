@@ -66,10 +66,32 @@ class ChangePlanPayload(BaseModel):
 
 # ── Helpers ──────────────────────────────────────────────────────────────────
 
-def _enable_keycloak_user(keycloak_user_id: str, plan: str = "starter") -> tuple[bool, str]:
+def _find_keycloak_user_by_email(email: str) -> str | None:
+    """Find a Keycloak user ID by email. Returns user_id or None."""
+    try:
+        token = _kc_admin_token()
+        headers = {"Authorization": f"Bearer {token}"}
+        resp = http_requests.get(
+            f"{KEYCLOAK_URL}/admin/realms/{KEYCLOAK_REALM}/users",
+            params={"email": email, "exact": "true"},
+            headers=headers, timeout=10,
+        )
+        resp.raise_for_status()
+        users = resp.json()
+        if users:
+            return users[0]["id"]
+    except Exception as e:
+        print(f"[admin-reg] find user by email failed: {e}")
+    return None
+
+
+def _enable_keycloak_user(keycloak_user_id: str, plan: str = "starter", email: str = "") -> tuple[bool, str]:
     """Enable a Keycloak user and set the plan attribute. Returns (success, error_message)."""
+    # If no user ID, try to find by email
+    if not keycloak_user_id and email:
+        keycloak_user_id = _find_keycloak_user_by_email(email) or ""
     if not keycloak_user_id:
-        return False, "No Keycloak user ID"
+        return False, "No Keycloak user ID and could not find user by email"
     try:
         token = _kc_admin_token()
         headers = {"Authorization": f"Bearer {token}"}
@@ -89,7 +111,7 @@ def _enable_keycloak_user(keycloak_user_id: str, plan: str = "starter") -> tuple
             timeout=10,
         )
         r.raise_for_status()
-        return True, ""
+        return True, keycloak_user_id
     except Exception as e:
         print(f"[admin-reg] enable failed for {keycloak_user_id}: {e}")
         return False, str(e)
@@ -181,9 +203,12 @@ def activate_registration(reg_id: int, payload: ActivatePayload = None, db: Sess
         raise HTTPException(status_code=400, detail="Already activated")
 
     # 1. Enable Keycloak and set plan attribute
-    enabled, kc_error = _enable_keycloak_user(reg.keycloak_user_id, plan=reg.plan)
+    enabled, kc_result = _enable_keycloak_user(reg.keycloak_user_id, plan=reg.plan, email=reg.email)
     if not enabled:
-        raise HTTPException(status_code=500, detail=f"Failed to enable Keycloak account: {kc_error}")
+        raise HTTPException(status_code=500, detail=f"Failed to enable Keycloak account: {kc_result}")
+    # Save keycloak_user_id if it was found by email lookup
+    if kc_result and not reg.keycloak_user_id:
+        reg.keycloak_user_id = kc_result
 
     # 2. Apply plan quotas
     plan_cfg = PLAN_CONFIG.get(reg.plan, PLAN_CONFIG["starter"])
