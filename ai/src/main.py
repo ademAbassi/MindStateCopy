@@ -83,6 +83,10 @@ origins = [
     "https://tauri.localhost",
     "http://tauri.localhost",
     "https://localhost",          # emulator origin (sometimes needed)
+    # Capacitor mobile app origins
+    "capacitor://localhost",      # iOS WebView
+    "ionic://localhost",          # Older Capacitor iOS
+    "http://localhost",           # Android WebView (explicit)
     # Preprod origins
     "https://ai.preprodmindstate.cloud",
     "https://app.mindstate.cloud"

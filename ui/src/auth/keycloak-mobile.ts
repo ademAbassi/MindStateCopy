@@ -81,7 +81,7 @@ const exchangeCodeForToken = async (code: string, redirectUri: string) => {
   const codeVerifier = localStorage.getItem('pkce_verifier');
   if (!codeVerifier) {
     console.error('No code_verifier found');
-    return;
+    throw new Error('No code_verifier found in localStorage');
   }
 
   console.info('[AUTH] code_verifier found', {
@@ -89,40 +89,83 @@ const exchangeCodeForToken = async (code: string, redirectUri: string) => {
   });
 
   const authBaseUrl = getAuthBaseUrl();
-  console.info('[AUTH] token-exchange endpoint', `${authBaseUrl}/auth/token-exchange`);
+  const tokenExchangeUrl = `${authBaseUrl}/auth/token-exchange`;
+  console.info('[AUTH] token-exchange endpoint', tokenExchangeUrl);
 
-  const tokenResponse = await fetch(`${authBaseUrl}/auth/token-exchange`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      code,
-      code_verifier: codeVerifier,
-      redirect_uri: redirectUri,
-    }),
+  const requestBody = {
+    code,
+    code_verifier: codeVerifier,
+    redirect_uri: redirectUri,
+    client_id: keycloak.clientId || 'mindstate-ui'
+  };
+
+  console.log('[AUTH] Request body (sanitized)', {
+    ...requestBody,
+    code: code.substring(0, 10) + '...',
+    code_verifier: requestBody.code_verifier.substring(0, 10) + '...'
   });
 
-  console.log("[AUTH] Token exchange response status:", tokenResponse.status);
-
-  if (!tokenResponse.ok) {
-    const err = await tokenResponse.text();
-    console.error('[AUTH] token-exchange failed', {
-      status: tokenResponse.status,
-      body: err,
+  try {
+    const tokenResponse = await fetch(tokenExchangeUrl, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json'
+      },
+      body: JSON.stringify(requestBody),
     });
-    throw new Error(`Proxy token error: ${tokenResponse.status} - ${err}`);
+
+    console.log("[AUTH] Token exchange response status:", tokenResponse.status);
+    console.log("[AUTH] Token exchange response headers:", Object.fromEntries(tokenResponse.headers.entries()));
+
+    if (!tokenResponse.ok) {
+      const errText = await tokenResponse.text();
+      console.error('[AUTH] token-exchange failed', {
+        status: tokenResponse.status,
+        statusText: tokenResponse.statusText,
+        body: errText.substring(0, 500), // Limit error body length
+      });
+      
+      if (errText.includes('<!DOCTYPE') || errText.includes('<html')) {
+        throw new Error(`Token exchange returned HTML (likely CORS issue). Status: ${tokenResponse.status}. Check that CORS is configured for mobile origins (capacitor://localhost, ionic://localhost)`);
+      }
+      
+      throw new Error(`Proxy token error: ${tokenResponse.status} - ${errText.substring(0, 200)}`);
+    }
+
+    const contentType = tokenResponse.headers.get('content-type');
+    if (!contentType || !contentType.includes('application/json')) {
+      const text = await tokenResponse.text();
+      console.error('[AUTH] Response is not JSON', { contentType, body: text.substring(0, 200) });
+      throw new Error(`Expected JSON response but got: ${contentType}`);
+    }
+
+    console.info('[AUTH] token-exchange succeeded', { status: tokenResponse.status });
+    const tokens = await tokenResponse.json();
+    console.log('[AUTH] Response keys:', Object.keys(tokens));
+    console.log('[AUTH] Has access_token:', !!tokens.access_token);
+    console.log('[AUTH] Has refresh_token:', !!tokens.refresh_token);
+    console.log('[AUTH] Has id_token:', !!tokens.id_token);
+
+    if (!tokens.access_token) {
+      console.error('[AUTH] No access_token in response', tokens);
+      throw new Error('No access_token received from token exchange');
+    }
+
+    applyTokens(tokens);
+
+    localStorage.removeItem('pkce_verifier');
+    console.log("[AUTH] Cleaned up code_verifier");
+    
+  } catch (error: any) {
+    console.error('[AUTH] Exception during token exchange:', error);
+    
+    if (error.name === 'TypeError' && error.message === 'Failed to fetch') {
+      throw new Error('Network error: Unable to reach token exchange endpoint. Check CORS and network connectivity.');
+    }
+    
+    throw error;
   }
-
-  console.info('[AUTH] token-exchange succeeded', { status: tokenResponse.status });
-  const tokens = await tokenResponse.json();
-  console.log('[AUTH] Response keys:', Object.keys(tokens));
-  console.log('[AUTH] Has access_token:', !!tokens.access_token);
-  console.log('[AUTH] Has refresh_token:', !!tokens.refresh_token);
-  console.log('[AUTH] Has id_token:', !!tokens.id_token);
-
-  applyTokens(tokens);
-
-  localStorage.removeItem('pkce_verifier');
-  console.log("[AUTH] Cleaned up code_verifier");
 };
 
 /**
