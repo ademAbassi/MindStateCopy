@@ -267,7 +267,7 @@
           amount:     plan === 'pro' ? '199' : '79'
         };
         try {
-          document.cookie = 'intelligo_pending_reg=' + encodeURIComponent(JSON.stringify(data)) + ';path=/;max-age=600;SameSite=Lax';
+          document.cookie = 'intelligo_pending_reg=' + encodeURIComponent(JSON.stringify(data)) + ';path=/;max-age=600;SameSite=Lax;domain=.mindstate.tech';
         } catch(e) {}
       });
 
