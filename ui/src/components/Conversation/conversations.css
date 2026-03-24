@@ -679,7 +679,7 @@
 }
 
 .conversation-history__item.active {
-    background: #FCFCFC;
+    background: #F5EDFF;
 }
 
 .conversation-history__item-content {
@@ -1031,4 +1031,23 @@
 .delete-text {
     flex: 1;
     text-align: left;
+}
+
+/* ── Unified layout: no internal sidebar ── */
+.conversation-history--unified {
+    padding: 0;
+    gap: 0;
+}
+
+.conversation-history--unified .conversation-history__chat-area--full {
+    flex: 1;
+    width: 100%;
+    max-width: 100%;
+    border-radius: 0;
+    border: none;
+    height: 100vh;
+    height: 100dvh;
+    min-height: 100vh;
+    min-height: 100dvh;
+    margin: 0;
 }

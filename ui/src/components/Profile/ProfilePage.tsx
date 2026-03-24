@@ -3,7 +3,7 @@ import "./profile.css";
 import { getUser, updateOwnProfile, uploadUserImage } from "../../api/users";
 import { listWorkspaces } from "../../api/workspaces";
 import { getLLMs, setDefaultLLM, getUserEffectiveDefault } from "../../api/llms";
-import { getProfile, updateProfile } from "../../api/profile";
+import { getProfile, updateProfile, getMicrosoftConnectUrl, getMicrosoftStatus, disconnectMicrosoft } from "../../api/profile";
 import { User, Workspace, LLM } from "../../types";
 import { useKeycloakUser } from "../../auth/KeycloakProvider";
 import keycloak from "../../auth/keycloak";
@@ -25,6 +25,7 @@ export default function ProfilePage() {
     const { userId } = useKeycloakUser();
 
     const [phone, setPhone] = useState<string>("");
+    const [jobTitle, setJobTitle] = useState<string>("");
     const [givenName, setGivenName] = useState<string>("");
     const [familyName, setFamilyName] = useState<string>("");
     const [email, setEmail] = useState<string>("");
@@ -39,6 +40,22 @@ export default function ProfilePage() {
     });
     const [isChecked, setIsChecked] = useState(true);
     const [locale, setLocale] = useState<string>("fr-FR");
+
+    // Connectors state
+    const [connectors, setConnectors] = useState({
+        connector_outlook: false,
+        connector_teams: false,
+        connector_sharepoint: false,
+        connector_slack: false,
+        connector_github: false,
+        connector_google_drive: false,
+        connector_gmail: false,
+    });
+
+    // Microsoft 365 OAuth state
+    const [microsoftConnected, setMicrosoftConnected] = useState(false);
+    const [microsoftEmail, setMicrosoftEmail] = useState<string | null>(null);
+    const [isConnectingMicrosoft, setIsConnectingMicrosoft] = useState(false);
 
     const workspaceDropdownRef = useRef<HTMLDivElement>(null);
     const modelDropdownRef = useRef<HTMLDivElement>(null);
@@ -68,6 +85,8 @@ export default function ProfilePage() {
             copyIdTitle: "Copy ID",
             phoneLabel: "Phone",
             phonePlaceholder: "Phone",
+            jobTitleLabel: "Job Title / Function",
+            jobTitlePlaceholder: "e.g. CEO, CFO, Sales Director...",
             lastConnectionLabel: "Last connection",
             defaultPreferencesTitle: "Default preferences",
             languageLabel: "Language",
@@ -85,6 +104,16 @@ export default function ProfilePage() {
             unableToLoadProfile: "Unable to load profile",
             selectModelPlaceholder: "Select a model",
             preferOriginalLanguageLabel: "Keep original language for AI responses",
+            logout: "Log Out",
+            connectorsTitle: "Connectors",
+            connectorsSubtitle: "Select the services you want to connect to your assistant",
+            connectorOutlook: "Outlook",
+            connectorTeams: "Microsoft Teams",
+            connectorSharepoint: "SharePoint",
+            connectorSlack: "Slack",
+            connectorGithub: "GitHub",
+            connectorGoogleDrive: "Google Drive",
+            connectorGmail: "Gmail",
         },
         "Français": {
             pageTitle: "Profil et Paramètres",
@@ -98,6 +127,8 @@ export default function ProfilePage() {
             copyIdTitle: "Copier ID",
             phoneLabel: "Téléphone",
             phonePlaceholder: "Téléphone",
+            jobTitleLabel: "Fonction / Titre",
+            jobTitlePlaceholder: "ex: CEO, CFO, Directeur Commercial...",
             lastConnectionLabel: "Dernière connexion",
             defaultPreferencesTitle: "Préférences par défaut",
             languageLabel: "Langue",
@@ -115,6 +146,16 @@ export default function ProfilePage() {
             unableToLoadProfile: "Impossible de charger le profil",
             selectModelPlaceholder: "Sélectionner un modèle",
             preferOriginalLanguageLabel: "Garder la langue d'origine pour les réponses IA",
+            logout: "Se déconnecter",
+            connectorsTitle: "Connecteurs",
+            connectorsSubtitle: "Sélectionnez les services à connecter à votre assistant",
+            connectorOutlook: "Outlook",
+            connectorTeams: "Microsoft Teams",
+            connectorSharepoint: "SharePoint",
+            connectorSlack: "Slack",
+            connectorGithub: "GitHub",
+            connectorGoogleDrive: "Google Drive",
+            connectorGmail: "Gmail",
         },
         "Español": {
             pageTitle: "Perfil y configuración",
@@ -128,6 +169,8 @@ export default function ProfilePage() {
             copyIdTitle: "Copiar ID",
             phoneLabel: "Teléfono",
             phonePlaceholder: "Teléfono",
+            jobTitleLabel: "Cargo / Función",
+            jobTitlePlaceholder: "ej: CEO, CFO, Director Comercial...",
             lastConnectionLabel: "Última conexión",
             defaultPreferencesTitle: "Preferencias predeterminadas",
             languageLabel: "Idioma",
@@ -145,6 +188,16 @@ export default function ProfilePage() {
             unableToLoadProfile: "No se pudo cargar el perfil",
             selectModelPlaceholder: "Seleccionar un modelo",
             preferOriginalLanguageLabel: "Mantener el idioma original para las respuestas de IA",
+            logout: "Cerrar sesión",
+            connectorsTitle: "Conectores",
+            connectorsSubtitle: "Seleccione los servicios que desea conectar a su asistente",
+            connectorOutlook: "Outlook",
+            connectorTeams: "Microsoft Teams",
+            connectorSharepoint: "SharePoint",
+            connectorSlack: "Slack",
+            connectorGithub: "GitHub",
+            connectorGoogleDrive: "Google Drive",
+            connectorGmail: "Gmail",
         },
         "Deutsch": {
             pageTitle: "Profil und Einstellungen",
@@ -158,6 +211,8 @@ export default function ProfilePage() {
             copyIdTitle: "ID kopieren",
             phoneLabel: "Telefon",
             phonePlaceholder: "Telefon",
+            jobTitleLabel: "Funktion / Titel",
+            jobTitlePlaceholder: "z.B. CEO, CFO, Vertriebsleiter...",
             lastConnectionLabel: "Letzte Verbindung",
             defaultPreferencesTitle: "Standardeinstellungen",
             languageLabel: "Sprache",
@@ -175,6 +230,16 @@ export default function ProfilePage() {
             unableToLoadProfile: "Profil konnte nicht geladen werden",
             selectModelPlaceholder: "Modell auswählen",
             preferOriginalLanguageLabel: "Originalsprache der KI-Antworten beibehalten",
+            logout: "Abmelden",
+            connectorsTitle: "Konnektoren",
+            connectorsSubtitle: "Wählen Sie die Dienste aus, die Sie mit Ihrem Assistenten verbinden möchten",
+            connectorOutlook: "Outlook",
+            connectorTeams: "Microsoft Teams",
+            connectorSharepoint: "SharePoint",
+            connectorSlack: "Slack",
+            connectorGithub: "GitHub",
+            connectorGoogleDrive: "Google Drive",
+            connectorGmail: "Gmail",
         },
     };
 
@@ -231,6 +296,7 @@ export default function ProfilePage() {
             setFamilyName(data.last_name ?? "");
             setEmail(data.email ?? "");
             setPhone(data?.phone || "");
+            setJobTitle(data?.job_title || "");
             setAvailableLLMs(llmsData.llms);
             setDefaultModel(defaultLLMData.model);
             setDefaultWorkspaceId(data.default_workspace_id ?? "");
@@ -247,7 +313,23 @@ export default function ProfilePage() {
                     setPreferOriginalLanguage(profileData.prefer_original_language);
                     setIsChecked(profileData.prefer_original_language);
                 }
+                setConnectors({
+                    connector_outlook: profileData.connector_outlook || false,
+                    connector_teams: profileData.connector_teams || false,
+                    connector_sharepoint: profileData.connector_sharepoint || false,
+                    connector_slack: profileData.connector_slack || false,
+                    connector_github: profileData.connector_github || false,
+                    connector_google_drive: profileData.connector_google_drive || false,
+                    connector_gmail: profileData.connector_gmail || false,
+                });
             }
+
+            // Load Microsoft 365 connection status
+            try {
+                const msStatus = await getMicrosoftStatus(userId);
+                setMicrosoftConnected(msStatus.connected);
+                setMicrosoftEmail(msStatus.email || null);
+            } catch { /* ignore */ }
 
             const ws = await listWorkspaces(userId);
             setWorkspaces(ws || { workspaces: [] });
@@ -270,13 +352,15 @@ export default function ProfilePage() {
                 last_name: familyName,
                 email: email,
                 phone: phone,
+                job_title: jobTitle,
                 default_workspace_id: defaultWorkspaceId,
             });
             await updateProfile(userId, {
                 user_id: userId,
                 locale: locale,
                 default_workspace_id: defaultWorkspaceId,
-                prefer_original_language: isChecked
+                prefer_original_language: isChecked,
+                ...connectors,
             });
             await setDefaultLLM({
                 scope: "user",
@@ -303,6 +387,77 @@ export default function ProfilePage() {
     const handleLogout = () => {
         console.log("Déconnexion...");
         keycloak.logout();
+    };
+
+    const handleMicrosoftConnect = async () => {
+        if (!userId) return;
+        setIsConnectingMicrosoft(true);
+        try {
+            const authUrl = await getMicrosoftConnectUrl(userId);
+            // Open popup for Microsoft login
+            const popup = window.open(authUrl, "microsoft-auth", "width=600,height=700,scrollbars=yes");
+
+            // Listen for message from popup
+            const handler = (event: MessageEvent) => {
+                if (event.data?.type === 'microsoft-auth') {
+                    window.removeEventListener('message', handler);
+                    setIsConnectingMicrosoft(false);
+                    if (event.data.success) {
+                        setMicrosoftConnected(true);
+                        setMicrosoftEmail(event.data.email || null);
+                        setConnectors(prev => ({
+                            ...prev,
+                            connector_outlook: true,
+                            connector_teams: true,
+                            connector_sharepoint: true,
+                        }));
+                        setShowSuccessAlert(true);
+                    }
+                }
+            };
+            window.addEventListener('message', handler);
+
+            // Fallback: poll popup closed
+            const pollTimer = setInterval(() => {
+                if (popup?.closed) {
+                    clearInterval(pollTimer);
+                    setIsConnectingMicrosoft(false);
+                    // Reload status in case it worked
+                    getMicrosoftStatus(userId).then(s => {
+                        setMicrosoftConnected(s.connected);
+                        setMicrosoftEmail(s.email || null);
+                        if (s.connected) {
+                            setConnectors(prev => ({
+                                ...prev,
+                                connector_outlook: true,
+                                connector_teams: true,
+                                connector_sharepoint: true,
+                            }));
+                        }
+                    }).catch(() => {});
+                }
+            }, 1000);
+        } catch (err) {
+            console.error("Microsoft connect error:", err);
+            setIsConnectingMicrosoft(false);
+        }
+    };
+
+    const handleMicrosoftDisconnect = async () => {
+        if (!userId) return;
+        try {
+            await disconnectMicrosoft(userId);
+            setMicrosoftConnected(false);
+            setMicrosoftEmail(null);
+            setConnectors(prev => ({
+                ...prev,
+                connector_outlook: false,
+                connector_teams: false,
+                connector_sharepoint: false,
+            }));
+        } catch (err) {
+            console.error("Microsoft disconnect error:", err);
+        }
     };
 
     const getSelectedModelLabel = () => {
@@ -501,6 +656,19 @@ export default function ProfilePage() {
                                     />
                                 </div>
                             </div>
+
+                            <div className="info-row">
+                                <div className="info-col" style={{ flex: 1 }}>
+                                    <div className="field-label">{t.jobTitleLabel}</div>
+                                    <input
+                                        type="text"
+                                        className="field-input"
+                                        value={jobTitle}
+                                        onChange={e => setJobTitle(e.target.value)}
+                                        placeholder={t.jobTitlePlaceholder}
+                                    />
+                                </div>
+                            </div>
                         </div>
 
                         {/* Rôle et Dernière connexion */}
@@ -603,6 +771,116 @@ export default function ProfilePage() {
                                     </div>
                                 )}
                             </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {/* Troisième ligne — Connectors Card */}
+            <div className="cards-row">
+                <div className="card connectors-card" style={{ width: '100%' }}>
+                    <div className="card-content">
+                        <div className="connectors-header">
+                            <div>
+                                <h3 className="connectors-title">{t.connectorsTitle}</h3>
+                                <p className="connectors-subtitle">{t.connectorsSubtitle}</p>
+                            </div>
+                        </div>
+                        {/* Microsoft 365 Connection Card */}
+                        <div
+                            className={`microsoft-connect-card ${microsoftConnected ? 'connected' : ''}`}
+                            style={microsoftConnected ? { borderColor: '#0078D4', background: '#f0f8ff' } : undefined}
+                        >
+                            <div className="ms-card-left">
+                                <svg width="32" height="32" viewBox="0 0 24 24" fill="none">
+                                    <rect x="1" y="1" width="10" height="10" fill="#F25022" rx="1"/>
+                                    <rect x="13" y="1" width="10" height="10" fill="#7FBA00" rx="1"/>
+                                    <rect x="1" y="13" width="10" height="10" fill="#00A4EF" rx="1"/>
+                                    <rect x="13" y="13" width="10" height="10" fill="#FFB900" rx="1"/>
+                                </svg>
+                                <div>
+                                    <div className="ms-card-title">Microsoft 365</div>
+                                    {microsoftConnected ? (
+                                        <div className="ms-card-email">✅ {microsoftEmail}</div>
+                                    ) : (
+                                        <div className="ms-card-desc">Outlook, Teams, SharePoint</div>
+                                    )}
+                                </div>
+                            </div>
+                            {microsoftConnected ? (
+                                <button className="ms-disconnect-btn" onClick={handleMicrosoftDisconnect}>
+                                    Déconnecter
+                                </button>
+                            ) : (
+                                <button
+                                    className="ms-connect-btn"
+                                    onClick={handleMicrosoftConnect}
+                                    disabled={isConnectingMicrosoft}
+                                >
+                                    {isConnectingMicrosoft ? "Connexion..." : "Connecter"}
+                                </button>
+                            )}
+                        </div>
+
+                        <div className="connectors-grid">
+                            {([
+                                { key: 'connector_outlook', label: t.connectorOutlook, icon: '/icons/outlook.png', color: '#0078D4', microsoft: true },
+                                { key: 'connector_teams', label: t.connectorTeams, icon: '/icons/teams.png', color: '#6264A7', microsoft: true },
+                                { key: 'connector_sharepoint', label: t.connectorSharepoint, icon: '/icons/sharepoint.png', color: '#038387', microsoft: true },
+                                { key: 'connector_slack', label: t.connectorSlack, icon: '/icons/slack.png', color: '#4A154B', microsoft: false },
+                                { key: 'connector_github', label: t.connectorGithub, icon: '/icons/github.png', color: '#24292F', microsoft: false },
+                                { key: 'connector_google_drive', label: t.connectorGoogleDrive, icon: null, color: '#4285F4', svgIcon: 'drive', microsoft: false },
+                                { key: 'connector_gmail', label: t.connectorGmail, icon: null, color: '#EA4335', svgIcon: 'gmail', microsoft: false },
+                            ] as const).map((connector) => {
+                                const isActive = connectors[connector.key as keyof typeof connectors];
+                                const isMsConnector = 'microsoft' in connector && connector.microsoft;
+                                const needsConnection = isMsConnector && !microsoftConnected;
+                                return (
+                                    <div
+                                        key={connector.key}
+                                        className={`connector-item ${isActive ? 'active' : ''} ${needsConnection ? 'needs-connection' : ''}`}
+                                        onClick={() => {
+                                            if (needsConnection) {
+                                                handleMicrosoftConnect();
+                                                return;
+                                            }
+                                            setConnectors(prev => ({
+                                                ...prev,
+                                                [connector.key]: !prev[connector.key as keyof typeof prev],
+                                            }));
+                                        }}
+                                        style={isActive ? { borderColor: connector.color, background: `${connector.color}08` } : undefined}
+                                    >
+                                        <div className="connector-icon-wrap" style={isActive ? { background: connector.color } : undefined}>
+                                            {connector.icon ? (
+                                                <img src={connector.icon} alt={connector.label} style={{ width: 22, height: 22 }} />
+                                            ) : connector.svgIcon === 'drive' ? (
+                                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                                                    <path d="M12 2L2 19.5H8L18 2H12Z" fill={isActive ? '#fff' : '#4285F4'} opacity="0.9"/>
+                                                    <path d="M18 2L8 19.5H14L24 2H18Z" fill={isActive ? '#fff' : '#FBBC04'} opacity="0.9"/>
+                                                    <path d="M2 19.5H22L17 12H7L2 19.5Z" fill={isActive ? '#fff' : '#34A853'} opacity="0.9"/>
+                                                </svg>
+                                            ) : (
+                                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                                                    <path d="M20 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V6C22 4.9 21.1 4 20 4ZM20 8L12 13L4 8V6L12 11L20 6V8Z" fill={isActive ? '#fff' : '#EA4335'}/>
+                                                </svg>
+                                            )}
+                                        </div>
+                                        <div style={{ flex: 1 }}>
+                                            <span className="connector-label">{connector.label}</span>
+                                            {isMsConnector && microsoftConnected && (
+                                                <div style={{ fontSize: 11, color: '#0078D4', marginTop: 2 }}>Microsoft 365</div>
+                                            )}
+                                            {needsConnection && (
+                                                <div style={{ fontSize: 11, color: '#999', marginTop: 2 }}>Connexion requise</div>
+                                            )}
+                                        </div>
+                                        <div className={`connector-toggle ${isActive ? 'on' : ''}`} style={isActive ? { background: connector.color } : undefined}>
+                                            <div className="connector-toggle-dot" />
+                                        </div>
+                                    </div>
+                                );
+                            })}
                         </div>
                     </div>
                 </div>

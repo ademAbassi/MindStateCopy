@@ -43,6 +43,7 @@ def serialize_user(record: UserModel, db_session: Session) -> dict:
         "last_name": record.last_name,
         "email": record.email,
         "phone": record.phone,
+        "job_title": record.job_title or "",
         "role": record.role,
         "status": record.status,
         "created_at": record.created_at.isoformat() if record.created_at else None,
@@ -50,6 +51,9 @@ def serialize_user(record: UserModel, db_session: Session) -> dict:
         "default_workspace_id": record.default_workspace_id,
         "profile_image": record.profile_image,  # filename
         "profile_image_url": None,
+        "costs_limit": record.costs_limit or 5.0,
+        "costs": record.costs or 0.0,
+        "plan": record.plan,
     }
 
     # If profile_image is present, always try to build a presigned URL
@@ -498,6 +502,7 @@ def onboard_current_user(request: Request, db: Session = Depends(get_db)):
     email = parsed.get("email")
     first_name = parsed.get("given_name") or parsed.get("firstName") or parsed.get("first_name")
     last_name = parsed.get("family_name") or parsed.get("lastName") or parsed.get("last_name")
+    plan = parsed.get("plan")  # SaaS plan from Keycloak user attribute
 
     if not kc_user_id or not email:
         raise HTTPException(status_code=400, detail="Missing user id or email in token")
@@ -569,6 +574,7 @@ def onboard_current_user(request: Request, db: Session = Depends(get_db)):
             last_connection=datetime.utcnow(),
             client_id=client.id,
             role=assigned_role,
+            plan=plan,
         )
         try:
             db.add(user)
@@ -641,6 +647,14 @@ def update_user(user_id: str, payload: AdminUpdateUser, request: Request, db: Se
 
     if payload.phone is not None:
         record.phone = payload.phone
+        updated = True
+
+    if payload.job_title is not None:
+        record.job_title = payload.job_title
+        updated = True
+
+    if payload.costs_limit is not None:
+        record.costs_limit = payload.costs_limit
         updated = True
 
     # Update Keycloak user if needed
@@ -754,6 +768,10 @@ def update_own_profile(user_id: str, payload: AdminUpdateUser, request: Request,
 
     if payload.phone is not None:
         record.phone = payload.phone
+        updated = True
+
+    if payload.job_title is not None:
+        record.job_title = payload.job_title
         updated = True
 
     # NEW: allow user to set default_workspace_id (persist in DB)

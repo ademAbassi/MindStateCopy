@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState, useRef, ChangeEvent, forwardRef, u
 import grokIcon from "/icons/grok.png";
 import claudeIcon from "/icons/claude.png";
 import openaiIcon from "/icons/openai.png";
+import mindstateIcon from "../../assets/lastfav.png";
 import { createPortal } from "react-dom";
 import { useParams, useNavigate } from "react-router-dom";
 import { useKeycloakUser } from "../../auth/KeycloakProvider";
@@ -488,8 +489,15 @@ const CohereIcon: React.FC<{ className?: string }> = ({ className }) => (
   </svg>
 );
 
+const MindStateIcon: React.FC = () => (
+  <img src={mindstateIcon} alt="MindState AI" width={18} height={18} style={{ borderRadius: 4 }} />
+);
+
 const getModelIcon = (model: LLM) => {
   const source = `${model.provider || model.name || model.id || ""}`.toLowerCase();
+  if (source.includes("mindstate")) {
+    return { node: <MindStateIcon />, color: "#7C3AED" };
+  }
   if (source.includes("anthropic") || source.includes("claude")) {
     return { node: <AnthropicIcon />, color: "#F97316" };
   }
@@ -1015,7 +1023,7 @@ const ToolsMenuPopover: React.FC<{
                     <path d="M11.6663 3.33329L8.33301 16.6666" stroke={codeIntegrator ? "#7C3AED" : "#525252"} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
                 </div>
-                <div style={{ color: codeIntegrator ? "#7C3AED" : "#525252" }} className="text-sm font-medium font-['Inter'] leading-tight">{t.codeInterpreterLabel}</div>
+                <div style={{ color: codeIntegrator ? "#7C3AED" : "var(--app-text-secondary, #525252)" }} className="text-sm font-medium font-['Inter'] leading-tight">{t.codeInterpreterLabel}</div>
               </div>
               <div
                 onClick={() => { setEnableWorkspaceFiles(!enableWorkspaceFiles); setIsOpen(false); }}
@@ -1028,7 +1036,7 @@ const ToolsMenuPopover: React.FC<{
                     <path d="M13.3337 11.667H6.66699" stroke={enableWorkspaceFiles ? "#7C3AED" : "#525252"} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
                 </div>
-                <div style={{ color: enableWorkspaceFiles ? "#7C3AED" : "#525252" }} className="text-sm font-medium font-['Inter'] leading-tight">{t.workspaceFilesLabel}</div>
+                <div style={{ color: enableWorkspaceFiles ? "#7C3AED" : "var(--app-text-secondary, #525252)" }} className="text-sm font-medium font-['Inter'] leading-tight">{t.workspaceFilesLabel}</div>
               </div>
             </div>
           </div>
@@ -1158,7 +1166,7 @@ const ModelSelectPopover: React.FC<{
           ref={buttonRef}
           onClick={() => setIsOpen(!isOpen)}
           className="flex items-center gap-2 px-3 py-2 bg-[#FAFAFA] rounded-2xl cursor-pointer hover:bg-neutral-100 transition-colors"
-          style={{ border: "1px solid #E4E4E7" }}
+          style={{ border: "1px solid var(--app-border, #E4E4E7)" }}
         >
           <ModelIcon />
           <span className="text-sm font-medium text-[#262626]">
@@ -1345,12 +1353,12 @@ const FileMenuPopover: React.FC<{
                   display: "flex",
                   alignItems: "center",
                   gap: 8,
-                  color: "#52525B",
+                  color: "var(--app-text-secondary, #52525B)",
                   cursor: "pointer",
                   fontSize: 14,
                   fontFamily: "'Inter', sans-serif",
                 }}
-                onMouseEnter={(e) => e.currentTarget.style.backgroundColor = "#FAFAFA"}
+                onMouseEnter={(e) => e.currentTarget.style.backgroundColor = "var(--app-hover, #FAFAFA)"}
                 onMouseLeave={(e) => e.currentTarget.style.backgroundColor = "transparent"}
               >
                 <DownloadIcon />
@@ -1612,7 +1620,6 @@ const AgentModal: React.FC<AgentModalProps> = ({
     description: "",
     basePrompt: "",
     temperature: 0.7,
-    clientId: "mindstate",
     workspaceId,
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -1627,7 +1634,6 @@ const AgentModal: React.FC<AgentModalProps> = ({
         description: editingAgent.description,
         basePrompt: editingAgent.basePrompt,
         temperature: editingAgent.temperature,
-        clientId: editingAgent.clientId,
         workspaceId: editingAgent.workspaceId,
       });
     } else {
@@ -1636,7 +1642,6 @@ const AgentModal: React.FC<AgentModalProps> = ({
         description: "",
         basePrompt: "",
         temperature: 0.7,
-        clientId: "mindstate",
         workspaceId,
       });
     }
@@ -1660,7 +1665,6 @@ const AgentModal: React.FC<AgentModalProps> = ({
           description: agent.description,
           basePrompt: agent.basePrompt,
           temperature: agent.temperature,
-          clientId: agent.clientId,
           workspaceId: agent.workspaceId,
         });
         toast.success(t.editAgentTitle);
@@ -1871,16 +1875,16 @@ const WorkspaceEditModal: React.FC<WorkspaceModalProps> = ({ isOpen, onClose, wo
 
   return createPortal(
     <div style={{ position: "fixed", inset: 0, zIndex: 9999, display: "flex", alignItems: "center", justifyContent: "center", padding: 16, background: "rgba(0,0,0,0.4)" }} onClick={onClose}>
-      <div style={{ width: 480, padding: "20px 24px", background: "#fff", boxShadow: "0px 0px 20px rgba(0,0,0,0.1)", borderRadius: 16, border: "1px solid #D9D9D9" }} onClick={(e) => e.stopPropagation()}>
+      <div style={{ width: 480, padding: "20px 24px", background: "var(--app-surface, white)", boxShadow: "0px 0px 20px rgba(0,0,0,0.1)", borderRadius: 16, border: "1px solid var(--app-border, #D9D9D9)" }} onClick={(e) => e.stopPropagation()}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 24 }}>
-          <span style={{ color: "#262626", fontSize: 24, fontWeight: 600, fontFamily: "Inter" }}>{t.editWorkspaceTitle}</span>
+          <span style={{ color: "var(--app-text, #262626)", fontSize: 24, fontWeight: 600, fontFamily: "Inter" }}>{t.editWorkspaceTitle}</span>
           <button style={{ background: "transparent", border: "none", cursor: "pointer", padding: 4 }} onClick={onClose}>
             <IconX style={{ color: "#D6D3D1" }} stroke={1.5} />
           </button>
         </div>
         <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            <label style={{ color: "#52525B", fontSize: 14, fontWeight: 500 }}>
+            <label style={{ color: "var(--app-text-secondary, #52525B)", fontSize: 14, fontWeight: 500 }}>
               {t.nameLabel} <span style={{ color: "#F87171" }}>*</span>
             </label>
             <input
@@ -1892,17 +1896,17 @@ const WorkspaceEditModal: React.FC<WorkspaceModalProps> = ({ isOpen, onClose, wo
                 width: "100%",
                 height: 44,
                 padding: "0 12px",
-                background: "#fff",
+                background: "var(--app-surface, white)",
                 borderRadius: 12,
-                border: "1px solid #D9D9D9",
+                border: "1px solid var(--app-border, #D9D9D9)",
                 fontSize: 14,
-                color: "#262626",
+                color: "var(--app-text, #262626)",
                 boxSizing: "border-box",
               }}
             />
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            <label style={{ color: "#52525B", fontSize: 14, fontWeight: 500 }}>{t.descriptionLabel}</label>
+            <label style={{ color: "var(--app-text-secondary, #52525B)", fontSize: 14, fontWeight: 500 }}>{t.descriptionLabel}</label>
             <textarea
               value={form.description}
               onChange={(e) => setForm({ ...form, description: e.target.value })}
@@ -1910,11 +1914,11 @@ const WorkspaceEditModal: React.FC<WorkspaceModalProps> = ({ isOpen, onClose, wo
               style={{
                 width: "100%",
                 padding: 12,
-                background: "#fff",
+                background: "var(--app-surface, white)",
                 borderRadius: 12,
-                border: "1px solid #D9D9D9",
+                border: "1px solid var(--app-border, #D9D9D9)",
                 fontSize: 14,
-                color: "#262626",
+                color: "var(--app-text, #262626)",
                 resize: "none",
                 boxSizing: "border-box",
               }}
@@ -1927,10 +1931,10 @@ const WorkspaceEditModal: React.FC<WorkspaceModalProps> = ({ isOpen, onClose, wo
               style={{
                 flex: 1,
                 padding: "12px 8px",
-                background: "#FAFAFA",
+                background: "var(--app-hover, #FAFAFA)",
                 borderRadius: 12,
-                border: "1px solid #D9D9D9",
-                color: "#52525B",
+                border: "1px solid var(--app-border, #D9D9D9)",
+                color: "var(--app-text-secondary, #52525B)",
                 fontSize: 16,
                 fontWeight: 500,
                 cursor: "pointer",
@@ -1978,19 +1982,19 @@ const DeleteModal: React.FC<DeleteModalProps> = ({ isOpen, title, message, onClo
 
   return createPortal(
     <div style={{ position: "fixed", inset: 0, zIndex: 9999, display: "flex", alignItems: "center", justifyContent: "center", padding: 16, background: "rgba(0,0,0,0.4)" }} onClick={onClose}>
-      <div style={{ width: 400, padding: 24, background: "#fff", borderRadius: 16, boxShadow: "0px 0px 20px rgba(0,0,0,0.1)" }} onClick={(e) => e.stopPropagation()}>
-        <h3 style={{ color: "#262626", fontSize: 18, fontWeight: 600, margin: "0 0 12px 0" }}>{title}</h3>
-        <p style={{ color: "#52525B", fontSize: 14, margin: "0 0 24px 0" }}>{message}</p>
+      <div style={{ width: 400, padding: 24, background: "var(--app-surface, white)", borderRadius: 16, boxShadow: "0px 0px 20px rgba(0,0,0,0.1)" }} onClick={(e) => e.stopPropagation()}>
+        <h3 style={{ color: "var(--app-text, #262626)", fontSize: 18, fontWeight: 600, margin: "0 0 12px 0" }}>{title}</h3>
+        <p style={{ color: "var(--app-text-secondary, #52525B)", fontSize: 14, margin: "0 0 24px 0" }}>{message}</p>
         <div style={{ display: "flex", gap: 12 }}>
           <button
             onClick={onClose}
             style={{
               flex: 1,
               padding: 12,
-              background: "#FAFAFA",
+              background: "var(--app-hover, #FAFAFA)",
               borderRadius: 12,
-              border: "1px solid #D9D9D9",
-              color: "#52525B",
+              border: "1px solid var(--app-border, #D9D9D9)",
+              color: "var(--app-text-secondary, #52525B)",
               fontSize: 14,
               fontWeight: 500,
               cursor: "pointer",
@@ -2605,13 +2609,13 @@ const WorkspaceDetail = forwardRef(function WorkspaceDetail(
   };
   return (
     <div style={{ width: "100%", minHeight: "100dvh", padding: 24, fontFamily: "'Inter', sans-serif" }}>
-      <div style={{ maxWidth: 1617, margin: "0 auto", background: "#fff", borderRadius: 16, border: "1px solid #f4f4f5", padding: 24, display: "flex", flexDirection: "column", gap: 32 }}>
+      <div style={{ maxWidth: 1617, margin: "0 auto", background: "var(--app-surface, white)", borderRadius: 16, border: "1px solid #f4f4f5", padding: 24, display: "flex", flexDirection: "column", gap: 32 }}>
         {/* Header removed from here, renders in Dashboard */}
 
         <div className="max-w-4xl mx-auto w-full flex flex-col ga-8">
           <div className="flex flex-col gap-4">
 
-            <div style={{ color: "#737373", fontSize: 16, fontWeight: 500 }}>
+            <div style={{ color: "var(--app-text-muted, #737373)", fontSize: 16, fontWeight: 500 }}>
               {workspace?.description || t.workspaceDescriptionFallback}
             </div>
           </div>
@@ -2623,7 +2627,7 @@ const WorkspaceDetail = forwardRef(function WorkspaceDetail(
             style={{
               alignSelf: 'stretch',
               padding: 24,
-              background: 'white',
+              background: 'var(--app-surface, white)',
               borderRadius: 12,
               outline: '1px solid #BB8DFE',
               display: 'flex',
@@ -2654,9 +2658,9 @@ const WorkspaceDetail = forwardRef(function WorkspaceDetail(
                       alignItems: 'center',
                       gap: 8,
                       padding: '6px 12px',
-                      background: '#fff',
+                      background: 'var(--app-surface, #fff)',
                       borderRadius: 12,
-                      border: '0.5px solid #E4E4E7',
+                      border: '0.5px solid var(--app-border, #E4E4E7)',
                       maxWidth: '200px',
                       minWidth: '120px',
                       flexShrink: 0,
@@ -2669,7 +2673,7 @@ const WorkspaceDetail = forwardRef(function WorkspaceDetail(
                         minWidth: 0,
                       }}>
                         <span style={{
-                          color: '#52525B',
+                          color: 'var(--app-text-secondary, #52525B)',
                           fontSize: 14,
                           fontWeight: 500,
                           fontFamily: 'Inter',
@@ -2680,7 +2684,7 @@ const WorkspaceDetail = forwardRef(function WorkspaceDetail(
                           {chatFile.name}
                         </span>
                         <span style={{
-                          color: '#A3A3A3',
+                          color: 'var(--app-text-muted, #A3A3A3)',
                           fontSize: 12,
                           fontFamily: 'Inter',
                           marginTop: 2,
@@ -2701,13 +2705,13 @@ const WorkspaceDetail = forwardRef(function WorkspaceDetail(
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
-                          color: '#A3A3A3',
+                          color: 'var(--app-text-muted, #A3A3A3)',
                           flexShrink: 0,
                           marginLeft: 'auto',
                           borderRadius: '50%',
                           transition: 'background-color 0.2s',
                         }}
-                        onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#F5F5F5'}
+                        onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'var(--app-hover, #F5F5F5)'}
                         onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
                       >
                         <FaTimes size={12} />
@@ -2721,10 +2725,10 @@ const WorkspaceDetail = forwardRef(function WorkspaceDetail(
                   {files.length > (chatFile ? 2 : 3) && (
                     <div style={{
                       padding: '6px 12px',
-                      background: '#fafafa',
+                      background: 'var(--app-hover, #fafafa)',
                       borderRadius: 12,
-                      border: '0.5px solid #E4E4E7',
-                      color: '#A3A3A3',
+                      border: '0.5px solid var(--app-border, #E4E4E7)',
+                      color: 'var(--app-text-muted, #A3A3A3)',
                       fontSize: 14,
                       fontWeight: 500,
                       flexShrink: 0,
@@ -2802,7 +2806,7 @@ const WorkspaceDetail = forwardRef(function WorkspaceDetail(
                     right: 0,
                     pointerEvents: 'auto',
                     cursor: 'text',
-                    color: '#8C8C8C',
+                    color: 'var(--app-text-muted, #8C8C8C)',
                     fontSize: 16,
                     fontFamily: 'Inter',
                     fontWeight: '400',
@@ -2848,7 +2852,7 @@ const WorkspaceDetail = forwardRef(function WorkspaceDetail(
                     <span>Live Voice</span>
                   </div>
                   {userTranscript && (
-                    <div style={{ fontSize: 14, fontFamily: 'Inter', color: '#262626', lineHeight: 1.5 }}>
+                    <div style={{ fontSize: 14, fontFamily: 'Inter', color: 'var(--app-text, #262626)', lineHeight: 1.5 }}>
                       🎤 {userTranscript}
                     </div>
                   )}
@@ -2884,7 +2888,7 @@ const WorkspaceDetail = forwardRef(function WorkspaceDetail(
                   resize: 'none',
                   fontSize: 16,
                   fontFamily: 'Inter',
-                  color: '#262626',
+                  color: 'var(--app-text, #262626)',
                   outline: 'none',
                   marginTop: 4, // ← marginTop pour espace avec les fichiers
                   position: 'relative',
@@ -2982,8 +2986,8 @@ const WorkspaceDetail = forwardRef(function WorkspaceDetail(
                       width: 36,
                       height: 36,
                       borderRadius: '50%',
-                      backgroundColor: isVoiceActive ? 'rgba(124, 58, 237, 0.12)' : '#FAFAFA',
-                      border: isVoiceActive ? '2px solid #7C3AED' : '1px solid #E4E4E7',
+                      backgroundColor: isVoiceActive ? 'rgba(124, 58, 237, 0.12)' : 'var(--app-hover, #FAFAFA)',
+                      border: isVoiceActive ? '2px solid #7C3AED' : '1px solid var(--app-border, #E4E4E7)',
                       cursor: isSending ? 'not-allowed' : 'pointer',
                       display: 'flex',
                       alignItems: 'center',
@@ -3045,7 +3049,7 @@ const WorkspaceDetail = forwardRef(function WorkspaceDetail(
 
 
           <div style={{ display: "flex", flexDirection: "column", gap: 32 }}>
-            <div style={{ display: "flex", alignItems: "center", borderBottom: "1px solid #E4E4E7" }}>
+            <div style={{ display: "flex", alignItems: "center", borderBottom: "1px solid var(--app-border, #E4E4E7)" }}>
               <div
                 onClick={() => setActiveTab("history")}
                 style={{
@@ -3099,11 +3103,11 @@ const WorkspaceDetail = forwardRef(function WorkspaceDetail(
                 </div>*/}
 
                 {loadingConversations ? (
-                  <div style={{ padding: 24, background: "#FAFAFA", borderRadius: 12 }}>
+                  <div style={{ padding: 24, background: "var(--app-hover, #FAFAFA)", borderRadius: 12 }}>
                     <div style={{ height: 80, background: "linear-gradient(90deg, #f4f4f5 25%, #e4e4e7 50%, #f4f4f5 75%)", borderRadius: 8, animation: "skeleton 1.5s infinite" }} />
                   </div>
                 ) : conversations.length === 0 ? (
-                  <div style={{ padding: 64, background: "#FAFAFA", borderRadius: 16, textAlign: "center" }}>
+                  <div style={{ padding: 64, background: "var(--app-hover, #FAFAFA)", borderRadius: 16, textAlign: "center" }}>
                     {t.noConversations}
                   </div>
                 ) : (
@@ -3129,7 +3133,7 @@ const WorkspaceDetail = forwardRef(function WorkspaceDetail(
                           style={{
                             position: "relative",
                             padding: 16,
-                            background: "#fff",
+                            background: "var(--app-surface, white)",
                             borderRadius: 12,
                             border: "1px solid #f4f4f5",
                             cursor: "pointer",
@@ -3150,7 +3154,7 @@ const WorkspaceDetail = forwardRef(function WorkspaceDetail(
                               borderRadius: "50%",
                               overflow: "hidden",
                               position: "relative",
-                              backgroundColor: "white"  // fond violet par défaut (fallback)
+                              backgroundColor: "var(--app-surface, white)"  // fond violet par défaut (fallback)
                             }}
                           >
                             {/* Photo de profil si elle existe */}
@@ -3194,7 +3198,7 @@ const WorkspaceDetail = forwardRef(function WorkspaceDetail(
 
                           {/* Content */}
                           <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 8 }}>
-                            <div style={{ color: "#262626", fontWeight: 600 }}>
+                            <div style={{ color: "var(--app-text, #262626)", fontWeight: 600 }}>
                               {conv.title || "Sans titre"}
                             </div>
 
@@ -3261,7 +3265,7 @@ const WorkspaceDetail = forwardRef(function WorkspaceDetail(
                                 borderRadius: 8,
                                 cursor: "pointer",
                                 fontSize: 18,
-                                color: "#525252",
+                                color: "var(--app-text-secondary, #525252)",
                               }}
                             >
                               ⋮
@@ -3274,7 +3278,7 @@ const WorkspaceDetail = forwardRef(function WorkspaceDetail(
                                   position: "absolute",
                                   right: 0,
                                   top: 36,
-                                  background: "#fff",
+                                  background: "var(--app-surface, white)",
                                   borderRadius: 12,
                                   border: "1px solid #E5E5E5",
                                   boxShadow: "0 12px 32px rgba(0,0,0,0.12)",
@@ -3344,13 +3348,13 @@ const WorkspaceDetail = forwardRef(function WorkspaceDetail(
                   </button>*/}
                 </div>
                 {loadingAgents ? (
-                  <div style={{ padding: 24, background: "#FAFAFA", borderRadius: 12 }}>
+                  <div style={{ padding: 24, background: "var(--app-hover, #FAFAFA)", borderRadius: 12 }}>
                     <div style={{ height: 80, background: "linear-gradient(90deg, #f4f4f5 25%, #e4e4e7 50%, #f4f4f5 75%)", borderRadius: 8, animation: "skeleton 1.5s infinite" }} />
                   </div>
                 ) : agents.length === 0 ? (
-                  <div style={{ padding: 64, background: "#FAFAFA", borderRadius: 16, textAlign: "center" }}>
-                    <p style={{ fontSize: 18, color: "#52525B" }}>{t.noAgents}</p>
-                    <p style={{ color: "#A3A3A3" }}>
+                  <div style={{ padding: 64, background: "var(--app-hover, #FAFAFA)", borderRadius: 16, textAlign: "center" }}>
+                    <p style={{ fontSize: 18, color: "var(--app-text-secondary, #52525B)" }}>{t.noAgents}</p>
+                    <p style={{ color: "var(--app-text-muted, #A3A3A3)" }}>
                       <button
                         onClick={() => {
                           setEditingAgent(null);
@@ -3458,14 +3462,14 @@ const WorkspaceDetail = forwardRef(function WorkspaceDetail(
                   </button>*/}
                 </div>
                 {loadingFiles ? (
-                  <div style={{ padding: 24, background: "#FAFAFA", borderRadius: 12 }}>
+                  <div style={{ padding: 24, background: "var(--app-hover, #FAFAFA)", borderRadius: 12 }}>
                     <div style={{ height: 80, background: "linear-gradient(90deg, #f4f4f5 25%, #e4e4e7 50%, #f4f4f5 75%)", borderRadius: 8, animation: "skeleton 1.5s infinite" }} />
                   </div>
                 ) : files.length === 0 ? (
                   <div
                     style={{
                       padding: 64,
-                      background: "#FAFAFA",
+                      background: "var(--app-hover, #FAFAFA)",
                       borderRadius: 16,
                       display: "flex",
                       flexDirection: "column",
@@ -3479,7 +3483,7 @@ const WorkspaceDetail = forwardRef(function WorkspaceDetail(
                     <p
                       style={{
                         fontSize: 18,
-                        color: "#52525B",
+                        color: "var(--app-text-secondary, #52525B)",
                         marginTop: 24,
                       }}
                     >
@@ -3492,24 +3496,24 @@ const WorkspaceDetail = forwardRef(function WorkspaceDetail(
                     <table style={{ width: "100%", borderCollapse: "separate", borderSpacing: "0 8px" }}>
                       <thead>
                         <tr>
-                          <th style={{ textAlign: "left", padding: "16px", background: "#FAFAFA" }}>{t.tableName}</th>
-                          <th style={{ textAlign: "left", padding: "16px", background: "#FAFAFA" }}>{t.tableAdded}</th>
-                          <th style={{ textAlign: "left", padding: "16px", background: "#FAFAFA" }}>{t.tableSize}</th>
-                          <th style={{ padding: "16px", background: "#FAFAFA" }}></th>
+                          <th style={{ textAlign: "left", padding: "16px", background: "var(--app-hover, #FAFAFA)" }}>{t.tableName}</th>
+                          <th style={{ textAlign: "left", padding: "16px", background: "var(--app-hover, #FAFAFA)" }}>{t.tableAdded}</th>
+                          <th style={{ textAlign: "left", padding: "16px", background: "var(--app-hover, #FAFAFA)" }}>{t.tableSize}</th>
+                          <th style={{ padding: "16px", background: "var(--app-hover, #FAFAFA)" }}></th>
                         </tr>
                       </thead>
                       <tbody>
                         {files.map((file, idx) => (
                           <tr key={file.id}>
-                            <td style={{ padding: "16px", display: "flex", alignItems: "center", gap: 12, background: "#fff", borderRadius: idx === 0 ? "12px 0 0 12px" : 0 }}>
+                            <td style={{ padding: "16px", display: "flex", alignItems: "center", gap: 12, background: "var(--app-surface, white)", borderRadius: idx === 0 ? "12px 0 0 12px" : 0 }}>
                               {getFileIcon(file.content_type || undefined, file.filename)}
-                              <span style={{ color: "#262626" }}>{file.filename}</span>
+                              <span style={{ color: "var(--app-text, #262626)" }}>{file.filename}</span>
                             </td>
-                            <td style={{ padding: "16px", color: "#A3A3A3", background: "#fff" }}>{formatDate(file.created_at)}</td>
-                            <td style={{ padding: "16px", color: "#A3A3A3", background: "#fff" }}>
+                            <td style={{ padding: "16px", color: "var(--app-text-muted, #A3A3A3)", background: "var(--app-surface, white)" }}>{formatDate(file.created_at)}</td>
+                            <td style={{ padding: "16px", color: "var(--app-text-muted, #A3A3A3)", background: "var(--app-surface, white)" }}>
                               {formatFileSize(file.file_size_bytes || 0)}
                             </td>
-                            <td style={{ padding: "16px", textAlign: "right", background: "#fff", borderRadius: idx === files.length - 1 ? "0 12px 12px 0" : 0 }}>
+                            <td style={{ padding: "16px", textAlign: "right", background: "var(--app-surface, white)", borderRadius: idx === files.length - 1 ? "0 12px 12px 0" : 0 }}>
                               <FileMenuPopover
                                 file={file}
                                 onDownload={() => handleDownloadFile(file)}

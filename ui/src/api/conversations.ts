@@ -74,3 +74,11 @@ export async function forkConversation(conversationId: string, userId: string, w
     const response = await apiClient.post(`/conversations/${conversationId}/fork`, {}, { params });
     return response.data; // { new_conversation_id, title, messages_copied }
 }
+
+export async function generateConversationReport(conversationId: string, userId: string): Promise<Blob> {
+    const response = await apiClient.get(`/conversations/${conversationId}/report`, {
+        params: { user_id: userId },
+        responseType: "blob",
+    });
+    return response.data; // PDF blob
+}

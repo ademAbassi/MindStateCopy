@@ -1,0 +1,493 @@
+de1ddad3 | Hassen GARA | 2026-03-10 | Remove period from subtitle
+0cd0db7a | Hassen GARA | 2026-03-10 | Update settings
+3835bd02 | Hassen GARA | 2026-03-10 | Update login page: change title and subtitle
+cbca5d41 | Hassen GARA | 2026-03-10 | Update login page subtitle to THE AGENTIC AI PLATFORM
+9a1d32f6 | Hassen GARA | 2026-03-10 | Update login page subtitle: AGENTIC AI PLATFORM -> The Agentic AI Platform
+bb081dd6 | haouas6 | 2026-03-10 | Merge branch 'develop' of https://github.com/MindStateAI/app into develop
+26ef8a20 | haouas6 | 2026-03-10 | Reverting opus 4.6
+ea6aa538 | Haouas Mohamed Aziz | 2026-03-10 | Merge pull request #805 from MindStateAI/azizbouden
+e232d90f | ABouden | 2026-03-10 | fix : taille reponse chat generique dynamique
+41ea6d2c | Haouas Mohamed Aziz | 2026-03-10 | Merge pull request #804 from MindStateAI/veillestrat
+bfc84572 | NourSFAR | 2026-03-10 | Merge remote-tracking branch 'origin/develop' into veillestrat
+ebe2219e | NourSFAR | 2026-03-10 | documentation(scrapper): readme.md file
+a98c3353 | Haouas Mohamed Aziz | 2026-03-10 | Merge pull request #803 from MindStateAI/manel
+0cb95d84 | sidawimanel | 2026-03-10 | Merge branch 'develop' into manel
+d3a66e2f | sidawimanel | 2026-03-10 | fix label bank agent
+a28d3a77 | haouas6 | 2026-03-10 | Updating env vars prod & dev
+c48fe8c0 | sidawimanel | 2026-03-10 | Merge branch 'develop' into manel
+8628d109 | Haouas Mohamed Aziz | 2026-03-10 | Merge pull request #802 from MindStateAI/veillestrat
+14ddbf7c | Haouas Mohamed Aziz | 2026-03-10 | Merge pull request #801 from MindStateAI/manel
+c935534c | NourSFAR | 2026-03-10 | Merge remote-tracking branch 'origin/develop' into veillestrat
+007139e8 | sidawimanel | 2026-03-10 | update home
+3f57e775 | sidawimanel | 2026-03-10 | fix:create agent icon
+1d2116fa | Haouas Mohamed Aziz | 2026-03-10 | Merge pull request #800 from MindStateAI/adem
+9bee2e5a | ademAbassi | 2026-03-10 | fix : delete hardcoded Client_id
+bb5076a3 | NourSFAR | 2026-03-10 | fix(tenderagent): fix invoke agent layer (input type)
+ee827134 | sidawimanel | 2026-03-10 | fea:profil language
+c3cec04d | Haouas Mohamed Aziz | 2026-03-10 | Merge pull request #799 from MindStateAI/adem
+23bd1ebb | ademAbassi | 2026-03-10 | fix : count users , admins , agents
+52d2f51a | ademAbassi | 2026-03-10 | Merge branch 'develop' into adem
+ad2a4e07 | NourSFAR | 2026-03-10 | Merge remote-tracking branch 'origin/develop' into veillestrat
+3de0e4e7 | haouas6 | 2026-03-10 | Updating env vars prod & dev
+85341397 | Haouas Mohamed Aziz | 2026-03-10 | Merge pull request #798 from MindStateAI/bankchat
+68ab8892 | NourSFAR | 2026-03-10 | fix(bankchat): adapt streaming fetching of anthropic provider
+fa0f4c73 | NourSFAR | 2026-03-10 | Merge remote-tracking branch 'origin/develop' into bankchat
+119725df | NourSFAR | 2026-03-10 | fix(bankchat): adding missing deps + missing api key + missing errors logs
+28b93c62 | ademAbassi | 2026-03-10 | fea : Add client_id support for admin user flows
+00197880 | NourSFAR | 2026-03-10 | chore(genericagents): disable opus model in dev env
+22aa7cb3 | NourSFAR | 2026-03-09 | Merge remote-tracking branch 'origin/develop' into bankchat
+a8ec8ff6 | NourSFAR | 2026-03-09 | fix(bankchat): fix voyage ai deps
+1b8bcb78 | Haouas Mohamed Aziz | 2026-03-09 | Merge pull request #796 from MindStateAI/manel
+c77ad49b | Haouas Mohamed Aziz | 2026-03-09 | Merge pull request #795 from MindStateAI/azizbouden
+9233b3ea | ABouden | 2026-03-09 | fea : recruiter w market responsive
+f2e71cb7 | sidawimanel | 2026-03-09 | profile update
+d415a3d1 | NourSFAR | 2026-03-09 | feat(bankchat): integrate the dynamic llm provider switcher and embedding config across the bankagent
+3166ea65 | NourSFAR | 2026-03-09 | Merge remote-tracking branch 'origin/develop' into bankchat
+60e9fd36 | NourSFAR | 2026-03-09 | feat(bankchat): embedding model switch capability
+1b2e599d | NourSFAR | 2026-03-09 | feat(bankchat): llm models provider switcher
+75582727 | NourSFAR | 2026-03-09 | feat(qdrant): support per-collection vector dimensions with a safe fallback to the default embedding size
+f4889e51 | NourSFAR | 2026-03-09 | chore(bank_chat): adding voyageai deps + new api keys in .env
+6f2c8369 | Haouas Mohamed Aziz | 2026-03-09 | Merge pull request #794 from MindStateAI/adem
+0aaddc9b | NourSFAR | 2026-03-09 | refactor(bankchat): provider agnostic embedding pipelie
+54a3c3fe | ademAbassi | 2026-03-09 | fix : Handle absent default workspace & refine routing
+8619c07d | NourSFAR | 2026-03-09 | chore(bank_chat): lightweight config file
+72142591 | NourSFAR | 2026-03-09 | Merge remote-tracking branch 'origin/develop' into veillestrat
+b8eb31ec | hgara-AI | 2026-03-08 | add gpt-5.4 to available models
+53a14a4c | NourSFAR | 2026-03-06 | chore(cleanup): remove dead code
+005fd585 | NourSFAR | 2026-03-06 | Merge remote-tracking branch 'origin/develop' into develop
+3240e389 | NourSFAR | 2026-03-06 | feat(tenderagent): defining the API layer
+c2dcc5ac | NourSFAR | 2026-03-06 | feat(tenderagent): defining chat services and shcemas
+ccf01254 | NourSFAR | 2026-03-06 | feat(tenderagent): defining the SQL Agent
+1558d077 | NourSFAR | 2026-03-06 | feat(tenderagent): defining agent system prompt
+91619389 | NourSFAR | 2026-03-06 | feat(tenderagent): defining DB Models and creating new alembic migration
+b73dc983 | Haouas Mohamed Aziz | 2026-03-06 | Merge pull request #793 from MindStateAI/azizbouden
+0a02f849 | ABouden | 2026-03-06 | fea : ui changes superadmin
+17c3f60c | haouas6 | 2026-03-05 | Secret prod updating
+efe56276 | Haouas Mohamed Aziz | 2026-03-05 | Merge pull request #792 from MindStateAI/azizbouden
+a764cad7 | ABouden | 2026-03-05 | fea : suêr admin page
+224d674b | haouas6 | 2026-03-05 | Updating env vars for dev & prod
+63674066 | Haouas Mohamed Aziz | 2026-03-05 | Merge pull request #791 from MindStateAI/veillestrat
+35548fad | NourSFAR | 2026-03-05 | Merge remote-tracking branch 'origin/develop' into veillestrat
+3b22fa86 | NourSFAR | 2026-03-05 | feat(scrapper): make scheduler interval configurable via environment variables
+3fb4b4d1 | Haouas Mohamed Aziz | 2026-03-05 | Merge pull request #790 from MindStateAI/adem
+3dea6d16 | ademAbassi | 2026-03-05 | fix : figma folowing
+533c343a | NourSFAR | 2026-03-05 | chore(cleanup): remove dead code
+717ad1f4 | NourSFAR | 2026-03-05 | chore(cleanup): remove dead code
+42d90e0d | NourSFAR | 2026-03-05 | feat(scrapper): integrate scrapper into main platform and enable scheduler
+3ec55e3a | NourSFAR | 2026-03-05 | Merge remote-tracking branch 'origin/develop' into veillestrat
+176ec387 | NourSFAR | 2026-03-05 | feat(scrapper): integrate API endpoints into main app and fix route/scheduler bugs
+8bd239a1 | Haouas Mohamed Aziz | 2026-03-05 | Merge pull request #789 from MindStateAI/adem
+97781eee | ademAbassi | 2026-03-05 | fix :  refacto admin
+c50da55b | ABouden | 2026-03-05 | Merge branch 'develop' into azizbouden
+8a139e60 | ABouden | 2026-03-05 | Merge branch 'develop' into azizbouden
+5b4f7ccc | haouas6 | 2026-03-04 | Updating dev prod envs
+ff301a36 | Haouas Mohamed Aziz | 2026-03-04 | Merge pull request #787 from MindStateAI/veillestrat
+54d4df35 | Haouas Mohamed Aziz | 2026-03-04 | Merge pull request #788 from MindStateAI/azizbouden
+3e9a9f5b | NourSFAR | 2026-03-04 | refactor(scrapper): keeping only langChain OpenAI support (easy to migrate if needed)
+efcdd416 | NourSFAR | 2026-03-04 | refactor(scrapper): migrate llm_service to LangChain
+0821fc14 | NourSFAR | 2026-03-04 | feat(scrapper): scrapper tables - new alembic revision
+06901c7f | ABouden | 2026-03-04 | fea : another change lel zitouna
+6d5564f1 | ABouden | 2026-03-04 | fea ; ajout icone zitouna form
+50940a9d | NourSFAR | 2026-03-04 | fix(scrapper): switch to domcontentloaded and increase timeouts
+947ebe01 | NourSFAR | 2026-03-04 | feat(scrapper): click-based detail scraping
+88159e0f | NourSFAR | 2026-03-04 | fix(scrapper): correct Scrapling attribute from .html to .html_content
+42bbd01b | NourSFAR | 2026-03-04 | fix(scrapper): increase fetch timeout from 30ms to 30s
+04e56a53 | NourSFAR | 2026-03-04 | Merge remote-tracking branch 'origin/develop' into veillestrat
+ce9afc6f | NourSFAR | 2026-03-04 | chore(Dockerfile): install playwright chromium and system deps
+fde1e4fe | NourSFAR | 2026-03-04 | debug(scraper): adding missing scraplin deps
+366ce18c | ABouden | 2026-03-04 | fea : hidden atb logo
+9dcfe3c8 | Haouas Mohamed Aziz | 2026-03-04 | Merge pull request #786 from MindStateAI/manel
+6afcae86 | sidawimanel | 2026-03-04 | fea:new finance design
+f74be8d1 | NourSFAR | 2026-03-04 | adding testing file : to be deleted after test and debugging
+3b27d613 | NourSFAR | 2026-03-04 | chore(scrapper): update logs
+860a1551 | NourSFAR | 2026-03-04 | Merge remote-tracking branch 'origin/develop' into veillestrat
+1c1b8e9f | NourSFAR | 2026-03-04 | feat(scrapper): Scheduler (cron job) & Entrypoint
+3ac2655b | haouas6 | 2026-03-04 | Deleting db migration files
+eb0deb98 | Haouas Mohamed Aziz | 2026-03-04 | Merge pull request #783 from MindStateAI/azizbouden
+aca5ccb2 | ABouden | 2026-03-03 | fea : changes remarques formulaire BH
+a80fff87 | NourSFAR | 2026-03-03 | Merge remote-tracking branch 'origin/develop' into veillestrat
+244f8539 | NourSFAR | 2026-03-03 | feat(scrapper): api layer
+de1286c0 | NourSFAR | 2026-03-03 | feat(scrapper): LLM Service + Prompts + Normalization
+4c2be06d | NourSFAR | 2026-03-03 | feat(scrapper): Scraper Service
+82035dc1 | ABouden | 2026-03-03 | Merge branch 'develop' into azizbouden
+23681cae | ABouden | 2026-03-03 | fea : bh form changes
+4d12e83b | NourSFAR | 2026-03-03 | feat(scrapper): set logger file
+620dd1fe | NourSFAR | 2026-03-03 | feat(scrapper): defining db models and regiister them in data ai/src/data/models.py file
+242b632b | NourSFAR | 2026-03-03 | chore(scrapper): Scaffolding & Dependencies
+5aae80e6 | Aziz Bencheikh | 2026-03-03 | Merge pull request #782 from MindStateAI/veillestrat
+d3222ff8 | NourSFAR | 2026-03-03 | Merge remote-tracking branch 'origin/develop' into veillestrat
+8c48beb9 | NourSFAR | 2026-03-03 | adding haiku model
+e00e6178 | Aziz Bencheikh | 2026-03-03 | Merge pull request #781 from MindStateAI/ayet17
+307bdf7f | tounsi17 | 2026-03-02 | Merge remote-tracking branch 'origin/develop' into ayet17
+2bca0273 | tounsi17 | 2026-03-02 | adding logs to conversation sharing in generic agent
+908a0104 | Haouas Mohamed Aziz | 2026-03-02 | Merge pull request #780 from MindStateAI/adem
+f9a0be27 | tounsi17 | 2026-03-02 | wip: adding conversation sharing for the generic agent
+2a7bd674 | Haouas Mohamed Aziz | 2026-03-02 | Merge pull request #779 from MindStateAI/manel
+04734a5b | sidawimanel | 2026-03-02 | fix bankchat
+58eeffe7 | ademAbassi | 2026-03-02 | fix : no avatar border
+7542e14c | ademAbassi | 2026-03-02 | fix : dropdown / hover gardiant delete
+8eca2c1f | Haouas Mohamed Aziz | 2026-03-02 | Merge pull request #778 from MindStateAI/adem
+317c6ba7 | Haouas Mohamed Aziz | 2026-03-02 | Merge pull request #776 from MindStateAI/manel
+00629610 | ademAbassi | 2026-03-02 | fix : the small icons / invisible scrolling bar
+6ef8eeb3 | Haouas Mohamed Aziz | 2026-03-02 | Merge pull request #777 from MindStateAI/insuranceagent
+6a8db80a | sidawimanel | 2026-03-02 | fix: correction affichage avatar photo
+6c11fb61 | NourSFAR | 2026-03-02 | Merge remote-tracking branch 'origin/develop' into insuranceagent
+9cec5677 | NourSFAR | 2026-03-02 | feat(ui-realtime): pass the current conversation ID into voice start so voice continues in the same chat thread
+6183286d | Haouas Mohamed Aziz | 2026-03-02 | Merge pull request #774 from MindStateAI/wassim
+2022540b | NourSFAR | 2026-03-02 | hotfix: adding websockets deps
+f78f1621 | NourSFAR | 2026-03-02 | feat(realtime): reuse an existing conversation_id on start and preload prior context into the session before relaying messages
+c715adf6 | haouas6 | 2026-03-02 | Adding openai key to dev & prod env
+6e25be27 | Haouas Mohamed Aziz | 2026-03-02 | Merge pull request #775 from MindStateAI/insuranceagent
+ba884e01 | NourSFAR | 2026-03-01 | feat(ui): fix voice transcript display and sidebar refresh
+c69538f0 | NourSFAR | 2026-03-01 | feat(ui): style the voice button states and add a live transcript view
+f5f71198 | NourSFAR | 2026-03-01 | feat(ui): hook up the new voice button across both screens, show active/idle state, and remove the old voice pop‑ups
+42747ed7 | NourSFAR | 2026-03-01 | feat(voice): add useRealtimeVoice hook.. it can listen, show what you said, speak back, and keep the chat updated in real time
+bf16df9e | NourSFAR | 2026-03-01 | feat(realtime voice): add realtime API helpers to start conversations
+2f99c831 | NourSFAR | 2026-03-01 | refactor(voice): remove legacy Web Speech API recording/overlay implementation from WorkspaceDetail and ChatInterface
+f47f119e | NourSFAR | 2026-03-01 | Merge remote-tracking branch 'origin/develop' into insuranceagent
+2dfd8f91 | NourSFAR | 2026-03-01 | fix(generic_agents): Removed enable_web_search and enable_code_interpreter from the conversation model
+7b522d7c | chakereljdev | 2026-02-27 | Merge remote-tracking branch 'origin/develop' into wassim Changing the model
+ea019721 | chakereljdev | 2026-02-27 | changing the model
+a9ee3143 | Haouas Mohamed Aziz | 2026-02-27 | Merge pull request #773 from MindStateAI/adem
+99827198 | ademAbassi | 2026-02-27 | fix : sidebar fixed + no margin layout
+dc4de758 | Haouas Mohamed Aziz | 2026-02-27 | Merge pull request #772 from MindStateAI/azizbouden
+9b155c8f | ABouden | 2026-02-27 | FEA : style changes recruiter
+aecd662c | NourSFAR | 2026-02-27 | Merge remote-tracking branch 'origin/develop' into insuranceagent
+06444e8b | NourSFAR | 2026-02-27 | NOT TESTED YET - feat(generic_agent): implement OpenAI Realtime Voice Chat backend
+c5e4a96a | Haouas Mohamed Aziz | 2026-02-27 | Merge pull request #771 from MindStateAI/manel
+2f1d7937 | sidawimanel | 2026-02-27 | fea:redesign smartdoc
+460f62c0 | Haouas Mohamed Aziz | 2026-02-27 | Merge pull request #770 from MindStateAI/adem
+73cc51a0 | ademAbassi | 2026-02-27 | fix : crate agent modal + style card
+fce4d043 | ademAbassi | 2026-02-27 | fix : small modif style
+c9ac7bed | Haouas Mohamed Aziz | 2026-02-27 | Merge pull request #769 from MindStateAI/adem
+ad0ab9a1 | ademAbassi | 2026-02-27 | fix : integration tools modals + redirection
+f0c83e90 | chakereljdev | 2026-02-27 | Merge remote-tracking branch 'origin/develop' into wassim adding send emails
+4f1c883b | chakereljdev | 2026-02-27 | Augmenting max rows
+c588884b | Haouas Mohamed Aziz | 2026-02-27 | Merge pull request #768 from MindStateAI/manel
+ea8db6ce | Haouas Mohamed Aziz | 2026-02-27 | Merge pull request #767 from MindStateAI/adem
+9ab78517 | ademAbassi | 2026-02-26 | fea : refacto home page
+3dcfcb6e | sidawimanel | 2026-02-26 | feat: rendre la page des agents responsive
+c5de7b50 | sidawimanel | 2026-02-26 | changement icone  insightagent
+1e94215c | Haouas Mohamed Aziz | 2026-02-26 | Merge pull request #766 from MindStateAI/azizbouden
+02f0bcf1 | ABouden | 2026-02-26 | fea : bh form profession integration
+3e765a6b | Haouas Mohamed Aziz | 2026-02-26 | Merge pull request #765 from MindStateAI/azizbouden
+a9a1a5b5 | ABouden | 2026-02-26 | fea : insurance carte grise bug correction
+c872bbd8 | Haouas Mohamed Aziz | 2026-02-26 | Merge pull request #764 from MindStateAI/manel
+38f5da88 | sidawimanel | 2026-02-26 | fix:insurance form
+199ab189 | Haouas Mohamed Aziz | 2026-02-26 | Merge pull request #763 from MindStateAI/azizbouden
+14398c68 | ABouden | 2026-02-26 | fea ; mora bh changes
+5b97a8f9 | wassim12346 | 2026-02-26 | Merge branch 'wassim' of https://github.com/MindStateAI/app into wassim solve issues
+3f0f7432 | ChakerElj | 2026-02-26 | fix merge conflits
+235c00a4 | Haouas Mohamed Aziz | 2026-02-26 | Merge pull request #761 from MindStateAI/azizbouden
+ace0fc60 | Haouas Mohamed Aziz | 2026-02-26 | Merge pull request #760 from MindStateAI/manel
+93d7b099 | wassim12346 | 2026-02-26 | Merge remote-tracking branch 'origin' into wassim sync with develop
+736193f7 | ABouden | 2026-02-26 | Merge branch 'develop' into azizbouden
+a163322f | ABouden | 2026-02-26 | fea : bh form changes
+a3133b6e | wassim12346 | 2026-02-26 | adding emails
+5e265872 | sidawimanel | 2026-02-26 | fix:send button
+062c42e1 | Haouas Mohamed Aziz | 2026-02-26 | Merge pull request #751 from MindStateAI/wassim
+ca1630c3 | haouas6 | 2026-02-26 | Updating mock value to false
+741b2313 | Haouas Mohamed Aziz | 2026-02-26 | Merge pull request #759 from MindStateAI/azizbouden
+9fe7a09c | ABouden | 2026-02-25 | fea : more changes to bh form
+a408c498 | ABouden | 2026-02-25 | fea : form bh original avec données
+4368fc87 | Haouas Mohamed Aziz | 2026-02-25 | Merge pull request #758 from MindStateAI/marketagent
+dd188c6e | NourSFAR | 2026-02-25 | Merge remote-tracking branch 'origin/develop' into marketagent
+da46c2c4 | NourSFAR | 2026-02-25 | fix(market_agent): report language
+f571d0a3 | Haouas Mohamed Aziz | 2026-02-25 | Merge pull request #757 from MindStateAI/marketagent
+faabf750 | NourSFAR | 2026-02-25 | Merge remote-tracking branch 'origin/develop' into marketagent
+44b9d118 | NourSFAR | 2026-02-25 | fix(market_agent): fix download report trigger
+9a8cd33c | Haouas Mohamed Aziz | 2026-02-25 | Merge pull request #756 from MindStateAI/azizbouden
+e795b8ad | ABouden | 2026-02-25 | Merge branch 'develop' into azizbouden
+91ae9588 | ABouden | 2026-02-25 | FEA : modification formulaire BH
+70735bf5 | NourSFAR | 2026-02-25 | Merge remote-tracking branch 'origin/develop' into marketagent
+6a351b68 | NourSFAR | 2026-02-25 | fix(market_agent): fix ui report download call + websearch llm call
+5b8c098b | Haouas Mohamed Aziz | 2026-02-25 | Merge pull request #755 from MindStateAI/chaker-clean
+57a0d3b9 | ChakerElj | 2026-02-25 | Merge remote-tracking branch 'origin' into chaker-clean sync with develop
+c5b7e51c | Haouas Mohamed Aziz | 2026-02-25 | Merge pull request #754 from MindStateAI/manel
+a8e946db | sidawimanel | 2026-02-25 | fix: correction visibilité icône send sur bouton d'envoi
+7101c756 | Haouas Mohamed Aziz | 2026-02-25 | Merge pull request #753 from MindStateAI/manel
+ce4f6f83 | sidawimanel | 2026-02-25 | feat: redesign QA Agent interface
+179cb40b | Haouas Mohamed Aziz | 2026-02-25 | Merge pull request #752 from MindStateAI/handleimg
+e01a2ab4 | wassim12346 | 2026-02-25 | Merge remote-tracking branch 'origin/develop' into wassim
+04c0b787 | Haouas Mohamed Aziz | 2026-02-25 | Merge pull request #750 from MindStateAI/bencheikh
+beb17040 | NourSFAR | 2026-02-25 | feat(generic_agents): update image prompt
+0a25472f | aziz benchikh | 2026-02-25 | Merge remote-tracking branch 'origin/develop' into bencheikh
+89480e6b | wassim12346 | 2026-02-25 | fixing alembic and back up the front
+593765e1 | NourSFAR | 2026-02-25 | feat(generic_agents): enable sending when a file is selected without text input
+e235b5b1 | ChakerElj | 2026-02-24 | Merge remote-tracking branch 'origin' into chaker-clean sync with develop
+0ec94453 | aziz benchikh | 2026-02-24 | feat: update deploy-preprod pipeline and helm values for GHCR preprod repos
+71581837 | Haouas Mohamed Aziz | 2026-02-24 | Merge pull request #749 from MindStateAI/adem
+cd528756 | ademAbassi | 2026-02-24 | fea : avatar assitant + message annimation
+7c8b3d71 | aziz benchikh | 2026-02-24 | feat: add deploy-preprod pipeline + update ghcr-creds secret for preprod
+06f882f8 | wassim12346 | 2026-02-24 | fixed conflicts
+31117332 | ademAbassi | 2026-02-24 | fix : first message not streamed
+7ccd964e | Haouas Mohamed Aziz | 2026-02-24 | Merge pull request #748 from MindStateAI/bencheikh
+7e7c843e | aziz benchikh | 2026-02-24 | version umbrella helm to preprod
+05ca31ed | Haouas Mohamed Aziz | 2026-02-24 | Merge pull request #747 from MindStateAI/adem
+2e094dcf | ademAbassi | 2026-02-24 | fix : center gradiant with the icon
+454e62b0 | wassim12346 | 2026-02-24 | Adding Resource to the Rag
+17712a11 | ademAbassi | 2026-02-24 | fix : the file/user allingned in right
+70ba4edf | Haouas Mohamed Aziz | 2026-02-24 | Merge pull request #746 from MindStateAI/adem
+8abb520c | ademAbassi | 2026-02-24 | fix : mic position / bigger tool
+a3ed5f3c | Haouas Mohamed Aziz | 2026-02-24 | Merge pull request #745 from MindStateAI/adem
+0e7f726e | ademAbassi | 2026-02-24 | fea : input over the messages
+71e04711 | Haouas Mohamed Aziz | 2026-02-24 | Merge pull request #744 from MindStateAI/azizbouden
+2069f4ff | ABouden | 2026-02-24 | fea : petits changements css insight
+6b4d730d | Haouas Mohamed Aziz | 2026-02-24 | Merge pull request #743 from MindStateAI/adem
+40e7303d | ademAbassi | 2026-02-24 | fix : conflict css -> history sidebar
+83fc7f63 | ademAbassi | 2026-02-24 | Merge branch 'develop' into adem
+ded85f11 | Haouas Mohamed Aziz | 2026-02-24 | Merge pull request #742 from MindStateAI/azizbouden
+4c85b60e | ABouden | 2026-02-24 | Merge branch 'develop' into azizbouden
+dc46267c | ABouden | 2026-02-24 | FEA : style changes insight
+3d534955 | ademAbassi | 2026-02-24 | Merge branch 'develop' into adem
+7afaa6f8 | ChakerElj | 2026-02-24 | ignore claude code files
+2ecce10b | Haouas Mohamed Aziz | 2026-02-24 | Merge pull request #740 from MindStateAI/azizbouden
+f73cdff8 | ademAbassi | 2026-02-24 | fix : delete loading
+403a2d8b | wassim12346 | 2026-02-24 | Adjust some features
+ae053b57 | wassim12346 | 2026-02-24 | Adjust some features
+b6012798 | ChakerElj | 2026-02-24 | Merge remote-tracking branch 'origin' into chaker-clean sync with develop
+42c2db29 | ChakerElj | 2026-02-24 | sync with develop
+3c4a20e1 | ABouden | 2026-02-23 | FEA : more insight changes
+5911ee3c | Haouas Mohamed Aziz | 2026-02-23 | Merge pull request #739 from MindStateAI/azizbouden
+ed1dead4 | ABouden | 2026-02-23 | Merge branch 'develop' into azizbouden
+3f409c96 | ABouden | 2026-02-23 | FEA : refonte insight agent
+1964fb90 | Haouas Mohamed Aziz | 2026-02-23 | Merge pull request #738 from MindStateAI/adem
+b97cffd3 | Haouas Mohamed Aziz | 2026-02-23 | Merge pull request #737 from MindStateAI/handleimg
+e580b548 | ademAbassi | 2026-02-23 | fea : refactor chatinterface
+3674187d | NourSFAR | 2026-02-23 | feat(generic_agents): add image vision support via base64 multimodal messages
+e88938c9 | Haouas Mohamed Aziz | 2026-02-23 | Merge pull request #736 from MindStateAI/manel
+2ee716b5 | sidawimanel | 2026-02-23 | feat: implémentation du formulaire de création d'agen
+f7013b68 | Haouas Mohamed Aziz | 2026-02-23 | Merge pull request #735 from MindStateAI/adem
+15c52062 | ademAbassi | 2026-02-23 | fix: defaults now actually defaulting
+023d9789 | Haouas Mohamed Aziz | 2026-02-20 | Merge pull request #733 from MindStateAI/kais
+3f84f8db | Kais Zouali | 2026-02-20 | fix: users migration
+a8db3f10 | Haouas Mohamed Aziz | 2026-02-20 | Merge pull request #732 from MindStateAI/kais
+44e0fed2 | Kais Zouali | 2026-02-20 | fix: sharepoint mcp
+cf1223f0 | Haouas Mohamed Aziz | 2026-02-20 | Merge pull request #731 from MindStateAI/manel
+db5d703f | Haouas Mohamed Aziz | 2026-02-20 | Merge pull request #730 from MindStateAI/kais
+51139392 | Kais Zouali | 2026-02-20 | Merge branch 'develop' into kais
+6264a662 | Kais Zouali | 2026-02-20 | fix: user model
+88f3f4a1 | sidawimanel | 2026-02-20 | fea:redesign complet de la page AgentsList
+f4e3e825 | Haouas Mohamed Aziz | 2026-02-20 | Merge pull request #729 from MindStateAI/adem
+5f5930ea | ademAbassi | 2026-02-20 | fea : tooltip for sidebar
+e8e40147 | Haouas Mohamed Aziz | 2026-02-20 | Merge pull request #728 from MindStateAI/kais
+0bb1ec08 | Kais Zouali | 2026-02-20 | alembic: insurance conversation and chat tables
+1706c383 | ABouden | 2026-02-20 | Merge branch 'develop' into azizbouden
+4dd03501 | Haouas Mohamed Aziz | 2026-02-20 | Merge pull request #727 from MindStateAI/kais
+48888041 | Kais Zouali | 2026-02-20 | feat: sharepoint mcp + alembic
+e4d2f17c | kais-zouali-mindstate-tech | 2026-02-20 | Merge branch 'kais' into develop
+bf97f376 | Kais Zouali | 2026-02-20 | fix: teams mcp
+75400b7a | Kais Zouali | 2026-02-19 | fix: enable teams mcp ui
+4597803e | Kais Zouali | 2026-02-19 | feat: enable teams mcp ui + alembic
+0579dd7a | ABouden | 2026-02-19 | FEA : ajout signature dans formulaire atb
+f1ba1ffe | ChakerElj | 2026-02-19 | fix merge conflicts - sync with develop
+18b38082 | Kais Zouali | 2026-02-19 | fix: insurance ui (develop)
+e705159c | Haouas Mohamed Aziz | 2026-02-19 | Merge pull request #725 from MindStateAI/uiupdate
+e997b0f8 | NourSFAR | 2026-02-19 | update CIN part with fr fileds with permis_id data
+facb5510 | NourSFAR | 2026-02-19 | update fr fileds with permis_id data
+e9de5dac | ChakerElj | 2026-02-18 | sync with develop
+91c0192f | ChakerElj | 2026-02-18 | sync with develop
+5fda331d | kais-zouali-mindstate-tech | 2026-02-18 | Merge pull request #722 from MindStateAI/kais
+8e4fb9c3 | Kais Zouali | 2026-02-18 | fix: chat.py
+af2213e8 | Kais Zouali | 2026-02-18 | feat: Advanced Outlook MCP tool
+eaedbda0 | Kais Zouali | 2026-02-18 | Merge branch 'develop' into kais
+95afe293 | haouas6 | 2026-02-18 | Up^date .env
+1ce92cad | Haouas Mohamed Aziz | 2026-02-18 | Merge pull request #723 from MindStateAI/uiupdate
+b149d25b | NourSFAR | 2026-02-18 | fix ui
+fd77a9d7 | NourSFAR | 2026-02-18 | updating ui with new backend signiture
+a8647c0a | Kais Zouali | 2026-02-18 | feat: conversations github_repo_url with alembic
+f91d54d6 | Kais Zouali | 2026-02-18 | feat: Asynchronous entry point to get GitHub MCP tools
+e6b025d8 | Kais Zouali | 2026-02-18 | fix: add `enable_github_mcp` boolean column to the `conversations` table
+65605bc9 | Kais Zouali | 2026-02-18 | feat: Add enable_github_mcp to Conversation with alembic
+43216c03 | Kais Zouali | 2026-02-18 | fix: analyze github repository with token
+4213f48f | Kais Zouali | 2026-02-18 | feat: GITHUB_TOKEN to access repository and create merge requests
+a21dcc26 | Kais Zouali | 2026-02-18 | feat: github create pull request dialog
+41e320c2 | Kais Zouali | 2026-02-18 | feat: SLACK_BOT_TOKEN var env
+f6c934e3 | Kais Zouali | 2026-02-18 | Merge branch 'develop' into kais
+53add808 | Kais Zouali | 2026-02-18 | feat: Implement slack send message prompt and ui within chat interface
+ed2e38d7 | ChakerElj | 2026-02-18 | sync with develop
+6b3dd91b | Haouas Mohamed Aziz | 2026-02-18 | Merge pull request #721 from MindStateAI/adem
+1875aa8f | haouas6 | 2026-02-18 | deleting bad migration
+6197da8f | ChakerElj | 2026-02-18 | Merge remote-tracking branch 'origin' into chaker-clean sync with develop
+57aedb16 | ChakerElj | 2026-02-18 | sync with develop
+02e05cca | ademAbassi | 2026-02-18 | fix : position into pdf
+3fd3f880 | ademAbassi | 2026-02-18 | Merge branch 'develop' into adem
+3e5bbaf6 | Kais Zouali | 2026-02-18 | Merge branch 'develop' into kais
+ac504cc5 | Kais Zouali | 2026-02-18 | Merge branch 'develop' into kais
+9f50713e | haouas6 | 2026-02-18 | Merge heads
+e0fef7dd | ChakerElj | 2026-02-18 | fix changes
+6ac57f1f | Haouas Mohamed Aziz | 2026-02-18 | Merge pull request #720 from MindStateAI/adem
+d9625f12 | ademAbassi | 2026-02-18 | fea : permis azziz
+25c2561a | ademAbassi | 2026-02-18 | Merge branch 'develop' into adem
+0ddac9c7 | ChakerElj | 2026-02-18 | Merge remote-tracking branch 'origin' into chaker-clean sync with develop
+e296b17a | Kais Zouali | 2026-02-18 | Merge branch 'develop' into kais
+97fd2f09 | Kais Zouali | 2026-02-18 | feat: Implement microsoft outlook send email ui within chat interface
+6440940b | haouas6 | 2026-02-18 | Revert: restore state before alembic chain fix
+5c08f4ae | ChakerElj | 2026-02-18 | Merge remote-tracking branch 'origin' into chaker-clean sync with develop
+8606bda4 | ChakerElj | 2026-02-18 | fix errors
+c27ed138 | Haouas Mohamed Aziz | 2026-02-18 | Merge pull request #719 from MindStateAI/wassim
+a1818533 | ChakerElj | 2026-02-18 | revert to previous commit
+a408efd4 | Kais Zouali | 2026-02-18 | feat: Implement microsoft teams AI agent with chat interface
+beeb69a4 | wassim12346 | 2026-02-18 | fix: restore linear alembic migration chain
+a5b82ce7 | ChakerElj | 2026-02-18 | sync with develop
+0a80fce5 | wassim12346 | 2026-02-18 | Merge remote-tracking branch 'origin/develop' into wassim
+3d808a66 | wassim12346 | 2026-02-18 | Updating Finance bot
+022fb698 | Kais Zouali | 2026-02-18 | chore: Update multiple dependencies including anthropic, langchain-openai, langsmith, mistralai, and pandas, and add async-generator.
+b57166d6 | Kais Zouali | 2026-02-18 | Merge branch 'develop' into kais
+5e2540b9 | Kais Zouali | 2026-02-18 | Merge branch 'develop' into kais
+408bcf9e | ademAbassi | 2026-02-18 | Merge branch 'develop' into adem
+53f9699a | ademAbassi | 2026-02-18 | fix : integrate carte gris / position in pdf
+9a0a877b | Haouas Mohamed Aziz | 2026-02-18 | Merge pull request #718 from MindStateAI/bankchat
+7c4c2dd0 | NourSFAR | 2026-02-18 | Merge remote-tracking branch 'origin/develop' into bankchat
+d80805e9 | NourSFAR | 2026-02-18 | feat(generic_agents): signiture update - markdown and pie charts support
+8dcb3324 | Haouas Mohamed Aziz | 2026-02-18 | Merge pull request #717 from MindStateAI/manel
+268840b0 | sidawimanel | 2026-02-18 | integration permis
+79c25b83 | NourSFAR | 2026-02-18 | Merge remote-tracking branch 'origin/develop' into bankchat
+65101277 | NourSFAR | 2026-02-18 | feat(generic_agents): chart rendering for emails
+97fa4a22 | ChakerElj | 2026-02-18 | take the insurance componenet new changes
+1cc2d49f | ChakerElj | 2026-02-18 | Merge remote-tracking branch 'origin' into chaker-clean sync with develop
+e6500c01 | ChakerElj | 2026-02-18 | remove unused package-lock.json
+c71b7cd4 | Kais Zouali | 2026-02-18 | Merge branch 'develop' into kais
+e13073e4 | Kais Zouali | 2026-02-18 | feat: Registration No. Make/Brand ui
+da9b043e | Haouas Mohamed Aziz | 2026-02-18 | Merge pull request #716 from MindStateAI/azizbouden
+202f067d | ABouden | 2026-02-18 | FEA : more atb form data
+8e462c06 | NourSFAR | 2026-02-18 | Merge remote-tracking branch 'origin/develop' into bankchat
+eb5db6f0 | NourSFAR | 2026-02-18 | feat(generic_agents): update signiture content
+cf932e77 | ChakerElj | 2026-02-18 | Merge remote-tracking branch 'origin' into chaker-clean sync with develop
+6f6b1afc | Haouas Mohamed Aziz | 2026-02-18 | Merge pull request #715 from MindStateAI/kais
+138191f2 | Kais Zouali | 2026-02-18 | Merge branch 'develop' into kais
+0730fc76 | Kais Zouali | 2026-02-18 | fix: fillMockData
+2ede73ff | Haouas Mohamed Aziz | 2026-02-18 | Merge pull request #714 from MindStateAI/kais
+85fdf911 | Kais Zouali | 2026-02-18 | Merge branch 'develop' into kais
+f7b67d4d | Haouas Mohamed Aziz | 2026-02-18 | Merge pull request #713 from MindStateAI/adem
+783a9b2f | Kais Zouali | 2026-02-18 | feat: mock registration certificate
+5686cd1b | ademAbassi | 2026-02-18 | fix : useless merge conflicts
+598a68c2 | ABouden | 2026-02-18 | Merge branch 'develop' into azizbouden
+beb9a436 | ABouden | 2026-02-18 | FEA : formulaire ATB cin data + form data in original pdf form
+3da11583 | ademAbassi | 2026-02-18 | Merge branch 'develop' into adem
+1a1f78f1 | ChakerElj | 2026-02-18 | Merge remote-tracking branch 'origin' into chaker-clean sync with develop
+faedf388 | Haouas Mohamed Aziz | 2026-02-18 | Merge pull request #712 from MindStateAI/kais
+4abfb21d | Kais Zouali | 2026-02-18 | feat: add toggle history mobile
+6150f78f | ChakerElj | 2026-02-18 | simple change
+a1da17e5 | ChakerElj | 2026-02-18 | Merge remote-tracking branch 'origin' into chaker-clean sync with develop
+c0dd2ad3 | ademAbassi | 2026-02-17 | fix : fix posistion + signature
+add4c911 | ademAbassi | 2026-02-17 | fix : fix posistion + signature
+3025d6eb | sidawimanel | 2026-02-17 | fea:carte grise integration fr/ar
+8179b2c5 | Kais Zouali | 2026-02-17 | fix: outlook icon
+10cc094e | Kais Zouali | 2026-02-17 | fix: teams icon
+61dd44c5 | Haouas Mohamed Aziz | 2026-02-17 | Merge pull request #711 from MindStateAI/kais
+a7a94a47 | Kais Zouali | 2026-02-17 | Merge branch 'develop' into kais
+16c163c4 | Kais Zouali | 2026-02-17 | fix: app intergation icons quality
+ad7f7c81 | Haouas Mohamed Aziz | 2026-02-17 | Merge pull request #710 from MindStateAI/kais
+394c4c09 | Haouas Mohamed Aziz | 2026-02-17 | Merge pull request #709 from MindStateAI/adem
+0e88ba52 | Haouas Mohamed Aziz | 2026-02-17 | Merge pull request #708 from MindStateAI/bankchat
+b1a31af3 | ademAbassi | 2026-02-17 | fix : arabic translation comar
+52def2e3 | ademAbassi | 2026-02-17 | fix : arabic translation comar
+92a85a2b | Haouas Mohamed Aziz | 2026-02-17 | Merge pull request #707 from MindStateAI/kais
+e0234011 | Kais Zouali | 2026-02-17 | fix: import comar ocr
+45188268 | NourSFAR | 2026-02-17 | Merge remote-tracking branch 'origin/develop' into bankchat
+2e5a7037 | NourSFAR | 2026-02-17 | feat(generic_agents): add HTML email signature
+98f369e6 | Haouas Mohamed Aziz | 2026-02-17 | Merge pull request #706 from MindStateAI/adem
+50244b03 | ademAbassi | 2026-02-17 | fix : cordinates for comar pdf
+9ed314c6 | Haouas Mohamed Aziz | 2026-02-17 | Merge pull request #705 from MindStateAI/kais
+8b831703 | Kais Zouali | 2026-02-17 | fix: insurance model
+76840dbc | Haouas Mohamed Aziz | 2026-02-17 | Merge pull request #704 from MindStateAI/kais
+462ef0a3 | Kais Zouali | 2026-02-17 | fix: insurance agent chat layout
+306e3549 | Kais Zouali | 2026-02-17 | feat: insurance agent ui with scan documents
+9433fea3 | ChakerElj | 2026-02-17 | simple change
+80099298 | ChakerElj | 2026-02-17 | Merge remote-tracking branch 'origin' into chaker-clean BH Form mapping
+845ae19c | ChakerElj | 2026-02-17 | mapping between HTML BH Form to PDF Template
+5c2587e8 | Haouas Mohamed Aziz | 2026-02-17 | Merge pull request #703 from MindStateAI/kais
+707d4d66 | Kais Zouali | 2026-02-17 | Merge branch 'develop' into kais
+731d1a85 | Kais Zouali | 2026-02-17 | feat: insurance agent backend
+a74ae185 | Haouas Mohamed Aziz | 2026-02-17 | Merge pull request #702 from MindStateAI/bankchat
+ccd2e260 | NourSFAR | 2026-02-17 | Merge remote-tracking branch 'origin/develop' into bankchat
+c2c6928c | NourSFAR | 2026-02-17 | feat(bank_chat): persist uploaded file metadata in bank chat UI after refresh
+322569b7 | NourSFAR | 2026-02-17 | feat(bank_chat): persist file metadata in bank chat history
+19bbca85 | Kais Zouali | 2026-02-17 | Merge branch 'develop' into kais
+40339503 | Haouas Mohamed Aziz | 2026-02-17 | Merge pull request #701 from MindStateAI/bankchat
+69db8ad2 | NourSFAR | 2026-02-17 | Merge remote-tracking branch 'origin/develop' into bankchat
+cd7bb08c | NourSFAR | 2026-02-17 | fix: encode Arabic filenames in Content-Disposition header using RFC 5987
+d6d2eb6b | Haouas Mohamed Aziz | 2026-02-17 | Merge pull request #700 from MindStateAI/manel
+59443aa9 | wassim12346 | 2026-02-17 | Align chart and adding rapport
+7cb8a50f | sidawimanel | 2026-02-17 | feat: implement multi-document OCR upload for CIN (front/back) and registration card and comar routing
+4834f3e1 | Haouas Mohamed Aziz | 2026-02-17 | Merge pull request #699 from MindStateAI/bankchat
+a538f77d | NourSFAR | 2026-02-17 | Merge remote-tracking branch 'origin/develop' into bankchat
+3e482fa2 | NourSFAR | 2026-02-17 | fix(bank-chat): allow file upload without message to prevent 422 error
+63c8df3c | ChakerElj | 2026-02-17 | Merge remote-tracking branch 'origin/adem' into chaker-clean merge with adem
+17661e72 | ChakerElj | 2026-02-17 | delete unnecessary files
+5d95eb54 | Haouas Mohamed Aziz | 2026-02-17 | Merge pull request #698 from MindStateAI/adem
+c5304d54 | ademAbassi | 2026-02-17 | fix : arabic mapping
+e75a6a28 | Kais Zouali | 2026-02-16 | chore: clean code
+a952b672 | Kais Zouali | 2026-02-16 | refactor: insurance agent
+6c2893bd | Kais Zouali | 2026-02-16 | fix: Building2 strokeWidth
+09cdc069 | Kais Zouali | 2026-02-16 | fix: insurance agent icon
+a901e2ae | Kais Zouali | 2026-02-16 | chore: comment chat buttons labels
+e05a50a9 | Kais Zouali | 2026-02-16 | Merge branch 'develop' into kais
+8ca3929b | Haouas Mohamed Aziz | 2026-02-16 | Merge pull request #696 from MindStateAI/adem
+b257658c | ademAbassi | 2026-02-16 | Merge branch 'develop' into adem
+bd51b5d4 | ademAbassi | 2026-02-16 | fea : comar template
+f89799e9 | Kais Zouali | 2026-02-16 | Merge branch 'develop' into kais
+8931bd25 | Kais Zouali | 2026-02-16 | Merge branch 'develop' into kais
+3f551129 | Haouas Mohamed Aziz | 2026-02-16 | Merge pull request #695 from MindStateAI/kais
+63c7b949 | Haouas Mohamed Aziz | 2026-02-16 | Merge pull request #694 from MindStateAI/Badr2
+95ec030a | Kais Zouali | 2026-02-16 | chore: refactor InsuranceChat
+73f5539f | nourhene-badreddine | 2026-02-16 | Merge branch 'develop' into Badr2
+845883ab | nourhene-badreddine | 2026-02-16 | OCRCardScanner
+afbb89df | Haouas Mohamed Aziz | 2026-02-16 | Merge pull request #693 from MindStateAI/mailsender
+d06e63e2 | Haouas Mohamed Aziz | 2026-02-16 | Merge pull request #692 from MindStateAI/manel
+13dde1a4 | sidawimanel | 2026-02-16 | update ui agent d'assurance card
+3a1a0470 | NourSFAR | 2026-02-16 | Merge remote-tracking branch 'origin/develop' into mailsender
+193541b5 | NourSFAR | 2026-02-16 | feat(generic-agents): integrate MS Graph send_email tool (service + StructuredTool) and add always-on prompt instructions for draft→confirm→send workflow
+9bf1af98 | sidawimanel | 2026-02-16 | caretgrise interface
+dc71aae9 | Haouas Mohamed Aziz | 2026-02-16 | Merge pull request #691 from MindStateAI/Badr2
+5ef5d8fa | Haouas Mohamed Aziz | 2026-02-16 | Merge pull request #690 from MindStateAI/kais
+ee77a1a1 | Kais Zouali | 2026-02-16 | feat: app integration button
+db8c8203 | Kais Zouali | 2026-02-16 | Merge branch 'develop' into kais
+f8b625eb | NourSFAR | 2026-02-16 | feat!(generic-agent): remove Kai's feature (2026-02-12)
+9c61282e | Kais Zouali | 2026-02-16 | feat: move ui icons to public and add those of app integration
+c8b95578 | nourhene-badreddine | 2026-02-16 | image
+b583ffe8 | Haouas Mohamed Aziz | 2026-02-16 | Merge pull request #689 from MindStateAI/Badr2
+d93f815c | nourhene-badreddine | 2026-02-16 | Maré
+2a12411b | Kais Zouali | 2026-02-16 | Merge branch 'develop' into kais
+42ec41bc | Kais Zouali | 2026-02-16 | wip: analyze sharepoint folder
+2646392e | Haouas Mohamed Aziz | 2026-02-16 | Merge pull request #688 from MindStateAI/adem
+015664f3 | Kais Zouali | 2026-02-16 | Merge branch 'develop' into kais
+394090a3 | Kais Zouali | 2026-02-16 | feat: Enable Web Search for GitHub Analysis
+9c814db6 | ademAbassi | 2026-02-16 | fix : no timeout / recall api in error
+2e111d8b | Haouas Mohamed Aziz | 2026-02-16 | Merge pull request #687 from MindStateAI/manel
+e337355f | sidawimanel | 2026-02-16 | update stb form with arabic ocr
+a99e43e9 | Haouas Mohamed Aziz | 2026-02-16 | Merge pull request #686 from MindStateAI/kais
+00853d95 | Kais Zouali | 2026-02-16 | Merge branch 'develop' into kais
+65075406 | Kais Zouali | 2026-02-16 | feat: Add prefer_original_language to user profile and select by default + alembic
+35fa7a66 | Haouas Mohamed Aziz | 2026-02-16 | Merge pull request #684 from MindStateAI/chaker-clean
+45b6afd2 | ChakerElj | 2026-02-16 | change .env variable to true
+73157582 | ChakerElj | 2026-02-16 | Merge remote-tracking branch 'origin' into chaker-clean sync with develop
+32755f80 | Haouas Mohamed Aziz | 2026-02-16 | Merge pull request #683 from MindStateAI/kais
+53949876 | ChakerElj | 2026-02-16 | simple changes
+f31d4851 | Kais Zouali | 2026-02-15 | feat: Analyze GitHub Repository
+03e85550 | Kais Zouali | 2026-02-15 | fix: Duplicate key "signatureRequired"
+7ee207df | Kais Zouali | 2026-02-15 | feat: chat app Integration Submenu
+c0cf3492 | ChakerElj | 2026-02-15 | Fix BH form fields and add signature draw
+2822b9dd | ChakerElj | 2026-02-15 | Merge remote-tracking branch 'origin' into chaker-clean sync with develop
+3ef4cc9c | Kais Zouali | 2026-02-15 | chore: clean code
+844d1e3d | Kais Zouali | 2026-02-13 | Merge branch 'develop' into kais
+b385600b | Haouas Mohamed Aziz | 2026-02-13 | Merge pull request #682 from MindStateAI/adem
+4a24d2dd | Haouas Mohamed Aziz | 2026-02-13 | Merge branch 'develop' into adem
+eb6529da | Kais Zouali | 2026-02-13 | Merge branch 'develop' into kais
+b12d2d38 | hgara-AI | 2026-02-13 | Add 'claude-opus-4-6' to supported LLMs list
+1cc30b24 | Kais Zouali | 2026-02-13 | Merge branch 'develop' into kais
+ec840228 | Haouas Mohamed Aziz | 2026-02-13 | Merge pull request #679 from MindStateAI/Test_branch
+2c25dc7a | Kais Zouali | 2026-02-13 | wip: update user password
+9ae9ff37 | Kais Zouali | 2026-02-13 | chore: comment duplicated language input
+0bec538e | ChakerElj | 2026-02-13 | change to false .env
+ff3a8ac4 | ChakerElj | 2026-02-13 | sync with develop
+36671aa3 | Kais Zouali | 2026-02-13 | Merge branch 'develop' into kais
+6ecb3d44 | Haouas Mohamed Aziz | 2026-02-13 | Merge pull request #681 from MindStateAI/kais
+c02b9b9c | Kais Zouali | 2026-02-13 | Merge branch 'develop' into kais
+e285f5b2 | haouas6 | 2026-02-13 | Fix: updating pipeline to match dockerfile
+a8267116 | Kais Zouali | 2026-02-13 | fix: ocr scanner bg / translation
+6c12c6d9 | Haouas Mohamed Aziz | 2026-02-13 | Merge branch 'develop' into Test_branch
+70da3be2 | ChakerElj | 2026-02-13 | sync with develop
+0b55d60e | Haouas Mohamed Aziz | 2026-02-13 | Merge pull request #680 from MindStateAI/kais
+62ce7837 | ademAbas

@@ -34,6 +34,22 @@ export const deleteAgent = async (agentId: number) => {
 };
 
 
+// Live activity step from NDJSON stream
+export interface ActivityStep {
+    id: string;
+    event: "start" | "end";
+    name: string;
+    label: string;
+    duration_ms?: number;
+}
+
+// Smart Tool Suggestion from NDJSON stream
+export interface ToolSuggestion {
+    tool: "web_search" | "code_interpreter";
+    reason: string;
+    reason_en: string;
+}
+
 export async function sendMessage(
     agentId: string,
     userId: string,
@@ -53,7 +69,10 @@ export async function sendMessage(
     fileInfo?: { id: string; filename: string; content_type: string } | null,
     streaming?: boolean,
     onStreamChunk?: (chunk: string) => void,
-    language?: string | null
+    language?: string | null,
+    onActivityStep?: (step: ActivityStep) => void,
+    skipSuggestions?: boolean,
+    onToolSuggestion?: (suggestion: ToolSuggestion) => void,
 ) {
     const form = new FormData();
 
@@ -71,6 +90,7 @@ export async function sendMessage(
         form.append("github_repo_url", githubRepoUrl);
     }
     form.append("streaming", String(streaming ?? false));
+    form.append("skip_suggestions", String(skipSuggestions ?? false));
 
     if (workspaceId) {
         form.append("workspace_id", workspaceId);
@@ -114,7 +134,12 @@ export async function sendMessage(
             });
 
             if (!response.ok) {
-                throw new Error(`Streaming failed: ${response.status}`);
+                let detail = `Streaming failed: ${response.status}`;
+                try {
+                    const errBody = await response.json();
+                    if (errBody?.detail) detail = errBody.detail;
+                } catch { /* ignore parse errors */ }
+                throw new Error(detail);
             }
 
             // Read conversation ID from header
@@ -127,20 +152,88 @@ export async function sendMessage(
 
             const decoder = new TextDecoder();
             let fullResponse = "";
+            let lineBuffer = "";
+            let isNdjson: boolean | null = null; // auto-detect on first chunk
+            let hasSuggestions = false;
 
             while (true) {
                 const { done, value } = await reader.read();
                 if (done) break;
 
                 const text = decoder.decode(value, { stream: true });
-                if (text) {
+                if (!text) continue;
+
+                // Auto-detect format on first chunk
+                if (isNdjson === null) {
+                    isNdjson = text.trimStart().startsWith("{");
+                }
+
+                if (!isNdjson) {
+                    // Legacy plain-text fallback
                     fullResponse += text;
                     onStreamChunk(text);
+                    continue;
+                }
+
+                // NDJSON parsing: buffer lines, handle partial lines across chunks
+                lineBuffer += text;
+                const lines = lineBuffer.split("\n");
+                // Last element may be incomplete — keep it in buffer
+                lineBuffer = lines.pop() || "";
+
+                for (const line of lines) {
+                    const trimmed = line.trim();
+                    if (!trimmed) continue;
+
+                    try {
+                        const data = JSON.parse(trimmed);
+
+                        if (data.type === "token") {
+                            fullResponse += data.content;
+                            onStreamChunk(data.content);
+                        } else if (data.type === "step" && onActivityStep) {
+                            onActivityStep(data as ActivityStep);
+                        } else if (data.type === "suggestion" && onToolSuggestion) {
+                            hasSuggestions = true;
+                            onToolSuggestion(data as ToolSuggestion);
+                        } else if (data.type === "error") {
+                            throw new Error(data.message || "Streaming error");
+                        }
+                        // "done" type — ignore, stream closes naturally
+                    } catch (parseErr) {
+                        if (parseErr instanceof SyntaxError) {
+                            // Not valid JSON — treat as plain text token
+                            fullResponse += trimmed;
+                            onStreamChunk(trimmed);
+                        } else {
+                            throw parseErr;
+                        }
+                    }
+                }
+            }
+
+            // Process any remaining buffer
+            if (lineBuffer.trim()) {
+                try {
+                    const data = JSON.parse(lineBuffer.trim());
+                    if (data.type === "token") {
+                        fullResponse += data.content;
+                        onStreamChunk(data.content);
+                    } else if (data.type === "step" && onActivityStep) {
+                        onActivityStep(data as ActivityStep);
+                    } else if (data.type === "suggestion" && onToolSuggestion) {
+                        hasSuggestions = true;
+                        onToolSuggestion(data as ToolSuggestion);
+                    }
+                } catch {
+                    // Not JSON — treat as plain text
+                    fullResponse += lineBuffer.trim();
+                    onStreamChunk(lineBuffer.trim());
                 }
             }
 
             // Return a compatible response structure with conversation_id
-            return { reply: fullResponse, conversation_id: streamConversationId };
+            return { reply: fullResponse, conversation_id: streamConversationId, has_suggestions: hasSuggestions };
         } else {
             // Original axios behavior
             const response = await apiClient.post(
@@ -156,7 +249,7 @@ export async function sendMessage(
             return response.data;
         }
     } catch (err: any) {
-        console.error("❌ Error sending message:", err);
+        console.error("Error sending message:", err);
         throw new Error(
             err?.response?.data?.detail || err?.message || "Failed to send message"
         );

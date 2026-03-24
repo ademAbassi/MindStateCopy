@@ -15,7 +15,7 @@ from ...generic_agents.tools.email_tool import email_tool
 from ...generic_agents.tools.teams_tool import teams_tool
 from ...generic_agents.tools.slack_tool import slack_tool
 from ...generic_agents.tools.github_tool import github_tools
-from ...generic_agents.services.llm_factory import get_llm, is_claude_model, is_grok_model
+from ...generic_agents.services.llm_factory import get_llm, is_claude_model, is_grok_model, is_nebius_model
 from ...generic_agents.utils.logger import log
 
 load_dotenv()
@@ -36,6 +36,7 @@ async def create_generic_agent(
     github_repo_url: Optional[str] = None,
     conversation_id: Optional[str] = None,
     streaming: bool = True,
+    sender_info: dict = None,
 ):
     """
     Create a generic LangChain agent with requested tools.
@@ -45,7 +46,7 @@ async def create_generic_agent(
     llm = get_llm(model, temperature, streaming)
     
     # Check if using non-OpenAI provider (some tools are OpenAI-only)
-    using_non_openai = is_claude_model(model) or is_grok_model(model)
+    using_non_openai = is_claude_model(model) or is_grok_model(model) or is_nebius_model(model)
     
     # Build tools list based on configuration
     tools = [email_tool, teams_tool, slack_tool]
@@ -116,6 +117,7 @@ async def create_generic_agent(
         enable_sharepoint_mcp=enable_sharepoint_mcp,
         github_repo_url=github_repo_url,
         model_name=model,
+        sender_info=sender_info,
     )
     
     # Create agent

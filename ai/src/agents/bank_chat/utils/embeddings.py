@@ -13,6 +13,11 @@ load_dotenv()
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY_BANK_CHAT")
 VOYAGE_API_KEY = os.getenv("VOYAGE_AI_API_KEY_BANK_AGENT")
 
+EMBEDDING_DIMS = {
+    "voyageai": 1024,
+    "openai": 1536,
+}
+
 
 class CustomVoyageAIEmbeddings(Embeddings):
     """Custom wrapper to bypass langchain-voyageai version conflicts."""
@@ -49,3 +54,11 @@ def get_embedding_model() -> Embeddings:
         )
     else:
         raise ValueError(f"Unsupported EMBEDDING_PROVIDER: '{provider}'. Use 'voyageai' or 'openai'.")
+
+
+def get_embedding_dim() -> int:
+    """
+    Returns the vector dimension for the active embedding provider.
+    """
+    provider = os.getenv("EMBEDDING_PROVIDER", "voyageai").lower()
+    return EMBEDDING_DIMS.get(provider, 1024)

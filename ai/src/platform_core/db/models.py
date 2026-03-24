@@ -37,6 +37,7 @@ class UserModel(Base, TimestampMixin):
     last_name = Column(String)
     email = Column(String, unique=True, index=True)
     phone = Column(String)
+    job_title = Column(String, nullable=True)   # e.g. "CEO", "CFO", "Directeur Commercial"
     status = Column(String, default="offline")
     last_connection = Column(DateTime, default=datetime.utcnow)
     role = Column(String, default="user")           # e.g. "user", "admin", ...
@@ -47,6 +48,9 @@ class UserModel(Base, TimestampMixin):
         index=True,
         nullable=True
     )
+
+    # 📋 SaaS plan: "starter", "pro", "enterprise", or null (admin/internal)
+    plan = Column(String, nullable=True)
 
     # 🔐 ABAC / Usage control
     requests = Column(Integer, nullable=False, default=0)
@@ -144,6 +148,21 @@ class UserProfileModel(Base, TimestampMixin):
     default_model = Column(String)
     prefer_original_language = Column(Boolean, default=True)
 
+    # ── Connectors ──────────────────────────────────────────────────
+    connector_outlook = Column(Boolean, default=False)
+    connector_teams = Column(Boolean, default=False)
+    connector_sharepoint = Column(Boolean, default=False)
+    connector_slack = Column(Boolean, default=False)
+    connector_github = Column(Boolean, default=False)
+    connector_google_drive = Column(Boolean, default=False)
+    connector_gmail = Column(Boolean, default=False)
+
+    # ── Microsoft 365 OAuth tokens (per-user delegated access) ───
+    microsoft_access_token = Column(Text, nullable=True)
+    microsoft_refresh_token = Column(Text, nullable=True)
+    microsoft_token_expiry = Column(DateTime, nullable=True)
+    microsoft_email = Column(String, nullable=True)
+
 
 class UserCreate(BaseModel):
     """Schema for creating a user via the API."""
@@ -156,6 +175,81 @@ class UserCreate(BaseModel):
     prompt: Optional[str] = None
     selected_agent: Optional[str] = None
     prefer_original_language: bool | None = True
+
+
+class AgentTeam(Base, TimestampMixin):
+    __tablename__ = "agent_teams"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    name = Column(String, nullable=False)
+    description = Column(Text)
+    user_id = Column(String, nullable=False, index=True)
+    workspace_id = Column(String, nullable=True)
+
+    members = relationship("AgentTeamMember", back_populates="team", cascade="all, delete-orphan")
+    connections = relationship("AgentTeamConnection", back_populates="team", cascade="all, delete-orphan")
+
+
+class AgentTeamMember(Base, TimestampMixin):
+    __tablename__ = "agent_team_members"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    team_id = Column(Integer, ForeignKey("agent_teams.id", ondelete="CASCADE"), nullable=False, index=True)
+    agent_id = Column(Integer, ForeignKey("agents.id", ondelete="CASCADE"), nullable=False)
+    position_x = Column(Float, default=0.0)
+    position_y = Column(Float, default=0.0)
+    role = Column(String, nullable=True)
+    execution_order = Column(Integer, default=0)
+
+    team = relationship("AgentTeam", back_populates="members")
+    agent = relationship("Agent")
+
+
+class AgentTeamConnection(Base, TimestampMixin):
+    __tablename__ = "agent_team_connections"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    team_id = Column(Integer, ForeignKey("agent_teams.id", ondelete="CASCADE"), nullable=False, index=True)
+    from_member_id = Column(Integer, ForeignKey("agent_team_members.id", ondelete="CASCADE"), nullable=False)
+    to_member_id = Column(Integer, ForeignKey("agent_team_members.id", ondelete="CASCADE"), nullable=False)
+
+    team = relationship("AgentTeam", back_populates="connections")
+    from_member = relationship("AgentTeamMember", foreign_keys=[from_member_id])
+    to_member = relationship("AgentTeamMember", foreign_keys=[to_member_id])
+
+
+class EmailContact(Base, TimestampMixin):
+    __tablename__ = "email_contacts"
+    __table_args__ = (
+        UniqueConstraint("user_id", "email", name="uq_user_email_contact"),
+    )
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    user_id = Column(String, nullable=False, index=True)
+    name = Column(String, nullable=True)
+    email = Column(String, nullable=False)
+    company = Column(String, nullable=True)
+    label = Column(String, nullable=True)          # e.g. "Client", "Fournisseur", "Interne"
+    usage_count = Column(Integer, nullable=False, default=0)
+    last_used_at = Column(DateTime, nullable=True)
+
+
+class PendingRegistration(Base, TimestampMixin):
+    """Tracks SaaS signup requests pending payment verification."""
+    __tablename__ = "pending_registrations"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    first_name = Column(String, nullable=False)
+    last_name = Column(String, nullable=False)
+    email = Column(String, unique=True, nullable=False, index=True)
+    company = Column(String, nullable=True)
+    plan = Column(String, nullable=False, default="starter")
+    amount = Column(String, nullable=False, default="79")
+    payment_method = Column(String, nullable=True)       # "virement" or "especes"
+    status = Column(String, nullable=False, default="pending")  # pending, activated, rejected
+    keycloak_user_id = Column(String, nullable=True)
+    activated_at = Column(DateTime, nullable=True)
+    notes = Column(Text, nullable=True)                  # admin notes
 
 
 class MessageRequest(BaseModel):

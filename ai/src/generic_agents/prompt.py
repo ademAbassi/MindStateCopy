@@ -374,6 +374,7 @@ Your goal is to be maximally helpful, accurate, and concise. Respect the user's 
         enable_sharepoint_mcp: bool = False,
         github_repo_url: Optional[str] = None,
         model_name: Optional[str] = None,
+        sender_info: dict = None,
     ) -> str:
         """
         Build a cache-friendly system prompt.
@@ -420,6 +421,23 @@ Your goal is to be maximally helpful, accurate, and concise. Respect the user's 
                          f"Use this repository as the default for any GitHub-related operations "
                          f"(searching, pushing files, creating PRs) unless the user specifies a different one.")
         
+        # Add user context (name, title, email) so the LLM knows who it's talking to
+        if sender_info:
+            name = f"{sender_info.get('first_name', '')} {sender_info.get('last_name', '')}".strip()
+            job = sender_info.get('job_title', '')
+            email = sender_info.get('email', '')
+            user_ctx = "\n\n## Current User Context\n"
+            if name:
+                user_ctx += f"- Name: {name}\n"
+            if job:
+                user_ctx += f"- Title/Function: {job}\n"
+            if email:
+                user_ctx += f"- Email: {email}\n"
+            user_ctx += ("\nUse this information when addressing the user, drafting emails on their behalf, "
+                         "or when context about the sender is needed. "
+                         "Sign emails with their real name and title.")
+            parts.append(user_ctx)
+
         # Add custom agent prompt last
         if custom_prompt:
             parts.append(f"\n\n## Agent-Specific Instructions\n{custom_prompt}")

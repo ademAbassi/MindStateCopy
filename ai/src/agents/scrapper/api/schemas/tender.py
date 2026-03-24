@@ -60,11 +60,18 @@ class TenderListResponse(BaseModel):
     """Paginated response for listing tenders."""
     tenders: List[TenderSummary]
     total: int
-    page: int
-    page_size: int
 
 
 # ─── Action Responses ────────────────────────────────────────────
+
+class PipelineStepEvent(BaseModel):
+    """Represents a single step update in the SSE pipeline stream."""
+    step: int
+    label: str
+    status: str
+    data: Optional[Dict[str, Any]] = None
+
+
 
 class ScrapeResponse(BaseModel):
     """Response from a scrape trigger."""
@@ -80,6 +87,7 @@ class NormalizeResponse(BaseModel):
     total_pending: int
     normalized: int
     failed: int
+    skipped: int = 0
 
 
 class StatsResponse(BaseModel):

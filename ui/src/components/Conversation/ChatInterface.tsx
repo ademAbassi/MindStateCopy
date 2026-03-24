@@ -2,6 +2,12 @@ import React, { ChangeEvent, JSX, KeyboardEvent, useCallback, useEffect, useMemo
 import grokIcon from "/icons/grok.png";
 import claudeIcon from "/icons/claude.png";
 import openaiIcon from "/icons/openai.png";
+import qwenIcon from "/icons/qwen.svg";
+import deepseekIcon from "/icons/deepseek.svg";
+import nvidiaIcon from "/icons/nvidia.svg";
+import minimaxIcon from "/icons/minimax.svg";
+import moonshotIcon from "/icons/moonshot.svg";
+import mindstateIcon from "../../assets/lastfav.png";
 import teamsIcon from "/icons/teams.png";
 import githubIcon from "/icons/github.png";
 import slackIcon from "/icons/slack.png";
@@ -11,20 +17,28 @@ import { FileIcon } from "@untitledui/file-icons";
 import { createPortal } from "react-dom";
 import toast from "react-hot-toast";
 import { IconX } from "@tabler/icons-react";
-import { FaCheck, FaCopy, FaDownload, FaStop, FaTimes } from "react-icons/fa";
-import { createAgent, getAgentsByUser, sendMessage } from "../../api/agents";
+import { FaAddressBook, FaCheck, FaCopy, FaDownload, FaEnvelope, FaPlus, FaRobot, FaStop, FaTimes, FaTrash, FaUsers } from "react-icons/fa";
+import { createAgent, getAgentsByUser, sendMessage, type ActivityStep, type ToolSuggestion } from "../../api/agents";
+import { getTeamsByUser } from "../../api/agentTeams";
+import { getContactsByUser, createContact, deleteContact, type EmailContact } from "../../api/contacts";
+import { STATIC_AGENTS_BASE, translateStaticAgent } from "../../constants/staticAgents";
 import { useRealtimeVoice } from "../../hooks/useRealtimeVoice";
-import { deleteConversation, forkConversation, getConversationMessages, shareConversation, updateConversationMcpSettings } from "../../api/conversations";
+import { deleteConversation, forkConversation, generateConversationReport, getConversationMessages, shareConversation, updateConversationMcpSettings } from "../../api/conversations";
 import { getLLMs, getUserEffectiveDefault, setDefaultLLM } from "../../api/llms";
 import { getUser } from "../../api/users";
 import { useKeycloakUser } from "../../auth/KeycloakProvider";
+import { Zap, ChevronDown, Loader2, Check, Search, Code, X } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import html2pdf from "html2pdf.js";
 import "./ChatInterface.css";
+import QuotaIndicator from "./QuotaIndicator";
+import VoiceAssistantOverlay from "./VoiceAssistantOverlay";
 import NoMessages from "../../../lastfav.png";
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import {
+    Area,
+    AreaChart,
     Bar,
     BarChart,
     CartesianGrid,
@@ -158,6 +172,9 @@ const chatTranslations = {
         downloadCodeTitle: "Télécharger le code",
         downloadedTitle: "Téléchargé !",
         downloadLabel: "Télécharger",
+        generateReportLabel: "Générer un rapport",
+        generatingReportLabel: "Génération en cours...",
+        reportError: "Erreur lors de la génération du rapport",
         deleteLabel: "Supprimer",
         workspaceFallback: "Pas d'espace sélectionné",
         emptyStateAlt: "Aucun message",
@@ -173,6 +190,17 @@ const chatTranslations = {
         outlookLabel: "Outlook",
         sharepointLabel: "SharePoint",
         outlookMCPMenu: "Outils Outlook avancés (MCP)",
+        // Static agent names
+        Recruiter: "Recruteur", recruiterDescription: "Assistant recrutement",
+        QaTester: "QA Testeur", qaTesterDescription: "Tests et assurance qualité",
+        BankChat: "Agent Bancaire", bankChatDescription: "Assistant bancaire",
+        InsuranceChat: "Agent Assurance", insuranceChatDescription: "Assistant assurance",
+        SmartDocs: "Smart Docs", smartDocsDescription: "Gestion documentaire",
+        LegalAgent: "Agent Juridique", legalDescription: "Conformité et contrats",
+        FinanceBot: "Agent Finance", financeDescription: "Performance financière",
+        GovFlow: "GovFlow", govFlowDescription: "Conformité fiscale",
+        Travel: "Agent Voyage", travelDescription: "Voyages et hébergements",
+        Scrapper: "Scrapper", scrapperDescription: "Veille automatisée",
     },
     English: {
         agentModalTitle: "Create an agent",
@@ -228,6 +256,9 @@ const chatTranslations = {
         downloadCodeTitle: "Download code",
         downloadedTitle: "Downloaded!",
         downloadLabel: "Download",
+        generateReportLabel: "Generate Report",
+        generatingReportLabel: "Generating...",
+        reportError: "Failed to generate report",
         deleteLabel: "Delete",
         workspaceFallback: "No workspace selected",
         emptyStateAlt: "No messages",
@@ -243,6 +274,16 @@ const chatTranslations = {
         outlookLabel: "Outlook",
         sharepointLabel: "SharePoint",
         outlookMCPMenu: "Advanced Outlook Tools (MCP)",
+        Recruiter: "Recruiter", recruiterDescription: "Recruitment assistant",
+        QaTester: "QA Tester", qaTesterDescription: "Testing & quality assurance",
+        BankChat: "Bank Agent", bankChatDescription: "Banking assistant",
+        InsuranceChat: "Insurance Agent", insuranceChatDescription: "Insurance assistant",
+        SmartDocs: "Smart Docs", smartDocsDescription: "Document management",
+        LegalAgent: "Legal Agent", legalDescription: "Compliance & contracts",
+        FinanceBot: "Finance Agent", financeDescription: "Financial performance",
+        GovFlow: "GovFlow", govFlowDescription: "Tax compliance",
+        Travel: "Travel Agent", travelDescription: "Travel & accommodation",
+        Scrapper: "Scrapper", scrapperDescription: "Automated monitoring",
     },
     Espagnol: {
         agentModalTitle: "Crear un agente",
@@ -313,6 +354,16 @@ const chatTranslations = {
         teamsMCPMenu: "Herramientas avanzadas de Teams (MCP)",
         sharePointMCPMenu: "Herramientas avanzadas de SharePoint (MCP)",
         outlookMCPMenu: "Herramientas avanzadas de Outlook (MCP)",
+        Recruiter: "Reclutador", recruiterDescription: "Asistente de reclutamiento",
+        QaTester: "QA Tester", qaTesterDescription: "Pruebas y calidad",
+        BankChat: "Agente Bancario", bankChatDescription: "Asistente bancario",
+        InsuranceChat: "Agente de Seguros", insuranceChatDescription: "Asistente de seguros",
+        SmartDocs: "Smart Docs", smartDocsDescription: "Gestión documental",
+        LegalAgent: "Agente Legal", legalDescription: "Cumplimiento y contratos",
+        FinanceBot: "Agente Finanzas", financeDescription: "Rendimiento financiero",
+        GovFlow: "GovFlow", govFlowDescription: "Cumplimiento fiscal",
+        Travel: "Agente de Viajes", travelDescription: "Viajes y alojamientos",
+        Scrapper: "Scrapper", scrapperDescription: "Monitoreo automatizado",
     },
     Deutsch: {
         agentModalTitle: "Agent erstellen",
@@ -365,6 +416,9 @@ const chatTranslations = {
         downloadCodeTitle: "Code herunterladen",
         downloadedTitle: "Heruntergeladen!",
         downloadLabel: "Herunterladen",
+        generateReportLabel: "Bericht erstellen",
+        generatingReportLabel: "Wird erstellt...",
+        reportError: "Fehler beim Erstellen des Berichts",
         deleteLabel: "Löschen",
         workspaceFallback: "Kein Arbeitsbereich ausgewählt",
         emptyStateAlt: "Keine Nachrichten",
@@ -383,12 +437,138 @@ const chatTranslations = {
         teamsMCPMenu: "Erweiterte Teams-Tools (MCP)",
         sharePointMCPMenu: "Erweiterte SharePoint-Tools (MCP)",
         outlookMCPMenu: "Erweiterte Outlook-Tools (MCP)",
+        Recruiter: "Recruiter", recruiterDescription: "Rekrutierungsassistent",
+        QaTester: "QA Tester", qaTesterDescription: "Tests & Qualitätssicherung",
+        BankChat: "Bankagent", bankChatDescription: "Bankassistent",
+        InsuranceChat: "Versicherungsagent", insuranceChatDescription: "Versicherungsassistent",
+        SmartDocs: "Smart Docs", smartDocsDescription: "Dokumentenmanagement",
+        LegalAgent: "Rechtsagent", legalDescription: "Compliance & Verträge",
+        FinanceBot: "Finanzagent", financeDescription: "Finanzleistung",
+        GovFlow: "GovFlow", govFlowDescription: "Steuerkonformität",
+        Travel: "Reiseagent", travelDescription: "Reisen & Unterkünfte",
+        Scrapper: "Scrapper", scrapperDescription: "Automatisierte Überwachung",
     },
 };
 
 const getChatTranslations = (language?: string) => {
     const key = language || getSelectedLanguage();
     return chatTranslations[key as keyof typeof chatTranslations] || chatTranslations.Français;
+};
+
+/* ── Time-based dynamic greeting ── */
+const getTimeBasedGreeting = (language?: string, firstName?: string): { title: string; subtitle: string } => {
+    const hour = new Date().getHours();
+    const lang = language || getSelectedLanguage();
+    const name = firstName || '';
+
+    // Determine time period
+    // 5-12: morning, 12-17: afternoon, 17-21: evening, 21-5: night
+    type TimePeriod = 'morning' | 'afternoon' | 'evening' | 'night';
+    let period: TimePeriod;
+    if (hour >= 5 && hour < 12) period = 'morning';
+    else if (hour >= 12 && hour < 17) period = 'afternoon';
+    else if (hour >= 17 && hour < 21) period = 'evening';
+    else period = 'night';
+
+    const greetings: Record<string, Record<TimePeriod, { greeting: string; question: string; subtitle: string }>> = {
+        Français: {
+            morning: {
+                greeting: 'Bonjour',
+                question: 'Comment puis-je vous aider ce matin ?',
+                subtitle: 'Sélectionnez un agent et commençons la journée ensemble.',
+            },
+            afternoon: {
+                greeting: 'Bon après-midi',
+                question: 'Que souhaitez-vous accomplir ?',
+                subtitle: 'Je suis prêt à vous accompagner sur n\'importe quel sujet.',
+            },
+            evening: {
+                greeting: 'Bonsoir',
+                question: 'Sur quoi puis-je vous aider ce soir ?',
+                subtitle: 'Discutons ensemble avant la fin de journée.',
+            },
+            night: {
+                greeting: 'Bonsoir',
+                question: 'Encore au travail ? Je suis là pour vous.',
+                subtitle: 'Posez-moi n\'importe quelle question, je veille avec vous.',
+            },
+        },
+        English: {
+            morning: {
+                greeting: 'Good morning',
+                question: 'How can I help you this morning?',
+                subtitle: 'Select an agent and let\'s kick off the day together.',
+            },
+            afternoon: {
+                greeting: 'Good afternoon',
+                question: 'What would you like to work on?',
+                subtitle: 'I\'m ready to assist you with anything you need.',
+            },
+            evening: {
+                greeting: 'Good evening',
+                question: 'How can I help you tonight?',
+                subtitle: 'Let\'s wrap up the day with a productive conversation.',
+            },
+            night: {
+                greeting: 'Hello',
+                question: 'Still working? I\'m here for you.',
+                subtitle: 'Ask me anything, I\'m here with you.',
+            },
+        },
+        Espagnol: {
+            morning: {
+                greeting: 'Buenos días',
+                question: '¿Cómo puedo ayudarle esta mañana?',
+                subtitle: 'Seleccione un agente y comencemos el día juntos.',
+            },
+            afternoon: {
+                greeting: 'Buenas tardes',
+                question: '¿En qué desea trabajar?',
+                subtitle: 'Estoy listo para acompañarle en cualquier tema.',
+            },
+            evening: {
+                greeting: 'Buenas noches',
+                question: '¿En qué puedo ayudarle esta noche?',
+                subtitle: 'Conversemos antes de terminar el día.',
+            },
+            night: {
+                greeting: 'Buenas noches',
+                question: '¿Aún trabajando? Estoy aquí para usted.',
+                subtitle: 'Pregúnteme lo que necesite, le acompaño.',
+            },
+        },
+        Deutsch: {
+            morning: {
+                greeting: 'Guten Morgen',
+                question: 'Wie kann ich Ihnen heute Morgen helfen?',
+                subtitle: 'Wählen Sie einen Agenten und starten wir den Tag gemeinsam.',
+            },
+            afternoon: {
+                greeting: 'Guten Tag',
+                question: 'Woran möchten Sie arbeiten?',
+                subtitle: 'Ich bin bereit, Sie bei jedem Thema zu unterstützen.',
+            },
+            evening: {
+                greeting: 'Guten Abend',
+                question: 'Wie kann ich Ihnen heute Abend helfen?',
+                subtitle: 'Lassen Sie uns den Tag mit einem Gespräch abrunden.',
+            },
+            night: {
+                greeting: 'Hallo',
+                question: 'Noch wach? Ich bin für Sie da.',
+                subtitle: 'Fragen Sie mich alles, ich bin bei Ihnen.',
+            },
+        },
+    };
+
+    const langGreetings = greetings[lang] || greetings.Français;
+    const { greeting, question, subtitle } = langGreetings[period];
+
+    const title = name
+        ? `${greeting}, ${name} ! ${question}`
+        : `${greeting} ! ${question}`;
+
+    return { title, subtitle };
 };
 
 //agent config modal
@@ -708,6 +888,10 @@ interface Message {
 interface Agent {
     id: string | number;
     name?: string;
+    isTeam?: boolean;
+    isContact?: boolean;
+    contactEmail?: string;
+    contactId?: number;
 }
 
 interface LLM {
@@ -830,13 +1014,72 @@ const CohereIcon: React.FC<{ className?: string }> = ({ className }) => (
     </svg>
 );
 
+const NebiusIcon: React.FC<{ className?: string }> = ({ className }) => (
+    <svg
+        className={className}
+        xmlns="http://www.w3.org/2000/svg"
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+    >
+        <path d="M4 4l8 8l8 -8" />
+        <path d="M4 20l8 -8l8 8" />
+    </svg>
+);
+
+const DeepSeekIcon: React.FC<{ className?: string }> = ({ className }) => (
+    <img className={className} src={deepseekIcon} alt="DeepSeek" width={18} height={18} />
+);
+
+const QwenIcon: React.FC<{ className?: string }> = ({ className }) => (
+    <img
+        className={className}
+        src={qwenIcon}
+        alt="Qwen"
+        width={18}
+        height={18}
+    />
+);
+
+const NvidiaIcon: React.FC<{ className?: string }> = ({ className }) => (
+    <img className={className} src={nvidiaIcon} alt="NVIDIA" width={18} height={18} />
+);
+
+const MindStateIcon: React.FC<{ className?: string }> = ({ className }) => (
+    <img className={className} src={mindstateIcon} alt="MindState AI" width={18} height={18} style={{ borderRadius: 4 }} />
+);
+
 const getModelIcon = (llm: LLM) => {
     const source = `${llm.provider || llm.name || llm.id || ""}`.toLowerCase();
+    if (source.includes("mindstate")) {
+        return { node: <MindStateIcon />, color: "#7C3AED" };
+    }
     if (source.includes("anthropic") || source.includes("claude")) {
         return { node: <AnthropicIcon />, color: "#F97316" };
     }
     if (source.includes("grok") || source.includes("xai")) {
         return { node: <GrokIcon />, color: "#111827" };
+    }
+    if (source.includes("deepseek")) {
+        return { node: <DeepSeekIcon />, color: "#4F46E5" };
+    }
+    if (source.includes("qwen")) {
+        return { node: <QwenIcon />, color: "#7C3AED" };
+    }
+    if (source.includes("nvidia") || source.includes("nemotron")) {
+        return { node: <NvidiaIcon />, color: "#76B900" };
+    }
+    if (source.includes("minimax")) {
+        return { node: <img src={minimaxIcon} alt="MiniMax" width={18} height={18} />, color: "#EC4899" };
+    }
+    if (source.includes("moonshot") || source.includes("kimi")) {
+        return { node: <img src={moonshotIcon} alt="Moonshot" width={18} height={18} />, color: "#06B6D4" };
     }
     if (source.includes("google") || source.includes("gemini")) {
         return { node: <GoogleIcon />, color: "#2563EB" };
@@ -853,7 +1096,7 @@ const getModelIcon = (llm: LLM) => {
     if (source.includes("openai") || source.includes("gpt")) {
         return { node: <OpenAIIcon />, color: "#111827" };
     }
-    return { node: <OpenAIIcon />, color: "#6B7280" };
+    return { node: <NebiusIcon />, color: "#6B7280" };
 };
 
 
@@ -1016,11 +1259,41 @@ const renderTextWithInterleavedCharts = (
             return match ? (
                 <CodeBlock className={className}>{children}</CodeBlock>
             ) : (
-                <code className={className} {...props}>{children}</code>
+                <code className="inline-code-modern" {...props}>{children}</code>
             );
         },
         a: ({ href, children, ...props }: any) => (
             <a href={href} target="_blank" rel="noopener noreferrer" {...props}>{children}</a>
+        ),
+        blockquote: ({ node, ...props }: any) => (
+            <blockquote className="blockquote-modern" {...props} />
+        ),
+        h1: ({ node, children, ...props }: any) => (
+            <h1 className="heading-modern h1-modern" {...props}>{children}</h1>
+        ),
+        h2: ({ node, children, ...props }: any) => (
+            <h2 className="heading-modern h2-modern" {...props}>{children}</h2>
+        ),
+        h3: ({ node, children, ...props }: any) => (
+            <h3 className="heading-modern h3-modern" {...props}>{children}</h3>
+        ),
+        hr: ({ node, ...props }: any) => (
+            <hr className="hr-modern" {...props} />
+        ),
+        p: ({ node, children, ...props }: any) => (
+            <p className="paragraph-modern" {...props}>{children}</p>
+        ),
+        ul: ({ node, ...props }: any) => (
+            <ul className="list-modern ul-modern" {...props} />
+        ),
+        ol: ({ node, ...props }: any) => (
+            <ol className="list-modern ol-modern" {...props} />
+        ),
+        li: ({ node, children, ...props }: any) => (
+            <li className="list-item-modern" {...props}>{children}</li>
+        ),
+        strong: ({ node, ...props }: any) => (
+            <strong className="strong-modern" {...props} />
         ),
     };
 
@@ -1136,7 +1409,7 @@ const getFileTypeLabel = (contentType: string, filename: string): string => {
 };
 
 // Custom theme with only RGB/HEX colors (PDF-safe)
-const pdfSafeTheme = {
+const pdfSafeTheme: { [key: string]: React.CSSProperties } = {
     'code[class*="language-"]': {
         color: '#d4d4d4',
         background: '#1e1e1e',
@@ -1149,7 +1422,7 @@ const pdfSafeTheme = {
         wordWrap: 'normal',
         lineHeight: '1.5',
         tabSize: '4',
-        hyphens: 'none',
+        hyphens: 'none' as const,
     },
     'pre[class*="language-"]': {
         color: '#d4d4d4',
@@ -1163,7 +1436,7 @@ const pdfSafeTheme = {
         wordWrap: 'normal',
         lineHeight: '1.5',
         tabSize: '4',
-        hyphens: 'none',
+        hyphens: 'none' as const,
         padding: '1em',
         margin: '0',
         overflow: 'auto',
@@ -1295,34 +1568,14 @@ const CodeBlock: React.FC<{ children: any; className?: string }> = ({
     return (
         <div className="relative group my-4 rounded-lg overflow-hidden">
             {/* Language badge */}
-            <div
-                className="flex items-center justify-between px-4 py-2 border-b"
-                style={{
-                    backgroundColor: '#252526',
-                    borderBottomColor: '#3e3e42'
-                }}
-            >
-                <span
-                    className="text-xs font-semibold uppercase"
-                    style={{ color: '#858585' }}
-                >
+            <div className="code-block-header">
+                <span className="code-block-language-badge">
                     {language}
                 </span>
-                {/* 🆕 Button group */}
-                <div className="flex items-center gap-2">
+                <div className="code-block-actions">
                     {/* Copy button */}
                     <button
-                        className="flex items-center gap-2 px-3 py-1 text-xs rounded transition-colors"
-                        style={{
-                            backgroundColor: '#3e3e42',
-                            color: '#cccccc'
-                        }}
-                        onMouseEnter={(e) => {
-                            e.currentTarget.style.backgroundColor = '#505050';
-                        }}
-                        onMouseLeave={(e) => {
-                            e.currentTarget.style.backgroundColor = '#3e3e42';
-                        }}
+                        className="code-block-btn"
                         onClick={handleCopy}
                         title={copied ? t.copiedTitle : t.copyCodeTitle}
                     >
@@ -1339,19 +1592,9 @@ const CodeBlock: React.FC<{ children: any; className?: string }> = ({
                         )}
                     </button>
 
-                    {/* 🆕 Download button */}
+                    {/* Download button */}
                     <button
-                        className="flex items-center gap-2 px-3 py-1 text-xs rounded transition-colors"
-                        style={{
-                            backgroundColor: '#3e3e42',
-                            color: '#cccccc'
-                        }}
-                        onMouseEnter={(e) => {
-                            e.currentTarget.style.backgroundColor = '#505050';
-                        }}
-                        onMouseLeave={(e) => {
-                            e.currentTarget.style.backgroundColor = '#3e3e42';
-                        }}
+                        className="code-block-btn"
                         onClick={handleDownload}
                         title={downloaded ? t.downloadedTitle : t.downloadCodeTitle}
                     >
@@ -1407,7 +1650,58 @@ function escapeHtml(text: string): string {
     return text.replace(/[&<>"']/g, (m) => map[m]);
 }
 
-// Chart Renderer Component
+// ── Professional Chart Helpers ──────────────────────────────────────
+const formatNumber = (value: number): string => {
+    if (Math.abs(value) >= 1_000_000_000) return `${(value / 1_000_000_000).toFixed(1)}B`;
+    if (Math.abs(value) >= 1_000_000) return `${(value / 1_000_000).toFixed(1)}M`;
+    if (Math.abs(value) >= 1_000) return `${(value / 1_000).toFixed(1)}K`;
+    return value.toLocaleString();
+};
+
+const CustomTooltip = ({ active, payload, label }: any) => {
+    if (!active || !payload?.length) return null;
+    return (
+        <div className="chart-tooltip-pro">
+            <div className="chart-tooltip-label">{label}</div>
+            {payload.map((entry: any, i: number) => (
+                <div key={i} className="chart-tooltip-row">
+                    <span className="chart-tooltip-dot" style={{ background: entry.color }} />
+                    <span className="chart-tooltip-name">{entry.name}</span>
+                    <span className="chart-tooltip-value">{formatNumber(entry.value)}</span>
+                </div>
+            ))}
+        </div>
+    );
+};
+
+const PieTooltip = ({ active, payload }: any) => {
+    if (!active || !payload?.length) return null;
+    const item = payload[0];
+    return (
+        <div className="chart-tooltip-pro">
+            <div className="chart-tooltip-row">
+                <span className="chart-tooltip-dot" style={{ background: item.payload.fill }} />
+                <span className="chart-tooltip-name">{item.name}</span>
+                <span className="chart-tooltip-value">{formatNumber(item.value)}</span>
+            </div>
+        </div>
+    );
+};
+
+const renderPieLabel = ({ cx, cy, midAngle, innerRadius, outerRadius, percent, name }: any) => {
+    const RADIAN = Math.PI / 180;
+    const radius = outerRadius + 28;
+    const x = cx + radius * Math.cos(-midAngle * RADIAN);
+    const y = cy + radius * Math.sin(-midAngle * RADIAN);
+    if (percent < 0.04) return null;
+    return (
+        <text x={x} y={y} fill="#374151" textAnchor={x > cx ? 'start' : 'end'} dominantBaseline="central" fontSize={12} fontWeight={500}>
+            {`${name} ${(percent * 100).toFixed(0)}%`}
+        </text>
+    );
+};
+
+// ── Chart Renderer Component (Professional) ────────────────────────
 const ChartRenderer: React.FC<{ type: string; data: any[] }> = ({ type, data }) => {
     if (!data || data.length === 0) return null;
 
@@ -1415,7 +1709,7 @@ const ChartRenderer: React.FC<{ type: string; data: any[] }> = ({ type, data }) 
     const nameKey = keys[0];
     const valueKeys = keys.slice(1);
 
-    // For pie charts, we need name and value
+    // ── Pie Chart ──
     if (type === 'pie') {
         const pieData = data.map(item => ({
             name: item[nameKey],
@@ -1429,96 +1723,145 @@ const ChartRenderer: React.FC<{ type: string; data: any[] }> = ({ type, data }) 
                         <Pie
                             data={pieData}
                             cx="50%"
-                            cy="45%"
-                            labelLine={false}
-                            label={({ name, percent }) => `${name}: ${((percent || 0) * 100).toFixed(0)}%`}
-                            outerRadius={100}
+                            cy="48%"
+                            labelLine={true}
+                            label={renderPieLabel}
+                            outerRadius={110}
+                            innerRadius={55}
                             fill="#8884d8"
                             dataKey="value"
+                            stroke="none"
+                            paddingAngle={2}
+                            animationDuration={800}
+                            animationBegin={100}
                         >
-                            {pieData.map((entry, index) => (
+                            {pieData.map((_entry, index) => (
                                 <Cell key={`cell-${index}`} fill={CHART_COLORS[index % CHART_COLORS.length]} />
                             ))}
                         </Pie>
-                        <Tooltip />
-
+                        <Tooltip content={<PieTooltip />} />
+                        <Legend
+                            layout="horizontal"
+                            verticalAlign="bottom"
+                            iconType="circle"
+                            iconSize={8}
+                            formatter={(value: string) => <span style={{ color: '#4B5563', fontSize: 13, fontWeight: 500 }}>{value}</span>}
+                        />
                     </PieChart>
                 </ResponsiveContainer>
             </div>
         );
     }
 
-    // Line chart
+    // ── Line / Area Chart ──
     if (type === 'line') {
         return (
             <div className="chart-container-modern">
                 <ResponsiveContainer width="100%" height={400}>
-                    <LineChart data={data} margin={{ top: 20, right: 30, left: 20, bottom: 80 }}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+                    <AreaChart data={data} margin={{ top: 20, right: 30, left: 10, bottom: 60 }}>
+                        <defs>
+                            {valueKeys.map((key, index) => (
+                                <linearGradient key={`grad-${key}`} id={`gradient-${index}`} x1="0" y1="0" x2="0" y2="1">
+                                    <stop offset="0%" stopColor={CHART_COLORS[index % CHART_COLORS.length]} stopOpacity={0.3} />
+                                    <stop offset="95%" stopColor={CHART_COLORS[index % CHART_COLORS.length]} stopOpacity={0.02} />
+                                </linearGradient>
+                            ))}
+                        </defs>
+                        <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" strokeOpacity={0.6} vertical={false} />
                         <XAxis
                             dataKey={nameKey}
-                            stroke="#6b7280"
-                            angle={0}
-                            textAnchor="middle"
+                            stroke="#9CA3AF"
+                            tick={{ fontSize: 12, fill: '#6B7280' }}
+                            axisLine={{ stroke: '#E5E7EB' }}
+                            tickLine={false}
+                            angle={data.length > 8 ? -35 : 0}
+                            textAnchor={data.length > 8 ? 'end' : 'middle'}
                             interval={0}
-                            tick={{ fontSize: 12 }}
                             height={60}
                         />
-                        <YAxis stroke="#6b7280" />
-                        <Tooltip
-                            contentStyle={{
-                                background: 'white',
-                                border: '1px solid #e5e7eb',
-                                borderRadius: '8px'
-                            }}
+                        <YAxis
+                            stroke="#9CA3AF"
+                            tick={{ fontSize: 12, fill: '#6B7280' }}
+                            axisLine={false}
+                            tickLine={false}
+                            tickFormatter={formatNumber}
+                            width={55}
                         />
-                        <Legend layout="horizontal" verticalAlign="bottom" height={36} />
+                        <Tooltip content={<CustomTooltip />} />
+                        <Legend
+                            layout="horizontal"
+                            verticalAlign="bottom"
+                            height={36}
+                            iconType="circle"
+                            iconSize={8}
+                            formatter={(value: string) => <span style={{ color: '#4B5563', fontSize: 13, fontWeight: 500 }}>{value}</span>}
+                        />
                         {valueKeys.map((key, index) => (
-                            <Line
+                            <Area
                                 key={key}
                                 type="monotone"
                                 dataKey={key}
                                 stroke={CHART_COLORS[index % CHART_COLORS.length]}
-                                strokeWidth={2}
-                                dot={{ fill: CHART_COLORS[index % CHART_COLORS.length], r: 4 }}
+                                strokeWidth={2.5}
+                                fill={`url(#gradient-${index})`}
+                                dot={{ fill: '#fff', stroke: CHART_COLORS[index % CHART_COLORS.length], strokeWidth: 2, r: 4 }}
+                                activeDot={{ r: 6, stroke: CHART_COLORS[index % CHART_COLORS.length], strokeWidth: 2, fill: '#fff' }}
+                                animationDuration={800}
                             />
                         ))}
-                    </LineChart>
+                    </AreaChart>
                 </ResponsiveContainer>
             </div>
         );
     }
 
-    // Bar chart (default)
+    // ── Bar Chart (default) ──
     return (
         <div className="chart-container-modern">
             <ResponsiveContainer width="100%" height={380}>
-                <BarChart data={data} margin={{ top: 20, right: 30, left: 20, bottom: 60 }} barCategoryGap="20%">
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+                <BarChart data={data} margin={{ top: 20, right: 30, left: 10, bottom: 60 }} barCategoryGap="25%">
+                    <defs>
+                        {valueKeys.map((key, index) => (
+                            <linearGradient key={`barGrad-${key}`} id={`barGradient-${index}`} x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stopColor={CHART_COLORS[index % CHART_COLORS.length]} stopOpacity={1} />
+                                <stop offset="100%" stopColor={CHART_COLORS[index % CHART_COLORS.length]} stopOpacity={0.7} />
+                            </linearGradient>
+                        ))}
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" strokeOpacity={0.6} vertical={false} />
                     <XAxis
                         dataKey={nameKey}
-                        stroke="#6b7280"
-                        angle={0}
-                        textAnchor="middle"
+                        stroke="#9CA3AF"
+                        tick={{ fontSize: 12, fill: '#6B7280' }}
+                        axisLine={{ stroke: '#E5E7EB' }}
+                        tickLine={false}
+                        angle={data.length > 6 ? -35 : 0}
+                        textAnchor={data.length > 6 ? 'end' : 'middle'}
                         interval={0}
-                        tick={{ fontSize: 12 }}
                         height={60}
                     />
-                    <YAxis stroke="#6b7280" />
-                    <Tooltip
-                        contentStyle={{
-                            background: 'white',
-                            border: '1px solid #e5e7eb',
-                            borderRadius: '8px'
-                        }}
+                    <YAxis
+                        stroke="#9CA3AF"
+                        tick={{ fontSize: 12, fill: '#6B7280' }}
+                        axisLine={false}
+                        tickLine={false}
+                        tickFormatter={formatNumber}
+                        width={55}
                     />
-                    <Legend layout="horizontal" />
+                    <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(124, 58, 237, 0.05)' }} />
+                    <Legend
+                        layout="horizontal"
+                        iconType="circle"
+                        iconSize={8}
+                        formatter={(value: string) => <span style={{ color: '#4B5563', fontSize: 13, fontWeight: 500 }}>{value}</span>}
+                    />
                     {valueKeys.map((key, index) => (
                         <Bar
                             key={key}
                             dataKey={key}
-                            fill={CHART_COLORS[index % CHART_COLORS.length]}
-                            radius={[8, 8, 0, 0]}
+                            fill={`url(#barGradient-${index})`}
+                            radius={[6, 6, 0, 0]}
+                            animationDuration={800}
                         />
                     ))}
                 </BarChart>
@@ -1893,12 +2236,38 @@ export default function ChatInterface({
             }
         }
     });
+    const [isVoiceOverlayOpen, setIsVoiceOverlayOpen] = useState(false);
+
     const [input, setInput] = useState("");
     const [isSending, setIsSending] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [isAssistantTyping, setIsAssistantTyping] = useState(false);
     const [isStreaming, setIsStreaming] = useState(false);
     const [isLoadingMessages, setIsLoadingMessages] = useState(!!conversationId);
+
+    // Live activity tracking
+    interface TrackedStep {
+        id: string;
+        name: string;
+        label: string;
+        status: "running" | "done" | "error";
+        duration_ms?: number;
+    }
+    const [activitySteps, setActivitySteps] = useState<TrackedStep[]>([]);
+    const [showActivity, setShowActivity] = useState(true);
+
+    // Report generation state
+    const [isGeneratingReport, setIsGeneratingReport] = useState(false);
+
+    // Quota indicator refresh trigger
+    const [quotaRefresh, setQuotaRefresh] = useState(0);
+    const [quotaExceeded, setQuotaExceeded] = useState(false);
+    const handleQuotaChange = useCallback((pct: number) => setQuotaExceeded(pct >= 100), []);
+
+    // Smart Tool Suggestion state
+    const [pendingSuggestions, setPendingSuggestions] = useState<ToolSuggestion[]>([]);
+    const [pendingSuggestionMessage, setPendingSuggestionMessage] = useState<string>("");
+    const [pendingSuggestionFile, setPendingSuggestionFile] = useState<File | null>(null);
 
     // GitHub integration modal state
     const [isGitHubModalOpen, setIsGitHubModalOpen] = useState(false);
@@ -1980,6 +2349,13 @@ export default function ChatInterface({
         return (first + last).toUpperCase() || 'U';
     };
     const initials = useMemo(() => getInitialsFromName(), [userProfile.firstName, userProfile.lastName]);
+
+    // Dynamic time-based greeting
+    const dynamicGreeting = useMemo(
+        () => getTimeBasedGreeting(currentLanguage, userProfile.firstName),
+        [currentLanguage, userProfile.firstName]
+    );
+
     const fetchUserProfile = useCallback(async () => {
         if (!isAuthenticated || !userId) return;
         try {
@@ -2025,6 +2401,23 @@ export default function ChatInterface({
     const [enableTeamsMcp, setEnableTeamsMcp] = useState<boolean>(initialTeamsMcp);
     const [enableSharePointMcp, setEnableSharePointMcp] = useState<boolean>(initialSharePointMcp);
     const [gitHubRepoUrl, setGitHubRepoUrl] = useState<string>(initialGithubRepoUrl || "");
+
+    const handleStartVoice = useCallback(() => {
+        const agentId = selectedAgent ? String(selectedAgent) : "1";
+        if (userId) {
+            startVoice(
+                agentId,
+                userId,
+                effectiveWorkspaceId || undefined,
+                conversationId || null,
+                {
+                    enable_web_search: webSearchEnabled,
+                    enable_code_interpreter: codeIntegratorEnabled,
+                    enable_workspace_files: enableWorkspaceFiles,
+                }
+            );
+        }
+    }, [selectedAgent, userId, effectiveWorkspaceId, conversationId, webSearchEnabled, codeIntegratorEnabled, enableWorkspaceFiles, startVoice]);
 
     // Header dropdown states
     const [showLLMDropdown, setShowLLMDropdown] = useState(false);
@@ -2163,6 +2556,11 @@ export default function ChatInterface({
     // @mention functionality
     const [showAgentDropdown, setShowAgentDropdown] = useState(false);
     const [mentionSearch, setMentionSearch] = useState("");
+    const [dropdownTab, setDropdownTab] = useState<"agents" | "teams" | "contacts">("agents");
+    const [contacts, setContacts] = useState<EmailContact[]>([]);
+    const [showAddContact, setShowAddContact] = useState(false);
+    const [newContactName, setNewContactName] = useState("");
+    const [newContactEmail, setNewContactEmail] = useState("");
     const [mentionStartIndex, setMentionStartIndex] = useState(-1);
 
     const messagesEndRef = useRef<HTMLDivElement | null>(null);
@@ -2297,7 +2695,7 @@ export default function ChatInterface({
             setAgentLocked(false);
             return;
         }
-        const locked = conversationAgentMap[activeConversationId];
+        const locked = activeConversationId ? conversationAgentMap[activeConversationId] : undefined;
         if (locked) {
             setSelectedAgent(locked);
             setAgentLocked(true);
@@ -2324,14 +2722,44 @@ export default function ChatInterface({
 
         const fetchAgents = async () => {
             try {
-                const raw = await getAgentsByUser(userId, effectiveWorkspaceId);
-                const list = normalizeAgents(raw);
-                setAgents(list);
+                // Load custom agents (all workspaces) + merge with static agents
+                const raw = await getAgentsByUser(userId);
+                const dynamicAgents = normalizeAgents(raw);
+
+                // Translate static agents with current language
+                const staticAgents = STATIC_AGENTS_BASE.map(a =>
+                    translateStaticAgent(a, t as any)
+                );
+
+                // Load user teams
+                let teamItems: Agent[] = [];
+                try {
+                    const teamsData = await getTeamsByUser(userId);
+                    const teams = teamsData.teams || teamsData || [];
+                    teamItems = teams.map((t: any) => ({
+                        id: `team-${t.id}`,
+                        name: t.name,
+                        isTeam: true,
+                    }));
+                } catch { /* teams loading is optional */ }
+
+                // Load user contacts (address book)
+                try {
+                    const contactsData = await getContactsByUser(userId);
+                    setContacts(contactsData.contacts || []);
+                } catch { /* contacts loading is optional */ }
+
+                // Merge: static agents first, then custom agents, then teams
+                const allAgents: Agent[] = [
+                    ...staticAgents.map(a => ({ id: a.id || "", name: a.name })),
+                    ...dynamicAgents.map((a: any) => ({ id: String(a.id), name: a.name || `Agent ${a.id}` })),
+                    ...teamItems,
+                ];
+                setAgents(allAgents);
 
                 if (selectedAgent) {
-                    const found = list.find(a => String(a.id) === String(selectedAgent));
+                    const found = allAgents.find(a => String(a.id) === String(selectedAgent));
                     if (found && found.name) {
-                        // preserve lock state — only mirror the resolved name into input
                         if (agentLocked) {
                             //setInput(`@${found.name} `);
                         }
@@ -2339,7 +2767,11 @@ export default function ChatInterface({
                 }
             } catch {
                 setError(t.agentsLoadError);
-                setAgents([]);
+                // Fallback to static agents only
+                const staticAgents = STATIC_AGENTS_BASE.map(a =>
+                    translateStaticAgent(a, t as any)
+                );
+                setAgents(staticAgents.map(a => ({ id: a.id || "", name: a.name })));
             }
         };
 
@@ -2429,8 +2861,28 @@ export default function ChatInterface({
         const cloneContainer = document.getElementById("pdf-clone");
         if (!cloneContainer) return;
 
+        // Temporarily force light mode on the entire document for html2canvas
+        const htmlEl = document.documentElement;
+        const savedTheme = htmlEl.getAttribute("data-theme");
+        const savedBodyClass = document.body.className;
+        htmlEl.setAttribute("data-theme", "light");
+        document.body.classList.remove("dark");
+
         cloneContainer.innerHTML = "";
         const clone = original.cloneNode(true) as HTMLElement;
+
+        // --- Detect orientation: landscape if conversation has tables or code blocks ---
+        const hasTables = clone.querySelectorAll("table").length > 0;
+        const hasCodeBlocks = clone.querySelectorAll("pre, .code-block-wrapper").length > 2;
+        const orientation = (hasTables || hasCodeBlocks) ? "landscape" : "portrait";
+
+        // Load Syne font for Intelligo! branding
+        const fontLink = document.createElement('link');
+        fontLink.href = "https://fonts.googleapis.com/css2?family=Syne:wght@700;800&display=swap";
+        fontLink.rel = "stylesheet";
+        document.head.appendChild(fontLink);
+        // Allow font to load
+        await new Promise(resolve => setTimeout(resolve, 500));
 
         // Remove animations and reset styles for PDF
         clone.querySelectorAll("*").forEach((el) => {
@@ -2440,52 +2892,148 @@ export default function ChatInterface({
             element.style.transition = "none";
         });
 
-        // Style the container
-        (clone as HTMLElement).style.maxHeight = "none";
-        (clone as HTMLElement).style.overflow = "visible";
-        (clone as HTMLElement).style.padding = "10px";
-        (clone as HTMLElement).style.background = "white";
+        // Remove streaming cursor if present
+        clone.querySelectorAll(".streaming-cursor").forEach((el) => el.remove());
 
-        // Fix bubbles generally
+        // Force light mode on clone — override dark mode completely
+        clone.setAttribute("data-theme", "light");
+        clone.style.colorScheme = "light";
+
+        // Strip all dark mode inherited colors from every element
+        clone.querySelectorAll("*").forEach((el) => {
+            const element = el as HTMLElement;
+            const computed = window.getComputedStyle(element);
+            const bg = computed.backgroundColor;
+            const color = computed.color;
+
+            // If background is dark (rgb values below threshold), force white/transparent
+            if (bg && bg !== 'transparent' && bg !== 'rgba(0, 0, 0, 0)') {
+                const match = bg.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+                if (match) {
+                    const r = parseInt(match[1]);
+                    const g = parseInt(match[2]);
+                    const b = parseInt(match[3]);
+                    const brightness = (r * 299 + g * 587 + b * 114) / 1000;
+                    // Dark backgrounds (except code blocks) → force white
+                    if (brightness < 50 && !element.closest('pre') && !element.closest('.code-block-wrapper') && !element.closest('code')) {
+                        element.style.backgroundColor = 'transparent';
+                    }
+                }
+            }
+
+            // If text color is very light (white-ish), force dark
+            if (color) {
+                const match = color.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+                if (match) {
+                    const r = parseInt(match[1]);
+                    const g = parseInt(match[2]);
+                    const b = parseInt(match[3]);
+                    const brightness = (r * 299 + g * 587 + b * 114) / 1000;
+                    if (brightness > 200 && !element.closest('pre') && !element.closest('.code-block-wrapper') && !element.closest('code')) {
+                        element.style.color = '#1a1a1a';
+                    }
+                }
+            }
+        });
+
+        // Style the container
+        clone.style.maxHeight = "none";
+        clone.style.overflow = "visible";
+        clone.style.padding = "0";
+        clone.style.boxSizing = "border-box";
+        clone.style.background = "white";
+        clone.style.color = "#1a1a1a";
+        clone.style.fontFamily = "'DM Sans', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif";
+
+        // Fix message rows — protect from being cut, force light mode
+        const messageRows = clone.querySelectorAll(".message-row-modern");
+        messageRows.forEach((node, index) => {
+            const el = node as HTMLElement;
+            el.style.background = "transparent";
+            el.style.backgroundColor = "transparent";
+            // User messages are always short → avoid splitting
+            const isUser = el.classList.contains("message-row-user-modern");
+            if (isUser) {
+                el.style.pageBreakInside = "avoid";
+                el.style.breakInside = "avoid";
+            } else {
+                el.style.pageBreakInside = "auto";
+                el.style.breakInside = "auto";
+            }
+            el.style.marginBottom = "6px";
+            el.style.paddingBottom = "6px";
+        });
+
+        // Fix bubbles — reset layout
         clone.querySelectorAll(".message-bubble-modern").forEach((bubble) => {
             const el = bubble as HTMLElement;
             el.style.maxWidth = "100%";
             el.style.width = "auto";
             el.style.display = "block";
-            el.style.boxShadow = "0 1px 3px rgba(0,0,0,0.1)";
+            el.style.boxShadow = "none";
             el.style.overflow = "visible";
             el.style.wordWrap = "break-word";
             el.style.whiteSpace = "normal";
             el.style.height = "auto";
             el.style.maxHeight = "none";
-            el.style.pageBreakInside = "avoid";
+            el.style.borderRadius = "8px";
+            el.style.padding = "10px 14px";
+            // Allow page breaks inside long bubbles — paragraphs individually protected
+            el.style.pageBreakInside = "auto";
+            el.style.breakInside = "auto";
         });
 
-        // Specific fix for user messages (solid color to bypass gradient issues)
+        // User messages styling — no background frame, just text aligned right
         clone.querySelectorAll('.message-user-modern').forEach((el) => {
             const bubbleEl = el as HTMLElement;
-            bubbleEl.style.background = '#7C3AED'; // Solid purple to replace gradient
+            bubbleEl.style.background = 'transparent';
+            bubbleEl.style.padding = '0';
+            bubbleEl.style.border = 'none';
+            bubbleEl.style.boxShadow = 'none';
+            bubbleEl.style.pageBreakInside = 'avoid';
+            bubbleEl.style.breakInside = 'avoid';
         });
-        // Fix code blocks for PDF (remove any oklch colors)
-        clone.querySelectorAll(".code-block-wrapper, pre, code").forEach((el) => {
-            const element = el as HTMLElement;
 
-            // Force PDF-safe colors
-            const computedStyle = window.getComputedStyle(element);
-            const bgColor = computedStyle.backgroundColor;
-            const textColor = computedStyle.color;
-
-            // Convert oklch to rgb if needed (fallback to defaults)
-            if (bgColor.includes('oklch') || bgColor === 'transparent') {
-                element.style.backgroundColor = '#1e1e1e';
-            }
-            if (textColor.includes('oklch')) {
-                element.style.color = '#d4d4d4';
-            }
-
-            element.style.pageBreakInside = "auto";
+        // Style the inner user bubble for PDF — no visible frame
+        clone.querySelectorAll('.user-msg-row').forEach((el) => {
+            const rowEl = el as HTMLElement;
+            rowEl.style.display = 'flex';
+            rowEl.style.justifyContent = 'flex-end';
         });
-        // Fix text content (enforce wrapping and visibility)
+
+        clone.querySelectorAll('.user-msg-bubble').forEach((el) => {
+            const bubbleEl = el as HTMLElement;
+            bubbleEl.style.background = 'transparent';
+            bubbleEl.style.color = '#374151';
+            bubbleEl.style.borderRadius = '0';
+            bubbleEl.style.padding = '4px 0';
+            bubbleEl.style.fontSize = '13px';
+            bubbleEl.style.fontWeight = '500';
+            bubbleEl.style.lineHeight = '1.5';
+            bubbleEl.style.maxWidth = '100%';
+            bubbleEl.style.width = 'auto';
+            bubbleEl.style.textAlign = 'right';
+            bubbleEl.style.whiteSpace = 'normal';
+            bubbleEl.style.pageBreakInside = 'avoid';
+            bubbleEl.style.breakInside = 'avoid';
+        });
+
+        // Assistant messages styling — allow breaks for long responses
+        clone.querySelectorAll('.message-assistant-modern').forEach((el) => {
+            const bubbleEl = el as HTMLElement;
+            bubbleEl.style.background = '#f8f9fa';
+            bubbleEl.style.borderRadius = '12px 12px 12px 2px';
+            bubbleEl.style.padding = '10px 16px';
+            bubbleEl.style.border = '1px solid #e9ecef';
+            // Long assistant messages: allow page breaks inside but keep paragraphs intact
+            const childCount = bubbleEl.querySelectorAll('p, pre, ul, ol, table, h1, h2, h3, h4, h5, h6').length;
+            if (childCount > 3) {
+                bubbleEl.style.pageBreakInside = 'auto';
+                bubbleEl.style.breakInside = 'auto';
+            }
+        });
+
+        // Fix text content — force light mode colors
         clone.querySelectorAll(".message-text-modern").forEach((text) => {
             const el = text as HTMLElement;
             el.style.whiteSpace = "normal";
@@ -2494,20 +3042,66 @@ export default function ChatInterface({
             el.style.overflowWrap = "anywhere";
             el.style.wordBreak = "break-word";
             el.style.hyphens = "auto";
-            el.style.pageBreakInside = "avoid";
+            el.style.pageBreakInside = "auto";
+            el.style.breakInside = "auto";
             el.style.height = "auto";
             el.style.maxHeight = "none";
+            el.style.fontSize = "13px";
+            el.style.lineHeight = "1.6";
+            el.style.color = "#1a1a1a";
+            el.style.background = "transparent";
         });
 
-        // Fix code blocks for PDF - BEFORE other pre/code fixes
-        clone.querySelectorAll("pre, code, .code-block-wrapper").forEach((el) => {
+        // Source pills
+        clone.querySelectorAll('.message-assistant-modern .message-text-modern a[href^="http"]').forEach((link) => {
+            const el = link as HTMLElement;
+            el.style.display = "inline";
+            el.style.position = "static";
+            el.style.top = "auto";
+            el.style.verticalAlign = "baseline";
+            el.style.transform = "none";
+            el.style.lineHeight = "1.6";
+            el.style.padding = "2px 8px";
+            el.style.background = "#F0ECFF";
+            el.style.color = "#6D28D9";
+            el.style.fontSize = "11px";
+            el.style.borderRadius = "999px";
+            el.style.textDecoration = "none";
+            el.style.whiteSpace = "nowrap";
+        });
+
+        // Remove ::before bullet
+        const bulletStyleTag = document.createElement('style');
+        bulletStyleTag.textContent = `
+            #pdf-clone .message-assistant-modern .message-text-modern a[href^="http"]::before {
+                display: none !important;
+                content: none !important;
+            }
+        `;
+        document.head.appendChild(bulletStyleTag);
+
+        // Fix code blocks for PDF (oklch → safe colors)
+        clone.querySelectorAll(".code-block-wrapper, pre, code").forEach((el) => {
+            const element = el as HTMLElement;
+            const computedStyle = window.getComputedStyle(element);
+            const bgColor = computedStyle.backgroundColor;
+            const textColor = computedStyle.color;
+            if (bgColor.includes('oklch') || bgColor === 'transparent') {
+                element.style.backgroundColor = '#1e1e1e';
+            }
+            if (textColor.includes('oklch')) {
+                element.style.color = '#d4d4d4';
+            }
+        });
+
+        clone.querySelectorAll("pre, .code-block-wrapper").forEach((el) => {
             const element = el as HTMLElement;
             element.style.backgroundColor = '#1e1e1e';
             element.style.color = '#d4d4d4';
             element.style.border = '1px solid #3e3e42';
+            element.style.borderRadius = '6px';
         });
 
-        // Fix code blocks
         clone.querySelectorAll("pre").forEach((pre) => {
             const el = pre as HTMLElement;
             el.style.whiteSpace = "pre-wrap";
@@ -2515,8 +3109,9 @@ export default function ChatInterface({
             el.style.overflow = "visible";
             el.style.maxWidth = "100%";
             el.style.fontSize = "10px";
-            el.style.padding = "8px";
+            el.style.padding = "10px 12px";
             el.style.pageBreakInside = "auto";
+            el.style.margin = "6px 0";
         });
 
         clone.querySelectorAll("code").forEach((code) => {
@@ -2530,108 +3125,256 @@ export default function ChatInterface({
         clone.querySelectorAll("table").forEach((table) => {
             const el = table as HTMLElement;
             el.style.width = "100%";
-            el.style.fontSize = "9px";
+            el.style.fontSize = "10px";
             el.style.pageBreakInside = "auto";
+            el.style.borderCollapse = "collapse";
+            el.style.margin = "8px 0";
         });
 
-        clone.querySelectorAll("th, td").forEach((cell) => {
+        clone.querySelectorAll("th").forEach((cell) => {
             const el = cell as HTMLElement;
-            el.style.padding = "6px 8px";
-            el.style.fontSize = "9px";
+            el.style.padding = "6px 10px";
+            el.style.fontSize = "10px";
+            el.style.background = "#f3f4f6";
+            el.style.fontWeight = "600";
+            el.style.borderBottom = "2px solid #e5e7eb";
+            el.style.textAlign = "left";
         });
-        // --- ADD HEADER WITH LOGO + COPYRIGHT TEXT ---
-        // --- ADD HEADER WITH BIGGER LOGO (NO OVERLAP) ---
+
+        clone.querySelectorAll("td").forEach((cell) => {
+            const el = cell as HTMLElement;
+            el.style.padding = "6px 10px";
+            el.style.fontSize = "10px";
+            el.style.borderBottom = "1px solid #f3f4f6";
+        });
+
+        // Prevent paragraph-level elements from being cut in half
+        clone.querySelectorAll("p, li, h1, h2, h3, h4, h5, h6, blockquote").forEach((el) => {
+            const element = el as HTMLElement;
+            element.style.pageBreakInside = "avoid";
+            element.style.breakInside = "avoid";
+        });
+
+        // --- HEADER: intelligo by MindState AI ---
         const header = document.createElement("div");
         header.setAttribute("aria-hidden", "true");
-
         header.style.display = "flex";
         header.style.alignItems = "center";
-        header.style.justifyContent = "center";
-        header.style.gap = "16px"; // espace clair entre logo et texte
-        header.style.marginBottom = "18px";
-        header.style.paddingBottom = "10px";
-        header.style.borderBottom = "1px solid #e5e7eb";
+        header.style.justifyContent = "space-between";
+        header.style.marginBottom = "20px";
+        header.style.paddingBottom = "14px";
+        header.style.borderBottom = "2px solid #7C3AED";
         header.style.pageBreakInside = "avoid";
         header.style.breakInside = "avoid";
         header.style.width = "100%";
 
-        // LOGO (PLUS GRAND)
-        const img = document.createElement("img");
-        img.src = "/MSAI.svg";
-        img.alt = "MindState AI";
+        // Brand name — "Intelligo!" with Syne font (matching original logo)
+        const brandContainer = document.createElement("div");
+        brandContainer.style.display = "flex";
+        brandContainer.style.alignItems = "baseline";
+        brandContainer.style.gap = "10px";
 
-        // ✅ logo plus grand mais stable
-        img.style.height = "80px";   // ← augmente ici si tu veux encore plus
-        img.style.width = "auto";
-        img.style.objectFit = "contain";
-        img.style.flexShrink = "0"; // empêche le texte de pousser le logo
-        (img as any).crossOrigin = "anonymous";
+        const brandName = document.createElement("span");
+        brandName.textContent = "Intelligo!";
+        brandName.style.fontFamily = "'Syne', sans-serif";
+        brandName.style.fontSize = "26px";
+        brandName.style.fontWeight = "800";
+        brandName.style.color = "#7C3AED";
+        brandName.style.letterSpacing = "-0.5px";
 
-        // TEXTE COPYRIGHT
-        const text = document.createElement("div");
-        text.textContent =
-            "© Ce document a été généré par MindState AI - The Agentic AI Platform";
+        const brandSub = document.createElement("span");
+        brandSub.textContent = "by MindState AI";
+        brandSub.style.fontFamily = "'DM Sans', sans-serif";
+        brandSub.style.fontSize = "12px";
+        brandSub.style.fontWeight = "400";
+        brandSub.style.color = "#9ca3af";
 
-        text.style.fontSize = "12px";
-        text.style.lineHeight = "1.4";
-        text.style.color = "#6b7280";
-        text.style.maxWidth = "480px";
-        text.style.marginBottom = "6px"; // 🔥 ajuste visuellement la ligne
-        text.style.whiteSpace = "normal";
-        text.style.wordBreak = "break-word";
+        brandContainer.appendChild(brandName);
+        brandContainer.appendChild(brandSub);
 
-        // assemble
-        header.appendChild(img);
-        header.appendChild(text);
+        // Date
+        const dateEl = document.createElement("span");
+        const now = new Date();
+        dateEl.textContent = now.toLocaleDateString("fr-FR", {
+            year: "numeric",
+            month: "long",
+            day: "numeric",
+            hour: "2-digit",
+            minute: "2-digit",
+        });
+        dateEl.style.fontSize = "11px";
+        dateEl.style.color = "#9ca3af";
 
-        // 👉 header en haut du PDF
+        header.appendChild(brandContainer);
+        header.appendChild(dateEl);
+
         clone.prepend(header);
+
+        // --- FOOTER: copyright (will appear at end of content) ---
+        const footer = document.createElement("div");
+        footer.setAttribute("aria-hidden", "true");
+        footer.style.marginTop = "24px";
+        footer.style.paddingTop = "12px";
+        footer.style.borderTop = "1px solid #e5e7eb";
+        footer.style.textAlign = "center";
+        footer.style.pageBreakInside = "avoid";
+        footer.style.breakInside = "avoid";
+
+        const footerText = document.createElement("span");
+        footerText.textContent = "© " + now.getFullYear() + " MindState AI — Intelligo! The Agentic AI Platform";
+        footerText.style.fontSize = "10px";
+        footerText.style.color = "#9ca3af";
+
+        footer.appendChild(footerText);
+        clone.appendChild(footer);
+
+        // Force light mode on clone container so CSS vars resolve to light values
+        cloneContainer.setAttribute("data-theme", "light");
+        cloneContainer.style.background = "white";
+        cloneContainer.style.color = "#1a1a1a";
 
         // Append clone to hidden container
         cloneContainer.appendChild(clone);
 
+        const pdfWindowWidth = orientation === "landscape"
+            ? Math.max(1200, clone.scrollWidth + 40)
+            : Math.max(800, clone.scrollWidth + 40);
 
-        const opt = {
-            margin: 10,
-            filename: `conversation-${activeConversationId || "chat"}.pdf`,
+        const opt: any = {
+            margin: [15, 12, 20, 12], // top, right, bottom, left — extra bottom for page numbers
+            filename: `intelligo-conversation-${activeConversationId || "chat"}.pdf`,
             image: {
                 type: "jpeg" as const,
-                quality: 0.98, // Increased for better quality
+                quality: 0.98,
             },
             html2canvas: {
-                scale: 2, // Increased for sharper rendering and better dynamic content handling
+                scale: 2,
                 useCORS: true,
                 logging: false,
                 letterRendering: true,
                 allowTaint: false,
                 backgroundColor: "#ffffff",
-                windowWidth: 1200,
+                windowWidth: pdfWindowWidth,
             },
             jsPDF: {
                 unit: "mm",
                 format: "a4",
-                orientation: "landscape" as const,
+                orientation: orientation as "portrait" | "landscape",
             },
             pagebreak: {
-                mode: "css",
-                avoid: [".message-row-modern", ".message-bubble-modern", ".message-text-modern"],
+                mode: ["css", "legacy"],
+                avoid: [
+                    ".user-msg-bubble",
+                    ".message-row-user-modern",
+                    ".code-block-wrapper",
+                    "table", "tr",
+                    "img", "svg",
+                    ".chart-container-modern",
+                    ".table-wrapper-modern",
+                    "p", "li", "h1", "h2", "h3", "h4", "h5", "h6", "blockquote",
+                ],
             },
         };
 
         try {
-            await html2pdf().set(opt).from(clone).save();
+            // Generate PDF with page numbering
+            const worker = html2pdf().set(opt).from(clone);
+            await worker.toPdf().get('pdf').then((pdf: any) => {
+                const totalPages = pdf.internal.getNumberOfPages();
+                const pageWidth = pdf.internal.pageSize.getWidth();
+
+                for (let i = 1; i <= totalPages; i++) {
+                    pdf.setPage(i);
+                    pdf.setFontSize(9);
+                    pdf.setTextColor(156, 163, 175); // #9ca3af
+
+                    // Page number centered at bottom
+                    const pageNumText = `${i} / ${totalPages}`;
+                    pdf.text(
+                        pageNumText,
+                        pageWidth / 2,
+                        pdf.internal.pageSize.getHeight() - 8,
+                        { align: "center" }
+                    );
+
+                    // Brand on bottom-left
+                    pdf.setFontSize(8);
+                    pdf.text(
+                        "Intelligo! by MindState AI",
+                        12,
+                        pdf.internal.pageSize.getHeight() - 8
+                    );
+                }
+            }).save();
         } catch (error) {
             console.error("Error generating PDF:", error);
             setError(t.pdfError);
         } finally {
             cloneContainer.innerHTML = "";
+            bulletStyleTag.remove();
+            fontLink.remove();
+
+            // Restore original theme
+            if (savedTheme) {
+                htmlEl.setAttribute("data-theme", savedTheme);
+            } else {
+                htmlEl.removeAttribute("data-theme");
+            }
+            document.body.className = savedBodyClass;
+        }
+    };
+
+    /* ------------------------ Generate Discussion Report (PDF) ----------- */
+    const handleGenerateReport = async () => {
+        if (!activeConversationId || !userId) return;
+        setIsGeneratingReport(true);
+        setShowHeaderMenu(false);
+        try {
+            const pdfBlob = await generateConversationReport(activeConversationId, userId);
+
+            // Download the PDF
+            const url = URL.createObjectURL(pdfBlob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `rapport-discussion-${activeConversationId.slice(0, 8)}.pdf`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        } catch (err) {
+            console.error("Report generation error:", err);
+            toast.error(t.reportError);
+        } finally {
+            setIsGeneratingReport(false);
         }
     };
 
 
-    /* ------------------------ Auto scroll to bottom ------------------------ */
+    /* ------------------------ Smart auto-scroll (ChatGPT-style) ----------- */
+    const messagesContainerRef = useRef<HTMLDivElement | null>(null);
+    const userHasScrolledUp = useRef(false);
+
+    // Detect if user scrolled away from bottom
     useEffect(() => {
-        messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+        const container = messagesContainerRef.current;
+        if (!container) return;
+
+        const handleScroll = () => {
+            const { scrollTop, scrollHeight, clientHeight } = container;
+            // Consider "at bottom" if within 80px of the bottom
+            const atBottom = scrollHeight - scrollTop - clientHeight < 80;
+            userHasScrolledUp.current = !atBottom;
+        };
+
+        container.addEventListener('scroll', handleScroll, { passive: true });
+        return () => container.removeEventListener('scroll', handleScroll);
+    }, []);
+
+    // Auto-scroll only when user hasn't scrolled up
+    useEffect(() => {
+        if (!userHasScrolledUp.current) {
+            messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+        }
     }, [messages]);
 
     /* (duplicate initialPrompt effect removed — handled by the guarded effect below) */
@@ -2786,12 +3529,67 @@ export default function ChatInterface({
         }
     };
 
-    const filteredAgents = agents.filter((agent) =>
-        (agent.name || `Agent ${agent.id}`).toLowerCase().includes(mentionSearch)
-    );
+    const filteredAgents = agents.filter((agent) => {
+        const matchesSearch = (agent.name || `Agent ${agent.id}`).toLowerCase().includes(mentionSearch);
+        if (dropdownTab === "contacts") return false; // contacts handled separately
+        if (dropdownTab === "teams") return matchesSearch && agent.isTeam;
+        return matchesSearch && !agent.isTeam;
+    });
+
+    const filteredContacts = contacts.filter((c) => {
+        if (dropdownTab !== "contacts") return false;
+        const search = mentionSearch.toLowerCase();
+        return (
+            (c.name || "").toLowerCase().includes(search) ||
+            c.email.toLowerCase().includes(search) ||
+            (c.company || "").toLowerCase().includes(search)
+        );
+    });
+
+    const handleAddContact = async () => {
+        if (!newContactEmail.trim() || !userId) return;
+        try {
+            await createContact({
+                userId,
+                name: newContactName.trim() || undefined,
+                email: newContactEmail.trim(),
+            });
+            // Reload contacts
+            const contactsData = await getContactsByUser(userId);
+            setContacts(contactsData.contacts || []);
+            setNewContactName("");
+            setNewContactEmail("");
+            setShowAddContact(false);
+        } catch {
+            // silently fail
+        }
+    };
+
+    const handleDeleteContact = async (contactId: number, e: React.MouseEvent) => {
+        e.stopPropagation();
+        try {
+            await deleteContact(contactId);
+            setContacts(prev => prev.filter(c => c.id !== contactId));
+        } catch { /* silent */ }
+    };
+
+    const selectContact = (contact: EmailContact) => {
+        // Insert the contact's email into the input for the chatbot to use
+        setInput(prev => {
+            if (mentionStartIndex >= 0) {
+                const before = prev.slice(0, mentionStartIndex);
+                const after = prev.slice(mentionStartIndex + (mentionSearch.length + 1));
+                return `${before}${contact.email} ${after}`.replace(/\s{2,}/g, ' ').trimStart();
+            }
+            return `${prev.trimEnd()} ${contact.email} `.trimStart();
+        });
+        setShowAgentDropdown(false);
+        setMentionSearch("");
+        inputRef.current?.focus();
+    };
 
     /* ----------------------------- Send Message ----------------------------- */
-    const handleSend = async (promptOverride?: string) => {
+    const handleSend = async (promptOverride?: string, skipSuggestions?: boolean, toolOverrides?: { webSearch?: boolean; codeInterpreter?: boolean }) => {
         const textToSend = promptOverride ?? input;
         console.log("🔴 handleSend called");
         console.log("🔴 promptOverride:", promptOverride);
@@ -2808,6 +3606,10 @@ export default function ChatInterface({
         }
         if (!selectedLLM) {
             setError("Modèle LLM non chargé.");
+            return;
+        }
+        if (quotaExceeded) {
+            setError("Quota mensuel dépassé. Contactez votre administrateur pour augmenter votre limite.");
             return;
         }
 
@@ -2848,6 +3650,13 @@ export default function ChatInterface({
         setIsAssistantTyping(true);
         // don't mark streaming true yet — show typing indicator first
         setIsStreaming(false);
+        // Reset activity tracking
+        setActivitySteps([]);
+        setShowActivity(true);
+        // Clear any previous tool suggestions
+        setPendingSuggestions([]);
+        setPendingSuggestionMessage("");
+        setPendingSuggestionFile(null);
         setError(null);
 
         // Reset textarea height after sending
@@ -2863,6 +3672,10 @@ export default function ChatInterface({
             const currentLanguage = getSelectedLanguage();
             const languageCode = getLanguageCode(currentLanguage);
 
+            // Use toolOverrides if provided (from Accept suggestion), otherwise use current state
+            const effectiveWebSearch = toolOverrides?.webSearch ?? webSearchEnabled;
+            const effectiveCodeInterpreter = toolOverrides?.codeInterpreter ?? codeIntegratorEnabled;
+
             const res = await sendMessage(
                 agentIdToUse,
                 userId,
@@ -2871,8 +3684,8 @@ export default function ChatInterface({
                 activeConversationId,
                 workspaceIdToUse,
                 fileToSend,
-                webSearchEnabled,
-                codeIntegratorEnabled,
+                effectiveWebSearch,
+                effectiveCodeInterpreter,
                 enableWorkspaceFiles,
                 enableGithubMcp,
                 enableOutlookMcp,
@@ -2902,8 +3715,40 @@ export default function ChatInterface({
                         });
                     }
                 },
-                languageCode  // Pass language code to backend
+                languageCode,  // Pass language code to backend
+                // Live activity step callback
+                (step) => {
+                    setActivitySteps(prev => {
+                        if (step.event === "start") {
+                            return [...prev, { id: step.id, name: step.name, label: step.label, status: "running" as const }];
+                        }
+                        // event === "end" — update existing step
+                        return prev.map(s => s.id === step.id
+                            ? { ...s, status: "done" as const, label: step.label, duration_ms: step.duration_ms }
+                            : s
+                        );
+                    });
+                },
+                skipSuggestions ?? false,  // Skip tool suggestions if re-sending
+                // Smart Tool Suggestion callback
+                (suggestion) => {
+                    setPendingSuggestions(prev => [...prev, suggestion]);
+                    setPendingSuggestionMessage(textToSend);
+                    setPendingSuggestionFile(fileToSend);
+                },
             );
+
+            // If tool suggestions were returned, don't process as a normal response
+            if (res?.has_suggestions) {
+                // Suggestions are already in state via onToolSuggestion callback
+                // Don't add any assistant message — wait for user decision
+                if (!activeConversationId && res.conversation_id) {
+                    skipNextLoadRef.current = res.conversation_id;
+                    setActiveConversationId(res.conversation_id);
+                    onConversationCreatedRef.current?.(res.conversation_id);
+                }
+                return;
+            }
 
             // If the streaming produced no chunks, try to use any final content from the response
             const finalFromResponse = (res && (res.content || res.text || res.message)) || "";
@@ -2975,7 +3820,88 @@ export default function ChatInterface({
             setIsSending(false);
             setIsAssistantTyping(false);
             setIsStreaming(false);
+            // Refresh quota indicator after each message exchange
+            setQuotaRefresh(prev => prev + 1);
         }
+    };
+
+    // ── Smart Tool Suggestion handlers ──────────────────────────────
+    const handleAcceptSuggestion = (tool: string) => {
+        // Enable the suggested tool in UI state (for future messages)
+        if (tool === "web_search") {
+            setWebSearchEnabled(true);
+        } else if (tool === "code_interpreter") {
+            setCodeIntegratorEnabled(true);
+        }
+
+        const msgToResend = pendingSuggestionMessage;
+        const fileToResend = pendingSuggestionFile;
+
+        // Build tool overrides — pass explicitly to avoid React state timing issues
+        const toolOverrides: { webSearch?: boolean; codeInterpreter?: boolean } = {};
+        if (tool === "web_search") toolOverrides.webSearch = true;
+        if (tool === "code_interpreter") toolOverrides.codeInterpreter = true;
+
+        // Clear suggestions
+        setPendingSuggestions([]);
+        setPendingSuggestionMessage("");
+        setPendingSuggestionFile(null);
+
+        // Remove the user message that was added optimistically (we'll re-add via handleSend)
+        setMessages(prev => {
+            const updated = [...prev];
+            if (updated.length > 0 && updated[updated.length - 1].from === "user") {
+                updated.pop();
+            }
+            return updated;
+        });
+
+        // Re-send with the tool enabled via explicit overrides + skip_suggestions=true
+        setTimeout(() => {
+            if (fileToResend) {
+                setSelectedFile(fileToResend);
+            }
+            handleSend(msgToResend, true, toolOverrides);
+        }, 100);
+    };
+
+    const handleRefuseSuggestion = () => {
+        const msgToResend = pendingSuggestionMessage;
+        const fileToResend = pendingSuggestionFile;
+
+        // Clear suggestions
+        setPendingSuggestions([]);
+        setPendingSuggestionMessage("");
+        setPendingSuggestionFile(null);
+
+        // Remove the user message that was added optimistically (we'll re-add via handleSend)
+        setMessages(prev => {
+            const updated = [...prev];
+            if (updated.length > 0 && updated[updated.length - 1].from === "user") {
+                updated.pop();
+            }
+            return updated;
+        });
+
+        // Re-send without tool but skip suggestions this time
+        setTimeout(() => {
+            if (fileToResend) {
+                setSelectedFile(fileToResend);
+            }
+            handleSend(msgToResend, true);
+        }, 100);
+    };
+
+    const getToolSuggestionIcon = (tool: string) => {
+        if (tool === "web_search") return <Search size={18} />;
+        if (tool === "code_interpreter") return <Code size={18} />;
+        return <Zap size={18} />;
+    };
+
+    const getToolSuggestionLabel = (tool: string) => {
+        if (tool === "web_search") return "Recherche Web";
+        if (tool === "code_interpreter") return "Code Interpreter";
+        return tool;
     };
 
 
@@ -3243,6 +4169,26 @@ export default function ChatInterface({
                                                 <span>{t.downloadLabel}</span>
                                             </div>
                                             <div
+                                                className={`header-menu-item${isGeneratingReport ? ' disabled' : ''}`}
+                                                onClick={!isGeneratingReport ? handleGenerateReport : undefined}
+                                                style={isGeneratingReport ? { opacity: 0.6, cursor: 'not-allowed' } : undefined}
+                                            >
+                                                {isGeneratingReport ? (
+                                                    <Loader2 size={20} className="spinning" style={{ color: '#6366f1' }} />
+                                                ) : (
+                                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6366f1" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                                                        <polyline points="14 2 14 8 20 8"></polyline>
+                                                        <line x1="16" y1="13" x2="8" y2="13"></line>
+                                                        <line x1="16" y1="17" x2="8" y2="17"></line>
+                                                        <polyline points="10 9 9 9 8 9"></polyline>
+                                                    </svg>
+                                                )}
+                                                <span style={{ color: isGeneratingReport ? '#6366f1' : undefined }}>
+                                                    {isGeneratingReport ? t.generatingReportLabel : t.generateReportLabel}
+                                                </span>
+                                            </div>
+                                            <div
                                                 className="header-menu-item delete"
                                                 onClick={handleDeleteConversation}
                                             >
@@ -3326,7 +4272,7 @@ export default function ChatInterface({
 
                     {/* Messages Area */}
                     <div className="messages-wrapper-modern">
-                        <div className="messages-container-modern chat-pdf-target">
+                        <div ref={messagesContainerRef} className="messages-container-modern chat-pdf-target">
                             {isLoadingMessages ? (
                                 <div className="loading-messages-container">
                                     <div className="loading-spinner-modern"></div>
@@ -3360,8 +4306,8 @@ export default function ChatInterface({
                                             </defs>
                                         </svg>
                                     </div>
-                                    <h3 className="empty-title-modern">{t.emptyStateTitle}</h3>
-                                    <p className="empty-subtitle-modern">{t.emptyStateSubtitle}</p>
+                                    <h3 className="empty-title-modern">{dynamicGreeting.title}</h3>
+                                    <p className="empty-subtitle-modern">{dynamicGreeting.subtitle}</p>
                                 </div>
                             ) : (
                                 <>
@@ -3374,8 +4320,8 @@ export default function ChatInterface({
                                                 }`}
                                         >
                                             {msg.from === "assistant" && (
-                                                <div style={{ marginRight: '12px', flexShrink: 0 }}>
-                                                    <svg width="40" height="40" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                                <div style={{ marginRight: '10px', flexShrink: 0, marginTop: '2px' }}>
+                                                    <svg width="28" height="28" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
                                                         <g filter="url(#filter0_i_995_15198)">
                                                             <rect width="64" height="64" rx="32" fill="url(#paint0_linear_995_15198)" />
                                                             <path d="M47.4664 27.3796C47.003 25.6139 46.2225 23.9951 45.0761 22.5408C42.4572 19.0181 38.9144 16.9057 34.4845 16.2036C32.7924 15.9333 31.082 15.9421 29.3685 16.1712C26.0453 16.6149 23.219 17.9957 20.8165 20.2198C18.1854 22.6524 16.5695 25.608 16.1152 29.0836C15.9018 30.7113 15.8622 32.3888 17.1091 33.7668C18.0787 35.2122 19.5818 35.7117 21.2373 35.7499C24.0544 35.8145 26.8746 35.7734 29.6948 35.7734C30.8137 35.7734 31.7893 35.4091 32.6796 34.7422C33.6247 34.0341 34.2253 33.0411 35.0546 32.239C35.8016 31.5163 36.5272 30.8728 37.6309 30.6319C39.7468 30.1677 41.5913 30.6496 43.2194 31.9393C44.3017 32.7972 44.6341 34.04 44.1615 35.1711C43.756 36.1494 43.0426 36.8986 42.1035 37.4333C40.9175 38.1091 39.5913 38.206 38.262 38.2119C34.3808 38.2266 30.4996 38.2178 26.6185 38.2207C25.7038 38.2207 25.1215 38.632 24.9904 39.4223C24.8745 40.1098 24.9965 40.7621 25.5727 41.2556C26.152 41.7492 26.7465 42.2281 27.338 42.7099C29.3045 44.3023 31.2679 45.8976 33.2436 47.4812C33.4753 47.6663 33.7467 47.8279 34.0271 47.9307C34.6705 48.1687 35.3503 47.7662 35.5607 47.1433C35.8199 46.3736 35.5363 45.8124 34.9723 45.313C33.5515 44.0585 32.1277 42.8069 30.71 41.5494C30.6033 41.4554 30.399 41.4114 30.457 41.1704C30.7801 41.1704 31.1033 41.1704 31.4295 41.1704C34.1247 41.1704 36.8229 41.1734 39.5181 41.1763C43.2743 41.1763 46.1646 38.87 47.2713 35.6706C48.2134 32.9471 48.2012 30.1677 47.4695 27.3884L47.4664 27.3796ZM42.9297 25.0557C42.884 25.038 42.8261 25.0263 42.7651 25.0204C42.8261 25.0263 42.881 25.038 42.9297 25.0557ZM44.3353 28.7957C43.1096 28.164 41.8566 27.647 40.4541 27.5911C37.7711 27.1269 35.3595 27.6235 33.3229 29.4509C32.5515 30.0414 31.9966 30.8288 31.3228 31.5075C30.6033 32.2331 29.7679 32.5857 28.7191 32.5739C26.7404 32.5504 24.7648 32.5592 22.7861 32.5739C22.1092 32.5798 21.4507 32.4887 20.7982 32.3301C20.7464 32.3242 20.6976 32.3213 20.6458 32.3154C20.6031 32.2155 20.533 32.145 20.4141 32.1391L20.2068 32.0187C20.1549 32.051 20.1122 32.0657 20.0818 32.0686C20.1153 32.0657 20.1549 32.051 20.2068 32.0187C20.1549 31.9158 20.0726 31.8659 19.9568 31.8571C19.9171 31.8071 19.8775 31.7572 19.8409 31.7072C19.1061 30.6613 19.2281 29.5508 19.5696 28.4226C21.036 23.6102 24.3501 20.6399 29.3929 19.5205C33.1704 18.6832 36.5577 19.688 39.6126 21.8827C40.7468 22.6994 41.7133 23.6778 42.5547 24.7707L42.6493 24.8911C42.6858 24.9352 42.7224 24.9763 42.759 25.0145C42.8017 25.1967 42.884 25.3495 43.0852 25.4112L43.07 25.4347C43.4602 26.3278 43.9938 27.1651 44.259 28.1112C44.317 28.3139 44.4237 28.5078 44.3322 28.7898L44.3353 28.7957Z" fill="white" />
@@ -3427,16 +4373,38 @@ export default function ChatInterface({
                                                     style={msg.file ? { width: '100%' } : undefined}>
                                                     {msg.from === "assistant" ? (
                                                         (() => {
+                                                            const isLastMsg = idx === messages.length - 1;
+                                                            const showCursor = isLastMsg && isStreaming;
                                                             const chartInfos = detectChartData(msg.text);
 
                                                             if (chartInfos && chartInfos.length > 0) {
-                                                                return renderTextWithInterleavedCharts(msg.text, chartInfos);
+                                                                return (
+                                                                    <>
+                                                                        {renderTextWithInterleavedCharts(msg.text, chartInfos)}
+                                                                        {showCursor && <span className="streaming-cursor" />}
+                                                                    </>
+                                                                );
                                                             }
+
+                                                            // Track paragraph index so cursor appears inside the last <p>
+                                                            const paragraphCountRef = { current: 0 };
+                                                            // Count paragraphs in the markdown text for cursor placement
+                                                            const totalParagraphs = (msg.text.match(/\n\n|^.+$/gm) || []).length || 1;
 
                                                             return (
                                                                 <ReactMarkdown
                                                                     remarkPlugins={[remarkGfm]}
                                                                     components={{
+                                                                        p: ({ children, ...props }: any) => {
+                                                                            paragraphCountRef.current++;
+                                                                            const isLast = paragraphCountRef.current >= totalParagraphs;
+                                                                            return (
+                                                                                <p {...props}>
+                                                                                    {children}
+                                                                                    {showCursor && isLast && <span className="streaming-cursor" />}
+                                                                                </p>
+                                                                            );
+                                                                        },
                                                                         table: ({ node, ...props }) => (
                                                                             <div className="table-wrapper-modern">
                                                                                 <table {...props} />
@@ -3460,6 +4428,33 @@ export default function ChatInterface({
                                                                         a: ({ href, children, ...props }: any) => (
                                                                             <a href={href} target="_blank" rel="noopener noreferrer" {...props}>{children}</a>
                                                                         ),
+                                                                        ul: ({ node, ...props }: any) => (
+                                                                            <ul className="list-modern ul-modern" {...props} />
+                                                                        ),
+                                                                        ol: ({ node, ...props }: any) => (
+                                                                            <ol className="list-modern ol-modern" {...props} />
+                                                                        ),
+                                                                        li: ({ node, children, ...props }: any) => (
+                                                                            <li className="list-item-modern" {...props}>{children}</li>
+                                                                        ),
+                                                                        blockquote: ({ node, ...props }: any) => (
+                                                                            <blockquote className="blockquote-modern" {...props} />
+                                                                        ),
+                                                                        h1: ({ node, children, ...props }: any) => (
+                                                                            <h1 className="heading-modern h1-modern" {...props}>{children}</h1>
+                                                                        ),
+                                                                        h2: ({ node, children, ...props }: any) => (
+                                                                            <h2 className="heading-modern h2-modern" {...props}>{children}</h2>
+                                                                        ),
+                                                                        h3: ({ node, children, ...props }: any) => (
+                                                                            <h3 className="heading-modern h3-modern" {...props}>{children}</h3>
+                                                                        ),
+                                                                        hr: ({ node, ...props }: any) => (
+                                                                            <hr className="hr-modern" {...props} />
+                                                                        ),
+                                                                        strong: ({ node, ...props }: any) => (
+                                                                            <strong className="strong-modern" {...props} />
+                                                                        ),
                                                                     }}
                                                                 >
                                                                     {normalizeNewlines(msg.text)}
@@ -3467,84 +4462,9 @@ export default function ChatInterface({
                                                             );
                                                         })()
                                                     ) : (
-                                                        <div style={{
-                                                            alignSelf: 'stretch',
-                                                            flexDirection: 'column',
-                                                            justifyContent: 'flex-start',
-                                                            alignItems: 'flex-end',
-                                                            gap: 8,
-                                                            display: 'inline-flex'
-                                                        }}>
-                                                            <div style={{
-                                                                justifyContent: 'flex-end',
-                                                                alignItems: 'flex-start',
-                                                                gap: 8,
-                                                                display: 'inline-flex'
-                                                            }}>
-                                                                <div style={{
-                                                                    flexDirection: 'column',
-                                                                    justifyContent: 'flex-start',
-                                                                    alignItems: 'flex-start',
-                                                                    gap: 10,
-                                                                    display: 'inline-flex'
-                                                                }}>
-                                                                    <div style={{
-                                                                        paddingLeft: 16,
-                                                                        paddingRight: 16,
-                                                                        paddingTop: 12,
-                                                                        paddingBottom: 12,
-                                                                        background: '#F5F5F5',
-                                                                        borderRadius: 16,
-                                                                        justifyContent: 'center',
-                                                                        alignItems: 'center',
-                                                                        gap: 10,
-                                                                        display: 'inline-flex'
-                                                                    }}>
-                                                                        <div style={{
-                                                                            color: '#454545',
-                                                                            fontSize: 16,
-                                                                            fontFamily: 'Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial',
-                                                                            fontWeight: 500,
-                                                                            lineHeight: '20px',
-                                                                            wordWrap: 'break-word'
-                                                                        }}>
-                                                                            {msg.text}
-                                                                        </div>
-                                                                    </div>
-                                                                </div>
-                                                                <div style={{
-                                                                    justifyContent: 'flex-start',
-                                                                    alignItems: 'center',
-                                                                    gap: 8,
-                                                                    display: 'flex'
-                                                                }}>
-                                                                    {profileImage ? (
-                                                                        <img src={profileImage} alt="Profile" style={{
-                                                                            width: 40,
-                                                                            height: 40,
-                                                                            position: 'relative',
-                                                                            borderRadius: 1000
-                                                                        }} />
-                                                                    ) : (
-                                                                        <div
-                                                                            aria-label={`User initials: ${initials}`}
-                                                                            style={{
-                                                                                width: 40,
-                                                                                height: 40,
-                                                                                display: 'flex',
-                                                                                alignItems: 'center',
-                                                                                justifyContent: 'center',
-                                                                                borderRadius: 1000,
-                                                                                background: '#E5E7EB',
-                                                                                color: '#374151',
-                                                                                fontWeight: 600,
-                                                                                userSelect: 'none',
-                                                                            }}
-                                                                        >
-                                                                            {initials}
-                                                                        </div>
-                                                                    )}
-                                                                </div>
+                                                        <div className="user-msg-row">
+                                                            <div className="user-msg-bubble">
+                                                                {msg.text}
                                                             </div>
                                                         </div>
                                                     )}
@@ -3553,10 +4473,126 @@ export default function ChatInterface({
                                         </div>
                                     ))}
 
+                                    {/* Smart Tool Suggestion Card */}
+                                    {pendingSuggestions.length > 0 && (
+                                        <div className="message-row-modern message-row-assistant-modern">
+                                            <div style={{ marginRight: '10px', flexShrink: 0, marginTop: '2px' }}>
+                                                <svg width="28" height="28" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                                    <g filter="url(#filter0_i_995_15198)">
+                                                        <rect width="64" height="64" rx="32" fill="url(#paint0_linear_995_15198)" />
+                                                        <path d="M47.4664 27.3796C47.003 25.6139 46.2225 23.9951 45.0761 22.5408C42.4572 19.0181 38.9144 16.9057 34.4845 16.2036C32.7924 15.9333 31.082 15.9421 29.3685 16.1712C26.0453 16.6149 23.219 17.9957 20.8165 20.2198C18.1854 22.6524 16.5695 25.608 16.1152 29.0836C15.9018 30.7113 15.8622 32.3888 17.1091 33.7668C18.0787 35.2122 19.5818 35.7117 21.2373 35.7499C24.0544 35.8145 26.8746 35.7734 29.6948 35.7734C30.8137 35.7734 31.7893 35.4091 32.6796 34.7422C33.6247 34.0341 34.2253 33.0411 35.0546 32.239C35.8016 31.5163 36.5272 30.8728 37.6309 30.6319C39.7468 30.1677 41.5913 30.6496 43.2194 31.9393C44.3017 32.7972 44.6341 34.04 44.1615 35.1711C43.756 36.1494 43.0426 36.8986 42.1035 37.4333C40.9175 38.1091 39.5913 38.206 38.262 38.2119C34.3808 38.2266 30.4996 38.2178 26.6185 38.2207C25.7038 38.2207 25.1215 38.632 24.9904 39.4223C24.8745 40.1098 24.9965 40.7621 25.5727 41.2556C26.152 41.7492 26.7465 42.2281 27.338 42.7099C29.3045 44.3023 31.2679 45.8976 33.2436 47.4812C33.4753 47.6663 33.7467 47.8279 34.0271 47.9307C34.6705 48.1687 35.3503 47.7662 35.5607 47.1433C35.8199 46.3736 35.5363 45.8124 34.9723 45.313C33.5515 44.0585 32.1277 42.8069 30.71 41.5494C30.6033 41.4554 30.399 41.4114 30.457 41.1704C30.7801 41.1704 31.1033 41.1704 31.4295 41.1704C34.1247 41.1704 36.8229 41.1734 39.5181 41.1763C43.2743 41.1763 46.1646 38.87 47.2713 35.6706C48.2134 32.9471 48.2012 30.1677 47.4695 27.3884L47.4664 27.3796ZM42.9297 25.0557C42.884 25.038 42.8261 25.0263 42.7651 25.0204C42.8261 25.0263 42.881 25.038 42.9297 25.0557ZM44.3353 28.7957C43.1096 28.164 41.8566 27.647 40.4541 27.5911C37.7711 27.1269 35.3595 27.6235 33.3229 29.4509C32.5515 30.0414 31.9966 30.8288 31.3228 31.5075C30.6033 32.2331 29.7679 32.5857 28.7191 32.5739C26.7404 32.5504 24.7648 32.5592 22.7861 32.5739C22.1092 32.5798 21.4507 32.4887 20.7982 32.3301C20.7464 32.3242 20.6976 32.3213 20.6458 32.3154C20.6031 32.2155 20.533 32.145 20.4141 32.1391L20.2068 32.0187C20.1549 32.051 20.1122 32.0657 20.0818 32.0686C20.1153 32.0657 20.1549 32.051 20.2068 32.0187C20.1549 31.9158 20.0726 31.8659 19.9568 31.8571C19.9171 31.8071 19.8775 31.7572 19.8409 31.7072C19.1061 30.6613 19.2281 29.5508 19.5696 28.4226C21.036 23.6102 24.3501 20.6399 29.3929 19.5205C33.1704 18.6832 36.5577 19.688 39.6126 21.8827C40.7468 22.6994 41.7133 23.6778 42.5547 24.7707L42.6493 24.8911C42.6858 24.9352 42.7224 24.9763 42.759 25.0145C42.8017 25.1967 42.884 25.3495 43.0852 25.4112L43.07 25.4347C43.4602 26.3278 43.9938 27.1651 44.259 28.1112C44.317 28.3139 44.4237 28.5078 44.3322 28.7898L44.3353 28.7957Z" fill="white" />
+                                                    </g>
+                                                    <defs>
+                                                        <filter id="filter0_i_995_15198" x="0" y="0" width="72" height="64" filterUnits="userSpaceOnUse" colorInterpolationFilters="sRGB">
+                                                            <feFlood floodOpacity="0" result="BackgroundImageFix" />
+                                                            <feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape" />
+                                                            <feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha" />
+                                                            <feOffset dx="8" />
+                                                            <feGaussianBlur stdDeviation="4" />
+                                                            <feComposite in2="hardAlpha" operator="arithmetic" k2="-1" k3="1" />
+                                                            <feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.25 0" />
+                                                            <feBlend mode="normal" in2="shape" result="effect1_innerShadow_995_15198" />
+                                                        </filter>
+                                                        <linearGradient id="paint0_linear_995_15198" x1="31.6091" y1="2.45782" x2="32.4131" y2="64.1208" gradientUnits="userSpaceOnUse">
+                                                            <stop stopColor="#F68B46" />
+                                                            <stop offset="0.47" stopColor="#EE5A87" />
+                                                            <stop offset="1" stopColor="#C24F9D" />
+                                                        </linearGradient>
+                                                    </defs>
+                                                </svg>
+                                            </div>
+                                            <div className="tool-suggestion-card">
+                                                <div className="tool-suggestion-header">
+                                                    <Zap size={14} className="tool-suggestion-zap" />
+                                                    <span className="tool-suggestion-title">Suggestion d'outil</span>
+                                                </div>
+                                                {pendingSuggestions.map((suggestion, idx) => (
+                                                    <div key={idx} className="tool-suggestion-item">
+                                                        <div className="tool-suggestion-icon">
+                                                            {getToolSuggestionIcon(suggestion.tool)}
+                                                        </div>
+                                                        <div className="tool-suggestion-content">
+                                                            <div className="tool-suggestion-tool-name">
+                                                                {getToolSuggestionLabel(suggestion.tool)}
+                                                            </div>
+                                                            <div className="tool-suggestion-reason">
+                                                                {suggestion.reason}
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                ))}
+                                                <div className="tool-suggestion-actions">
+                                                    <button
+                                                        className="tool-suggestion-btn tool-suggestion-accept"
+                                                        onClick={() => handleAcceptSuggestion(pendingSuggestions[0]?.tool)}
+                                                    >
+                                                        <Check size={14} />
+                                                        Activer
+                                                    </button>
+                                                    <button
+                                                        className="tool-suggestion-btn tool-suggestion-refuse"
+                                                        onClick={handleRefuseSuggestion}
+                                                    >
+                                                        <X size={14} />
+                                                        Continuer sans
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {/* Live Activity Timeline */}
+                                    {(isStreaming || isAssistantTyping) && activitySteps.length > 0 && (
+                                        <div className="message-row-modern message-row-assistant-modern">
+                                            <div style={{ width: '28px', flexShrink: 0 }} />
+                                            <div className={`activity-timeline ${showActivity ? "expanded" : "collapsed"}`}>
+                                                <button
+                                                    className="activity-toggle"
+                                                    onClick={() => setShowActivity(!showActivity)}
+                                                >
+                                                    <Zap size={12} />
+                                                    <span>
+                                                        {activitySteps.length} {activitySteps.length > 1 ? "steps" : "step"}
+                                                    </span>
+                                                    <ChevronDown
+                                                        size={12}
+                                                        className={showActivity ? "rotated" : ""}
+                                                    />
+                                                </button>
+                                                {showActivity && (
+                                                    <div className="activity-steps">
+                                                        {activitySteps.map((step) => (
+                                                            <div
+                                                                key={step.id}
+                                                                className={`activity-step ${step.status}`}
+                                                            >
+                                                                <span className="activity-step-icon">
+                                                                    {step.status === "running" ? (
+                                                                        <Loader2 size={12} className="spinning" />
+                                                                    ) : (
+                                                                        <Check size={12} />
+                                                                    )}
+                                                                </span>
+                                                                <span className="activity-step-label">
+                                                                    {step.label}
+                                                                </span>
+                                                                {step.duration_ms != null && (
+                                                                    <span className="activity-step-duration">
+                                                                        {(step.duration_ms / 1000).toFixed(1)}s
+                                                                    </span>
+                                                                )}
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </div>
+                                    )}
+
                                     {isAssistantTyping && !isStreaming && (
                                         <div className="message-row-modern message-row-assistant-modern">
-                                            <div style={{ marginRight: '12px', flexShrink: 0 }}>
-                                                <svg width="40" height="40" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                            <div style={{ marginRight: '10px', flexShrink: 0, marginTop: '2px' }}>
+                                                <svg width="28" height="28" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
                                                     <g filter="url(#filter0_i_995_15198)">
                                                         <rect width="64" height="64" rx="32" fill="url(#paint0_linear_995_15198)" />
                                                         <path d="M47.4664 27.3796C47.003 25.6139 46.2225 23.9951 45.0761 22.5408C42.4572 19.0181 38.9144 16.9057 34.4845 16.2036C32.7924 15.9333 31.082 15.9421 29.3685 16.1712C26.0453 16.6149 23.219 17.9957 20.8165 20.2198C18.1854 22.6524 16.5695 25.608 16.1152 29.0836C15.9018 30.7113 15.8622 32.3888 17.1091 33.7668C18.0787 35.2122 19.5818 35.7117 21.2373 35.7499C24.0544 35.8145 26.8746 35.7734 29.6948 35.7734C30.8137 35.7734 31.7893 35.4091 32.6796 34.7422C33.6247 34.0341 34.2253 33.0411 35.0546 32.239C35.8016 31.5163 36.5272 30.8728 37.6309 30.6319C39.7468 30.1677 41.5913 30.6496 43.2194 31.9393C44.3017 32.7972 44.6341 34.04 44.1615 35.1711C43.756 36.1494 43.0426 36.8986 42.1035 37.4333C40.9175 38.1091 39.5913 38.206 38.262 38.2119C34.3808 38.2266 30.4996 38.2178 26.6185 38.2207C25.7038 38.2207 25.1215 38.632 24.9904 39.4223C24.8745 40.1098 24.9965 40.7621 25.5727 41.2556C26.152 41.7492 26.7465 42.2281 27.338 42.7099C29.3045 44.3023 31.2679 45.8976 33.2436 47.4812C33.4753 47.6663 33.7467 47.8279 34.0271 47.9307C34.6705 48.1687 35.3503 47.7662 35.5607 47.1433C35.8199 46.3736 35.5363 45.8124 34.9723 45.313C33.5515 44.0585 32.1277 42.8069 30.71 41.5494C30.6033 41.4554 30.399 41.4114 30.457 41.1704C30.7801 41.1704 31.1033 41.1704 31.4295 41.1704C34.1247 41.1704 36.8229 41.1734 39.5181 41.1763C43.2743 41.1763 46.1646 38.87 47.2713 35.6706C48.2134 32.9471 48.2012 30.1677 47.4695 27.3884L47.4664 27.3796ZM42.9297 25.0557C42.884 25.038 42.8261 25.0263 42.7651 25.0204C42.8261 25.0263 42.881 25.038 42.9297 25.0557ZM44.3353 28.7957C43.1096 28.164 41.8566 27.647 40.4541 27.5911C37.7711 27.1269 35.3595 27.6235 33.3229 29.4509C32.5515 30.0414 31.9966 30.8288 31.3228 31.5075C30.6033 32.2331 29.7679 32.5857 28.7191 32.5739C26.7404 32.5504 24.7648 32.5592 22.7861 32.5739C22.1092 32.5798 21.4507 32.4887 20.7982 32.3301C20.7464 32.3242 20.6976 32.3213 20.6458 32.3154C20.6031 32.2155 20.533 32.145 20.4141 32.1391L20.2068 32.0187C20.1549 32.051 20.1122 32.0657 20.0818 32.0686C20.1153 32.0657 20.1549 32.051 20.2068 32.0187C20.1549 31.9158 20.0726 31.8659 19.9568 31.8571C19.9171 31.8071 19.8775 31.7572 19.8409 31.7072C19.1061 30.6613 19.2281 29.5508 19.5696 28.4226C21.036 23.6102 24.3501 20.6399 29.3929 19.5205C33.1704 18.6832 36.5577 19.688 39.6126 21.8827C40.7468 22.6994 41.7133 23.6778 42.5547 24.7707L42.6493 24.8911C42.6858 24.9352 42.7224 24.9763 42.759 25.0145C42.8017 25.1967 42.884 25.3495 43.0852 25.4112L43.07 25.4347C43.4602 26.3278 43.9938 27.1651 44.259 28.1112C44.317 28.3139 44.4237 28.5078 44.3322 28.7898L44.3353 28.7957Z" fill="white" />
@@ -3597,7 +4633,7 @@ export default function ChatInterface({
                     </div>
 
                     {/* New Input Box — refactored (Option B) */}
-                    <div className="input-section-wrapper">
+                    <div className={`input-section-wrapper ${isStreaming ? 'input-streaming' : ''}`}>
                         <div className="input-box-new">
                             {error && (
                                 <div className="error-banner-modern">
@@ -3608,25 +4644,7 @@ export default function ChatInterface({
 
 
 
-                            {/* Live Voice Transcript */}
-                            {isVoiceActive && (userTranscript || aiTranscript) && (
-                                <div className="voice-transcript-container">
-                                    <div className="voice-transcript-label">
-                                        <span className="voice-transcript-dot" />
-                                        <span>Live Voice</span>
-                                    </div>
-                                    {userTranscript && (
-                                        <div className="voice-transcript-text user">
-                                            🎤 {userTranscript}
-                                        </div>
-                                    )}
-                                    {aiTranscript && (
-                                        <div className="voice-transcript-text ai">
-                                            🤖 {aiTranscript}
-                                        </div>
-                                    )}
-                                </div>
-                            )}
+                            {/* Voice Assistant Overlay (replaces inline transcript) */}
 
                             {/* Fork Banner — shown in read-only mode */}
                             {isReadOnly && activeConversationId && (
@@ -3670,22 +4688,141 @@ export default function ChatInterface({
                             {/* Textarea / Input area */}
                             <div className="input-textarea-wrapper">
                                 {/* @Mention Dropdown */}
-                                {showAgentDropdown && filteredAgents.length > 0 && (
+                                {showAgentDropdown && (agents.length > 0 || contacts.length > 0) && (
                                     <div className="agent-dropdown-modern">
-                                        {filteredAgents.map((agent) => (
-                                            <div
-                                                key={String(agent.id)}
-                                                className="agent-dropdown-item-modern"
-                                                onClick={() => selectAgent(agent)}
+                                        <div className="agent-dropdown-tabs">
+                                            <button
+                                                className={`agent-dropdown-tab ${dropdownTab === "agents" ? "active" : ""}`}
+                                                onClick={() => setDropdownTab("agents")}
                                             >
-                                                <span className="agent-avatar-modern">
-                                                    {(agent.name || `Agent ${agent.id}`)[0].toUpperCase()}
-                                                </span>
-                                                <span className="agent-name-modern">
-                                                    {agent.name || `Agent ${agent.id}`}
-                                                </span>
+                                                <FaRobot size={11} />
+                                                Agents
+                                            </button>
+                                            <button
+                                                className={`agent-dropdown-tab ${dropdownTab === "teams" ? "active" : ""}`}
+                                                onClick={() => setDropdownTab("teams")}
+                                            >
+                                                <FaUsers size={11} />
+                                                Teams
+                                            </button>
+                                            <button
+                                                className={`agent-dropdown-tab ${dropdownTab === "contacts" ? "active" : ""}`}
+                                                onClick={() => { setDropdownTab("contacts"); setShowAddContact(false); }}
+                                            >
+                                                <FaAddressBook size={11} />
+                                                Contacts
+                                            </button>
+                                        </div>
+
+                                        {/* Agents & Teams tab content */}
+                                        {dropdownTab !== "contacts" && (
+                                            <>
+                                                {filteredAgents.length > 0 ? (
+                                                    filteredAgents.map((agent) => (
+                                                        <div
+                                                            key={String(agent.id)}
+                                                            className={`agent-dropdown-item-modern ${agent.isTeam ? "agent-dropdown-team" : ""}`}
+                                                            onClick={() => selectAgent(agent)}
+                                                        >
+                                                            <span className={`agent-avatar-modern ${agent.isTeam ? "agent-avatar-team" : ""}`}>
+                                                                {agent.isTeam ? <FaUsers size={14} /> : (agent.name || `Agent ${agent.id}`)[0].toUpperCase()}
+                                                            </span>
+                                                            <span className="agent-name-modern">
+                                                                {agent.name || `Agent ${agent.id}`}
+                                                            </span>
+                                                            {agent.isTeam && <span className="agent-team-badge">Team</span>}
+                                                        </div>
+                                                    ))
+                                                ) : (
+                                                    <div className="agent-dropdown-empty">
+                                                        {dropdownTab === "teams" ? "Aucune team" : "Aucun agent"}
+                                                    </div>
+                                                )}
+                                            </>
+                                        )}
+
+                                        {/* Contacts tab content */}
+                                        {dropdownTab === "contacts" && (
+                                            <div className="contacts-tab-content">
+                                                {filteredContacts.length > 0 ? (
+                                                    filteredContacts.map((contact) => (
+                                                        <div
+                                                            key={contact.id}
+                                                            className="agent-dropdown-item-modern contact-item"
+                                                            onClick={() => selectContact(contact)}
+                                                        >
+                                                            <span className="agent-avatar-modern contact-avatar">
+                                                                <FaEnvelope size={12} />
+                                                            </span>
+                                                            <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0 }}>
+                                                                <span className="agent-name-modern" style={{ fontSize: 13 }}>
+                                                                    {contact.name || contact.email}
+                                                                </span>
+                                                                {contact.name && (
+                                                                    <span style={{ fontSize: 11, opacity: 0.6, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                                                        {contact.email}
+                                                                    </span>
+                                                                )}
+                                                            </div>
+                                                            {contact.label && (
+                                                                <span className="agent-team-badge" style={{ background: '#E0E7FF', color: '#4338CA', fontSize: 10 }}>
+                                                                    {contact.label}
+                                                                </span>
+                                                            )}
+                                                            <button
+                                                                className="contact-delete-btn"
+                                                                onClick={(e) => handleDeleteContact(contact.id, e)}
+                                                                title="Supprimer"
+                                                            >
+                                                                <FaTrash size={10} />
+                                                            </button>
+                                                        </div>
+                                                    ))
+                                                ) : (
+                                                    <div className="agent-dropdown-empty">
+                                                        Aucun contact
+                                                    </div>
+                                                )}
+
+                                                {/* Add contact form */}
+                                                {showAddContact ? (
+                                                    <div className="add-contact-form">
+                                                        <input
+                                                            type="text"
+                                                            placeholder="Nom (optionnel)"
+                                                            value={newContactName}
+                                                            onChange={(e) => setNewContactName(e.target.value)}
+                                                            className="add-contact-input"
+                                                            onClick={(e) => e.stopPropagation()}
+                                                        />
+                                                        <input
+                                                            type="email"
+                                                            placeholder="Email *"
+                                                            value={newContactEmail}
+                                                            onChange={(e) => setNewContactEmail(e.target.value)}
+                                                            className="add-contact-input"
+                                                            onClick={(e) => e.stopPropagation()}
+                                                            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleAddContact(); } }}
+                                                        />
+                                                        <div style={{ display: 'flex', gap: 6 }}>
+                                                            <button className="add-contact-save-btn" onClick={(e) => { e.stopPropagation(); handleAddContact(); }}>
+                                                                <FaCheck size={10} /> Ajouter
+                                                            </button>
+                                                            <button className="add-contact-cancel-btn" onClick={(e) => { e.stopPropagation(); setShowAddContact(false); }}>
+                                                                <FaTimes size={10} />
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                ) : (
+                                                    <button
+                                                        className="add-contact-btn"
+                                                        onClick={(e) => { e.stopPropagation(); setShowAddContact(true); }}
+                                                    >
+                                                        <FaPlus size={10} /> Nouveau contact
+                                                    </button>
+                                                )}
                                             </div>
-                                        ))}
+                                        )}
                                     </div>
                                 )}
 
@@ -3895,50 +5032,26 @@ export default function ChatInterface({
                                     )}
                                 </div>
 
-                                {/* Right Controls: Voice + Send */}
+                                {/* Right Controls: Quota + Voice + Send */}
                                 <div className="input-right-controls">
+                                    {userId && (
+                                        <QuotaIndicator userId={userId} refreshTrigger={quotaRefresh} onQuotaChange={handleQuotaChange} />
+                                    )}
                                     <button
                                         className={`microphone-btn-new ${isVoiceActive ? 'recording' : ''}`}
-                                        onClick={() => {
-                                            if (isVoiceActive) {
-                                                stopVoice();
-                                            } else if (selectedAgent && userId) {
-                                                startVoice(
-                                                    String(selectedAgent),
-                                                    userId,
-                                                    effectiveWorkspaceId || undefined,
-                                                    conversationId || null,
-                                                    {
-                                                        enable_web_search: webSearchEnabled,
-                                                        enable_code_interpreter: codeIntegratorEnabled,
-                                                        enable_workspace_files: enableWorkspaceFiles,
-                                                    }
-                                                );
-                                            } else if (userId) {
-                                                startVoice(
-                                                    "1",
-                                                    userId,
-                                                    effectiveWorkspaceId || undefined,
-                                                    conversationId || null,
-                                                    {
-                                                        enable_web_search: webSearchEnabled,
-                                                        enable_code_interpreter: codeIntegratorEnabled,
-                                                        enable_workspace_files: enableWorkspaceFiles,
-                                                    }
-                                                );
-                                            }
-                                        }}
+                                        onClick={() => setIsVoiceOverlayOpen(true)}
                                         disabled={isSending}
                                         type="button"
-                                        title={isVoiceActive ? 'Stop voice chat' : 'Start voice chat'}
+                                        title={isVoiceActive ? 'Ouvrir l\'assistant vocal' : 'Démarrer l\'assistant vocal'}
                                     >
                                         {isVoiceActive ? <FaStop /> : <MicrophoneIcon />}
                                     </button>
                                     <button
                                         type="button"
                                         onClick={() => handleSend()}
-                                        disabled={(!input.trim() && !selectedFile) || isSending}
-                                        className="send-btn-new"
+                                        disabled={(!input.trim() && !selectedFile) || isSending || quotaExceeded}
+                                        className={`send-btn-new${quotaExceeded ? ' quota-blocked' : ''}`}
+                                        title={quotaExceeded ? 'Quota mensuel dépassé' : 'Envoyer'}
                                     >
                                         {isSending ? <div className="spinner-new"></div> : <SendIcon />}
                                     </button>
@@ -4055,7 +5168,7 @@ export default function ChatInterface({
                     position: "absolute",
                     left: "-99999px",
                     top: 0,
-                    width: "800px",
+                    width: "1200px",
                 }}
             ></div>
             {/* Modal de création d'agent */}
@@ -5440,6 +6553,20 @@ export default function ChatInterface({
                     document.body
                 )
             }
+            {/* ── Voice Assistant Overlay ────────────────────────────── */}
+            <VoiceAssistantOverlay
+                isOpen={isVoiceOverlayOpen}
+                isVoiceActive={isVoiceActive}
+                userTranscript={userTranscript}
+                aiTranscript={aiTranscript}
+                isAiSpeaking={isAiSpeaking}
+                onStart={handleStartVoice}
+                onStop={stopVoice}
+                onClose={() => {
+                    stopVoice();
+                    setIsVoiceOverlayOpen(false);
+                }}
+            />
         </div >
     );
 }

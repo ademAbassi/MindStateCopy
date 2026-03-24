@@ -1,4 +1,6 @@
 # ai/src/agents/insight_agent/services/conversation_service.py
+import json
+import time
 from typing import Optional, Tuple, List, AsyncGenerator
 
 from fastapi import HTTPException
@@ -262,17 +264,49 @@ def get_conversation_messages(conversation_id: str):
     return HistoryResponse(conversation_id=conversation_id, messages=messages)
 
 
+_TOOL_LABELS = {
+    "web_search": "Recherche web...",
+    "tavily_search_results_json": "Recherche web...",
+    "generate_full_report": "Génération du rapport...",
+    "generate_swot": "Analyse SWOT...",
+    "show_graphics": "Création des visualisations...",
+    "show_graph": "Création du graphique...",
+    "scrape_website": "Extraction de données web...",
+}
+
+
+def _tool_label(tool_name: str, event: str) -> str:
+    """Get a user-friendly label for a tool event."""
+    if event == "end":
+        mapping = {
+            "web_search": "Recherche web terminée",
+            "tavily_search_results_json": "Recherche web terminée",
+            "generate_full_report": "Rapport généré",
+            "generate_swot": "Analyse SWOT terminée",
+            "show_graphics": "Visualisations créées",
+            "show_graph": "Graphique créé",
+            "scrape_website": "Extraction terminée",
+        }
+        return mapping.get(tool_name, f"{tool_name} terminé")
+    return _TOOL_LABELS.get(tool_name, f"{tool_name}...")
+
+
+def _emit(data: dict) -> str:
+    """Serialize a dict to a NDJSON line."""
+    return json.dumps(data, ensure_ascii=False) + "\n"
+
+
 async def stream_agent_response(
     conversation_id: str,
     question: str,
     db: Session,
 ) -> AsyncGenerator[str, None]:
-    """ Async generator that streams agent response tokens """
+    """ Async generator that streams agent response tokens as NDJSON """
     log.info(f"[CONVERSATION_SERVICE] Streaming for conversation: {conversation_id}")
-    
+
     # Set tool context for report persistence
     set_tool_context(conversation_id, db)
-    
+
     try:
         # Get chat history from database
         chat_history = get_chat_history(conversation_id)
@@ -284,27 +318,58 @@ async def stream_agent_response(
         messages.append(HumanMessage(content=question))
 
         log.debug(f"[CONVERSATION_SERVICE] Passing {len(messages)} messages to agent")
-        
+
         # Save user message before streaming
         chat_history.add_user_message(question)
-        
+
         # Create agent
         agent = create_insight_agent()
-        
+
         # Accumulate full response
         full_response = ""
-        
+        step_start_times = {}
+
         # Stream tokens using astream_events
         async for event in agent.astream_events(
             {"messages": messages},
             version="v2"
         ):
-            if event["event"] == "on_chat_model_stream":
+            kind = event["event"]
+
+            if kind == "on_chat_model_stream":
                 chunk = event["data"].get("chunk")
                 if chunk and hasattr(chunk, "content") and chunk.content:
                     full_response += chunk.content
-                    yield chunk.content
-        
+                    yield _emit({"type": "token", "content": chunk.content})
+
+            elif kind == "on_tool_start":
+                run_id = str(event.get("run_id", ""))
+                tool_name = event.get("name", "unknown")
+                step_start_times[run_id] = time.time()
+                log.debug(f"[CONVERSATION_SERVICE] Tool start: {tool_name} ({run_id})")
+                yield _emit({
+                    "type": "step",
+                    "event": "start",
+                    "id": run_id,
+                    "name": tool_name,
+                    "label": _tool_label(tool_name, "start"),
+                })
+
+            elif kind == "on_tool_end":
+                run_id = str(event.get("run_id", ""))
+                tool_name = event.get("name", "unknown")
+                started = step_start_times.pop(run_id, None)
+                duration_ms = int((time.time() - started) * 1000) if started else None
+                log.debug(f"[CONVERSATION_SERVICE] Tool end: {tool_name} ({run_id}) - {duration_ms}ms")
+                yield _emit({
+                    "type": "step",
+                    "event": "end",
+                    "id": run_id,
+                    "name": tool_name,
+                    "label": _tool_label(tool_name, "end"),
+                    "duration_ms": duration_ms,
+                })
+
         # Save AI response after streaming completes
         if full_response:
             chat_history.add_ai_message(full_response)

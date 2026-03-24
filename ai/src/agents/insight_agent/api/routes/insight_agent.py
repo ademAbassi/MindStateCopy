@@ -39,7 +39,7 @@ async def start_chat(
         log.info(f"[INSIGHT_V2] Returning streaming response")
         return StreamingResponse(
             stream_agent_response(conversation.id, request.question, db),
-            media_type="text/plain",
+            media_type="application/x-ndjson",
             headers={"X-Conversation-Id": conversation.id}
         )
     
@@ -70,7 +70,7 @@ async def continue_chat(
         log.info(f"[INSIGHT_V2] Returning streaming response")
         return StreamingResponse(
             stream_agent_response(conversation_id, request.question, db),
-            media_type="text/plain",
+            media_type="application/x-ndjson",
             headers={"X-Conversation-Id": conversation_id}
         )
     

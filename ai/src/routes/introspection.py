@@ -4,6 +4,9 @@ from sqlalchemy.orm import Session
 from starlette.middleware.base import BaseHTTPMiddleware
 import requests
 import os
+import threading
+from collections import OrderedDict
+from datetime import datetime, timezone
 
 from ai.src.data.db import get_db
 from ai.src.debug import debug_request
@@ -11,12 +14,150 @@ from ai.src.platform_core.db.models import UserModel
 from ai.src.utils import log
 from ai.src.utils.signed_urls import verify_signed_url
 
+# ── Login notification helpers ────────────────────────────────────────────
+
+# Bounded cache of seen session_states (max 10k entries)
+_seen_sessions: OrderedDict = OrderedDict()
+_SESSIONS_MAX = 10_000
+_sessions_lock = threading.Lock()
+
+
+def _session_is_new(session_id: str) -> bool:
+    """Returns True and registers the session if it hasn't been seen before."""
+    with _sessions_lock:
+        if session_id in _seen_sessions:
+            return False
+        _seen_sessions[session_id] = True
+        if len(_seen_sessions) > _SESSIONS_MAX:
+            _seen_sessions.popitem(last=False)
+        return True
+
+
+def _send_login_notification(email: str, name: str, ip: str) -> None:
+    """Sends a login notification email via Microsoft Graph (runs in background thread)."""
+    tenant  = os.getenv("MICROSOFT_TENANT_ID")
+    client  = os.getenv("MICROSOFT_CLIENT_ID")
+    secret  = os.getenv("MICROSOFT_CLIENT_SECRET")
+    sender  = os.getenv("SENDER_EMAIL", "dev@mindstate.tech")
+
+    now_str = datetime.now(timezone.utc).strftime("%d/%m/%Y &agrave; %H:%M UTC")
+
+    html = f"""<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8"/>
+  <style>@import url('https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap');</style>
+</head>
+<body style="margin:0;padding:0;background:#f4f3ff;font-family:'DM Sans',Arial,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:#06000f;">
+    <tr><td align="center" style="padding:28px 20px 22px;">
+      <div style="font-size:28px;font-weight:800;color:#ffffff;letter-spacing:-1px;font-family:'Syne',Arial,sans-serif;">
+        Intelligo<span style="color:#a78bfa;">!</span>
+      </div>
+      <div style="font-size:10px;color:rgba(255,255,255,0.4);text-transform:uppercase;letter-spacing:3px;margin-top:5px;font-family:'DM Sans',Arial,sans-serif;">
+        by Mindstate AI
+      </div>
+    </td></tr>
+  </table>
+  <table width="100%" cellpadding="0" cellspacing="0">
+    <tr><td align="center" style="padding:36px 20px;">
+      <table width="520" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:14px;border:1px solid #e5e7eb;overflow:hidden;box-shadow:0 4px 20px rgba(0,0,0,0.06);">
+        <tr><td style="padding:36px 36px 28px;">
+
+          <table cellpadding="0" cellspacing="0" style="margin-bottom:20px;">
+            <tr><td style="background:#faf5ff;border:1.5px solid #e9d5ff;border-radius:12px;padding:12px 16px;">
+              <span style="font-size:20px;font-weight:900;color:#0d0122;font-family:Arial,sans-serif;">
+                Nouvelle connexion d&eacute;tect&eacute;e
+              </span>
+            </td></tr>
+          </table>
+
+          <p style="font-size:14px;color:#6b7280;margin:0 0 24px 0;line-height:1.6;font-family:Arial,sans-serif;">
+            Bonjour <strong>{name}</strong>, une connexion &agrave; votre compte Intelligo! vient d&apos;&ecirc;tre enregistr&eacute;e.
+          </p>
+
+          <table cellpadding="0" cellspacing="0" width="100%" style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:10px;margin-bottom:22px;">
+            <tr>
+              <td style="padding:12px 16px;font-size:12px;font-weight:600;color:#6b7280;width:130px;border-bottom:1px solid #e5e7eb;font-family:Arial,sans-serif;">Date &amp; heure</td>
+              <td style="padding:12px 16px;font-size:14px;font-weight:600;color:#0d0122;border-bottom:1px solid #e5e7eb;font-family:Arial,sans-serif;">{now_str}</td>
+            </tr>
+            <tr>
+              <td style="padding:12px 16px;font-size:12px;font-weight:600;color:#6b7280;font-family:Arial,sans-serif;">Adresse IP</td>
+              <td style="padding:12px 16px;font-size:14px;font-weight:600;color:#0d0122;font-family:monospace;">{ip}</td>
+            </tr>
+          </table>
+
+          <table cellpadding="0" cellspacing="0" width="100%" style="background:#fffbeb;border:1.5px solid #fde68a;border-radius:10px;margin-bottom:26px;">
+            <tr><td style="padding:14px 16px;">
+              <p style="font-size:13px;color:#92400e;margin:0;line-height:1.6;font-family:Arial,sans-serif;">
+                <strong>Ce n&apos;&eacute;tait pas vous&nbsp;?</strong>
+                Changez imm&eacute;diatement votre mot de passe ou contactez
+                <a href="mailto:support@mindstate.tech" style="color:#7c3aed;font-weight:600;">support@mindstate.tech</a>
+              </p>
+            </td></tr>
+          </table>
+
+          <table cellpadding="0" cellspacing="0" width="100%">
+            <tr><td align="center">
+              <a href="https://ai.mindstate.tech"
+                 style="display:inline-block;background:#0d0122;color:#ffffff;font-size:14px;font-weight:700;
+                        text-decoration:none;padding:13px 32px;border-radius:10px;font-family:Arial,sans-serif;">
+                Acc&eacute;der &agrave; la plateforme
+              </a>
+            </td></tr>
+          </table>
+
+        </td></tr>
+        <tr><td style="background:#f9fafb;border-top:1px solid #f3f4f6;padding:16px 36px;text-align:center;">
+          <p style="font-size:11px;color:#9ca3af;margin:0;line-height:1.6;font-family:Arial,sans-serif;">
+            Cet e-mail est envoy&eacute; automatiquement pour votre s&eacute;curit&eacute;.<br/>
+            &copy; 2026 Mindstate SARL &mdash; Intelligo!
+          </p>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body></html>"""
+
+    try:
+        token_resp = requests.post(
+            f"https://login.microsoftonline.com/{tenant}/oauth2/v2.0/token",
+            data={
+                "client_id": client,
+                "client_secret": secret,
+                "scope": "https://graph.microsoft.com/.default",
+                "grant_type": "client_credentials",
+            },
+            timeout=10,
+        )
+        token_resp.raise_for_status()
+        access_token = token_resp.json()["access_token"]
+
+        requests.post(
+            f"https://graph.microsoft.com/v1.0/users/{sender}/sendMail",
+            headers={"Authorization": f"Bearer {access_token}"},
+            json={
+                "message": {
+                    "subject": "🔐 Nouvelle connexion à votre compte Intelligo!",
+                    "body": {"contentType": "HTML", "content": html},
+                    "toRecipients": [{"emailAddress": {"address": email}}],
+                }
+            },
+            timeout=15,
+        )
+    except Exception as e:
+        log.warning(f"[login-notif] email failed for {email}: {e}")
+
 
 WHITELIST = [
     "/docs",
     "/openapi.json",
     "/health",
     "/ai/api/finance-agent/v2/reports/",  # Finance report PDFs — public permanent links
+    "/ai/auth/microsoft/callback",         # Microsoft OAuth callback — no auth required
+    "/ai/registration/notify",             # SaaS signup — called from static payment page (no auth token)
+    "/ai/registration/activate",           # Activation link from admin email
 ]
 #open this links expire when you try to open it in browser it related to the signed url that we generate for the report and chart, these links are protected by signature and expiration time .
 SIGNED_URL_PATHS = [
@@ -154,6 +295,19 @@ class KeycloakIntrospectionMiddleware(BaseHTTPMiddleware):
 
         # (Optional) consume in Redis here
         # redis.decrby(f"user:{data['sub']}:requests", REQUEST_COST)
+
+        # ── Login notification (once per session) ──────────────────────────
+        session_id = data.get("session_state")
+        user_email = data.get("email")
+        if session_id and user_email and _session_is_new(session_id):
+            display_name = data.get("given_name") or data.get("preferred_username") or user_email
+            client_ip    = request.headers.get("X-Forwarded-For", request.client.host if request.client else "—")
+            ip           = client_ip.split(",")[0].strip()
+            threading.Thread(
+                target=_send_login_notification,
+                args=(user_email, display_name, ip),
+                daemon=True,
+            ).start()
 
         # Attach user to request
         request.state.user = data

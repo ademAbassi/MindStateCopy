@@ -24,12 +24,13 @@ from .agents.insurance_agent.api.routes.chat_routes import router as insurance_r
 from .clients.llm_middleware import LlmMonitorMiddleware
 from .data.db import SessionLocal
 
-from .generic_agents.api.routes import llms, files_v2, agents, chat, conversations as conv_v2, llm_gateway, realtime
+from .generic_agents.api.routes import llms, files_v2, agents, chat, conversations as conv_v2, llm_gateway, realtime, teams as agent_teams, contacts as email_contacts
 
 from .platform_core.api.routes import profile
 from .platform_core.api.routes import clients, users, workspaces
+from .platform_core.api.routes import microsoft_auth
 
-from .routes import documents, email_relay, notifications, embed, usage
+from .routes import documents, email_relay, notifications, embed, usage, registration_emails, admin_registrations
 from .routes.introspection import KeycloakIntrospectionMiddleware
 
 from .translator.api.routes import router as translator
@@ -44,6 +45,23 @@ load_dotenv()
 async def lifespan(app):
     """Start scheduler on app startup, stop on shutdown."""
     start_scheduler()
+
+    # Check for embedding dimension mismatch
+    try:
+        from .agents.bank_chat.utils.embeddings import get_embedding_dim
+        from .clients.vector.qdrant_storage import get_collection_dim
+
+        dim_expected = get_embedding_dim()
+        dim_actual = get_collection_dim()
+        if dim_actual and dim_actual != dim_expected:
+            log.warning(
+                f"⚠️ EMBEDDING DIMENSION MISMATCH: Qdrant collection has {dim_actual}d vectors "
+                f"but current provider expects {dim_expected}d. "
+                f"Hit POST /ai/api/bank-agent/rag/reindex to re-embed all documents."
+            )
+    except Exception as e:
+        log.warning(f"Could not check embedding dimensions on startup: {e}")
+
     yield
     stop_scheduler()
 
@@ -77,6 +95,8 @@ api_router.include_router(email_relay.router)
 api_router.include_router(embed.router)
 api_router.include_router(notifications.router)
 api_router.include_router(usage.router)
+api_router.include_router(registration_emails.router)
+api_router.include_router(admin_registrations.router)
 log.info("Email Relay API initialized")
 
 
@@ -96,6 +116,8 @@ api_router.include_router(files_v2.router)
 api_router.include_router(chat.router)
 api_router.include_router(conv_v2.router)
 api_router.include_router(realtime.router)
+api_router.include_router(agent_teams.router)
+api_router.include_router(email_contacts.router)
 log.info("Generic agents API initialized")
 
 
@@ -166,4 +188,11 @@ log.info("Scrapper Chat Agent API initialized")
 
 
 app.include_router(api_router)
+
+# Microsoft OAuth callback — mounted at root level (/ai/auth/microsoft/callback)
+# Must be accessible without Keycloak token (Microsoft redirects here)
+api_router_public = APIRouter(prefix="/ai")
+api_router_public.include_router(microsoft_auth.router)
+app.include_router(api_router_public)
+
 app.add_middleware(LlmMonitorMiddleware, db_session_factory=SessionLocal)

@@ -83,6 +83,7 @@ CMD google-chrome-stable \
       --headless \
       --disable-gpu \
       --no-sandbox \
+
       --disable-dev-shm-usage \
       --remote-debugging-address=0.0.0.0 \
       --remote-debugging-port=9222 \

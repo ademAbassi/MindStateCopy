@@ -1,7 +1,9 @@
 # ai/src/agents/scrapper/api/routes/tenders.py
-from typing import Optional
+import asyncio
+from typing import Optional, Dict, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import StreamingResponse
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
@@ -13,7 +15,7 @@ from ...services.normalization_service import normalize_and_persist_all
 from ...scheduler import get_scheduler_status, toggle_scheduler
 from ...utils.logger import log
 from ..schemas.tender import (TenderSummary, TenderDetail, TenderListResponse, ScrapeResponse, NormalizeResponse,
-                              StatsResponse, SchedulerStatusResponse, SchedulerToggleResponse)
+                              StatsResponse, SchedulerStatusResponse, SchedulerToggleResponse, PipelineStepEvent)
 
 
 router = APIRouter(prefix="/api/scrapper", tags=["Tenders"])
@@ -49,18 +51,65 @@ def trigger_normalization(db: Session = Depends(get_db)):
             total_pending=result["total_pending"],
             normalized=result["normalized"],
             failed=result["failed"],
+            skipped=result.get("skipped", 0),
         )
     except Exception as e:
         log.error(f"[TENDERS] Normalization failed: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 
+@router.post("/run-pipeline")
+def run_pipeline(db: Session = Depends(get_db)):
+    """Run full pipeline (scrape + normalize) and stream progress via SSE."""
+    log.info(f"[TENDERS] Pipeline streaming triggered via API")
+    return StreamingResponse(_pipeline_stream(db), media_type="text/event-stream")
+
+
+async def _pipeline_stream(db: Session):
+    """Generator for SSE pipeline events."""
+    def _emit(step: int, label: str, status: str, data: Optional[Dict[str, Any]] = None) -> str:
+        event = PipelineStepEvent(step=step, label=label, status=status, data=data)
+        return f"data: {event.model_dump_json()}\n\n"
+
+    total_stats: Dict[str, Any] = {"scrape": None, "normalize": None}
+
+    # Step 1: Scrape
+    yield _emit(1, "Scraping TUNEPS portal", "running")
+    await asyncio.sleep(0.1)  # small yield to ensure flush
+
+    try:
+        scrape_result = await asyncio.to_thread(scrape_and_persist, db)
+        total_stats["scrape"] = scrape_result
+        yield _emit(1, "Scraping TUNEPS portal", "done", scrape_result)
+    except Exception as e:
+        log.error(f"[TENDERS_SSE] Scrape failed: {e}")
+        yield _emit(1, "Scraping TUNEPS portal", "error", {"error": str(e)})
+        yield _emit(3, "Pipeline complete with errors", "error")
+        return
+
+    # Step 2: Normalize
+    yield _emit(2, "Normalizing tenders", "running")
+    await asyncio.sleep(0.1)
+
+    try:
+        norm_result = await asyncio.to_thread(normalize_and_persist_all, db)
+        total_stats["normalize"] = norm_result
+
+        status = "error" if norm_result.get("locked") else "done"
+        yield _emit(2, "Normalizing tenders", status, norm_result)
+    except Exception as e:
+        log.error(f"[TENDERS_SSE] Normalization failed: {e}")
+        yield _emit(2, "Normalizing tenders", "error", {"error": str(e)})
+        yield _emit(3, "Pipeline complete with errors", "error")
+        return
+
+    # Step 3: Complete
+    yield _emit(3, "Pipeline complete", "done", total_stats)
+
 # ─── Tender CRUD ─────────────────────────────────────────────────
 
 @router.get("/tenders", response_model=TenderListResponse)
 def list_tenders(
-    page: int = Query(1, ge=1),
-    page_size: int = Query(20, ge=1, le=100),
     category: Optional[str] = None,
     sector: Optional[str] = None,
     region: Optional[str] = None,
@@ -84,16 +133,12 @@ def list_tenders(
     tenders = (
         query
         .order_by(NormalizedTender.publication_date.desc())
-        .offset((page - 1) * page_size)
-        .limit(page_size)
         .all()
     )
 
     return TenderListResponse(
         tenders=[TenderSummary.model_validate(t) for t in tenders],
         total=total,
-        page=page,
-        page_size=page_size,
     )
 
 
@@ -181,10 +226,12 @@ def scheduler_status():
 
 
 @router.post("/scheduler/toggle", response_model=SchedulerToggleResponse)
-def scheduler_toggle(enable: bool = True):
-    """Enable or disable the scheduled scraping."""
-    toggle_scheduler(enable)
+def scheduler_toggle():
+    """Toggle the scheduled scraping (enable <-> disable)."""
+    current_status = get_scheduler_status()["enabled"]
+    new_status = not current_status
+    toggle_scheduler(new_status)
     return SchedulerToggleResponse(
         status="success",
-        enabled=enable,
+        enabled=new_status,
     )
