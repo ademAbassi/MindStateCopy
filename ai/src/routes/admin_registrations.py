@@ -60,6 +60,10 @@ class RejectPayload(BaseModel):
     notes: Optional[str] = None
 
 
+class ChangePlanPayload(BaseModel):
+    plan: str  # starter, pro, entreprise
+
+
 # ── Helpers ──────────────────────────────────────────────────────────────────
 
 def _enable_keycloak_user(keycloak_user_id: str, plan: str = "starter") -> bool:
@@ -231,6 +235,63 @@ def reject_registration(reg_id: int, payload: RejectPayload = None, db: Session 
     db.commit()
 
     return {"rejected": True, "email": reg.email}
+
+
+@router.put("/{reg_id}/change-plan")
+def change_plan(reg_id: int, payload: ChangePlanPayload, db: Session = Depends(get_db), _admin=Depends(_require_admin)):
+    """
+    Change a user's plan. Updates DB, Keycloak user attribute, and plan quotas.
+    """
+    if payload.plan not in PLAN_CONFIG:
+        raise HTTPException(status_code=400, detail=f"Invalid plan: {payload.plan}")
+
+    reg = db.query(PendingRegistration).filter(PendingRegistration.id == reg_id).first()
+    if not reg:
+        raise HTTPException(status_code=404, detail="Registration not found")
+
+    old_plan = reg.plan
+    plan_cfg = PLAN_CONFIG[payload.plan]
+
+    # Update registration record
+    reg.plan = payload.plan
+    reg.amount = plan_cfg["default_amount"]
+
+    # Update Keycloak user attribute
+    if reg.keycloak_user_id:
+        try:
+            token = _kc_admin_token()
+            headers = {"Authorization": f"Bearer {token}"}
+            user_resp = http_requests.get(
+                f"{KEYCLOAK_URL}/admin/realms/{KEYCLOAK_REALM}/users/{reg.keycloak_user_id}",
+                headers=headers, timeout=10,
+            )
+            user_resp.raise_for_status()
+            existing_attrs = user_resp.json().get("attributes") or {}
+            existing_attrs["plan"] = [payload.plan]
+            http_requests.put(
+                f"{KEYCLOAK_URL}/admin/realms/{KEYCLOAK_REALM}/users/{reg.keycloak_user_id}",
+                json={"attributes": existing_attrs},
+                headers=headers, timeout=10,
+            ).raise_for_status()
+        except Exception as e:
+            print(f"[admin-reg] change-plan keycloak error: {e}")
+
+    # Update plan quotas in UserModel
+    user = db.query(UserModel).filter(UserModel.email == reg.email).first()
+    if user:
+        user.requests_limit = plan_cfg["requests_limit"]
+        user.costs_limit = plan_cfg["costs_limit"]
+
+    db.commit()
+
+    return {
+        "changed": True,
+        "email": reg.email,
+        "old_plan": old_plan,
+        "new_plan": payload.plan,
+        "new_plan_label": plan_cfg["label"],
+        "amount": plan_cfg["default_amount"],
+    }
 
 
 @router.delete("/{reg_id}")
