@@ -9,6 +9,9 @@ spec:
     privateKeySecretRef:
       name: intelligo-letsencrypt-prod-key
     solvers:
+    - selector:
+        dnsZones:
+        - "intelligo.space"
     - dns01:
         cloudflare:
           email: "support@mindstate.tech"
