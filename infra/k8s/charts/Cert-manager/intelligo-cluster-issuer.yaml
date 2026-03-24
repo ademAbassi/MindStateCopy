@@ -11,6 +11,7 @@ spec:
     solvers:
     - dns01:
         cloudflare:
+          email: "support@mindstate.tech"
           apiKeySecretRef:
             name: cloudflare-api-token-secret
             key: api-token  
