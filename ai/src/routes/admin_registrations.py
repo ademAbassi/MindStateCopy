@@ -101,12 +101,20 @@ def _enable_keycloak_user(keycloak_user_id: str, plan: str = "starter", email: s
             headers=headers, timeout=10,
         )
         user_resp.raise_for_status()
-        existing_attrs = user_resp.json().get("attributes") or {}
+        user_data = user_resp.json()
+        existing_attrs = user_data.get("attributes") or {}
         existing_attrs["plan"] = [plan]
 
+        # Keycloak requires email in PUT body (user-attribute-required)
         r = http_requests.put(
             f"{KEYCLOAK_URL}/admin/realms/{KEYCLOAK_REALM}/users/{keycloak_user_id}",
-            json={"enabled": True, "attributes": existing_attrs},
+            json={
+                "enabled": True,
+                "email": user_data.get("email", email),
+                "firstName": user_data.get("firstName", ""),
+                "lastName": user_data.get("lastName", ""),
+                "attributes": existing_attrs,
+            },
             headers=headers,
             timeout=10,
         )
@@ -293,11 +301,17 @@ def change_plan(reg_id: int, payload: ChangePlanPayload, db: Session = Depends(g
                 headers=headers, timeout=10,
             )
             user_resp.raise_for_status()
-            existing_attrs = user_resp.json().get("attributes") or {}
+            user_data = user_resp.json()
+            existing_attrs = user_data.get("attributes") or {}
             existing_attrs["plan"] = [payload.plan]
             http_requests.put(
                 f"{KEYCLOAK_URL}/admin/realms/{KEYCLOAK_REALM}/users/{reg.keycloak_user_id}",
-                json={"attributes": existing_attrs},
+                json={
+                    "email": user_data.get("email", reg.email),
+                    "firstName": user_data.get("firstName", ""),
+                    "lastName": user_data.get("lastName", ""),
+                    "attributes": existing_attrs,
+                },
                 headers=headers, timeout=10,
             ).raise_for_status()
         except Exception as e:

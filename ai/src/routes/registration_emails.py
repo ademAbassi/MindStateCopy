@@ -104,10 +104,10 @@ def _disable_keycloak_user(email: str) -> tuple[bool, str]:
 
         user_id = users[0]["id"]
 
-        # Disable the account
+        # Disable the account (include email — Keycloak requires it)
         patch = requests.put(
             f"{KEYCLOAK_URL}/admin/realms/{KEYCLOAK_REALM}/users/{user_id}",
-            json={"enabled": False},
+            json={"enabled": False, "email": email},
             headers=headers,
             timeout=10,
         )
@@ -507,10 +507,14 @@ def activate_user(user_id: str, email: str, plan: str = "starter", db: Session =
         first_name = user_data.get("firstName") or email.split("@")[0]
 
         # Enable the account and set plan attribute
+        # Keycloak requires email in PUT body (user-attribute-required)
         requests.put(
             f"{KEYCLOAK_URL}/admin/realms/{KEYCLOAK_REALM}/users/{user_id}",
             json={
                 "enabled": True,
+                "email": user_data.get("email", email),
+                "firstName": user_data.get("firstName", ""),
+                "lastName": user_data.get("lastName", ""),
                 "attributes": {
                     **(user_data.get("attributes") or {}),
                     "plan": [plan],
