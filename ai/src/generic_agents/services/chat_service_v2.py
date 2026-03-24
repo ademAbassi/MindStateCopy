@@ -599,12 +599,30 @@ async def stream_agent_response(
                 run_id = str(event.get("run_id", ""))
                 tool_name = event.get("name", "unknown")
                 step_start_times[run_id] = time.time()
+                # Extract tool input for enriched display
+                tool_input = event.get("data", {}).get("input", {})
+                detail = ""
+                if tool_name in ("tavily_search_results_json", "web_search", "tavily_search"):
+                    query = tool_input.get("query", "") if isinstance(tool_input, dict) else str(tool_input)
+                    detail = f'"{query}"' if query else ""
+                elif tool_name == "send_email":
+                    to = tool_input.get("to", "") if isinstance(tool_input, dict) else ""
+                    subj = tool_input.get("subject", "") if isinstance(tool_input, dict) else ""
+                    detail = f"{to} — {subj}" if to else ""
+                elif tool_name == "generate_document":
+                    title = tool_input.get("title", "") if isinstance(tool_input, dict) else ""
+                    fmt = tool_input.get("format", "docx") if isinstance(tool_input, dict) else "docx"
+                    detail = f"{title} ({fmt.upper()})" if title else ""
+                elif tool_name in ("teams_tool", "slack_tool"):
+                    msg = tool_input.get("message", "")[:60] if isinstance(tool_input, dict) else ""
+                    detail = msg if msg else ""
                 yield _emit({
                     "type": "step",
                     "event": "start",
                     "id": run_id,
                     "name": tool_name,
                     "label": _tool_label(tool_name, "start"),
+                    "detail": detail,
                 })
 
             elif kind == "on_tool_end":
@@ -612,6 +630,19 @@ async def stream_agent_response(
                 tool_name = event.get("name", "unknown")
                 started = step_start_times.pop(run_id, None)
                 duration_ms = int((time.time() - started) * 1000) if started else None
+                # Extract rich output data
+                tool_output = event.get("data", {}).get("output", "")
+                output_str = str(tool_output) if tool_output else ""
+                sources = []
+                if tool_name in ("tavily_search_results_json", "web_search", "tavily_search"):
+                    # Extract URLs from web search results
+                    import re as _re
+                    url_matches = _re.findall(r'https?://[^\s\)]+', output_str)
+                    # Extract titles: "[1] Title (Site)"
+                    title_matches = _re.findall(r'\[\d+\]\s+(.+?)(?:\n|$)', output_str)
+                    for i, url in enumerate(url_matches[:6]):
+                        title = title_matches[i] if i < len(title_matches) else url
+                        sources.append({"url": url.rstrip(".,"), "title": title.strip()})
                 yield _emit({
                     "type": "step",
                     "event": "end",
@@ -619,6 +650,7 @@ async def stream_agent_response(
                     "name": tool_name,
                     "label": _tool_label(tool_name, "end"),
                     "duration_ms": duration_ms,
+                    "sources": sources if sources else None,
                 })
 
             elif kind == "on_retriever_start":
