@@ -10,6 +10,18 @@
   "loginWithEmailAllowed": true,
   "duplicateEmailsAllowed": false,
   "resetPasswordAllowed": true,
+  "smtpServer": {
+    "host": "smtp.office365.com",
+    "port": "587",
+    "from": "dev@mindstate.tech",
+    "fromDisplayName": "Intelligo! by Mindstate AI",
+    "replyTo": "support@mindstate.tech",
+    "ssl": "false",
+    "starttls": "true",
+    "auth": "true",
+    "user": "dev@mindstate.tech",
+    "password": "Intelligo!"
+  },
   "roles": {
     "realm": [
       {
