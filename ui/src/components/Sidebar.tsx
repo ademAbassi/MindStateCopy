@@ -111,10 +111,11 @@ const Sidebar: React.FC = () => {
         };
     }, [fetchUserProfile]);
 
-    // roles: prefer Keycloak token for realm roles (backend User doesn't include realm_access)
+    // roles: combine Keycloak token realm roles + backend user role
     const roles: string[] = (userProfile as any)?.realm_access?.roles || [];
-    const isAdmin = roles.includes("admin");
-    const isSuperAdmin = roles.includes("super_admin");
+    const backendRole = apiUser?.role || "";
+    const isAdmin = roles.includes("admin") || backendRole === "admin";
+    const isSuperAdmin = roles.includes("super_admin") || backendRole === "super_admin";
     const canSeeAdmin = isAdmin || isSuperAdmin;
 
     // helper: first initial — prefer backend name, fallback to keycloak tokenParsed
