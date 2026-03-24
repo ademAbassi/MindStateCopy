@@ -745,57 +745,156 @@
 }
 
 /* ================================================
+   MOBILE HAMBURGER BUTTON
+   ================================================ */
+.mobile-hamburger-btn {
+    display: none;
+}
+
+@media (max-width: 768px) {
+    .mobile-hamburger-btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: fixed;
+        top: 12px;
+        left: 12px;
+        z-index: 1001;
+        width: 42px;
+        height: 42px;
+        border-radius: 12px;
+        border: 1px solid var(--border-color);
+        background: var(--bg-white);
+        color: #7c3aed;
+        font-size: 22px;
+        cursor: pointer;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        transition: background 0.2s ease, transform 0.15s ease;
+    }
+
+    .mobile-hamburger-btn:hover {
+        background: var(--hover-bg);
+        transform: scale(1.05);
+    }
+
+    [data-theme="dark"] .mobile-hamburger-btn {
+        background: var(--bg-white);
+        border-color: var(--border-color);
+        color: #a78bfa;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+    }
+}
+
+/* ================================================
+   MOBILE BACKDROP OVERLAY
+   ================================================ */
+.mobile-sidebar-backdrop {
+    display: none;
+}
+
+@media (max-width: 768px) {
+    .mobile-sidebar-backdrop {
+        display: block;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        background: rgba(0, 0, 0, 0.5);
+        z-index: 999;
+        animation: backdropFadeIn 300ms ease forwards;
+    }
+
+    @keyframes backdropFadeIn {
+        from { opacity: 0; }
+        to { opacity: 1; }
+    }
+}
+
+/* ================================================
    RESPONSIVE MOBILE
    ================================================ */
 @media (max-width: 768px) {
     .sidebar {
-        position: relative;
-        width: 80px;
-        min-width: 80px;
-        height: calc(100dvh - 16px);
-        margin: 8px;
-        padding: 8px 8px;
-        border-radius: 16px;
-        border: 1px solid var(--shades-neutrals-black-4, #F0F0F0);
-        background: #FCFCFC;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 280px !important;
+        min-width: 280px !important;
+        height: 100vh;
+        height: 100dvh;
+        margin: 0;
+        padding: 12px 10px;
+        border-radius: 0;
+        border: none;
+        border-right: 1px solid var(--shades-neutrals-black-4, #F0F0F0);
+        background: var(--shades-neutrals-black-2, #FCFCFC);
+        z-index: 1000;
+        transform: translateX(-100%);
+        transition: transform 300ms ease;
+        overflow-y: auto;
     }
 
-    .sidebar-logo-container {
-        width: 100%;
-        padding: 4px 4px;
-        border-bottom: 1px solid #F0F0F0;
-        margin-bottom: 4px;
+    .sidebar.mobile-drawer-open {
+        transform: translateX(0);
     }
 
-    .sidebar-logo-container.collapsed {
-        width: 80px;
-        padding: 12px 8px;
+    /* When drawer is open, show EXPANDED content (not collapsed) */
+    .sidebar.mobile-drawer-open .sidebar-link {
+        width: 100% !important;
+        height: auto !important;
+        padding: 10px 12px !important;
+        justify-content: flex-start;
+        margin: 0;
     }
 
-    .sidebar-logo-container img {
-        width: 48px !important;
-        height: 48px !important;
+    .sidebar.mobile-drawer-open .sidebar-link span {
+        display: inline !important;
+        opacity: 1 !important;
+        max-width: 200px !important;
+        pointer-events: auto !important;
     }
 
-    .sidebar-link span,
-    .create-text,
-    .user-name,
-    .user-role,
-    .create-agent-btn span {
+    .sidebar.mobile-drawer-open .create-agent-btn {
+        width: 100% !important;
+        height: auto !important;
+        padding: 10px 16px !important;
+        margin: 0 0 6px 0;
+    }
+
+    .sidebar.mobile-drawer-open .create-text {
+        display: inline !important;
+        opacity: 1 !important;
+        max-width: 200px !important;
+        pointer-events: auto !important;
+    }
+
+    .sidebar.mobile-drawer-open .user-name,
+    .sidebar.mobile-drawer-open .user-role {
+        display: block !important;
+        opacity: 1 !important;
+    }
+
+    .sidebar.mobile-drawer-open .user-info {
+        opacity: 1 !important;
+        max-width: 200px !important;
+        pointer-events: auto !important;
+    }
+
+    .sidebar.mobile-drawer-open .user-profile-container {
+        padding: 8px;
+        border: 1px solid var(--border-color);
+        background: var(--bg-white);
+        gap: 8px;
+    }
+
+    /* Hide sidebar when drawer is closed (default) — collapsed state unused on mobile */
+    .sidebar:not(.mobile-drawer-open) .sidebar-link span,
+    .sidebar:not(.mobile-drawer-open) .create-text,
+    .sidebar:not(.mobile-drawer-open) .user-name,
+    .sidebar:not(.mobile-drawer-open) .user-role,
+    .sidebar:not(.mobile-drawer-open) .create-agent-btn span {
         display: none !important;
-    }
-
-    .sidebar-link,
-    .create-agent-btn {
-        width: 48px !important;
-        height: 48px !important;
-        justify-content: center;
-        padding: 0 !important;
-        margin: 2px auto;
-    }
-
-    .create-agent-btn {
-        width: 48px !important;
     }
 
     .sidebar-collapse-toggle {
@@ -805,6 +904,12 @@
     .layout-content-wrapper {
         margin-left: 0 !important;
         padding: 0;
+    }
+
+    /* Conversation panel in mobile drawer */
+    .sidebar.sidebar--conversations {
+        width: 280px !important;
+        min-width: 280px !important;
     }
 }
 
@@ -1162,10 +1267,10 @@ html {
     font-size: 13px;
 }
 
-/* Responsive: hide conversation panel on mobile */
+/* Responsive: conversation panel in mobile drawer */
 @media (max-width: 768px) {
     .sidebar.sidebar--conversations {
-        width: 80px;
-        min-width: 80px;
+        width: 280px !important;
+        min-width: 280px !important;
     }
 }

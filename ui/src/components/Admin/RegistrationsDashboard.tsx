@@ -235,8 +235,8 @@ export default function RegistrationsDashboard() {
         />
       </div>
 
-      {/* Table */}
-      <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden shadow-sm">
+      {/* Table (hidden on mobile, visible on sm+) */}
+      <div className="admin-table-wrapper bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full admin-table">
             <thead>
@@ -369,7 +369,7 @@ export default function RegistrationsDashboard() {
           </table>
         </div>
 
-        {/* Pagination */}
+        {/* Pagination (table view) */}
         {totalPages > 1 && (
           <div className="flex items-center justify-between px-4 py-3 border-t border-gray-100 dark:border-gray-700 bg-gray-50 dark:bg-gray-700/30">
             <span className="text-xs text-gray-500">
@@ -387,6 +387,152 @@ export default function RegistrationsDashboard() {
                 onClick={() => setPage(Math.min(totalPages, page + 1))}
                 disabled={page === totalPages}
                 className="p-1.5 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 disabled:opacity-30 transition"
+              >
+                <IconChevronRight size={16} />
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Mobile Card Layout (visible only on small screens) */}
+      <div className="admin-cards-mobile">
+        {loading ? (
+          <div className="flex items-center justify-center py-12 text-gray-400">
+            <IconRefresh size={18} className="animate-spin mr-2" />
+            Chargement...
+          </div>
+        ) : paginated.length === 0 ? (
+          <div className="text-center py-12 text-gray-400">
+            Aucune inscription trouvée
+          </div>
+        ) : (
+          paginated.map((reg) => {
+            const sc = statusConfig[reg.status] || statusConfig.pending;
+            const pc = planColors[reg.plan] || planColors.starter;
+            const isLoadingReg = actionLoading === reg.id;
+
+            return (
+              <div
+                key={reg.id}
+                className="admin-mobile-card rounded-xl border border-gray-700 p-4 mb-3"
+                style={{ background: "#1a1a2e" }}
+              >
+                {/* Top: Avatar + Name + Email + Company */}
+                <div className="flex items-start gap-3 mb-3">
+                  <div
+                    className="w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold text-white flex-shrink-0"
+                    style={{ background: "#534AB7" }}
+                  >
+                    {reg.first_name[0]}{reg.last_name[0]}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="font-semibold text-white text-sm truncate">
+                      {reg.first_name} {reg.last_name}
+                    </div>
+                    <div className="text-xs text-gray-400 truncate">{reg.email}</div>
+                    {reg.company && (
+                      <div className="text-xs text-gray-500 truncate">{reg.company}</div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Middle: Badges row */}
+                <div className="flex flex-wrap items-center gap-2 mb-3">
+                  <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${pc}`}>
+                    {reg.plan_label}
+                  </span>
+                  <span className="text-xs font-semibold text-white">
+                    {reg.amount} DT
+                  </span>
+                  {reg.payment_method && (
+                    <span className="text-xs text-gray-400">
+                      {reg.payment_method}
+                    </span>
+                  )}
+                  <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold ${sc.color}`}>
+                    {sc.icon}
+                    {sc.label}
+                  </span>
+                </div>
+
+                {/* Date */}
+                <div className="text-xs text-gray-500 mb-3">
+                  {formatDate(reg.created_at)}
+                </div>
+
+                {/* Action buttons */}
+                <div className="admin-mobile-card-actions flex flex-wrap gap-2">
+                  <button
+                    onClick={() => { setSelectedReg(reg); setShowDetail(true); }}
+                    className="admin-mobile-action-btn flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold transition"
+                    style={{ background: "#2a2a4a", color: "#a0a0c0" }}
+                  >
+                    <IconEye size={14} />
+                    Détails
+                  </button>
+
+                  {reg.status === "pending" && (
+                    <>
+                      <button
+                        onClick={() => handleActivate(reg)}
+                        disabled={isLoadingReg}
+                        className="admin-mobile-action-btn flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold text-white transition disabled:opacity-50"
+                        style={{ background: "#059669" }}
+                      >
+                        <IconUserCheck size={14} />
+                        Activer
+                      </button>
+                      <button
+                        onClick={() => handleReject(reg)}
+                        disabled={isLoadingReg}
+                        className="admin-mobile-action-btn flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold text-white transition disabled:opacity-50"
+                        style={{ background: "#DC2626" }}
+                      >
+                        <IconUserX size={14} />
+                        Rejeter
+                      </button>
+                    </>
+                  )}
+
+                  {reg.status === "activated" && (
+                    <PlanSwitcher reg={reg} onChangePlan={handleChangePlan} isLoading={isLoadingReg} />
+                  )}
+
+                  {reg.status !== "pending" && (
+                    <button
+                      onClick={() => handleDelete(reg)}
+                      className="admin-mobile-action-btn flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold transition"
+                      style={{ background: "#2a2a4a", color: "#f87171" }}
+                    >
+                      <IconTrash size={14} />
+                      Supprimer
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })
+        )}
+
+        {/* Pagination (card view) */}
+        {totalPages > 1 && (
+          <div className="flex items-center justify-between py-3">
+            <span className="text-xs text-gray-500">
+              {filtered.length} inscription{filtered.length > 1 ? "s" : ""} — Page {page}/{totalPages}
+            </span>
+            <div className="flex gap-1">
+              <button
+                onClick={() => setPage(Math.max(1, page - 1))}
+                disabled={page === 1}
+                className="p-1.5 rounded-lg hover:bg-gray-700 disabled:opacity-30 transition text-gray-400"
+              >
+                <IconChevronLeft size={16} />
+              </button>
+              <button
+                onClick={() => setPage(Math.min(totalPages, page + 1))}
+                disabled={page === totalPages}
+                className="p-1.5 rounded-lg hover:bg-gray-700 disabled:opacity-30 transition text-gray-400"
               >
                 <IconChevronRight size={16} />
               </button>

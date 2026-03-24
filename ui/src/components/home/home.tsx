@@ -11,6 +11,7 @@ import { LLM, AgentConfig } from "../../types";
 import toast from "react-hot-toast";
 import { IconX } from "@tabler/icons-react";
 import "../Conversation/ChatInterface.css";
+import "./home.css";
 import claudeIcon from "/icons/claude.png";
 import openaiIcon from "/icons/openai.png";
 import mindstateIcon from "../../assets/lastfav.png";
@@ -1005,6 +1006,7 @@ const IntegrationsModal: React.FC<IntegrationsModalProps> = ({ isOpen, onClose, 
       onClick={onClose}
     >
       <div
+        className="home-modal-content"
         style={{
           width: 500,
           maxHeight: "80vh",
@@ -1147,6 +1149,7 @@ const GitHubModal: React.FC<GitHubModalProps> = ({
       onClick={onClose}
     >
       <div
+        className="home-modal-content"
         style={{
           backgroundColor: 'var(--app-surface, white)',
           borderRadius: '16px',
@@ -1585,6 +1588,7 @@ const TeamsModal: React.FC<TeamsModalProps> = ({
       onClick={onClose}
     >
       <div
+        className="home-modal-content"
         style={{
           backgroundColor: 'var(--app-surface, white)',
           borderRadius: '12px',
@@ -1890,6 +1894,7 @@ Please draft this email and ask for my confirmation before sending.`;
       onClick={onClose}
     >
       <div
+        className="home-modal-content"
         style={{
           backgroundColor: 'var(--app-surface, white)',
           borderRadius: '12px',
@@ -2124,6 +2129,7 @@ List the files and provide a summary of the contents.`;
       onClick={onClose}
     >
       <div
+        className="home-modal-content"
         style={{
           backgroundColor: 'var(--app-surface, white)',
           borderRadius: '16px',
@@ -2315,6 +2321,7 @@ ${message}`;
       onClick={onClose}
     >
       <div
+        className="home-modal-content"
         style={{
           backgroundColor: 'var(--app-surface, white)',
           borderRadius: '16px',
@@ -2785,10 +2792,10 @@ const Dashboard: React.FC = () => {
   };
 
   return (
-    <div style={{ width: "100%", maxWidth: 1200, margin: "0 auto", padding: "40px 24px 80px", fontFamily: "'Inter', sans-serif", boxSizing: "border-box" }}>
+    <div className="home-container" style={{ width: "100%", maxWidth: 1200, margin: "0 auto", padding: "40px 24px 80px", fontFamily: "'Inter', sans-serif", boxSizing: "border-box" }}>
 
       {/* ── Hero ── */}
-      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", marginBottom: 40, textAlign: "center" }}>
+      <div className="home-hero" style={{ display: "flex", flexDirection: "column", alignItems: "center", marginBottom: 40, textAlign: "center" }}>
         <div style={{ position: "relative", display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 24 }}>
           {/* Gradient blur */}
           <div style={{
@@ -2824,14 +2831,14 @@ const Dashboard: React.FC = () => {
                                                     </svg>
           </div>
         </div>
-        <h1 style={{ fontSize: 28, fontWeight: 700, color: "var(--app-text, #262626)", margin: "0 0 8px" }}>
+        <h1 className="home-hero-title" style={{ fontSize: 28, fontWeight: 700, color: "var(--app-text, #262626)", margin: "0 0 8px" }}>
           {homeGreeting.welcome} ! 👋
         </h1>
-        <p style={{ fontSize: 18, color: "var(--app-text-secondary, #595959)", margin: 0 }}>{homeGreeting.subtitle}</p>
+        <p className="home-hero-subtitle" style={{ fontSize: 18, color: "var(--app-text-secondary, #595959)", margin: 0 }}>{homeGreeting.subtitle}</p>
       </div>
 
       {/* ── Input box ── */}
-      <div style={{ maxWidth: 700, margin: "0 auto 24px" }}>
+      <div className="home-input-wrapper" style={{ maxWidth: 700, margin: "0 auto 24px" }}>
         <div className="input-box-new" style={{ borderRadius: 20 }}>
           {/* Selected agent chip above input */}
           {selectedAgent && (
@@ -3206,11 +3213,12 @@ const Dashboard: React.FC = () => {
       </div>
 
       {/* ── Quick action chips ── */}
-      <div style={{ display: "flex", gap: 10, flexWrap: "wrap", justifyContent: "center", maxWidth: 700, margin: "0 auto 48px" }}>
+      <div className="home-quick-actions" style={{ display: "flex", gap: 10, flexWrap: "wrap", justifyContent: "center", maxWidth: 700, margin: "0 auto 48px" }}>
         {t.quickActions.map((qa, i) => (
           <button
             key={i}
             onClick={() => { setInput(qa.label); inputRef.current?.focus(); }}
+            className="home-quick-action-btn"
             style={{ display: "flex", alignItems: "center", gap: 6, padding: "8px 14px", background: "var(--app-hover, #FAFAFA)", border: "1px solid var(--app-border, #E8E8E8)", borderRadius: 20, fontSize: 13, color: "var(--app-text-secondary, #595959)", cursor: "pointer", fontWeight: 500, transition: "all 0.15s ease", whiteSpace: "nowrap" }}
             onMouseEnter={e => { e.currentTarget.style.borderColor = "#7A1ECB"; e.currentTarget.style.color = "#7A1ECB"; }}
             onMouseLeave={e => { e.currentTarget.style.borderColor = "var(--app-border, #E8E8E8)"; e.currentTarget.style.color = "var(--app-text-secondary, #595959)"; }}
@@ -3221,10 +3229,10 @@ const Dashboard: React.FC = () => {
       </div>
 
       {/* ── Integrations ── */}
-      <div style={{ marginBottom: 48, textAlign: "center" }}>
-        <h2 style={{ fontSize: 18, fontWeight: 600, color: "var(--app-text, #262626)", margin: "0 0 8px" }}>{t.integrationsTitle}</h2>
-        <p style={{ fontSize: 14, color: "#8C8C8C", margin: "0 0 20px" }}>{t.integrationsSubtitle}</p>
-        <div style={{ display: "flex", gap: 16, justifyContent: "center", flexWrap: "wrap" }}>
+      <div className="home-integrations" style={{ marginBottom: 48, textAlign: "center" }}>
+        <h2 className="home-integrations-title" style={{ fontSize: 18, fontWeight: 600, color: "var(--app-text, #262626)", margin: "0 0 8px" }}>{t.integrationsTitle}</h2>
+        <p className="home-integrations-subtitle" style={{ fontSize: 14, color: "#8C8C8C", margin: "0 0 20px" }}>{t.integrationsSubtitle}</p>
+        <div className="home-integrations-grid" style={{ display: "flex", gap: 16, justifyContent: "center", flexWrap: "wrap" }}>
           {[
             { src: outlookIcon, alt: "Outlook" },
             { src: slackIcon, alt: "Slack" },
@@ -3235,27 +3243,29 @@ const Dashboard: React.FC = () => {
             <div
               key={alt}
               title={alt}
+              className="home-integration-icon"
               style={{ width: 56, height: 56, borderRadius: 14, border: "1px solid var(--app-border, #F0F0F0)", background: "var(--app-surface, #fff)", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", transition: "box-shadow 0.2s ease, transform 0.2s ease", boxShadow: "0 1px 4px rgba(0,0,0,0.06)" }}
               onMouseEnter={e => { e.currentTarget.style.boxShadow = "0 4px 12px rgba(122,30,203,0.15)"; e.currentTarget.style.transform = "translateY(-2px)"; }}
               onMouseLeave={e => { e.currentTarget.style.boxShadow = "0 1px 4px rgba(0,0,0,0.06)"; e.currentTarget.style.transform = "none"; }}
             >
-              <img src={src} alt={alt} width={30} height={30} style={{ objectFit: "contain" }} />
+              <img src={src} alt={alt} style={{ objectFit: "contain" }} />
             </div>
           ))}
         </div>
       </div>
 
       {/* ── Agents ── */}
-      <div style={{ marginBottom: 48 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-          <h2 style={{ fontSize: 18, fontWeight: 600, color: "var(--app-text, #262626)", margin: 0 }}>{t.agentsTitle}</h2>
+      <div className="home-agents" style={{ marginBottom: 48 }}>
+        <div className="home-section-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+          <h2 className="home-section-title" style={{ fontSize: 18, fontWeight: 600, color: "var(--app-text, #262626)", margin: 0 }}>{t.agentsTitle}</h2>
           <button onClick={() => navigate("/agents")} style={{ background: "none", border: "none", color: "#7A1ECB", fontSize: 14, fontWeight: 600, cursor: "pointer" }}>{t.seeAll}</button>
         </div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 16 }}>
+        <div className="home-agents-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 16 }}>
           {/* Create Agent */}
 
           <div
               onClick={() => setIsAgentModalOpen(true)}
+              className="home-agent-card"
               style={{
                 height: 220,
                 background: "var(--create-agent-bg, #F8F0FF)",
@@ -3383,7 +3393,7 @@ const Dashboard: React.FC = () => {
           {/* Bank Agent */}
           <div
             onClick={() => navigate("/bank-agent")}
-            className="agent-card2"
+            className="agent-card2 home-agent-card"
             style={{ height: 220, background: "var(--app-surface, #fff)", border: "1px solid var(--app-border, #E8E8E8)", borderRadius: 16, padding: 16, display: "flex", flexDirection: "column", justifyContent: "space-between", cursor: "pointer", transition: "all 0.2s ease", boxSizing: "border-box" }}
             {...cardHover}
           >
@@ -3423,7 +3433,7 @@ const Dashboard: React.FC = () => {
           {/* Recruiter */}
           <div
             onClick={() => navigate("/recruiter")}
-            className="agent-card2"
+            className="agent-card2 home-agent-card"
             style={{ height: 220, background: "var(--app-surface, #fff)", border: "1px solid var(--app-border, #E8E8E8)", borderRadius: 16, padding: 16, display: "flex", flexDirection: "column", justifyContent: "space-between", cursor: "pointer", transition: "all 0.2s ease", boxSizing: "border-box" }}
             {...cardHover}
           >
@@ -3457,7 +3467,7 @@ const Dashboard: React.FC = () => {
           {/* Market Agent */}
           <div
             onClick={() => navigate("/market-analysis")}
-            className="agent-card2"
+            className="agent-card2 home-agent-card"
             style={{ height: 220, background: "var(--app-surface, #fff)", border: "1px solid var(--app-border, #E8E8E8)", borderRadius: 16, padding: 16, display: "flex", flexDirection: "column", justifyContent: "space-between", cursor: "pointer", transition: "all 0.2s ease", boxSizing: "border-box" }}
             {...cardHover}
           >
@@ -3498,18 +3508,19 @@ const Dashboard: React.FC = () => {
 
       {/* ── Recent Conversations ── */}
       <div>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-          <h2 style={{ fontSize: 18, fontWeight: 600, color: "var(--app-text, #262626)", margin: 0 }}>{t.conversationsTitle}</h2>
+        <div className="home-section-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+          <h2 className="home-section-title" style={{ fontSize: 18, fontWeight: 600, color: "var(--app-text, #262626)", margin: 0 }}>{t.conversationsTitle}</h2>
           <button onClick={() => navigate("/convers")} style={{ background: "none", border: "none", color: "#7A1ECB", fontSize: 14, fontWeight: 600, cursor: "pointer" }}>{t.seeAllConversations}</button>
         </div>
         {conversations.length === 0 ? (
           <p style={{ color: "#8C8C8C", fontSize: 14 }}>{t.noConversations}</p>
         ) : (
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 16 }}>
+          <div className="home-conversations-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 16 }}>
             {conversations.map(conv => (
               <div
                 key={conv.id}
                 onClick={() => navigate("/convers", { state: { conversationId: conv.id } })}
+                className="home-conversation-card"
                 style={{ background: "var(--app-bg, #FCFCFC)", border: "1px solid var(--app-border, #F0F0F0)", borderRadius: 16, padding: 16, cursor: "pointer", transition: "all 0.2s ease", boxSizing: "border-box", display: "flex", flexDirection: "column", gap: 10, minHeight: 120 }}
                 onMouseEnter={e => { e.currentTarget.style.borderColor = "#E0C0FF"; e.currentTarget.style.boxShadow = "0 4px 12px rgba(122,30,203,0.10)"; e.currentTarget.style.transform = "translateY(-2px)"; }}
                 onMouseLeave={e => { e.currentTarget.style.borderColor = "var(--app-border, #F0F0F0)"; e.currentTarget.style.boxShadow = "none"; e.currentTarget.style.transform = "none"; }}

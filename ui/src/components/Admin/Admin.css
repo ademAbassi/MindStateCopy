@@ -138,6 +138,11 @@ select.admin-input {
   }
 }
 
+/* ── Mobile card layout: hidden by default, shown on small screens ── */
+.admin-cards-mobile {
+  display: none;
+}
+
 /* below 768px (tablet) */
 @media (max-width: 768px) {
   .admin-action-icon {
@@ -165,10 +170,28 @@ select.admin-input {
     padding-right: 4px;
     font-size: 12px;
   }
+
+  /* Table wrapper: enable horizontal scroll on tablet */
+  .admin-table-wrapper .overflow-x-auto {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Stats cards: 2 per row on tablet (handled by grid-cols-2 in Tailwind, already set) */
 }
 
-/* below 640px (mobile) */
+/* below 640px (mobile) – switch to card layout */
 @media (max-width: 640px) {
+  /* Hide the table wrapper entirely */
+  .admin-table-wrapper {
+    display: none;
+  }
+
+  /* Show card layout */
+  .admin-cards-mobile {
+    display: block;
+  }
+
   .admin-card-icon {
     width: 2rem;
     height: 2rem;
@@ -184,6 +207,34 @@ select.admin-input {
     padding-left: 3px;
     padding-right: 3px;
     font-size: 11px;
+  }
+
+  /* Mobile card styling */
+  .admin-mobile-card {
+    transition: border-color 0.2s;
+  }
+
+  .admin-mobile-card:hover {
+    border-color: #534AB7;
+  }
+
+  /* Action buttons: full width on mobile */
+  .admin-mobile-card-actions {
+    flex-direction: column;
+  }
+
+  .admin-mobile-action-btn {
+    width: 100%;
+  }
+
+  /* Stats cards: 1 per row on mobile */
+  .stat-card {
+    grid-column: span 2;
+  }
+
+  /* Search input: full width */
+  .admin-input {
+    max-width: 100% !important;
   }
 }
 
