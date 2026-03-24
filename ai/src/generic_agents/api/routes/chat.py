@@ -10,6 +10,7 @@ from typing import Optional
 from ...db.models import Conversation
 from ...services import agent_service, chat_service_v2
 from ...services.summarizer import maybe_summarize_conversation
+from ...services.llm_factory import is_claude_model, is_grok_model, is_nebius_model
 from ...tools.email_tool import set_sender_context
 from ...utils.logger import log
 
@@ -154,16 +155,18 @@ async def start_chat(
         db.commit()
         db.refresh(conversation)
         log.info(f"[CHAT] Created conversation: {conversation.id}")
-        
+
         # 4. Handle file upload (if provided)
         file_metadata = None
+        non_openai = is_claude_model(model) or is_grok_model(model) or is_nebius_model(model)
         if file:
             file_metadata = await chat_service_v2.handle_file_upload_to_conversation(
                 file=file,
                 conversation_id=conversation.id,
-                db=db
+                db=db,
+                using_non_openai=non_openai,
             )
-        
+
         # 5. Handle toggle sync (if workspace access enabled and files exist)
         if enable_workspace_files and conversation.openai_file_ids:
             chat_service_v2.handle_workspace_toggle_sync(
@@ -308,13 +311,15 @@ async def continue_chat(
         
         # 4. Handle file upload (if provided)
         file_metadata = None
+        non_openai = is_claude_model(model) or is_grok_model(model) or is_nebius_model(model)
         if file:
             file_metadata = await chat_service_v2.handle_file_upload_to_conversation(
                 file=file,
                 conversation_id=conversation.id,
-                db=db
+                db=db,
+                using_non_openai=non_openai,
             )
-        
+
         # 5. Handle toggle state change
         chat_service_v2.handle_workspace_toggle_sync(
             conversation=conversation,

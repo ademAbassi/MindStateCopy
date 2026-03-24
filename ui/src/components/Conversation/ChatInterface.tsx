@@ -4430,6 +4430,7 @@ export default function ChatInterface({
                                                                             if (href && href.includes('/ai/documents/download/')) {
                                                                                 const filename = href.split('/').pop() || 'document';
                                                                                 const isDocx = filename.endsWith('.docx');
+                                                                                const isPptx = filename.endsWith('.pptx');
                                                                                 const handleDocDownload = async (e: React.MouseEvent) => {
                                                                                     e.preventDefault();
                                                                                     try {
@@ -4463,7 +4464,9 @@ export default function ChatInterface({
                                                                                             borderRadius: '12px',
                                                                                             background: isDocx
                                                                                                 ? 'linear-gradient(135deg, #2b5797, #3a7bd5)'
-                                                                                                : 'linear-gradient(135deg, #c0392b, #e74c3c)',
+                                                                                                : isPptx
+                                                                                                    ? 'linear-gradient(135deg, #d04423, #e8682a)'
+                                                                                                    : 'linear-gradient(135deg, #c0392b, #e74c3c)',
                                                                                             color: '#fff',
                                                                                             textDecoration: 'none',
                                                                                             fontWeight: 600,
@@ -4481,7 +4484,7 @@ export default function ChatInterface({
                                                                                             (e.target as HTMLElement).style.boxShadow = '0 2px 8px rgba(0,0,0,0.15)';
                                                                                         }}
                                                                                     >
-                                                                                        <span style={{ fontSize: '20px' }}>{isDocx ? '📄' : '📕'}</span>
+                                                                                        <span style={{ fontSize: '20px' }}>{isDocx ? '📄' : isPptx ? '📊' : '📕'}</span>
                                                                                         <span>{children}</span>
                                                                                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                                                                                             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>

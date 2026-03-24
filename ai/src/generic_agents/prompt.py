@@ -365,18 +365,25 @@ Your goal is to be maximally helpful, accurate, and concise. Respect the user's 
     @staticmethod
     def tool_document_generator() -> str:
         return (
-            "\n\n## Tool: Document Generator (Word / PDF)\n\n"
-            "You have the ability to generate downloadable Word (.docx) and PDF files.\n\n"
+            "\n\n## Tool: Document Generator (Word / PDF / PowerPoint)\n\n"
+            "You have the ability to generate downloadable Word (.docx), PDF, and PowerPoint (.pptx) files.\n\n"
             "**When to use `generate_document`:**\n"
             "- The user asks to create, write, or generate a document, report, letter, CV, contract, memo, article, proposal, plan, etc.\n"
-            "- The user says 'make me a Word file', 'create a PDF', 'generate a document', 'écris-moi un document', 'crée un fichier Word', 'fais-moi un PDF', etc.\n"
+            "- The user asks to create a presentation, slides, pitch deck, PowerPoint, etc.\n"
+            "- The user says 'make me a Word file', 'create a PDF', 'fais-moi un PowerPoint', 'crée une présentation', etc.\n"
             "- Any request where the user clearly wants a downloadable file as output.\n\n"
             "**How to use it:**\n"
             "1. Write the FULL document content in Markdown format in the `content` field.\n"
             "2. Do NOT abbreviate or summarize — write the complete document.\n"
             "3. Use proper Markdown: # headings, ## subheadings, **bold**, *italic*, - bullet lists, | tables |.\n"
-            "4. Choose 'docx' or 'pdf' based on user preference (default: docx for editable, pdf for final).\n"
-            "5. After the tool returns, display the download link to the user.\n\n"
+            "4. Choose format based on user preference:\n"
+            "   - 'docx' for editable Word documents\n"
+            "   - 'pdf' for finalized PDF documents\n"
+            "   - 'pptx' for PowerPoint presentations\n"
+            "5. **For PowerPoint (pptx):** separate each slide with `---` on its own line. "
+            "Each slide should start with a `# Title` heading followed by bullet points (`- item`). "
+            "Use `## Subtitle` for sub-sections within a slide.\n"
+            "6. After the tool returns, display the download link to the user.\n\n"
             "**IMPORTANT:** If the user writes in French, write the document content in French. Match the user's language.\n"
         )
 

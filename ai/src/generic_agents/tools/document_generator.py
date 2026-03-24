@@ -30,7 +30,7 @@ class DocumentInput(BaseModel):
     )
     format: str = Field(
         "docx",
-        description="Output format: 'docx' for Word document, 'pdf' for PDF document",
+        description="Output format: 'docx' for Word document, 'pdf' for PDF document, 'pptx' for PowerPoint presentation. For pptx, separate slides with '---' on its own line. Each slide should have a # heading as the slide title followed by bullet points.",
     )
     language: str = Field(
         "fr",
@@ -252,12 +252,174 @@ def _markdown_to_pdf(title: str, content: str, filepath: str):
     doc.build(story)
 
 
+def _markdown_to_pptx(title: str, content: str, filepath: str):
+    """Convert markdown content to a styled PowerPoint presentation.
+
+    Slides are separated by '---' on its own line.
+    Each slide: # heading = slide title, bullet points = content.
+    """
+    from pptx import Presentation
+    from pptx.util import Inches, Pt, Emu
+    from pptx.dml.color import RGBColor
+    from pptx.enum.text import PP_ALIGN, MSO_ANCHOR
+
+    prs = Presentation()
+    prs.slide_width = Inches(13.333)
+    prs.slide_height = Inches(7.5)
+
+    # Color palette
+    BG_DARK = RGBColor(0x0F, 0x0A, 0x1E)
+    ACCENT = RGBColor(0x7C, 0x3A, 0xED)
+    TEXT_WHITE = RGBColor(0xFF, 0xFF, 0xFF)
+    TEXT_LIGHT = RGBColor(0xCC, 0xCC, 0xDD)
+    ACCENT_LIGHT = RGBColor(0xA7, 0x8B, 0xFA)
+
+    def _set_slide_bg(slide, color):
+        bg = slide.background
+        fill = bg.fill
+        fill.solid()
+        fill.fore_color.rgb = color
+
+    def _add_accent_bar(slide):
+        """Add a purple accent bar at the top."""
+        from pptx.util import Inches, Emu
+        shape = slide.shapes.add_shape(
+            1,  # MSO_SHAPE.RECTANGLE
+            Inches(0), Inches(0),
+            prs.slide_width, Emu(72000),  # thin bar
+        )
+        shape.fill.solid()
+        shape.fill.fore_color.rgb = ACCENT
+        shape.line.fill.background()
+
+    # ── Title Slide ──
+    slide = prs.slides.add_slide(prs.slide_layouts[6])  # Blank layout
+    _set_slide_bg(slide, BG_DARK)
+    _add_accent_bar(slide)
+
+    # Title text
+    txBox = slide.shapes.add_textbox(Inches(1.5), Inches(2.2), Inches(10), Inches(2))
+    tf = txBox.text_frame
+    tf.word_wrap = True
+    p = tf.paragraphs[0]
+    p.text = title
+    p.font.size = Pt(44)
+    p.font.bold = True
+    p.font.color.rgb = TEXT_WHITE
+    p.alignment = PP_ALIGN.LEFT
+
+    # Subtitle
+    p2 = tf.add_paragraph()
+    p2.text = "Intelligo! by MindState AI"
+    p2.font.size = Pt(18)
+    p2.font.color.rgb = ACCENT_LIGHT
+    p2.alignment = PP_ALIGN.LEFT
+
+    # ── Content Slides ──
+    slides_raw = content.split("\n---\n") if "\n---\n" in content else content.split("\n---")
+    # Also try splitting just by --- on its own line
+    if len(slides_raw) == 1:
+        slides_raw = re.split(r"\n-{3,}\n", content)
+
+    for slide_md in slides_raw:
+        lines = slide_md.strip().split("\n")
+        if not lines:
+            continue
+
+        slide = prs.slides.add_slide(prs.slide_layouts[6])  # Blank
+        _set_slide_bg(slide, BG_DARK)
+        _add_accent_bar(slide)
+
+        # Extract slide title (first # heading)
+        slide_title = ""
+        body_lines = []
+        for line in lines:
+            stripped = line.strip()
+            if not slide_title and stripped.startswith("# "):
+                slide_title = re.sub(r"^#+\s*", "", stripped)
+            elif stripped.startswith("## ") or stripped.startswith("### "):
+                body_lines.append(("subtitle", re.sub(r"^#+\s*", "", stripped)))
+            elif stripped.startswith("- ") or stripped.startswith("* "):
+                body_lines.append(("bullet", stripped[2:]))
+            elif re.match(r"^\d+\.\s", stripped):
+                body_lines.append(("bullet", stripped))
+            elif stripped:
+                body_lines.append(("text", stripped))
+
+        if not slide_title and body_lines:
+            # Use first text as title if no heading
+            slide_title = body_lines[0][1]
+            body_lines = body_lines[1:]
+
+        # Slide title
+        txTitle = slide.shapes.add_textbox(Inches(0.8), Inches(0.8), Inches(11), Inches(1.2))
+        tf_title = txTitle.text_frame
+        tf_title.word_wrap = True
+        p = tf_title.paragraphs[0]
+        p.text = slide_title
+        p.font.size = Pt(32)
+        p.font.bold = True
+        p.font.color.rgb = TEXT_WHITE
+
+        # Slide body
+        txBody = slide.shapes.add_textbox(Inches(0.8), Inches(2.2), Inches(11), Inches(4.5))
+        tf_body = txBody.text_frame
+        tf_body.word_wrap = True
+
+        first = True
+        for kind, text in body_lines:
+            if first:
+                p = tf_body.paragraphs[0]
+                first = False
+            else:
+                p = tf_body.add_paragraph()
+
+            # Apply markdown bold/italic
+            parts = re.split(r"(\*\*.*?\*\*|\*.*?\*)", text)
+            for part in parts:
+                if part.startswith("**") and part.endswith("**"):
+                    run = p.add_run()
+                    run.text = part[2:-2]
+                    run.font.bold = True
+                elif part.startswith("*") and part.endswith("*"):
+                    run = p.add_run()
+                    run.text = part[1:-1]
+                    run.font.italic = True
+                else:
+                    run = p.add_run()
+                    run.text = part
+
+            if kind == "bullet":
+                p.font.size = Pt(18)
+                p.font.color.rgb = TEXT_LIGHT
+                p.space_before = Pt(6)
+                # Add bullet character
+                if not text.startswith(("1.", "2.", "3.", "4.", "5.", "6.", "7.", "8.", "9.")):
+                    old_text = p.text
+                    p.clear()
+                    run = p.add_run()
+                    run.text = f"  •  {old_text}"
+                    run.font.size = Pt(18)
+                    run.font.color.rgb = TEXT_LIGHT
+            elif kind == "subtitle":
+                p.font.size = Pt(22)
+                p.font.bold = True
+                p.font.color.rgb = ACCENT_LIGHT
+                p.space_before = Pt(14)
+            else:
+                p.font.size = Pt(18)
+                p.font.color.rgb = TEXT_LIGHT
+                p.space_before = Pt(4)
+
+    prs.save(filepath)
+
+
 def _generate_document(title: str, content: str, format: str = "docx", language: str = "fr") -> str:
     """Generate a document file and return a download link."""
     file_id = str(uuid.uuid4())[:12]
     safe_title = re.sub(r"[^\w\s-]", "", title).strip().replace(" ", "_")[:50]
     extension = format.lower()
-    if extension not in ("docx", "pdf"):
+    if extension not in ("docx", "pdf", "pptx"):
         extension = "docx"
 
     filename = f"{safe_title}_{file_id}.{extension}"
@@ -266,6 +428,8 @@ def _generate_document(title: str, content: str, format: str = "docx", language:
     try:
         if extension == "docx":
             _markdown_to_docx(title, content, filepath)
+        elif extension == "pptx":
+            _markdown_to_pptx(title, content, filepath)
         else:
             _markdown_to_pdf(title, content, filepath)
 
@@ -273,7 +437,8 @@ def _generate_document(title: str, content: str, format: str = "docx", language:
 
         # Return a special marker the frontend can parse
         download_url = f"/ai/documents/download/{filename}"
-        icon = "📄" if extension == "docx" else "📕"
+        icons = {"docx": "📄", "pdf": "📕", "pptx": "📊"}
+        icon = icons.get(extension, "📄")
         return (
             f"Document créé avec succès !\n\n"
             f"{icon} **{title}** ({extension.upper()})\n\n"
@@ -289,11 +454,13 @@ document_generator_tool = StructuredTool.from_function(
     func=_generate_document,
     name="generate_document",
     description=(
-        "Generate a Word (.docx) or PDF document file that the user can download. "
+        "Generate a Word (.docx), PDF, or PowerPoint (.pptx) file that the user can download. "
         "Use this tool when the user asks to create, generate, or write a document, "
-        "report, letter, CV, contract, memo, article, or any file they want to download. "
+        "report, letter, CV, contract, memo, article, presentation, slides, or any file they want to download. "
         "IMPORTANT: Write the FULL content in the 'content' field — do not summarize or abbreviate. "
-        "The content should be in Markdown format."
+        "The content should be in Markdown format. "
+        "For PowerPoint (pptx): separate slides with '---' on its own line. "
+        "Each slide should start with a # heading (slide title) followed by bullet points."
     ),
     args_schema=DocumentInput,
 )

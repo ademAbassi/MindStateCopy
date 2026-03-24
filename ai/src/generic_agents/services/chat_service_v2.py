@@ -153,10 +153,62 @@ def build_agent_context(
     return context
 
 
+def _extract_text_from_file(file_content: bytes, filename: str) -> str:
+    """Extract text from common file types for non-OpenAI models."""
+    ext = os.path.splitext(filename)[1].lower()
+    text = ""
+    try:
+        if ext == ".txt" or ext == ".md" or ext == ".csv" or ext == ".json":
+            text = file_content.decode("utf-8", errors="replace")
+        elif ext == ".pdf":
+            import pypdf
+            import io
+            reader = pypdf.PdfReader(io.BytesIO(file_content))
+            text = "\n".join(page.extract_text() or "" for page in reader.pages)
+        elif ext == ".docx":
+            from docx import Document
+            import io
+            doc = Document(io.BytesIO(file_content))
+            text = "\n".join(p.text for p in doc.paragraphs)
+        elif ext == ".xlsx" or ext == ".xls":
+            import openpyxl
+            import io
+            wb = openpyxl.load_workbook(io.BytesIO(file_content), data_only=True)
+            parts = []
+            for ws in wb.worksheets:
+                parts.append(f"## Sheet: {ws.title}")
+                for row in ws.iter_rows(values_only=True):
+                    parts.append(" | ".join(str(c) if c is not None else "" for c in row))
+            text = "\n".join(parts)
+        elif ext == ".pptx":
+            from pptx import Presentation
+            import io
+            prs = Presentation(io.BytesIO(file_content))
+            parts = []
+            for i, slide in enumerate(prs.slides, 1):
+                parts.append(f"## Slide {i}")
+                for shape in slide.shapes:
+                    if shape.has_text_frame:
+                        parts.append(shape.text_frame.text)
+            text = "\n".join(parts)
+        else:
+            # Try as plain text
+            text = file_content.decode("utf-8", errors="replace")
+    except Exception as e:
+        log.warning(f"[CHAT_SERVICE] Text extraction failed for {filename}: {e}")
+        text = f"[Could not extract text from {filename}]"
+
+    # Limit to ~12k chars to not blow context
+    if len(text) > 12000:
+        text = text[:12000] + f"\n\n... [truncated — file has {len(text)} characters total]"
+    return text
+
+
 async def handle_file_upload_to_conversation(
     file: UploadFile,
     conversation_id: str,
-    db: Session
+    db: Session,
+    using_non_openai: bool = False,
 ) -> dict:
     """
     Handle file upload and add to conversation vector store.
@@ -165,16 +217,17 @@ async def handle_file_upload_to_conversation(
         file: Uploaded file from request
         conversation_id: ID of the conversation
         db: Database session
-        
+        using_non_openai: If True, extract text inline instead of using OpenAI vector store
+
     Returns:
         File metadata dict for attaching to user message
     """
-    log.info(f"[CHAT_SERVICE] Processing file upload: {file.filename}")
-    
+    log.info(f"[CHAT_SERVICE] Processing file upload: {file.filename} (non_openai={using_non_openai})")
+
     # Read file content
     await file.seek(0)
     file_content = await file.read()
-    
+
     # ── Image → base64 for vision (skip vector store) ──────────────
     if is_image_file(file.filename):
         ext = os.path.splitext(file.filename)[1].lower()
@@ -188,29 +241,53 @@ async def handle_file_upload_to_conversation(
             "is_image": True,
             "image_base64": b64,
         }
-    
+
+    # ── Non-OpenAI models: extract text and inject into context ────
+    if using_non_openai:
+        extracted_text = _extract_text_from_file(file_content, file.filename)
+        log.info(f"[CHAT_SERVICE] Extracted {len(extracted_text)} chars from {file.filename} for non-OpenAI model")
+
+        chat_history = get_chat_history(conversation_id)
+        system_message = SystemMessage(
+            content=(
+                f"[SYSTEM] The user uploaded file '{file.filename}'. "
+                f"Here is its content:\n\n"
+                f"```\n{extracted_text}\n```\n\n"
+                f"Use this content to answer the user's questions about the file."
+            )
+        )
+        chat_history.add_message(system_message)
+
+        return {
+            "filename": file.filename,
+            "size": len(file_content),
+            "content_type": file.content_type,
+            "extracted_text": True,
+        }
+
+    # ── OpenAI models: upload to vector store ──────────────────────
     # Upload to OpenAI
     openai_file_id = file_service.upload_file_bytes_to_openai(
         file_bytes=file_content,
         filename=file.filename
     )
-    
+
     # Add to conversation vector store
     file_service.add_file_to_conversation_vector_store(
         conversation_id=conversation_id,
         openai_file_id=openai_file_id,
         db=db
     )
-    
+
     chat_history = get_chat_history(conversation_id)
     system_message = SystemMessage(
         content=f"[SYSTEM] File '{file.filename}' has been uploaded and is now available for search. "
                 f"Use the file_search tool to answer questions about this document."
     )
     chat_history.add_message(system_message)
-    
+
     log.info(f"[CHAT_SERVICE] File uploaded and added to conversation vector store")
-    
+
     # Return file metadata for attaching to user message
     return {
         "filename": file.filename,
