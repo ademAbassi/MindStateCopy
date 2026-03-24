@@ -168,6 +168,11 @@
     overflow: hidden;
 }
 
+[data-theme="dark"] .am-card {
+    background: #0f0f1a;
+    border-color: transparent;
+}
+
 /* ─── Table ─── */
 .am-tableWrap {
     flex: 1;
@@ -251,6 +256,10 @@
     font-weight: 600;
     color: #111827;
     line-height: 1.3;
+}
+
+[data-theme="dark"] .am-main {
+    color: #e2e8f0 !important;
 }
 
 .am-sub {

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { AgentConfig } from "../../types";
 import { updateAgent } from "../../api/agents";
 import { FiX } from "react-icons/fi";
@@ -68,7 +69,7 @@ const EditAgentModal: React.FC<EditAgentModalProps> = ({ agent, onClose, onSubmi
 
   if (!agent) return null;
 
-  return (
+  const modalContent = (
     <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/40 overflow-hidden">
       {/* Overlay avec overflow hidden pour empêcher tout scroll */}
       <div 
@@ -226,6 +227,8 @@ const EditAgentModal: React.FC<EditAgentModalProps> = ({ agent, onClose, onSubmi
       `}</style>
     </div>
   );
+
+  return createPortal(modalContent, document.body);
 };
 
 export default EditAgentModal;
