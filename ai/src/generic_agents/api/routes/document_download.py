@@ -6,7 +6,7 @@ import os
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
 
-from ...generic_agents.tools.document_generator import GENERATED_FILES_DIR
+from ...tools.document_generator import GENERATED_FILES_DIR
 
 router = APIRouter(prefix="/documents", tags=["Documents"])
 
