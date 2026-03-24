@@ -62,13 +62,23 @@ class RejectPayload(BaseModel):
 
 # ── Helpers ──────────────────────────────────────────────────────────────────
 
-def _enable_keycloak_user(keycloak_user_id: str) -> bool:
+def _enable_keycloak_user(keycloak_user_id: str, plan: str = "starter") -> bool:
     try:
         token = _kc_admin_token()
+        headers = {"Authorization": f"Bearer {token}"}
+        # Get current user to preserve existing attributes
+        user_resp = http_requests.get(
+            f"{KEYCLOAK_URL}/admin/realms/{KEYCLOAK_REALM}/users/{keycloak_user_id}",
+            headers=headers, timeout=10,
+        )
+        user_resp.raise_for_status()
+        existing_attrs = user_resp.json().get("attributes") or {}
+        existing_attrs["plan"] = [plan]
+
         r = http_requests.put(
             f"{KEYCLOAK_URL}/admin/realms/{KEYCLOAK_REALM}/users/{keycloak_user_id}",
-            json={"enabled": True},
-            headers={"Authorization": f"Bearer {token}"},
+            json={"enabled": True, "attributes": existing_attrs},
+            headers=headers,
             timeout=10,
         )
         r.raise_for_status()
@@ -163,9 +173,9 @@ def activate_registration(reg_id: int, payload: ActivatePayload = None, db: Sess
     if reg.status == "activated":
         raise HTTPException(status_code=400, detail="Already activated")
 
-    # 1. Enable Keycloak
+    # 1. Enable Keycloak and set plan attribute
     if reg.keycloak_user_id:
-        enabled = _enable_keycloak_user(reg.keycloak_user_id)
+        enabled = _enable_keycloak_user(reg.keycloak_user_id, plan=reg.plan)
         if not enabled:
             raise HTTPException(status_code=500, detail="Failed to enable Keycloak account")
 

@@ -506,10 +506,16 @@ def activate_user(user_id: str, email: str, plan: str = "starter", db: Session =
         user_data  = user_resp.json()
         first_name = user_data.get("firstName") or email.split("@")[0]
 
-        # Enable the account
+        # Enable the account and set plan attribute
         requests.put(
             f"{KEYCLOAK_URL}/admin/realms/{KEYCLOAK_REALM}/users/{user_id}",
-            json={"enabled": True},
+            json={
+                "enabled": True,
+                "attributes": {
+                    **(user_data.get("attributes") or {}),
+                    "plan": [plan],
+                },
+            },
             headers=headers,
             timeout=10,
         ).raise_for_status()
