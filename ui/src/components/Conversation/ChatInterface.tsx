@@ -4484,7 +4484,7 @@ export default function ChatInterface({
                                                                                             (e.target as HTMLElement).style.boxShadow = '0 2px 8px rgba(0,0,0,0.15)';
                                                                                         }}
                                                                                     >
-                                                                                        <span style={{ fontSize: '20px' }}>{isDocx ? '📄' : isPptx ? '📊' : '📕'}</span>
+                                                                                        <img src={isDocx ? '/icons/word.svg' : isPptx ? '/icons/powerpoint.svg' : '/icons/pdf.png'} alt="" style={{ width: '24px', height: '24px' }} />
                                                                                         <span>{children}</span>
                                                                                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                                                                                             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
