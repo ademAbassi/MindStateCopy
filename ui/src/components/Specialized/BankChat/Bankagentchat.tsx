@@ -35,6 +35,7 @@ import {
 } from "../../../api/bankAgent/bankAgentRagApi";
 import { buildApiUrl } from "../../../api/client/apiClient";
 import { getUser } from "../../../api/users"; // IMPORT AJOUTÉ
+import "./Bankagentchat.css";
 
 interface BankAgentSession {
     id: string;
@@ -434,6 +435,7 @@ const BankAgentChat: React.FC = () => {
     const [scannedData, setScannedData] = useState<IdentityCardData | null>(null);
     const [showHistorySidebar, setShowHistorySidebar] = useState(false);
     const [showPlusMenu, setShowPlusMenu] = useState(false);
+    const [showLiveTracking, setShowLiveTracking] = useState(false);
 
     // État pour la photo de profil de l'utilisateur
     const [userProfile, setUserProfile] = useState<{
@@ -3346,7 +3348,14 @@ const BankAgentChat: React.FC = () => {
                                         </div>
                                     </div>
                                 </div>
-                                {/* LE BOUTON "GÉRER LES DOCUMENTS" A ÉTÉ RETIRÉ DU HEADER */}
+                                {/* Live Tracking Button */}
+                                <button
+                                    className="bank-live-tracking"
+                                    onClick={() => setShowLiveTracking(true)}
+                                >
+                                    <span className="bank-live-tracking-dot" />
+                                    <span className="bank-live-tracking-label">Live Tracking</span>
+                                </button>
                             </div>
                         </div>
 
@@ -3823,6 +3832,86 @@ const BankAgentChat: React.FC = () => {
                     onScanComplete={handleOCRScanComplete}
                     onClose={() => setShowOCRScanner(false)}
                 />
+            )}
+
+            {/* Live Tracking Panel */}
+            {showLiveTracking && (
+                <>
+                    <div className="bank-live-panel-overlay" onClick={() => setShowLiveTracking(false)} />
+                    <div className="bank-live-panel">
+                        <div className="bank-live-panel-header">
+                            <div className="bank-live-panel-title">
+                                <span className="bank-live-tracking-dot" />
+                                Live Tracking
+                            </div>
+                            <button className="bank-live-panel-close" onClick={() => setShowLiveTracking(false)}>
+                                <X size={18} />
+                            </button>
+                        </div>
+                        <div className="bank-live-panel-body">
+                            {/* Session Info */}
+                            <div className="bank-live-section">
+                                <div className="bank-live-section-title">{currentLanguage === "Français" ? "Session actuelle" : "Current Session"}</div>
+                                <div className="bank-live-card">
+                                    <div className="bank-live-card-row">
+                                        <span className="bank-live-card-label">{currentLanguage === "Français" ? "Statut" : "Status"}</span>
+                                        <span className={`bank-live-status-badge ${streaming ? "active" : conversationId ? "active" : "pending"}`}>
+                                            <span className="bank-live-tracking-dot" />
+                                            {streaming ? (currentLanguage === "Français" ? "En cours..." : "Processing...") : conversationId ? (currentLanguage === "Français" ? "Connecté" : "Connected") : (currentLanguage === "Français" ? "En attente" : "Waiting")}
+                                        </span>
+                                    </div>
+                                    <div className="bank-live-card-row">
+                                        <span className="bank-live-card-label">{currentLanguage === "Français" ? "Messages" : "Messages"}</span>
+                                        <span className="bank-live-card-value">{messages.length}</span>
+                                    </div>
+                                    <div className="bank-live-card-row">
+                                        <span className="bank-live-card-label">{currentLanguage === "Français" ? "Conversation" : "Conversation"}</span>
+                                        <span className="bank-live-card-value">{conversationId ? conversationId.slice(0, 8) + "..." : "—"}</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Documents RAG */}
+                            <div className="bank-live-section">
+                                <div className="bank-live-section-title">{currentLanguage === "Français" ? "Documents RAG" : "RAG Documents"}</div>
+                                <div className="bank-live-card">
+                                    <div className="bank-live-card-row">
+                                        <span className="bank-live-card-label">{currentLanguage === "Français" ? "Documents chargés" : "Loaded documents"}</span>
+                                        <span className="bank-live-card-value">{ragDocuments.length}</span>
+                                    </div>
+                                    <div className="bank-live-card-row">
+                                        <span className="bank-live-card-label">{currentLanguage === "Français" ? "Statut RAG" : "RAG Status"}</span>
+                                        <span className={`bank-live-status-badge ${ragDocuments.length > 0 ? "active" : "pending"}`}>
+                                            {ragDocuments.length > 0 ? "✓ Active" : (currentLanguage === "Français" ? "Aucun document" : "No documents")}
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Historique Conversations */}
+                            <div className="bank-live-section">
+                                <div className="bank-live-section-title">{currentLanguage === "Français" ? "Historique" : "History"}</div>
+                                {sessions.length === 0 ? (
+                                    <div className="bank-live-card">
+                                        <div className="bank-live-card-row">
+                                            <span className="bank-live-card-label">{currentLanguage === "Français" ? "Aucune conversation" : "No conversations"}</span>
+                                        </div>
+                                    </div>
+                                ) : (
+                                    sessions.slice(0, 5).map((s, i) => (
+                                        <div className="bank-live-card" key={s.id}>
+                                            <div className="bank-live-card-row">
+                                                <span className="bank-live-card-label">{s.title}</span>
+                                                <span className="bank-live-card-value">{s.messageCount} msg</span>
+                                            </div>
+                                            <div className="bank-live-timestamp">{s.lastActivity}</div>
+                                        </div>
+                                    ))
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                </>
             )}
         </div>
     );
