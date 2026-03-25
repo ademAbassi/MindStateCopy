@@ -241,7 +241,7 @@ const FatooraAgent: React.FC = () => {
             const res = await fetch("/ai/api/fatoora/chat", {
                 method: "POST",
                 headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-                body: JSON.stringify({ message: fullMsg, user_id: userId || "", model: "Qwen/Qwen3-235B-A22B-Thinking-2507" }),
+                body: JSON.stringify({ message: fullMsg, user_id: userId || "", model: "Qwen/Qwen3-30B-A3B-Instruct-2507" }),
             });
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
             const reader = res.body?.getReader();
@@ -314,10 +314,10 @@ const FatooraAgent: React.FC = () => {
                 lines: [{ description: `${DOC_TYPE_CONFIG[doc.type].label} — ${doc.client}`, quantity: 1, unit_price: doc.amount, vat_rate: settings.default_vat_rate || 19 }],
                 payment_terms: settings.default_payment_terms || "Paiement à 30 jours",
             };
-            const res = await fetch("/ai/api/fatoora/generate-pdf", {
+            const res = await fetch(`/ai/api/fatoora/generate-pdf?user_id=${encodeURIComponent(userId)}`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-                body: JSON.stringify({ invoice: invoicePayload, user_id: userId }),
+                body: JSON.stringify(invoicePayload),
             });
             if (!res.ok) throw new Error("PDF generation failed");
             const blob = await res.blob();
@@ -347,7 +347,7 @@ const FatooraAgent: React.FC = () => {
             const res = await fetch("/ai/api/fatoora/generate-xml", {
                 method: "POST",
                 headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-                body: JSON.stringify({ invoice: invoicePayload }),
+                body: JSON.stringify(invoicePayload),
             });
             if (!res.ok) throw new Error("XML generation failed");
             const data = await res.json();
