@@ -2,9 +2,10 @@
 from datetime import datetime
 import os
 import requests
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, Query
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
 from typing import Optional
 from uuid import uuid4
 from ai.src.data.db import get_db
@@ -42,12 +43,16 @@ def serialize_user(record: UserModel, db_session: Session) -> dict:
         "last_name": record.last_name,
         "email": record.email,
         "phone": record.phone,
+        "job_title": record.job_title or "",
         "role": record.role,
         "status": record.status,
+        "created_at": record.created_at.isoformat() if record.created_at else None,
         "last_connection": record.last_connection.isoformat() if record.last_connection else None,
         "default_workspace_id": record.default_workspace_id,
         "profile_image": record.profile_image,  # filename
         "profile_image_url": None,
+        "costs_limit": record.costs_limit or 5.0,
+        "costs": record.costs or 0.0,
     }
 
     # If profile_image is present, always try to build a presigned URL
@@ -204,6 +209,7 @@ def admin_provision_user(request: Request, payload: AdminCreateUser, db: Session
     roles = request.state.user.get("realm_access", {}).get("roles", [])
     if "admin" not in roles and "super_admin" not in roles:
         raise HTTPException(status_code=403, detail="Forbidden: admin required")
+    is_super_admin = "super_admin" in roles
 
     # Check email not used
     existing_email = db.execute(
@@ -229,6 +235,16 @@ def admin_provision_user(request: Request, payload: AdminCreateUser, db: Session
         else:
             print("Admin user not found in database")
 
+    # super_admin can override client scope explicitly for user creation
+    effective_client_id = admin_client_id
+    if payload.client_id:
+        if not is_super_admin:
+            raise HTTPException(status_code=403, detail="Forbidden: only super_admin can override client_id")
+        target_client = db.get(Client, payload.client_id)
+        if not target_client:
+            raise HTTPException(status_code=400, detail="Client not found")
+        effective_client_id = payload.client_id
+
     # Create in Keycloak
     kc_user_id = create_keycloak_user(payload)
 
@@ -241,7 +257,7 @@ def admin_provision_user(request: Request, payload: AdminCreateUser, db: Session
         phone=payload.phone,
         status="active",
         last_connection=datetime.utcnow(),
-        client_id=admin_client_id,
+        client_id=effective_client_id,
         role=payload.role,
     )
     db.add(db_user)
@@ -263,7 +279,7 @@ def get_user(user_id: str, db: Session = Depends(get_db)):
 #     return {"users": [serialize_user(r) for r in users]}
 
 @router.get("/admin/users")
-def list_users(request: Request, db: Session = Depends(get_db)):
+def list_users(request: Request, db: Session = Depends(get_db), client_id: Optional[str] = Query(None)):
     """
     List all users that belong to the same client as the authenticated admin.
     """
@@ -280,8 +296,23 @@ def list_users(request: Request, db: Session = Depends(get_db)):
     if not admin_user:
         raise HTTPException(status_code=403, detail="Admin user not found in database")
 
+    roles = request.state.user.get("realm_access", {}).get("roles", [])
+    if "admin" not in roles and "super_admin" not in roles:
+        raise HTTPException(status_code=403, detail="Forbidden: admin required")
+
+    is_super_admin = "super_admin" in roles
     admin_client_id = admin_user.client_id
-    if not admin_client_id:
+
+    effective_client_id = admin_client_id
+    if client_id:
+        if not is_super_admin:
+            raise HTTPException(status_code=403, detail="Forbidden: only super_admin can override client_id")
+        target_client = db.get(Client, client_id)
+        if not target_client:
+            raise HTTPException(status_code=400, detail="Client not found")
+        effective_client_id = client_id
+
+    if not effective_client_id:
         # If the admin has no client_id, you can decide:
         # - return empty list
         # - raise error
@@ -291,7 +322,7 @@ def list_users(request: Request, db: Session = Depends(get_db)):
     # Query users with the same client_id, ordered by creation date descending
     query = (
         select(UserModel)
-        .where(UserModel.client_id == admin_client_id)
+        .where(UserModel.client_id == effective_client_id)
         .order_by(UserModel.created_at.desc())
     )
     users = db.execute(query).scalars().all()
@@ -458,8 +489,9 @@ def delete_user(user_id: str, db: Session = Depends(get_db)):
 @router.post("/onboard")
 def onboard_current_user(request: Request, db: Session = Depends(get_db)):
     """
-    Ensure 'Mindstate' client exists and create/update the current Keycloak user
-    in the local DB with client_id pointing to Mindstate.
+    Ensure current user has a client_id.
+    If user already has one, leave as-is.
+    If missing, assign the 'Mindstate' client.
 
     Caller: any authenticated user (middleware must populate request.state.user).
     """
@@ -502,20 +534,34 @@ def onboard_current_user(request: Request, db: Session = Depends(get_db)):
     else:
         assigned_role = "user"
 
-    # 1) ensure Mindstate client exists (name = "Mindstate")
+    # 1) get user from local DB
+    user = db.query(UserModel).filter(UserModel.id == kc_user_id).first()
+
+    # If user already has a client, do not modify their client assignment.
+    if user and user.client_id:
+        return {
+            "message": "ok",
+            "user_id": user.id,
+            "client_id": user.client_id,
+            "role": user.role,
+        }
+
+    # 2) ensure Mindstate client exists (name = "Mindstate")
     client = db.query(Client).filter(Client.name == "Mindstate").first()
     if not client:
-        # ensure prompt is hex - adjust if your validator expects another format
-        client = Client(
-            name="Mindstate",
-            prompt="#7A1ECB"
-        )
-        db.add(client)
-        db.commit()
-        db.refresh(client)
+        try:
+            client = Client(
+                name="Mindstate",
+                prompt="#7A1ECB"
+            )
+            db.add(client)
+            db.commit()
+            db.refresh(client)
+        except IntegrityError:
+            db.rollback()
+            client = db.query(Client).filter(Client.name == "Mindstate").first()
 
-    # 2) create or update local user with client_id set
-    user = db.query(UserModel).filter(UserModel.id == kc_user_id).first()
+    # 3) create missing local user with Mindstate client
     if not user:
         user = UserModel(
             id=kc_user_id,
@@ -527,36 +573,28 @@ def onboard_current_user(request: Request, db: Session = Depends(get_db)):
             client_id=client.id,
             role=assigned_role,
         )
-        db.add(user)
-        db.commit()
-        db.refresh(user)
-        return {"message": "created", "user_id": user.id, "client_id": client.id, "role": user.role}
+        try:
+            db.add(user)
+            db.commit()
+            db.refresh(user)
+            return {"message": "created", "user_id": user.id, "client_id": client.id, "role": user.role}
+        except IntegrityError:
+            db.rollback()
+            # Race condition: user was created by another request in the meantime
+            user = db.query(UserModel).filter(UserModel.id == kc_user_id).first()
+            if not user:
+                # Should not happen if integrity error was due to user existing,
+                # but good to be safe.
+                log.error(f"User {kc_user_id} creation failed with IntegrityError but user not found.")
+                raise HTTPException(status_code=500, detail="Failed to create or retrieve user.")
 
-    # user exists -> update fields if changed (name, client, role, last_connection)
-    updated = False
-    if first_name and (not user.first_name or user.first_name != first_name):
-        user.first_name = first_name
-        updated = True
-    if last_name and (not user.last_name or user.last_name != last_name):
-        user.last_name = last_name
-        updated = True
-    if user.client_id != client.id:
-        user.client_id = client.id
-        updated = True
-    if user.role != assigned_role:
-        user.role = assigned_role
-        updated = True
+    # 4) existing user without client_id -> attach to Mindstate only
+    user.client_id = client.id
+    db.add(user)
+    db.commit()
+    db.refresh(user)
 
-    # always update last_connection
-    user.last_connection = datetime.utcnow()
-    updated = True
-
-    if updated:
-        db.add(user)
-        db.commit()
-        db.refresh(user)
-
-    return {"message": "ok", "user_id": user.id, "client_id": client.id, "role": user.role}
+    return {"message": "ok", "user_id": user.id, "client_id": user.client_id, "role": user.role}
 
 @router.get("/{user_id}/roles")
 def get_user_roles(user_id: str, request: Request, db: Session = Depends(get_db)):
@@ -606,6 +644,14 @@ def update_user(user_id: str, payload: AdminUpdateUser, request: Request, db: Se
 
     if payload.phone is not None:
         record.phone = payload.phone
+        updated = True
+
+    if payload.job_title is not None:
+        record.job_title = payload.job_title
+        updated = True
+
+    if payload.costs_limit is not None:
+        record.costs_limit = payload.costs_limit
         updated = True
 
     # Update Keycloak user if needed
@@ -719,6 +765,10 @@ def update_own_profile(user_id: str, payload: AdminUpdateUser, request: Request,
 
     if payload.phone is not None:
         record.phone = payload.phone
+        updated = True
+
+    if payload.job_title is not None:
+        record.job_title = payload.job_title
         updated = True
 
     # NEW: allow user to set default_workspace_id (persist in DB)

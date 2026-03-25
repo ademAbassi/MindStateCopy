@@ -11,3 +11,12 @@ class Profile(BaseModel):
     default_agent_id: str | None = None
     default_model: str | None = None
     prefer_original_language: bool | None = True
+
+    # Connectors
+    connector_outlook: bool | None = False
+    connector_teams: bool | None = False
+    connector_sharepoint: bool | None = False
+    connector_slack: bool | None = False
+    connector_github: bool | None = False
+    connector_google_drive: bool | None = False
+    connector_gmail: bool | None = False

@@ -10,7 +10,7 @@
 
 .layout-content-wrapper {
   margin-left: 25px;
-  transition: margin-left 0.3s ease;
+  transition: margin-left 0.35s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 /* When sidebar is expanded */

@@ -16,16 +16,31 @@ from ..utils.logger import log
 _mcp_sessions: Dict[str, Dict[str, Any]] = {}
 
 
+async def _mcp_session_runner(session_ready: asyncio.Future, shutdown_event: asyncio.Event):
+    """Own the MCP stdio + session context within a single task."""
+    try:
+        async with stdio_client(config_v2.MCP_SERVER_PARAMS) as (read, write):
+            async with ClientSession(read, write) as session:
+                await session.initialize()
+                if not session_ready.done():
+                    session_ready.set_result(session)
+                await shutdown_event.wait()
+    except Exception as e:
+        if not session_ready.done():
+            session_ready.set_exception(e)
+        # Swallow to avoid "Task exception was never retrieved".
+        return
+
+
 async def _create_mcp_session():
     """Create a new MCP session with Chrome DevTools."""
-    client_context = stdio_client(config_v2.MCP_SERVER_PARAMS)
-    read, write = await client_context.__aenter__()
+    loop = asyncio.get_running_loop()
+    session_ready: asyncio.Future = loop.create_future()
+    shutdown_event = asyncio.Event()
+    manager_task = asyncio.create_task(_mcp_session_runner(session_ready, shutdown_event))
+    session = await session_ready
 
-    session_context = ClientSession(read, write)
-    session = await session_context.__aenter__()
-    await session.initialize()
-
-    return session, client_context, session_context
+    return session, shutdown_event, manager_task
 
 
 async def initialize_mcp_session_async(session_id: str):
@@ -43,7 +58,7 @@ async def initialize_mcp_session_async(session_id: str):
 
     log.info(f"[MCP_AGENT] Initializing MCP session - session_id: {session_id}")
 
-    session, client_context, session_context = await _create_mcp_session()
+    session, shutdown_event, manager_task = await _create_mcp_session()
 
     # Load MCP tools (without wrapper)
     mcp_tools = await load_mcp_tools(session)
@@ -61,8 +76,8 @@ async def initialize_mcp_session_async(session_id: str):
     _mcp_sessions[session_id] = {
         "agent": agent,
         "session": session,
-        "client_context": client_context,
-        "session_context": session_context,
+        "shutdown_event": shutdown_event,
+        "manager_task": manager_task,
     }
 
     log.info("[MCP_AGENT] Agent initialized successfully")
@@ -144,8 +159,8 @@ async def cleanup_mcp_session_async(session_id: str):
     session_info = _mcp_sessions.pop(session_id)
 
     try:
-        await session_info["session_context"].__aexit__(None, None, None)
-        await session_info["client_context"].__aexit__(None, None, None)
+        session_info["shutdown_event"].set()
+        await session_info["manager_task"]
         log.info(f"[MCP_AGENT] Session closed successfully - session_id: {session_id}")
     except Exception as e:
         log.error(f"[MCP_AGENT] Error closing session - session_id: {session_id}, error: {e}")

@@ -67,6 +67,11 @@ RUN pip install --no-cache-dir pipenv
 RUN PIPENV_PIPFILE=/app/Pipfile pipenv install --deploy --system
 
 # -----------------------------
+# Playwright browser for Scrapling
+# -----------------------------
+RUN playwright install --with-deps chromium
+
+# -----------------------------
 # Expose API
 # -----------------------------
 EXPOSE 8000
@@ -78,6 +83,7 @@ CMD google-chrome-stable \
       --headless \
       --disable-gpu \
       --no-sandbox \
+
       --disable-dev-shm-usage \
       --remote-debugging-address=0.0.0.0 \
       --remote-debugging-port=9222 \

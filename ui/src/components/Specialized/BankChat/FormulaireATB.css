@@ -317,12 +317,20 @@
 
 .atb-bankSignatures {
   margin-top: 8px;
-  display: grid;
   width: 72%;
-  grid-template-columns: 1fr 150px;
-  row-gap: 20px;
-  column-gap: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
 }
+
+.atb-bankSignRow{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  margin-top:8px;
+}
+.atb-bankSignLabel{ min-width:220px; }
+.atb-bankSignInput{ flex:1; max-width:260px; }
 
 .atb-bankSignLabel,
 .atb-bankSignValue {
@@ -465,5 +473,421 @@
   .atb-borderX {
     break-inside: avoid;
     page-break-inside: avoid;
+  }
+}
+
+.atb-bankSignRow{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  margin-top:8px;
+}
+.atb-bankSignLabel{
+  min-width:220px;
+}
+.atb-bankSignInput{
+  flex:1;
+  max-width:260px;
+}
+
+.atb-signFields{
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+
+.atb-signLieu{
+  width:180px;
+  border:none;
+  border-bottom:1px dotted #111827;
+  outline:none;
+  font-size:11px;
+  padding:2px 4px;
+}
+
+.atb-signText{
+  font-size:11px;
+}
+
+.atb-signDate{
+  width:150px;
+  border:none;
+  border-bottom:1px dotted #111827;
+  outline:none;
+  font-size:11px;
+  padding:2px 4px;
+  background:transparent;
+}
+
+.atb-signPad { display: flex; gap: 10px; align-items: center; }
+.atb-signCanvas { border: 1px solid #e5e7eb; border-radius: 6px; background: #fff; touch-action: none; }
+
+.atb-signCanvas{
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  background: #fff;
+  touch-action: none; /* important pour pointer events sur mobile */
+}
+.atb-signPad{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  margin-top:6px;
+}
+
+.atb-bankSignRowWithSig{
+  display: flex;
+  align-items: center;      /* ✅ tout sur la même ligne */
+  gap: 14px;
+  flex-wrap: wrap;          /* ✅ si écran petit, ça wrap proprement */
+}
+
+.atb-bankSignSigCol{
+  flex: 1;                 /* prend l’espace restant */
+  min-width: 280px;        /* évite que ça s’écrase */
+}
+
+.atb-bankSignSigTitle{
+  margin-bottom: 6px;
+  font-size: 11px;
+}
+
+/* Optionnel: rendre le canvas plus "inline" */
+.atb-bankSignSigCol .atb-signPad{
+  margin-top: 0;
+}
+
+.atb-bankSignSigCol .atb-signCanvas{
+  width: 100%;
+  max-width: 420px;
+  height: 70px;
+}
+
+.atb-bankSignLabel{ min-width: 220px; }
+.atb-bankSignInput{ width: 260px; }
+
+.atb-bankSignSigInline{
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 360px;
+}
+
+.atb-bankSignSigText{
+  font-weight: 700;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+/* ✅ IMPORTANT: neutraliser le margin-top de ton pad */
+.atb-bankSignSigInline .atb-signPad{
+  margin-top: 0 !important;
+}
+
+/* canvas dimension stable */
+.atb-bankSignSigInline .atb-signCanvas{
+  width: 360px;
+  height: 70px;
+}
+
+/* =========================
+   RESPONSIVE PATCH (add at end)
+   ========================= */
+
+/* 1) Empêche les débordements horizontaux sur mobile */
+.atb-root,
+.atb-a4 {
+  max-width: 100%;
+}
+
+.atb-a4 {
+  width: 100%;
+}
+
+/* 2) Grid: on mobile -> 1 colonne */
+@media (max-width: 768px) {
+  .atb-grid12,
+  .atb-headerGrid {
+    grid-template-columns: 1fr;
+  }
+
+  /* Toutes tes colonnes -> full width */
+  .atb-col-3,
+  .atb-col-4,
+  .atb-col-5,
+  .atb-col-6,
+  .atb-col-8,
+  .atb-col-12 {
+    grid-column: span 1;
+  }
+
+  /* Table-like blocks: padding un peu réduit */
+  .atb-cell,
+  .atb-th,
+  .atb-td {
+    padding: 6px;
+  }
+}
+
+/* 3) Flex rows: sur mobile -> colonne */
+@media (max-width: 768px) {
+  .atb-row,
+  .atb-inlineRow,
+  .atb-signRow,
+  .atb-signFields,
+  .atb-bankNumbersRow,
+  .atb-bankSignRow,
+  .atb-bankSignRowWithSig,
+  .atb-bankSignSigInline {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  /* Retire les min-width qui cassent */
+  .atb-bankNumbersLabel,
+  .atb-bankSignLabel {
+    min-width: 0 !important;
+    width: 100%;
+  }
+
+  /* Les inputs prennent toute la largeur */
+  .atb-bankSignInput,
+  .atb-w260 {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  /* Les helpers w60/w65/w70 -> 100% */
+  .atb-w60,
+  .atb-w65,
+  .atb-w70 {
+    width: 100% !important;
+  }
+}
+
+/* 4) Grid banque: 3 colonnes desktop, 1 colonne mobile */
+.atb-bankNumbersGrid {
+  grid-template-columns: repeat(3, max-content);
+}
+
+@media (max-width: 980px) {
+  .atb-bankNumbersGrid {
+    grid-template-columns: 1fr;
+  }
+
+  /* Le bloc signatures (tu avais 72%) -> full */
+  .atb-bankSignatures {
+    width: 100% !important;
+  }
+}
+
+/* 5) Canvas signature: largeur fluide */
+.atb-signCanvas {
+  width: 100%;
+  max-width: 420px; /* desktop comfort */
+}
+
+@media (max-width: 768px) {
+  .atb-bankSignSigCol {
+    min-width: 0 !important;
+  }
+
+  .atb-bankSignSigInline .atb-signCanvas {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+}
+
+/* 6) Print: on garde ton A4 strict */
+@media print {
+  .atb-a4 {
+    width: 210mm !important;
+  }
+}
+
+/* =========================================================
+   FULL RESPONSIVE OVERRIDE (COLLER TOUT EN BAS DU CSS)
+   Objectif: 100% responsive écran, A4 uniquement en print
+   ========================================================= */
+
+/* 0) Base: pas de débordements */
+.atb-root,
+.atb-a4 {
+  width: 100%;
+  max-width: 100%;
+}
+
+.atb-root * {
+  box-sizing: border-box;
+  max-width: 100%;
+}
+
+html, body {
+  overflow-x: hidden;
+}
+
+/* 1) Toutes les "rows" flex doivent pouvoir wrap */
+.atb-row,
+.atb-inlineRow,
+.atb-services,
+.atb-signRow,
+.atb-signFields,
+.atb-bankNumbersRow,
+.atb-bankSignRow,
+.atb-bankSignRowWithSig,
+.atb-bankSignSigInline,
+.atb-noteLine,
+.atb-actions {
+  flex-wrap: wrap;
+}
+
+/* 2) Neutraliser les largeurs fixes qui cassent le responsive */
+.atb-w260,
+.atb-bankSignInput,
+.atb-bankSignSigInline .atb-signCanvas {
+  width: 100% !important;
+  max-width: 100% !important;
+}
+
+.atb-w60,
+.atb-w65,
+.atb-w70,
+.atb-bankSignatures {
+  width: 100% !important;
+}
+
+/* Min-width dangereux -> on les neutralise (desktop restera propre via flex) */
+.atb-bankNumbersLabel,
+.atb-bankSignLabel {
+  min-width: 0 !important;
+}
+
+/* 3) Grid: rendre le 12-col responsive automatiquement */
+.atb-grid12,
+.atb-headerGrid {
+  gap: 8px;
+}
+
+/* Breakpoints: lg / md / sm */
+@media (max-width: 1024px) {
+  /* Sur tablette: réduire le nombre de colonnes si besoin */
+  .atb-grid12,
+  .atb-headerGrid {
+    grid-template-columns: repeat(6, 1fr);
+  }
+
+  /* Colonnes -> mieux réparties */
+  .atb-col-3 { grid-column: span 3; }
+  .atb-col-4 { grid-column: span 3; }
+  .atb-col-5 { grid-column: span 6; }
+  .atb-col-6 { grid-column: span 6; }
+  .atb-col-8 { grid-column: span 6; }
+  .atb-col-12 { grid-column: span 6; }
+}
+
+@media (max-width: 768px) {
+  /* Mobile: 1 colonne partout */
+  .atb-grid12,
+  .atb-headerGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .atb-col-3,
+  .atb-col-4,
+  .atb-col-5,
+  .atb-col-6,
+  .atb-col-8,
+  .atb-col-12 {
+    grid-column: span 1;
+  }
+
+  /* Toutes les rows -> colonne */
+  .atb-row,
+  .atb-inlineRow,
+  .atb-signRow,
+  .atb-signFields,
+  .atb-bankNumbersRow,
+  .atb-bankSignRow,
+  .atb-bankSignRowWithSig,
+  .atb-bankSignSigInline,
+  .atb-noteLine {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  /* Inputs/selects: confort tactile */
+  .atb-input,
+  .atb-select {
+    height: 40px;
+    font-size: 14px;
+  }
+
+  .atb-label,
+  .atb-headerLabel,
+  .atb-th,
+  .atb-td {
+    font-size: 13px;
+  }
+}
+
+/* 4) Banque: grille chiffres adaptative */
+.atb-bankNumbersGrid {
+  width: 100%;
+  grid-template-columns: repeat(3, max-content);
+  gap: 12px;
+}
+
+@media (max-width: 980px) {
+  .atb-bankNumbersGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* 5) Signature canvas: fluide */
+.atb-signCanvas {
+  width: 100%;
+  height: 70px;
+}
+
+/* 6) Images/SVG éventuels: jamais dépasser */
+img, svg, canvas {
+  max-width: 100%;
+}
+
+/* 7) Print/PDF: garder A4 strict (ton layout PDF reste stable) */
+@page { size: A4; margin: 8mm; }
+
+@media print {
+  html, body { overflow: visible !important; }
+
+  .atb-a4 {
+    width: 210mm !important;
+    max-width: none !important;
+    margin: 0 !important;
+  }
+
+  /* on évite que les overrides “mobile” modifient le print */
+  .atb-grid12,
+  .atb-headerGrid {
+    grid-template-columns: repeat(12, 1fr) !important;
+  }
+
+  .atb-col-3 { grid-column: span 3 !important; }
+  .atb-col-4 { grid-column: span 4 !important; }
+  .atb-col-5 { grid-column: span 5 !important; }
+  .atb-col-6 { grid-column: span 6 !important; }
+  .atb-col-8 { grid-column: span 8 !important; }
+  .atb-col-12 { grid-column: span 12 !important; }
+
+  .atb-bankNumbersRow { flex-direction: row !important; }
+  .atb-bankNumbersGrid { grid-template-columns: repeat(3, max-content) !important; width: auto !important; }
+
+  .atb-bankSignatures { width: 72% !important; }
+  .atb-bankSignInput { max-width: 260px !important; width: auto !important; }
+
+  .atb-bankSignSigInline .atb-signCanvas {
+    width: 360px !important;
+    max-width: none !important;
   }
 }

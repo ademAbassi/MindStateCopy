@@ -94,6 +94,7 @@ const cvTranslations = {
     selectionSingle: "{count} élément sélectionné",
     selectionPlural: "{count} éléments sélectionnés",
     selectAll: "Sélectionner tout",
+    deselectAll: "Tout désélectionner",
     deleteAll: "Supprimer tout",
     fileName: "Nom de fichier",
     experience: "Expérience",
@@ -150,6 +151,7 @@ const cvTranslations = {
     selectionSingle: "{count} item selected",
     selectionPlural: "{count} items selected",
     selectAll: "Select all",
+    deselectAll: "Deselect all",
     deleteAll: "Delete all",
     fileName: "File name",
     experience: "Experience",
@@ -206,6 +208,7 @@ const cvTranslations = {
     selectionSingle: "{count} elemento seleccionado",
     selectionPlural: "{count} elementos seleccionados",
     selectAll: "Seleccionar todo",
+    deselectAll: "Deseleccionar todo",
     deleteAll: "Eliminar todo",
     fileName: "Nombre de archivo",
     experience: "Experiencia",
@@ -262,6 +265,7 @@ const cvTranslations = {
     selectionSingle: "{count} Element ausgewählt",
     selectionPlural: "{count} Elemente ausgewählt",
     selectAll: "Alle auswählen",
+    deselectAll: "Alles abwählen",
     deleteAll: "Alle löschen",
     fileName: "Dateiname",
     experience: "Erfahrung",
@@ -597,7 +601,13 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch, onNavigate }) => {
     setSelectedRows((prev) => (prev.includes(id) ? prev.filter((rowId) => rowId !== id) : [...prev, id]));
   };
 
-  const handleSelectAllClick = () => setSelectedRows(filteredData.map((item) => item.id));
+  const handleSelectAllClick = () => {
+    if (selectedRows.length === filteredData.length && filteredData.length > 0) {
+      setSelectedRows([]);
+      return;
+    }
+    setSelectedRows(filteredData.map((item) => item.id));
+  };
   const handleClearSelection = () => setSelectedRows([]);
 
   const handleDeleteClick = () => setShowDeleteModal(true);
@@ -1067,7 +1077,7 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch, onNavigate }) => {
                       <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
                         <rect x="2" y="2" width="12" height="12" rx="3" stroke="#8C8C8C" strokeWidth="1.5" />
                       </svg>
-                      <span>{t.selectAll}</span>
+                      <span>{isAllSelected ? t.deselectAll : t.selectAll}</span>
                     </button>
                     <button className="selection-action selection-action-delete" onClick={handleDeleteClick}>
                       <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
@@ -1111,12 +1121,6 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch, onNavigate }) => {
                         <td className="col-nom">
                           <div className="cv-name-cell">
                             <input type="checkbox" checked={selectedRows.includes(row.id)} onChange={() => handleSelectRow(row.id)} className="checkbox" />
-                            <span className="cv-file-icon" aria-hidden="true">
-                              <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                                <path d="M7 3h7l5 5v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z" stroke="#9CA3AF" strokeWidth="1.5" strokeLinejoin="round" />
-                                <path d="M14 3v6h6" stroke="#9CA3AF" strokeWidth="1.5" strokeLinejoin="round" />
-                              </svg>
-                            </span>
                             <span className="file-name-text">{row.nom}</span>
                           </div>
                         </td>
@@ -1158,7 +1162,7 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch, onNavigate }) => {
 
                   {Array.from({ length: Math.max(0, rowsPerPage - paginatedData.length) }).map((_, i) => (
                       <tr key={`empty-${safeCurrentPage}-${i}`} className="empty-row" aria-hidden="true">
-                        <td className="col-nom"><div className="cv-name-cell"><span className="cv-file-icon" aria-hidden="true" />&nbsp;</div></td>
+                        <td className="col-nom">&nbsp;</td>
                         <td className="col-position">&nbsp;</td>
                         <td className="col-domaine">&nbsp;</td>
                         <td className="col-seniorite">&nbsp;</td>

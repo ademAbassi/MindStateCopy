@@ -44,6 +44,10 @@ export async function getDefaultWorkspace(userId: string) {
         // returns { workspace: {...} } or { workspace: null }
         return response.data.workspace;
     } catch (error: any) {
+        const status = error?.response?.status;
+        if (status === 404 || status === 204) {
+            return null;
+        }
         const message = error.response?.data?.detail || error.message || "Failed to fetch default workspace";
         throw new Error(message);
     }

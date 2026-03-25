@@ -1,38 +1,35 @@
-import React, {useEffect, useMemo, useRef, useState} from "react";
+import React, { Children, useEffect, useMemo, useRef, useState } from "react";
 import {
     AlertCircle,
+    Check,
     CheckCircle,
     ChevronDown,
     ChevronRight,
     Download,
     ExternalLink,
+    History,
     Loader2,
-    Menu,
     Plus,
     Search,
     Send,
-    X
+    Trash2,
+    X,
+    Zap,
+    BarChart3, LayoutGrid, TrendingUp, FileText, MessageCircle,
 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import {insightAgentService} from "../../../api/insight";
-import {useKeycloakUser} from "../../../auth/KeycloakProvider";
-import {getUser} from "../../../api/users";
+import { insightAgentService, ActivityStep } from "../../../api/insight";
+import { useKeycloakUser } from "../../../auth/KeycloakProvider";
+import { getUser } from "../../../api/users";
 import "./InsightAgentInterface.css";
 
-interface InsightAgentSession {
-    id: string;
-    createdAt?: string;
-}
-
+type Role = "user" | "assistant";
 interface Message {
-    role: "user" | "assistant";
+    role: Role;
     content: string;
-    downloadUrl?: string;
-    filename?: string;
     timestamp?: Date;
 }
-
 interface SessionInfo {
     id: string;
     title: string;
@@ -40,789 +37,635 @@ interface SessionInfo {
     lastActivity: string;
     messageCount: number;
 }
+interface T {
+    history: string;
+    search: string;
+    newAnalysis: string;
+    noItems: string;
+    noItemsSub: string;
+    deleteAll: string;
+    loading: string;
+    today: string;
+    yesterday: string;
+    thisWeek: string;
+    lastWeek: string;
+    thisMonth: string;
+    lastMonth: string;
+    older: string;
+    title: string;
+    status: string;
+    viewReport: string;
+    downloading: string;
+    downloadPDF: string;
+    welcomeMessage: string;
+    loadedSession: string;
+    notFound: string;
+    placeholder: string;
+    allDeleted: string;
+    deleteError: string;
+    reportDownloaded: string;
+    downloadError: string;
+    popupError: string;
+    htmlError: string;
+    deleteConfirm: string;
+    noTitle: string;
+    serviceError: string;
+    thinking: string;
+    welcomeTitle: string;
+    welcomeSubtitle: string;
+    quickOneLabel: string;
+    quickOnePrompt: string;
+    quickTwoLabel: string;
+    quickTwoPrompt: string;
+}
 
-// Avatar pour l'utilisateur
-const UserAvatar = ({profileImage, initials = "U"}: { profileImage?: string; initials?: string }) => {
-    return (
-        <div className="user-avatar-container">
-            {profileImage ? (
-                <img
-                    src={profileImage}
-                    alt="Profile"
-                    className="avatar-image"
-                />
-            ) : (
-                <div className="avatar-initials">{initials}</div>
-            )}
-        </div>
-    );
+const dict: Record<string, T> = {
+    Francais: {
+        history: "Historique",
+        search: "Rechercher une analyse...",
+        newAnalysis: "Nouvelle analyse",
+        noItems: "Aucune analyse trouvee !",
+        noItemsSub: "Demarrez votre premiere analyse<br />dans le panneau de droite.",
+        deleteAll: "Supprimer toutes les analyses",
+        loading: "Chargement...",
+        today: "Aujourd'hui",
+        yesterday: "Hier",
+        thisWeek: "Cette semaine",
+        lastWeek: "Semaine derniere",
+        thisMonth: "Ce mois-ci",
+        lastMonth: "Mois dernier",
+        older: "Plus ancien",
+        title: "Market Agent",
+        status: "Pret a analyser",
+        viewReport: "Voir le rapport",
+        downloading: "Telechargement...",
+        downloadPDF: "Telecharger PDF",
+        welcomeMessage: "**Bonjour ! Je suis votre assistant en analyse strategique.**",
+        loadedSession: "**Session chargee**\n\nVous pouvez continuer votre analyse.",
+        notFound: "Analyse introuvable.\n\nDemarrons une nouvelle analyse.",
+        placeholder: "Decrivez votre demande d'analyse ou posez votre question...",
+        allDeleted: "Toutes les analyses ont ete supprimees",
+        deleteError: "Erreur lors de la suppression",
+        reportDownloaded: "Rapport telecharge avec succes",
+        downloadError: "Echec du telechargement",
+        popupError: "Impossible d'ouvrir une nouvelle fenetre.",
+        htmlError: "Impossible de charger la vue HTML",
+        deleteConfirm: "Voulez-vous vraiment supprimer cette analyse ?",
+        noTitle: "Analyse sans titre",
+        serviceError: "Service temporairement indisponible. Veuillez reessayer.",
+        thinking: "Analyse en cours...",
+        welcomeTitle: "Bienvenue dans votre espace Insight",
+        welcomeSubtitle: "Comment puis-je vous aider aujourd'hui ?",
+        quickOneLabel: "Analyse strategique complete",
+        quickOnePrompt: "Lance une analyse strategique complete de ma situation actuelle.",
+        quickTwoLabel: "Points de vigilance",
+        quickTwoPrompt: "Identifie les points de vigilance majeurs et un plan d'action priorise.",
+    },
+    English: {
+        history: "History",
+        search: "Search an analysis...",
+        newAnalysis: "New analysis",
+        noItems: "No analysis found!",
+        noItemsSub: "Start your first analysis<br />in the right panel.",
+        deleteAll: "Delete all analyses",
+        loading: "Loading...",
+        today: "Today",
+        yesterday: "Yesterday",
+        thisWeek: "This week",
+        lastWeek: "Last week",
+        thisMonth: "This month",
+        lastMonth: "Last month",
+        older: "Older",
+        title: "Market Agent",
+        status: "Ready to analyze",
+        viewReport: "View report",
+        downloading: "Downloading...",
+        downloadPDF: "Download PDF",
+        welcomeMessage: "**Hello! I am your strategic analysis assistant.**",
+        loadedSession: "**Session loaded**\n\nYou can continue your analysis.",
+        notFound: "Analysis not found.\n\nLet's start a new analysis.",
+        placeholder: "Describe your analysis request or ask your question...",
+        allDeleted: "All analyses have been deleted",
+        deleteError: "Deletion error",
+        reportDownloaded: "Report downloaded successfully",
+        downloadError: "Download failed",
+        popupError: "Unable to open a new window.",
+        htmlError: "Unable to load HTML view",
+        deleteConfirm: "Do you really want to delete this analysis?",
+        noTitle: "Untitled analysis",
+        serviceError: "Service temporarily unavailable. Please try again.",
+        thinking: "Analyzing...",
+        welcomeTitle: "Welcome to your Insight workspace",
+        welcomeSubtitle: "How can I help you today?",
+        quickOneLabel: "Complete strategic analysis",
+        quickOnePrompt: "Run a complete strategic analysis of my current situation.",
+        quickTwoLabel: "Risk and priorities",
+        quickTwoPrompt: "Identify key risks and provide a prioritized action plan.",
+    },
+    Espagnol: {} as T,
+    Deutsch: {} as T,
+};
+dict.Espagnol = dict.English;
+dict.Deutsch = dict.English;
+
+const langKey = (raw: string | null) => {
+    if (raw && dict[raw]) return raw;
+    if (raw === "Français" || raw === "Francais") return "Francais";
+    return "Francais";
 };
 
-// Avatar pour l'assistant Insight - Version loupe/analyse
-const InsightAvatar = () => (
-    <div className="insight-avatar">
-        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
-            <g clipPath="url(#clip0_1966_1783)">
-                <path
-                    d="M11 19C15.4183 19 19 15.4183 19 11C19 6.58172 15.4183 3 11 3C6.58172 3 3 6.58172 3 11C3 15.4183 6.58172 19 11 19Z"
-                    stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                <path d="M21 21L16.65 16.65" stroke="white" strokeWidth="2" strokeLinecap="round"
-                      strokeLinejoin="round"/>
-                <path d="M11 8V14" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                <path d="M8 11H14" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+const InsightAvatar = ({ large = false }: { large?: boolean }) => (
+    <div className={`ixchat-agent-avatar ${large ? "ixchat-avatar-large" : ""}`}>
+        <svg
+            width={large ? 32 : 24}
+            height={large ? 32 : 24}
+            viewBox="0 0 32 32"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+            aria-hidden="true"
+        >
+            <g clipPath="url(#clip0_727_8928)">
+                <path d="M4 24H22.6667" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                <path d="M12 12L16 16L12 20" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                <path d="M18.666 20L22.666 24L18.666 28" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                <path d="M4 4V28" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                <path d="M4 16H16" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                <path d="M24 4L28 8L24 12" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                <path d="M4 8H28" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
             </g>
             <defs>
-                <clipPath id="clip0_1966_1783">
-                    <rect width="24" height="24" fill="white"/>
+                <clipPath id="clip0_727_8928">
+                    <rect width="32" height="32" fill="white"/>
                 </clipPath>
             </defs>
         </svg>
     </div>
 );
 
-// Conversation Item Component
-const ConversationItem: React.FC<{
-    session: SessionInfo;
-    isActive: boolean;
-    onSelect: () => void;
-    onDelete: (e: React.MouseEvent) => void;
-    t: any;
-}> = ({session, isActive, onSelect, onDelete, t}) => {
-    return (
-        <div
-            className={`conversation-item-new ${isActive ? 'active' : ''}`}
-            onClick={onSelect}
-        >
-            <div className="conversation-item-content">
-                {isActive && <div className="conversation-indicator"/>}
-                <div className="conversation-title-text">{session.title || t.noTitle}</div>
-            </div>
+const Dots = () => (
+    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none">
+        <path
+            d="M12 5a1 1 0 1 0 0 .01M12 12a1 1 0 1 0 0 .01M12 19a1 1 0 1 0 0 .01"
+            stroke="#8C8C8C"
+            strokeWidth="2"
+            strokeLinecap="round"
+        />
+    </svg>
+);
 
-            <button
-                type="button"
-                className="conversation-menu-button"
-                onClick={(e) => {
-                    e.stopPropagation();
-                    onDelete(e);
-                }}
-            >
-                <div className="menu-dot"/>
-                <div className="menu-dot"/>
-                <div className="menu-dot"/>
-            </button>
-        </div>
-    );
-};
-
-// Group sessions by time periods
-const groupSessionsByDate = (sessions: SessionInfo[], t: any) => {
+const groupByDate = (sessions: SessionInfo[], t: T) => {
     const now = new Date();
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const yesterday = new Date(today);
-    yesterday.setDate(yesterday.getDate() - 1);
+    const y = new Date(today);
+    y.setDate(y.getDate() - 1);
 
-    const thisWeekStart = new Date(today);
-    thisWeekStart.setDate(today.getDate() - today.getDay());
+    const ws = new Date(today);
+    ws.setDate(today.getDate() - today.getDay());
 
-    const lastWeekStart = new Date(thisWeekStart);
-    lastWeekStart.setDate(thisWeekStart.getDate() - 7);
+    const lws = new Date(ws);
+    lws.setDate(ws.getDate() - 7);
 
-    const thisMonthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-    const lastMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    const ms = new Date(now.getFullYear(), now.getMonth(), 1);
+    const lms = new Date(now.getFullYear(), now.getMonth() - 1, 1);
 
-    const groups: { [key: string]: SessionInfo[] } = {
+    const groups: Record<string, SessionInfo[]> = {
         [t.today]: [],
         [t.yesterday]: [],
         [t.thisWeek]: [],
         [t.lastWeek]: [],
         [t.thisMonth]: [],
         [t.lastMonth]: [],
-        [t.older]: []
+        [t.older]: [],
     };
 
-    sessions.forEach(session => {
-        const sessionDate = new Date(session.lastActivity);
-        const sessionDateOnly = new Date(sessionDate.getFullYear(), sessionDate.getMonth(), sessionDate.getDate());
-
-        if (sessionDateOnly.getTime() === today.getTime()) {
-            groups[t.today].push(session);
-        } else if (sessionDateOnly.getTime() === yesterday.getTime()) {
-            groups[t.yesterday].push(session);
-        } else if (sessionDate >= thisWeekStart && sessionDate < today) {
-            groups[t.thisWeek].push(session);
-        } else if (sessionDate >= lastWeekStart && sessionDate < thisWeekStart) {
-            groups[t.lastWeek].push(session);
-        } else if (sessionDate >= thisMonthStart && sessionDate < thisWeekStart) {
-            groups[t.thisMonth].push(session);
-        } else if (sessionDate >= lastMonthStart && sessionDate < thisMonthStart) {
-            groups[t.lastMonth].push(session);
-        } else {
-            groups[t.older].push(session);
-        }
+    sessions.forEach((s) => {
+        const d = new Date(s.lastActivity);
+        const dd = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+        if (dd.getTime() === today.getTime()) groups[t.today].push(s);
+        else if (dd.getTime() === y.getTime()) groups[t.yesterday].push(s);
+        else if (d >= ws && d < today) groups[t.thisWeek].push(s);
+        else if (d >= lws && d < ws) groups[t.lastWeek].push(s);
+        else if (d >= ms && d < ws) groups[t.thisMonth].push(s);
+        else if (d >= lms && d < ms) groups[t.lastMonth].push(s);
+        else groups[t.older].push(s);
     });
 
-    // Remove empty groups
-    return Object.entries(groups).filter(([_, sessions]) => sessions.length > 0);
+    return Object.entries(groups).filter(([_, list]) => list.length > 0);
 };
 
-// Icône trois points pour historique
-const ThreeDotsIcon = () => (
-    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
-        <g clipPath="url(#clip0_1648_14095)">
-            <path
-                d="M11 12C11 12.2652 11.1054 12.5196 11.2929 12.7071C11.4804 12.8946 11.7348 13 12 13C12.2652 13 12.5196 12.8946 12.7071 12.7071C12.8946 12.5196 13 12.2652 13 12C13 11.7348 12.8946 11.4804 12.7071 11.2929C12.5196 11.1054 12.2652 11 12 11C11.7348 11 11.4804 11.1054 11.2929 11.2929C11.1054 11.4804 11 11.7348 11 12Z"
-                stroke="#8C8C8C" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-            <path
-                d="M11 19C11 19.2652 11.1054 19.5196 11.2929 19.7071C11.4804 19.8946 11.7348 20 12 20C12.2652 20 12.5196 19.8946 12.7071 19.7071C12.8946 19.5196 13 19.2652 13 19C13 18.7348 12.8946 18.4804 12.7071 18.2929C12.5196 18.1054 12.2652 18 12 18C11.7348 18 11.4804 18.1054 11.2929 18.2929C11.1054 18.4804 11 18.7348 11 19Z"
-                stroke="#8C8C8C" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-            <path
-                d="M11 5C11 5.26522 11.1054 5.51957 11.2929 5.70711C11.4804 5.89464 11.7348 6 12 6C12.2652 6 12.5196 5.89464 12.7071 5.70711C12.8946 5.51957 13 5.26522 13 5C13 4.73478 12.8946 4.48043 12.7071 4.29289C12.5196 4.10536 12.2652 4 12 4C11.7348 4 11.4804 4.10536 11.2929 4.29289C11.1054 4.48043 11 4.73478 11 5Z"
-                stroke="#8C8C8C" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-        </g>
-        <defs>
-            <clipPath id="clip0_1648_14095">
-                <rect width="24" height="24" fill="white"/>
-            </clipPath>
-        </defs>
-    </svg>
-);
+
+
+const ReportFileCard: React.FC<{
+    filename: string;
+    href: string;
+    onView: () => void;
+    onDownload: () => void;
+}> = ({ filename, href, onView, onDownload }) => {
+    return (
+        <div className="ixchat-report-row">
+            <div className="ixchat-report-card">
+                <div className="ixchat-report-icon">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path
+                            d="M14 2H7a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-6Z"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                        />
+                        <path d="M14 2v6h6" stroke="currentColor" strokeWidth="2" />
+                    </svg>
+                </div>
+
+                <div className="ixchat-report-meta">
+                    <div className="ixchat-report-name" title={filename}>{filename}</div>
+                </div>
+            </div>
+
+            <div className="ixchat-report-actions">
+                <button type="button" className="ixchat-report-actionbtn" onClick={onView} title="Voir">
+                    <ExternalLink size={16} />
+                </button>
+                <button type="button" className="ixchat-report-actionbtn" onClick={onDownload} title="Télécharger">
+                    <Download size={16} />
+                </button>
+            </div>
+        </div>
+    );
+};
 
 const InsightAgentInterface: React.FC = () => {
-    // Auth
-    const {userId, isAuthenticated} = useKeycloakUser();
+    const { userId } = useKeycloakUser();
 
-    // État pour la langue actuelle
-    const [currentLanguage, setCurrentLanguage] = useState(() => {
-        return localStorage.getItem("selectedLanguage") || "Français";
-    });
+    const [lang, setLang] = useState(() => langKey(localStorage.getItem("selectedLanguage")));
+    const t = dict[lang] || dict.Francais;
 
-    // Traductions pour chaque langue
-    const translations = {
-        'Français': {
-            // Interface principale
-            history: "Historique",
-            searchPlaceholder: "Rechercher une analyse...",
-            newAnalysis: "Nouvelle analyse",
-            noConversationsTitle: "Aucune analyse trouvée !",
-            noConversationsSubtitle: "Démarrez votre première analyse<br />dans le panneau de droite.",
-            deleteAll: "Supprimer toutes les analyses",
-            loading: "Chargement...",
-
-            // Groupes de dates
-            today: "Aujourd'hui",
-            yesterday: "Hier",
-            thisWeek: "Cette semaine",
-            lastWeek: "Semaine dernière",
-            thisMonth: "Ce mois-ci",
-            lastMonth: "Mois dernier",
-            older: "Plus ancien",
-
-            // Chat interface
-            agentTitle: "Insight Agent",
-            statusReady: "Prêt à analyser",
-            viewReport: "Voir le rapport",
-            downloading: "Téléchargement...",
-            downloadPDF: "Télécharger PDF",
-
-            // Messages
-            welcomeMessage: "**👋 Bonjour ! Je suis votre assistant en analyse stratégique.**\n",
-            newSessionMessage: "**Nouvelle session d'analyse**\n\nPosez-moi votre question ou demandez une analyse complète pour générer un rapport.",
-            loadedSessionMessage: "**Session d'analyse chargée**\n\nVous pouvez continuer votre analyse ou demander un rapport complet.",
-            notFoundMessage: "⚠️ Analyse introuvable\n\nCréons une nouvelle analyse pour commencer.",
-
-            // Input
-            inputPlaceholder: "Décrivez votre demande d'analyse ou posez votre question...",
-
-            // Notifications
-            allDeletedSuccess: "Toutes les analyses ont été supprimées",
-            deleteError: "Erreur lors de la suppression",
-            reportDownloadSuccess: "Rapport téléchargé avec succès",
-            downloadError: "Échec du téléchargement",
-            popupError: "Impossible d'ouvrir une nouvelle fenêtre. Vérifiez vos paramètres de bloqueur de pop-up.",
-            htmlError: "Impossible de charger la vue HTML",
-
-            // Confirmations
-            deleteConfirmation: "Voulez-vous vraiment supprimer cette analyse ?",
-
-            // Autres
-            noTitle: "Analyse sans titre",
-            serviceError: "Service temporairement indisponible. Veuillez réessayer.",
-        },
-        'English': {
-            // Main interface
-            history: "History",
-            searchPlaceholder: "Search an analysis...",
-            newAnalysis: "New analysis",
-            noConversationsTitle: "No analysis found!",
-            noConversationsSubtitle: "Start your first analysis<br />in the right panel.",
-            deleteAll: "Delete all analyses",
-            loading: "Loading...",
-
-            // Date groups
-            today: "Today",
-            yesterday: "Yesterday",
-            thisWeek: "This week",
-            lastWeek: "Last week",
-            thisMonth: "This month",
-            lastMonth: "Last month",
-            older: "Older",
-
-            // Chat interface
-            agentTitle: "Insight Agent",
-            statusReady: "Ready to analyze",
-            viewReport: "View report",
-            downloading: "Downloading...",
-            downloadPDF: "Download PDF",
-
-            // Messages
-            welcomeMessage: "**👋 Hello! I am your strategic analysis assistant.**\n",
-            newSessionMessage: "**New analysis session**\n\nAsk me your question or request a complete analysis to generate a report.",
-            loadedSessionMessage: "**Analysis session loaded**\n\nYou can continue your analysis or request a complete report.",
-            notFoundMessage: "⚠️ Analysis not found\n\nLet's create a new analysis to get started.",
-
-            // Input
-            inputPlaceholder: "Describe your analysis request or ask your question...",
-
-            // Notifications
-            allDeletedSuccess: "All analyses have been deleted",
-            deleteError: "Error during deletion",
-            reportDownloadSuccess: "Report downloaded successfully",
-            downloadError: "Download failed",
-            popupError: "Unable to open a new window. Check your pop-up blocker settings.",
-            htmlError: "Unable to load HTML view",
-
-            // Confirmations
-            deleteConfirmation: "Do you really want to delete this analysis?",
-
-            // Others
-            noTitle: "Untitled analysis",
-            serviceError: "Service temporarily unavailable. Please try again.",
-        },
-        'Espagnol': {
-            // Interfaz principal
-            history: "Historial",
-            searchPlaceholder: "Buscar un análisis...",
-            newAnalysis: "Nuevo análisis",
-            noConversationsTitle: "¡No se encontraron análisis!",
-            noConversationsSubtitle: "Inicie su primer análisis<br />en el panel derecho.",
-            deleteAll: "Eliminar todos los análisis",
-            loading: "Cargando...",
-
-            // Grupos de fechas
-            today: "Hoy",
-            yesterday: "Ayer",
-            thisWeek: "Esta semana",
-            lastWeek: "Semana pasada",
-            thisMonth: "Este mes",
-            lastMonth: "Mes pasado",
-            older: "Más antiguo",
-
-            // Interfaz de chat
-            agentTitle: "Insight Agent",
-            statusReady: "Listo para analizar",
-            viewReport: "Ver informe",
-            downloading: "Descargando...",
-            downloadPDF: "Descargar PDF",
-
-            // Mensajes
-            welcomeMessage: "**👋 ¡Hola! Soy tu asistente de análisis estratégico.**\n",
-            newSessionMessage: "**Nueva sesión de análisis**\n\nHazme tu pregunta o solicita un análisis completo para generar un informe.",
-            loadedSessionMessage: "**Sesión de análisis cargada**\n\nPuedes continuar tu análisis o solicitar un informe completo.",
-            notFoundMessage: "⚠️ Análisis no encontrado\n\nCreemos un nuevo análisis para comenzar.",
-
-            // Input
-            inputPlaceholder: "Describe tu solicitud de análisis o haz tu pregunta...",
-
-            // Notificaciones
-            allDeletedSuccess: "Todos los análisis han sido eliminados",
-            deleteError: "Error durante la eliminación",
-            reportDownloadSuccess: "Informe descargado exitosamente",
-            downloadError: "Error en la descarga",
-            popupError: "No se puede abrir una nueva ventana. Verifica la configuración de bloqueador de ventanas emergentes.",
-            htmlError: "No se puede cargar la vista HTML",
-
-            // Confirmaciones
-            deleteConfirmation: "¿Realmente quieres eliminar este análisis?",
-
-            // Otros
-            noTitle: "Análisis sin título",
-            serviceError: "Servicio temporalmente no disponible. Por favor, inténtalo de nuevo.",
-        },
-        'Deutsch': {
-            // Hauptoberfläche
-            history: "Verlauf",
-            searchPlaceholder: "Analyse suchen...",
-            newAnalysis: "Neue Analyse",
-            noConversationsTitle: "Keine Analyse gefunden!",
-            noConversationsSubtitle: "Starten Sie Ihre erste Analyse<br />im rechten Bereich.",
-            deleteAll: "Alle Analysen löschen",
-            loading: "Wird geladen...",
-
-            // Datumsgruppen
-            today: "Heute",
-            yesterday: "Gestern",
-            thisWeek: "Diese Woche",
-            lastWeek: "Letzte Woche",
-            thisMonth: "Diesen Monat",
-            lastMonth: "Letzten Monat",
-            older: "Älter",
-
-            // Chat-Oberfläche
-            agentTitle: "Insight Agent",
-            statusReady: "Bereit zur Analyse",
-            viewReport: "Bericht anzeigen",
-            downloading: "Wird heruntergeladen...",
-            downloadPDF: "PDF herunterladen",
-
-            // Nachrichten
-            welcomeMessage: "**👋 Hallo! Ich bin Ihr strategischer Analyse-Assistent.**\n",
-            newSessionMessage: "**Neue Analysesitzung**\n\nStellen Sie mir Ihre Frage oder fordern Sie eine vollständige Analyse an, um einen Bericht zu erstellen.",
-            loadedSessionMessage: "**Analysesitzung geladen**\n\nSie können Ihre Analyse fortsetzen oder einen vollständigen Bericht anfordern.",
-            notFoundMessage: "⚠️ Analyse nicht gefunden\n\nLassen Sie uns eine neue Analyse erstellen, um zu beginnen.",
-
-            // Input
-            inputPlaceholder: "Beschreiben Sie Ihre Analyseanfrage oder stellen Sie Ihre Frage...",
-
-            // Benachrichtigungen
-            allDeletedSuccess: "Alle Analysen wurden gelöscht",
-            deleteError: "Fehler beim Löschen",
-            reportDownloadSuccess: "Bericht erfolgreich heruntergeladen",
-            downloadError: "Download fehlgeschlagen",
-            popupError: "Kann kein neues Fenster öffnen. Überprüfen Sie Ihre Popup-Blocker-Einstellungen.",
-            htmlError: "HTML-Ansicht kann nicht geladen werden",
-
-            // Bestätigungen
-            deleteConfirmation: "Möchten Sie diese Analyse wirklich löschen?",
-
-            // Andere
-            noTitle: "Analyse ohne Titel",
-            serviceError: "Dienst vorübergehend nicht verfügbar. Bitte versuchen Sie es erneut.",
-        }
-    };
-
-    // Fonction pour obtenir les traductions
-    const t = translations[currentLanguage as keyof typeof translations] || translations.Français;
-
-    // Écouter les changements de localStorage pour la langue
-    useEffect(() => {
-        const handleStorageChange = () => {
-            const lang = localStorage.getItem("selectedLanguage") || "Français";
-            setCurrentLanguage(lang);
-        };
-
-        window.addEventListener('storage', handleStorageChange);
-
-        // Vérifier régulièrement les changements
-        const interval = setInterval(() => {
-            const lang = localStorage.getItem("selectedLanguage") || "Français";
-            if (lang !== currentLanguage) {
-                setCurrentLanguage(lang);
-            }
-        }, 500);
-
-        return () => {
-            window.removeEventListener('storage', handleStorageChange);
-            clearInterval(interval);
-        };
-    }, [currentLanguage]);
-
-    // Initialiser les messages avec la traduction actuelle
-    const [messages, setMessages] = useState<Message[]>(() => [
-        {
-            role: "assistant",
-            content: t.welcomeMessage,
-            timestamp: new Date(),
-        },
+    const [messages, setMessages] = useState<Message[]>([
+        { role: "assistant", content: t.welcomeMessage, timestamp: new Date() },
     ]);
     const [input, setInput] = useState("");
     const [conversationId, setConversationId] = useState<string | null>(null);
     const [thinking, setThinking] = useState(false);
+
+    const [showWelcome, setShowWelcome] = useState(true);
     const [sessions, setSessions] = useState<SessionInfo[]>([]);
+    const [showHistorySidebar, setShowHistorySidebar] = useState(false);
     const [loadingHistory, setLoadingHistory] = useState(false);
-    const [notification, setNotification] = useState<{
-        type: "success" | "error";
-        message: string;
-    } | null>(null);
     const [searchQuery, setSearchQuery] = useState("");
-    const [expandedGroups, setExpandedGroups] = useState<Set<string>>(() => new Set([t.today]));
+    const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set([t.today]));
     const [showHistoryMenu, setShowHistoryMenu] = useState(false);
+
     const [reportAvailable, setReportAvailable] = useState<string | null>(null);
     const [downloading, setDownloading] = useState(false);
+    const [downloadingFiles, setDownloadingFiles] = useState<Set<string>>(new Set());
 
-    // État pour la photo de profil de l'utilisateur
-    const [userProfile, setUserProfile] = useState<{
-        firstName?: string;
-        lastName?: string;
-    }>({});
+    const [notification, setNotification] = useState<{ type: "success" | "error"; message: string } | null>(null);
+
+    const [userProfile, setUserProfile] = useState<{ firstName?: string; lastName?: string }>({});
     const [profileImage, setProfileImage] = useState<string | null>(null);
 
-    // État pour la sidebar responsive
-    const [sidebarOpen, setSidebarOpen] = useState(false);
+    interface TrackedStep {
+        id: string;
+        name: string;
+        label: string;
+        status: "running" | "done";
+        duration_ms?: number;
+    }
+    const [activitySteps, setActivitySteps] = useState<TrackedStep[]>([]);
+    const [showActivity, setShowActivity] = useState(true);
+
+
 
     const messagesEndRef = useRef<HTMLDivElement>(null);
     const textareaRef = useRef<HTMLTextAreaElement>(null);
-    const [downloadingFiles, setDownloadingFiles] = useState<Set<string>>(new Set());
 
-    // Fonction helper pour obtenir les initiales
-    const getInitialsFromName = () => {
-        if (!userProfile.firstName && !userProfile.lastName) return 'U';
-        const first = userProfile.firstName?.charAt(0) || '';
-        const last = userProfile.lastName?.charAt(0) || '';
-        return (first + last).toUpperCase() || 'U';
-    };
+    const quickActions = useMemo(() => ([
+        { label: "Benchmark Concurrence", prompt: "Fais un benchmark concurrentiel complet sur mon marché.", icon: BarChart3 },
+        { label: "Analyse SWOT", prompt: "Réalise une analyse SWOT détaillée de ma situation.", icon: LayoutGrid },
+        { label: "Tendances Marché", prompt: "Quelles sont les tendances marché clés et leurs impacts ?", icon: TrendingUp },
+        { label: "Rapport Analytique", prompt: "Génère un rapport analytique structuré avec recommandations.", icon: FileText },
+    ]), []);
 
-    useEffect(() => {
-        loadConversationsFromServer();
-    }, [userId, currentLanguage]);
+    const initials = () =>
+        ((userProfile.firstName?.[0] || "") + (userProfile.lastName?.[0] || "")).toUpperCase() || "U";
 
-    useEffect(() => {
-        messagesEndRef.current?.scrollIntoView({behavior: "smooth"});
-    }, [messages, thinking]);
-
-    // Mettre à jour le message initial quand la langue change
-    useEffect(() => {
-        // Si c'est une nouvelle session (pas de conversationId) et qu'il n'y a qu'un seul message,
-        // mettre à jour le message de bienvenue
-        if (!conversationId && messages.length === 1 && messages[0].role === "assistant") {
-            setMessages([
-                {
-                    role: "assistant",
-                    content: t.welcomeMessage,
-                    timestamp: new Date(),
-                },
-            ]);
-        }
-
-        // Mettre à jour les groupes expandés
-        setExpandedGroups(new Set([t.today]));
-    }, [currentLanguage, t.welcomeMessage, t.today]);
-
-    // Charger le profil utilisateur
-    useEffect(() => {
-        const loadUserProfile = async () => {
-            if (!userId) return;
-            try {
-                const data = await getUser(userId);
-                setUserProfile({
-                    firstName: data.first_name,
-                    lastName: data.last_name,
-                });
-                setProfileImage((data as any).profile_image_url || null);
-            } catch (err) {
-                console.error("Erreur chargement profil:", err);
-            }
-        };
-
-        loadUserProfile();
-    }, [userId]);
-
-    // Load conversations from server
-    const loadConversationsFromServer = async () => {
-        if (!userId) return;
-
-        try {
-            const response = await insightAgentService.getConversations(userId, 20);
-            const serverSessions: SessionInfo[] = response.map((c: any) => ({
-                id: c.id,
-                title: c.title || "📊 " + t.noTitle,
-                preview: "",
-                lastActivity: c.updated_at || c.created_at,
-                messageCount: 0
-            }));
-            setSessions(serverSessions);
-        } catch (error) {
-            console.log("Erreur chargement conversations:", error);
-        }
-    };
-
-    const showNotification = (type: "success" | "error", message: string) => {
-        setNotification({type, message});
+    const notify = (type: "success" | "error", message: string) => {
+        setNotification({ type, message });
         setTimeout(() => setNotification(null), 5000);
     };
 
-    const toggleGroup = (groupName: string) => {
-        setExpandedGroups(prev => {
-            const newSet = new Set(prev);
-            if (newSet.has(groupName)) {
-                newSet.delete(groupName);
-            } else {
-                newSet.add(groupName);
-            }
-            return newSet;
-        });
+    const filtered = searchQuery.trim()
+        ? sessions.filter((s) => `${s.title} ${s.preview}`.toLowerCase().includes(searchQuery.toLowerCase()))
+        : sessions;
+
+    const grouped = useMemo(() => groupByDate(filtered, t), [filtered, t]);
+
+    const refreshSessions = async () => {
+        if (!userId) return;
+        try {
+            const response = await insightAgentService.getConversations(userId, 20);
+            setSessions(
+                response.map((c: any) => ({
+                    id: c.id,
+                    title: c.title || t.noTitle,
+                    preview: "",
+                    lastActivity: c.updated_at || c.created_at,
+                    messageCount: 0,
+                }))
+            );
+        } catch (e) {
+            console.log("Erreur chargement conversations:", e);
+        }
     };
 
-    const filterSessions = (sessions: SessionInfo[]) => {
-        if (!searchQuery.trim()) return sessions;
-
-        const query = searchQuery.toLowerCase();
-        return sessions.filter(session =>
-            session.title.toLowerCase().includes(query) ||
-            session.preview.toLowerCase().includes(query)
+    const isReportUrl = (href: string) => {
+        if (!href) return false;
+        // adapte si besoin à ton endpoint réel
+        return (
+            href.includes("/ai/insight/") &&
+            (href.toLowerCase().includes(".pdf") ||
+                href.toLowerCase().includes("report") ||
+                href.toLowerCase().includes("download"))
         );
+    };
+
+    const getFilenameFromHref = (href: string) => {
+        try {
+            const url = new URL(href, window.location.origin);
+            const last = url.pathname.split("/").pop() || "rapport.pdf";
+            return decodeURIComponent(last);
+        } catch {
+            const last = href.split("/").pop() || "rapport.pdf";
+            return decodeURIComponent(last);
+        }
+    };
+
+    const formatAssistantMarkdown = (md: string) => {
+        const lines = md.replace(/\r\n/g, "\n").split("\n");
+
+        let inFence = false;
+        let sectionOpen = false;
+        let inTable = false;
+
+        const out: string[] = [];
+
+        const isFence = (l: string) => l.trim().startsWith("```");
+        const isMdHeading = (l: string) => /^\s{0,3}#{1,6}\s+/.test(l);
+        const isBoldTitle = (l: string) => /^\s*\*\*[^*]+\*\*\s*$/.test(l);
+        const isHr = (l: string) => /^\s*---+\s*$/.test(l);
+
+        const isListLine = (l: string) => /^\s*([-*+]|\d+\.)\s+/.test(l);
+
+        // markdown table row: starts with | ... |
+        const isTableRow = (l: string) => /^\s*\|.*\|\s*$/.test(l);
+        // table separator row: | --- | --- |
+        const isTableSep = (l: string) => /^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?\s*$/.test(l);
+
+        const looksLikeSectionTitle = (l: string) => {
+            const t = l.trim();
+            if (!t) return false;
+            if (isMdHeading(t) || isBoldTitle(t) || isHr(t)) return true;
+            if (t.endsWith(":")) return true;
+            if (/\(\s*\d{4}.*\)/.test(t)) return true;
+            if (t.length >= 28 && !t.endsWith(".") && !isListLine(t)) return true;
+            return false;
+        };
+
+        const closeSection = () => {
+            if (sectionOpen) {
+                out.push("");
+                sectionOpen = false;
+            }
+        };
+
+        for (const rawLine of lines) {
+            // keep fenced code blocks untouched
+            if (isFence(rawLine)) {
+                closeSection();
+                inFence = !inFence;
+                out.push(rawLine);
+                continue;
+            }
+            if (inFence) {
+                out.push(rawLine);
+                continue;
+            }
+
+            // remove accidental indentation that turns content into code blocks
+            const line = rawLine.replace(/^\t+/g, "  ").replace(/^\s{4,6}(?![-*+]|\d+\.)/, "");
+            const trimmed = line.trim();
+
+            // TABLE MODE: if we are inside a table, keep rows unchanged until a blank line or non-table line
+            if (inTable) {
+                if (!trimmed) {
+                    out.push("");
+                    inTable = false;
+                    continue;
+                }
+                if (isTableRow(line) || isTableSep(line)) {
+                    out.push(line);
+                    continue;
+                }
+                // end of table when a non-table line appears
+                out.push("");
+                inTable = false;
+                // fallthrough to normal processing of this line
+            }
+
+            // start table when we hit a table row (or separator)
+            if (isTableRow(line) || isTableSep(line)) {
+                closeSection();
+                inTable = true;
+                out.push(line);
+                continue;
+            }
+
+            if (!trimmed) {
+                if (!sectionOpen) out.push("");
+                continue;
+            }
+
+            // boundaries
+            if (isMdHeading(line) || isBoldTitle(line) || isHr(line)) {
+                closeSection();
+                out.push(line);
+                out.push("");
+                sectionOpen = true;
+                continue;
+            }
+
+            // heuristic section titles -> turn into ### heading
+            if (looksLikeSectionTitle(line) && !isListLine(line)) {
+                closeSection();
+                out.push(`### ${trimmed.replace(/^#+\s*/, "")}`);
+                out.push("");
+                sectionOpen = true;
+                continue;
+            }
+
+            // keep existing lists intact
+            if (isListLine(line)) {
+                out.push(line);
+                continue;
+            }
+
+            // bulletize inside section
+            if (sectionOpen) {
+                out.push(`- ${trimmed}`);
+                continue;
+            }
+
+            out.push(trimmed);
+            out.push("");
+        }
+
+        closeSection();
+        return out.join("\n").replace(/\n{3,}/g, "\n\n").trim();
     };
 
     const createNewSession = async () => {
         setConversationId(null);
         setReportAvailable(null);
-        setMessages([
-            {
-                role: "assistant",
-                content: t.newSessionMessage,
-                timestamp: new Date(),
-            }
-        ]);
-        setSidebarOpen(false); // Fermer la sidebar sur mobile
-
-        // Refresh conversation list from server
-        if (userId) {
-            try {
-                const response = await insightAgentService.getConversations(userId, 20);
-                const serverSessions: SessionInfo[] = response.map((c: any) => ({
-                    id: c.id,
-                    title: c.title || "📊 " + t.noTitle,
-                    preview: "",
-                    lastActivity: c.updated_at || c.created_at,
-                    messageCount: 0
-                }));
-                setSessions(serverSessions);
-            } catch (e) {
-                console.log("Could not refresh conversations:", e);
-            }
-        }
+        setShowWelcome(true);
+        setShowHistorySidebar(false);
+        setShowHistoryMenu(false);
+        setMessages([{ role: "assistant", content: t.welcomeMessage, timestamp: new Date() }]);
+        await refreshSessions();
     };
 
-    const loadSession = async (conversationIdToLoad: string) => {
-        if (conversationIdToLoad === "new") {
-            await createNewSession();
-            return;
-        }
-
+    const loadSession = async (id: string) => {
+        if (id === "new") return createNewSession();
         if (!userId) return;
 
         setLoadingHistory(true);
+        setShowHistorySidebar(false);
+        setShowHistoryMenu(false);
+        setShowWelcome(false);
 
         try {
-            const history = await insightAgentService.getConversationMessages(conversationIdToLoad, userId);
+            const history = await insightAgentService.getConversationMessages(id, userId);
+            setMessages(
+                history?.length
+                    ? history.map((m: any) => ({ role: m.role, content: m.content, timestamp: new Date(m.timestamp) }))
+                    : [{ role: "assistant", content: t.loadedSession, timestamp: new Date() }]
+            );
+            setConversationId(id);
 
-            if (history && history.length > 0) {
-                const formattedMessages: Message[] = history.map((msg: any) => ({
-                    role: msg.role as "user" | "assistant",
-                    content: msg.content,
-                    timestamp: new Date(msg.timestamp),
-                }));
-                setMessages(formattedMessages);
+            // Only check for report if conversation history mentions one
+            const hasReportMention = history?.some(
+                (m: any) => m.role === "assistant" && insightAgentService.detectReportInResponse(m.content)
+            );
+            if (hasReportMention) {
+                try {
+                    setReportAvailable((await insightAgentService.checkReportAvailable(id)) ? id : null);
+                } catch {
+                    setReportAvailable(null);
+                }
             } else {
-                setMessages([
-                    {
-                        role: "assistant",
-                        content: t.loadedSessionMessage,
-                        timestamp: new Date(),
-                    }
-                ]);
-            }
-
-            setConversationId(conversationIdToLoad);
-
-            // Vérifier si un rapport est disponible
-            try {
-                const hasReport = await insightAgentService.checkReportAvailable(conversationIdToLoad);
-                setReportAvailable(hasReport ? conversationIdToLoad : null);
-            } catch (e) {
-                console.log("Pas de rapport disponible:", e);
                 setReportAvailable(null);
             }
-        } catch (error: any) {
-            console.log("Erreur chargement historique:", error);
-            setMessages([{
-                role: "assistant",
-                content: t.notFoundMessage,
-                timestamp: new Date(),
-            }]);
+        } catch {
+            setMessages([{ role: "assistant", content: t.notFound, timestamp: new Date() }]);
             setConversationId(null);
             setReportAvailable(null);
         } finally {
             setLoadingHistory(false);
-            setSidebarOpen(false); // Fermer la sidebar sur mobile
         }
     };
 
-    const deleteSession = async (conversationIdToDelete: string, e: React.MouseEvent) => {
+    const deleteSession = async (id: string, e: React.MouseEvent) => {
         e.stopPropagation();
-
-        if (!window.confirm(t.deleteConfirmation)) {
-            return;
-        }
-
-        if (!userId) return;
+        if (!window.confirm(t.deleteConfirm) || !userId) return;
 
         try {
-            await insightAgentService.deleteConversation(conversationIdToDelete, userId);
-            // Refresh list from server
-            const response = await insightAgentService.getConversations(userId, 20);
-            const serverSessions: SessionInfo[] = response.map((c: any) => ({
-                id: c.id,
-                title: c.title || "📊 " + t.noTitle,
-                preview: "",
-                lastActivity: c.updated_at || c.created_at,
-                messageCount: 0
-            }));
-            setSessions(serverSessions);
-        } catch (e) {
-            console.warn("Delete failed:", e);
-        }
-
-        if (conversationId === conversationIdToDelete) {
-            setConversationId(null);
-            setMessages([
-                {
-                    role: "assistant",
-                    content: t.newSessionMessage,
-                    timestamp: new Date(),
-                }
-            ]);
-            setReportAvailable(null);
+            await insightAgentService.deleteConversation(id, userId);
+            await refreshSessions();
+            if (conversationId === id) await createNewSession();
+        } catch (e1) {
+            console.warn("Delete failed:", e1);
         }
     };
 
-    const deleteAllConversations = async () => {
+    const deleteAll = async () => {
         if (!userId) return;
-
         try {
-            // Supprimer toutes les conversations une par une
-            for (const session of sessions) {
+            for (const s of sessions) {
                 try {
-                    await insightAgentService.deleteConversation(session.id, userId);
-                } catch (e) {
-                    console.warn(`Erreur suppression analyse ${session.id}:`, e);
+                    await insightAgentService.deleteConversation(s.id, userId);
+                } catch {
+                    // ignore individual errors
                 }
             }
-
-            // Vider la liste locale
+            await createNewSession();
             setSessions([]);
-
-            // Si la conversation actuelle fait partie de celles supprimées
-            if (conversationId && sessions.some(s => s.id === conversationId)) {
-                setConversationId(null);
-                setMessages([
-                    {
-                        role: "assistant",
-                        content: t.newSessionMessage,
-                        timestamp: new Date(),
-                    }
-                ]);
-                setReportAvailable(null);
-            }
-
-            showNotification("success", t.allDeletedSuccess);
             setShowHistoryMenu(false);
-        } catch (error) {
-            console.error("Erreur suppression toutes analyses:", error);
-            showNotification("error", t.deleteError);
+            notify("success", t.allDeleted);
+        } catch {
+            notify("error", t.deleteError);
         }
     };
 
     const sendMessage = async () => {
-        if (!input.trim() || thinking) return;
-        if (!userId) return;
+        if (!input.trim() || thinking || !userId) return;
 
-        const userMsg = input.trim();
-        const userMessage: Message = {
-            role: "user",
-            content: userMsg,
-            timestamp: new Date(),
-        };
-
-        setMessages(prev => [...prev, userMessage]);
+        const msg = input.trim();
         setInput("");
         setThinking(true);
+        setShowWelcome(false);
+        setActivitySteps([]);
 
-        // Add placeholder message for streaming
-        setMessages(prev => [...prev, {
-            role: "assistant",
-            content: "",
-            timestamp: new Date(),
-        }]);
+        // user + placeholder assistant for streaming
+        setMessages((prev) => [
+            ...prev,
+            { role: "user", content: msg, timestamp: new Date() },
+            { role: "assistant", content: "", timestamp: new Date() },
+        ]);
 
-        let streamedText = "";
+        let streamed = "";
 
         try {
-            let result;
-
-            // Streaming callback that updates the last message progressively
-            const onStreamChunk = (chunk: string) => {
-                streamedText += chunk;
-
-                setMessages(prev => {
-                    const updated = [...prev];
-                    updated[updated.length - 1] = {
-                        role: "assistant",
-                        content: streamedText,
-                        timestamp: new Date(),
-                    };
-                    return updated;
+            const onChunk = (chunk: string) => {
+                streamed += chunk;
+                setMessages((prev) => {
+                    const next = [...prev];
+                    next[next.length - 1] = { role: "assistant", content: streamed, timestamp: new Date() };
+                    return next;
                 });
             };
 
-            if (!conversationId) {
-                result = await insightAgentService.createConversation(
-                    userId,
-                    userMsg,
-                    true,
-                    onStreamChunk
-                );
-                // Set the conversation ID from the response (if available)
-                if (result.conversation_id) {
-                    setConversationId(result.conversation_id);
-                }
-            } else {
-                result = await insightAgentService.continueConversation(
-                    userId,
-                    userMsg,
-                    conversationId,
-                    true,
-                    onStreamChunk
-                );
-            }
+            const onStep = (step: ActivityStep) => {
+                setActivitySteps((prev) => {
+                    if (step.event === "start") {
+                        return [...prev, { id: step.id, name: step.name, label: step.label, status: "running" as const }];
+                    }
+                    return prev.map((s) =>
+                        s.id === step.id
+                            ? { ...s, status: "done" as const, label: step.label, duration_ms: step.duration_ms }
+                            : s
+                    );
+                });
+            };
 
-            // Vérifier si un rapport est disponible après la réponse
-            const convId = result.conversation_id || conversationId;
-            if (convId) {
+            const res = conversationId
+                ? await insightAgentService.continueConversation(userId, msg, conversationId, true, onChunk, onStep)
+                : await insightAgentService.createConversation(userId, msg, true, onChunk, onStep);
+
+            if (!conversationId && res.conversation_id) setConversationId(res.conversation_id);
+
+            const cid = res.conversation_id || conversationId;
+            if (cid && insightAgentService.detectReportInResponse(streamed)) {
                 try {
-                    const hasReport = await insightAgentService.checkReportAvailable(convId);
-                    setReportAvailable(hasReport ? convId : null);
-                } catch (e) {
-                    console.log("Pas de rapport disponible:", e);
+                    setReportAvailable((await insightAgentService.checkReportAvailable(cid)) ? cid : null);
+                } catch {
                     setReportAvailable(null);
                 }
             }
 
-            // Refresh conversation list from server
-            try {
-                const response = await insightAgentService.getConversations(userId, 20);
-                const serverSessions: SessionInfo[] = response.map((c: any) => ({
-                    id: c.id,
-                    title: c.title || "📊 " + t.noTitle,
-                    preview: "",
-                    lastActivity: c.updated_at || c.created_at,
-                    messageCount: 0
-                }));
-                setSessions(serverSessions);
-            } catch (e) {
-                console.log("Could not refresh conversations:", e);
-            }
-
-        } catch (error: any) {
-            const errorMsg = error.message || t.serviceError;
-            // Replace placeholder with error message
-            setMessages(prev => {
-                const updated = [...prev];
-                updated[updated.length - 1] = {
-                    role: "assistant",
-                    content: `❌ Erreur\n\n${errorMsg}`,
-                    timestamp: new Date(),
-                };
-                return updated;
+            await refreshSessions();
+        } catch (e: any) {
+            const err = e?.message || t.serviceError;
+            setMessages((prev) => {
+                const next = [...prev];
+                next[next.length - 1] = { role: "assistant", content: `Erreur\n\n${err}`, timestamp: new Date() };
+                return next;
             });
         } finally {
             setThinking(false);
@@ -831,40 +674,31 @@ const InsightAgentInterface: React.FC = () => {
 
     const viewReportHtml = async () => {
         if (!reportAvailable) return;
-
         try {
             const html = await insightAgentService.getReportHtml(reportAvailable);
-
-            const newWindow = window.open('', '_blank');
-            if (newWindow) {
-                newWindow.document.open();
-                newWindow.document.write(html);
-                newWindow.document.close();
-            } else {
-                showNotification("error", t.popupError);
-            }
-        } catch (error: any) {
-            console.error("❌ Erreur vue HTML:", error);
-            showNotification("error", error.message || t.htmlError);
+            const w = window.open("", "_blank");
+            if (!w) return notify("error", t.popupError);
+            w.document.open();
+            w.document.write(html);
+            w.document.close();
+        } catch (e: any) {
+            notify("error", e?.message || t.htmlError);
         }
     };
 
-    const handleDownload = async (filename: string = "rapport-insight.pdf") => {
-        if (!reportAvailable) return;
+    const downloadReport = async (filename = "rapport-insight.pdf") => {
+        if (!reportAvailable || downloadingFiles.has(filename)) return;
 
-        if (downloadingFiles.has(filename)) return;
-
-        setDownloadingFiles(prev => new Set(prev).add(filename));
+        setDownloadingFiles((prev) => new Set(prev).add(filename));
         setDownloading(true);
 
         try {
             await insightAgentService.downloadReport(reportAvailable);
-            showNotification("success", t.reportDownloadSuccess);
-        } catch (error: any) {
-            console.error("Download error:", error);
-            showNotification("error", `Erreur: ${error.message || t.downloadError}`);
+            notify("success", t.reportDownloaded);
+        } catch (e: any) {
+            notify("error", `Erreur: ${e?.message || t.downloadError}`);
         } finally {
-            setDownloadingFiles(prev => {
+            setDownloadingFiles((prev) => {
                 const next = new Set(prev);
                 next.delete(filename);
                 return next;
@@ -873,311 +707,381 @@ const InsightAgentInterface: React.FC = () => {
         }
     };
 
-    const handleKeyPress = (e: React.KeyboardEvent) => {
-        if (e.key === "Enter" && !e.shiftKey) {
-            e.preventDefault();
-            sendMessage();
-        }
+    const quick = (text: string) => {
+        setInput(text);
+        setTimeout(() => {
+            if (!textareaRef.current) return;
+            textareaRef.current.focus();
+            textareaRef.current.selectionStart = text.length;
+            textareaRef.current.selectionEnd = text.length;
+        }, 40);
     };
 
-    const handleInputChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-        setInput(e.target.value);
-        if (textareaRef.current) {
-            textareaRef.current.style.height = 'auto';
-            textareaRef.current.style.height = textareaRef.current.scrollHeight + 'px';
-        }
-    };
+    // load sessions on user/lang
+    useEffect(() => {
+        refreshSessions();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [userId, lang]);
 
-    const filteredSessions = filterSessions(sessions);
-    const groupedSessions = useMemo(() => groupSessionsByDate(filteredSessions, t), [filteredSessions, t]);
+    // scroll to bottom
+    useEffect(() => {
+        messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    }, [messages, thinking, showWelcome]);
+
+    // language sync from localStorage
+    useEffect(() => {
+        const onStorage = () => setLang(langKey(localStorage.getItem("selectedLanguage")));
+        window.addEventListener("storage", onStorage);
+        const i = setInterval(() => onStorage(), 500);
+        return () => {
+            window.removeEventListener("storage", onStorage);
+            clearInterval(i);
+        };
+    }, []);
+
+    // reset expanded groups + welcome message when language changes (only if we're on welcome screen/new session)
+    useEffect(() => {
+        setExpandedGroups(new Set([t.today]));
+        if (!conversationId && showWelcome) {
+            setMessages([{ role: "assistant", content: t.welcomeMessage, timestamp: new Date() }]);
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [t.today, t.welcomeMessage]);
+
+    // load profile
+    useEffect(() => {
+        (async () => {
+            if (!userId) return;
+            try {
+                const data = await getUser(userId);
+                setUserProfile({ firstName: data.first_name, lastName: data.last_name });
+                setProfileImage((data as any).profile_image_url || null);
+            } catch {
+                // ignore
+            }
+        })();
+    }, [userId]);
 
     return (
-        <div className="insight-agent-main-container">
-            {/* Notification */}
+        <div className="ixchat-root-frame">
             {notification && (
-                <div className={`notification ${notification.type}`}>
+                <div className={`ixchat-toast ${notification.type === "success" ? "ixchat-toast-success" : "ixchat-toast-error"}`}>
                     {notification.type === "success" ? (
-                        <CheckCircle className="notification-icon"/>
+                        <CheckCircle className="ixchat-toast-icon" />
                     ) : (
-                        <AlertCircle className="notification-icon"/>
+                        <AlertCircle className="ixchat-toast-icon" />
                     )}
-                    <span className="notification-message">{notification.message}</span>
-                    <button
-                        onClick={() => setNotification(null)}
-                        className="notification-close"
-                    >
-                        <X className="close-icon"/>
+                    <span className="ixchat-toast-text">{notification.message}</span>
+                    <button onClick={() => setNotification(null)} className="ixchat-toast-close">
+                        <X className="ixchat-toast-closeglyph" />
                     </button>
                 </div>
             )}
 
-            {/* Container principal */}
-            <div className="insight-agent-container">
-                {/* Mobile Menu Button */}
-                <button
-                    onClick={() => setSidebarOpen(true)}
-                    className="lg:hidden fixed top-4 left-4 z-40 p-3 bg-white rounded-2xl shadow-lg border border-gray-200"
-                >
-                    <Menu size={24} className="text-gray-700"/>
-                </button>
+            <div className="ixchat-dialog-orbit">
+                <>
+                    <div
+                        className={`ixchat-drawer-dim ${showHistorySidebar ? "ixchat-state-open" : ""}`}
+                        onClick={() => setShowHistorySidebar(false)}
+                        aria-hidden={!showHistorySidebar}
+                    />
 
-                {/* SIDEBAR HISTORIQUE - RESPONSIVE */}
-                <div
-                    className={`conversations-sidebar-new fixed lg:static inset-y-0 left-0 z-30 transition-transform duration-300 ${sidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}>
-                    {/* Mobile Header */}
-                    <div className="lg:hidden flex items-center justify-between p-4 border-b border-gray-200 bg-white">
-                        <h2 className="text-lg font-semibold text-gray-900">{t.history}</h2>
-                        <button onClick={() => setSidebarOpen(false)} className="p-2 hover:bg-gray-100 rounded-xl">
-                            <X size={24} className="text-gray-600"/>
-                        </button>
-                    </div>
+                    <aside
+                        className={`ixchat-drawer-panel ${showHistorySidebar ? "ixchat-state-open" : ""}`}
+                        role="dialog"
+                        aria-modal="true"
+                        aria-hidden={!showHistorySidebar}
+                    >
+                        <div className="ixchat-drawer-panel-header">
+                            <h2 className="ixchat-drawer-panel-title">{t.history}</h2>
 
-                    {/* Header */}
-                    <div className="sidebar-header">
-                        <h2 className="sidebar-title">{t.history}</h2>
-                        <div className="relative">
                             <button
-                                className="history-menu-button"
-                                onClick={() => setShowHistoryMenu(!showHistoryMenu)}
+                                type="button"
+                                className="ixchat-drawer-panel-close"
+                                onClick={() => setShowHistorySidebar(false)}
+                                aria-label="Close"
                             >
-                                <ThreeDotsIcon/>
+                                <X size={18} />
+                            </button>
+                        </div>
+
+                        <div className="ixchat-drawer-panel-body">
+                            <div className="ixchat-history-searchbar">
+                                <Search size={16} className="ixchat-history-searchbar-icon" />
+                                <input
+                                    type="text"
+                                    placeholder={t.search}
+                                    value={searchQuery}
+                                    onChange={(e) => setSearchQuery(e.target.value)}
+                                    className="ixchat-history-searchbar-input"
+                                />
+                            </div>
+
+                            <button type="button" className="ixchat-history-createbtn" onClick={() => loadSession("new")}>
+                                <Plus size={18} />
+                                <span>{t.newAnalysis}</span>
                             </button>
 
-                            {/* Menu déroulant */}
-                            {showHistoryMenu && (
-                                <div className="history-menu">
-                                    <button
-                                        onClick={deleteAllConversations}
-                                        className="menu-delete-btn"
-                                    >
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"
-                                             viewBox="0 0 20 20" fill="none">
-                                            <g clipPath="url(#clip0_1703_10495)">
-                                                <path d="M3.33398 5.8335H16.6673" stroke="#D02B23" strokeWidth="1.5"
-                                                      strokeLinecap="round" strokeLinejoin="round"/>
-                                                <path d="M8.33398 9.1665V14.1665" stroke="#D02B23" strokeWidth="1.5"
-                                                      strokeLinecap="round" strokeLinejoin="round"/>
-                                                <path d="M11.666 9.1665V14.1665" stroke="#D02B23" strokeWidth="1.5"
-                                                      strokeLinecap="round" strokeLinejoin="round"/>
-                                                <path
-                                                    d="M4.16602 5.8335L4.99935 15.8335C4.99935 16.2755 5.17494 16.6994 5.4875 17.012C5.80006 17.3246 6.22399 17.5002 6.66602 17.5002H13.3327C13.7747 17.5002 14.1986 17.3246 14.5112 17.012C14.8238 16.6994 14.9993 16.2755 14.9993 15.8335L15.8327 5.8335"
-                                                    stroke="#D02B23" strokeWidth="1.5" strokeLinecap="round"
-                                                    strokeLinejoin="round"/>
-                                                <path
-                                                    d="M7.5 5.83333V3.33333C7.5 3.11232 7.5878 2.90036 7.74408 2.74408C7.90036 2.5878 8.11232 2.5 8.33333 2.5H11.6667C11.8877 2.5 12.0996 2.5878 12.2559 2.74408C12.4122 2.90036 12.5 3.11232 12.5 3.33333V5.83333"
-                                                    stroke="#D02B23" strokeWidth="1.5" strokeLinecap="round"
-                                                    strokeLinejoin="round"/>
-                                            </g>
-                                            <defs>
-                                                <clipPath id="clip0_1703_10495">
-                                                    <rect width="20" height="20" fill="white"/>
-                                                </clipPath>
-                                            </defs>
-                                        </svg>
-                                        <span className="delete-text">{t.deleteAll}</span>
-                                    </button>
-                                </div>
-                            )}
-                        </div>
-                    </div>
-
-                    {/* Content */}
-                    <div className="sidebar-content">
-                        {/* Search */}
-                        <div className="search-box">
-                            <input
-                                type="text"
-                                placeholder={t.searchPlaceholder}
-                                value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
-                                className="search-input"
-                            />
-                            <Search className="search-icon" size={20} color="#595959"/>
-                        </div>
-
-                        {/* Bouton Nouvelle Analyse */}
-                        <button
-                            type="button"
-                            className="new-conversation-button"
-                            onClick={() => loadSession("new")}
-                        >
-                            <Plus size={20} strokeWidth={2.5}/>
-                            <span>{t.newAnalysis}</span>
-                        </button>
-
-                        {/* Conversations List */}
-                        <div className="conversations-scroll">
-                            {sessions.length === 0 ? (
-                                <div className="empty-conversations">
-                                    <div className="empty-title">
-                                        {t.noConversationsTitle}
+                            <div className="ixchat-history-list">
+                                {sessions.length === 0 ? (
+                                    <div className="ixchat-history-empty">
+                                        <div className="ixchat-history-emptytitle">{t.noItems}</div>
+                                        <div className="ixchat-history-emptysub" dangerouslySetInnerHTML={{ __html: t.noItemsSub }} />
                                     </div>
-                                    <div
-                                        className="empty-subtitle"
-                                        dangerouslySetInnerHTML={{__html: t.noConversationsSubtitle}}
-                                    />
-                                </div>
-                            ) : (
-                                <div className="grouped-conversations">
-                                    {groupedSessions.map(([groupName, groupSessions]) => {
+                                ) : (
+                                    grouped.map(([groupName, groupSessions]) => {
                                         const isExpanded = expandedGroups.has(groupName);
 
                                         return (
-                                            <div key={groupName} className="conversation-group">
-                                                <div
-                                                    className="group-header"
-                                                    onClick={() => toggleGroup(groupName)}
+                                            <div key={groupName} className="ixchat-history-cluster">
+                                                <button
+                                                    type="button"
+                                                    className="ixchat-history-clusterhead"
+                                                    onClick={() =>
+                                                        setExpandedGroups((prev) => {
+                                                            const n = new Set(prev);
+                                                            n.has(groupName) ? n.delete(groupName) : n.add(groupName);
+                                                            return n;
+                                                        })
+                                                    }
                                                 >
-                                                    <span className="group-title">{groupName}</span>
-                                                    <button type="button" className="group-toggle-btn">
-                                                        {isExpanded ? (
-                                                            <ChevronDown size={18}/>
-                                                        ) : (
-                                                            <ChevronRight size={18}/>
-                                                        )}
-                                                    </button>
-                                                </div>
+                                                    <span className="ixchat-history-clustertitle">{groupName}</span>
+                                                    {isExpanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+                                                </button>
+
                                                 {isExpanded && (
-                                                    <div className="group-items">
-                                                        {groupSessions.map(session => (
-                                                            <ConversationItem
-                                                                key={session.id}
-                                                                session={session}
-                                                                isActive={conversationId === session.id}
-                                                                onSelect={() => loadSession(session.id)}
-                                                                onDelete={(e: React.MouseEvent) => deleteSession(session.id, e)}
-                                                                t={t}
-                                                            />
+                                                    <div className="ixchat-history-itemstack">
+                                                        {groupSessions.map((s) => (
+                                                            <div
+                                                                key={s.id}
+                                                                className={`ixchat-history-entry ${conversationId === s.id ? "ixchat-state-active" : ""}`}
+                                                                onClick={() => loadSession(s.id)}
+                                                                role="button"
+                                                                tabIndex={0}
+                                                            >
+                                                                <span className="ixchat-history-entry-title">{s.title || t.noTitle}</span>
+
+                                                                <button
+                                                                    type="button"
+                                                                    className="ixchat-history-entry-trash"
+                                                                    onClick={(e) => deleteSession(s.id, e)}
+                                                                    aria-label="Delete"
+                                                                    title="Supprimer"
+                                                                >
+                                                                    <Trash2 size={16} />
+                                                                </button>
+                                                            </div>
                                                         ))}
                                                     </div>
                                                 )}
                                             </div>
                                         );
-                                    })}
-                                </div>
-                            )}
-                        </div>
-                    </div>
-                </div>
-
-                {/* Overlay pour mobile */}
-                {sidebarOpen &&
-                    <div className="fixed inset-0 bg-black/40 z-20 lg:hidden" onClick={() => setSidebarOpen(false)}/>}
-
-                {/* CONTENEUR DROITE - RESPONSIVE */}
-                <div className="insight-chat-container">
-                    {/* ZONE CHAT PRINCIPALE */}
-                    <div className="chat-area">
-                        {/* HEADER du chat principal - RESPONSIVE */}
-                        <div className="chat-header">
-                            <div className="header-content">
-                                <div className="header-left">
-                                    <div className="chat-title">
-                                        {t.agentTitle}
-                                    </div>
-                                </div>
-                                {/* VERSION RESPONSIVE : Boutons adaptés */}
-                                {reportAvailable && (
-                                    <div className="header-buttons">
-                                        <button
-                                            onClick={viewReportHtml}
-                                            disabled={downloading || thinking}
-                                            className="view-report-btn"
-                                        >
-                                            <ExternalLink className="report-icon"/>
-                                            <span className="report-btn-text hidden sm:inline">
-                                                {t.viewReport}
-                                            </span>
-                                            <span className="sm:hidden">Voir</span>
-                                        </button>
-                                        <button
-                                            onClick={() => handleDownload("rapport-insight.pdf")}
-                                            disabled={downloading || thinking || downloadingFiles.has("rapport-insight.pdf")}
-                                            className="download-report-btn"
-                                        >
-                                            {downloadingFiles.has("rapport-insight.pdf") || downloading ? (
-                                                <>
-                                                    <Loader2 className="download-icon loading"/>
-                                                    <span className="download-btn-text hidden sm:inline">
-                                                        {t.downloading}
-                                                    </span>
-                                                    <span className="sm:hidden">...</span>
-                                                </>
-                                            ) : (
-                                                <>
-                                                    <Download className="download-icon"/>
-                                                    <span className="download-btn-text hidden sm:inline">
-                                                        {t.downloadPDF}
-                                                    </span>
-                                                    <span className="sm:hidden">PDF</span>
-                                                </>
-                                            )}
-                                        </button>
-                                    </div>
+                                    })
                                 )}
                             </div>
                         </div>
+                    </aside>
+                </>
 
-                        {/* ZONE MESSAGES */}
-                        <div className="messages-container" ref={messagesEndRef}>
+
+
+
+                <div className="ixchat-shell-hub">
+                    <div className="ixchat-main-pane">
+                        <div className="ixchat-topbar">
+                            <div className="ixchat-topbar-grid">
+                                <div className="ixchat-topbar-left">
+                                    <div className="ixchat-brand-title">Market Agent</div>
+                                </div>
+
+                                <div className="ixchat-session-title">
+                                    {sessions.find((s) => s.id === conversationId)?.title || t.noTitle}
+                                </div>
+
+                                <div className="ixchat-topbar-actions">
+                                    <button
+                                        className="ixchat-topbar-iconbtn"
+                                        onClick={createNewSession}
+                                        title={t.newAnalysis}
+                                        type="button"
+                                    >
+                                        <Plus size={22} color="#595959" />
+                                    </button>
+
+                                    <button
+                                        className="ixchat-topbar-iconbtn"
+                                        onClick={() => setShowHistorySidebar((v) => !v)}
+                                        title={t.history}
+                                        type="button"
+                                    >
+                                        <History size={22} color="#595959" />
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="ixchat-scroll-region">
                             {loadingHistory ? (
-                                <div className="loading-container">
-                                    <div className="loading-spinner">
-                                        <Loader2 className="spinner-icon"/>
-                                        <span className="loading-text">{t.loading}</span>
+                                <div className="ixchat-loading-stage">
+                                    <div className="ixchat-loading-inline">
+                                        <Loader2 className="ixchat-spinner-glyph" />
+                                        <span className="ixchat-loading-caption">{t.loading}</span>
+                                    </div>
+                                </div>
+                            ) : showWelcome ? (
+                                <div className="ixchat-welcome-canvas">
+                                    <div className="ixchat-welcome-aura" />
+                                    <div className="ixchat-welcome-emblem">
+                                        <InsightAvatar />
+                                    </div>
+
+                                    <h2 className="ixchat-welcome-headline">
+                                        Bienvenue dans Market Agent — Votre Expert en Analyse Stratégique !
+                                    </h2>
+                                    <p className="ixchat-welcome-subline">Comment puis-je vous aider aujourd'hui ?</p>
+
+                                    <div className="ixchat-welcome-chiprow">
+                                        {quickActions.map((a) => {
+                                            const Icon = a.icon;
+                                            return (
+                                                <button
+                                                    key={a.label}
+                                                    className="ixchat-welcome-chip"
+                                                    onClick={() => quick(a.prompt)}
+                                                    type="button"
+                                                >
+                                                    <Icon className="ixchat-welcome-chipicon" size={16} />
+                                                    <span className="ixchat-welcome-chiptext">{a.label}</span>
+                                                </button>
+                                            );
+                                        })}
                                     </div>
                                 </div>
                             ) : (
-                                <div className="messages-list">
-                                    {messages.map((msg, i) => {
-                                        const isLastMessage = i === messages.length - 1;
-                                        const isAssistant = msg.role === "assistant";
-                                        const shouldAvatarAlignWithLastLine = isLastMessage && isAssistant && !thinking;
+                                <div className="ixchat-thread-stack">
+                                    {messages.map((m, i) => {
+                                        const last = i === messages.length - 1;
+                                        const showTyping = thinking && last && m.role === "assistant" && m.content.trim() === "";
 
                                         return (
                                             <div
-                                                key={i}
-                                                className={`message-wrapper ${msg.role === "user" ? "user-message-wrapper" : "assistant-message-wrapper"}`}
+                                                key={`${m.role}-${i}`}
+                                                className={`ixchat-message-lane ${m.role === "user" ? "ixchat-message-lane-user" : "ixchat-message-lane-agent"}`}
                                             >
-                                                <div
-                                                    className={`message-content ${msg.role === "user" ? "user-message" : "assistant-message"} ${shouldAvatarAlignWithLastLine ? 'items-baseline' : ''}`}>
-                                                    {/* Avatar */}
-                                                    <div
-                                                        className={`message-avatar ${msg.role === "user" ? "user-message-avatar" : ""} hidden sm:flex`}>
-                                                        {msg.role === "user" ? (
+                                                <div className={`ixchat-message-payload ${m.role === "user" ? "ixchat-message-user" : "ixchat-message-agent"}`}>
+                                                    <div className={`ixchat-avatar-shell ${m.role === "user" ? "ixchat-avatar-shell-user" : ""}`}>
+                                                        {m.role === "user" ? (
                                                             profileImage ? (
-                                                                <img
-                                                                    src={profileImage}
-                                                                    alt="Profile"
-                                                                    className="avatar-image-in-message"
-                                                                />
+                                                                <img src={profileImage} alt="Profile" className="ixchat-avatar-image" />
                                                             ) : (
-                                                                <div
-                                                                    className="avatar-initials-in-message user-avatar-initials">
-                                                                    {getInitialsFromName()}
-                                                                </div>
+                                                                <div className="ixchat-avatar-initials ixchat-avatar-initials-user">{initials()}</div>
                                                             )
                                                         ) : (
-                                                            <InsightAvatar/>
+                                                            <InsightAvatar />
                                                         )}
                                                     </div>
 
-                                                    {/* Message */}
-                                                    <div className="message-bubble-container">
-                                                        {msg.role === "user" ? (
-                                                            <div className="user-message-bubble">
-                                                                {msg.content && (
-                                                                    <div className="user-message-content">
-                                                                        <p className="user-text">{msg.content}</p>
-                                                                    </div>
-                                                                )}
+                                                    <div className="ixchat-bubble-wrap">
+                                                        {m.role === "user" ? (
+                                                            <div className="ixchat-bubble-user-wrap">
+                                                                <div className="ixchat-bubble-user">
+                                                                    <p className="ixchat-bubble-usertext">{m.content}</p>
+                                                                </div>
                                                             </div>
                                                         ) : (
-                                                            <div className="assistant-message-bubble">
-                                                                <div className="assistant-content markdown-content">
-                                                                    <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                                                                        {msg.content}
-                                                                    </ReactMarkdown>
+                                                            <div className="ixchat-bubble-agent-wrap">
+                                                                <div className="ixchat-markdown-core ixchat-markdown-surface">
+                                                                    {showTyping ? (
+                                                                        <div>
+                                                                            {activitySteps.length > 0 && (
+                                                                                <div className={`ixchat-activity-timeline ${showActivity ? "expanded" : "collapsed"}`}>
+                                                                                    <button className="ixchat-activity-toggle" onClick={() => setShowActivity(!showActivity)}>
+                                                                                        <Zap size={12} />
+                                                                                        <span>{activitySteps.length} {activitySteps.length > 1 ? "steps" : "step"}</span>
+                                                                                        <ChevronDown size={12} className={showActivity ? "ixchat-rotated" : ""} />
+                                                                                    </button>
+                                                                                    {showActivity && (
+                                                                                        <div className="ixchat-activity-steps">
+                                                                                            {activitySteps.map((step) => (
+                                                                                                <div key={step.id} className={`ixchat-activity-step ${step.status}`}>
+                                                                                                    <span className="ixchat-activity-step-icon">
+                                                                                                        {step.status === "running" ? (
+                                                                                                            <Loader2 size={12} className="ixchat-spinning" />
+                                                                                                        ) : (
+                                                                                                            <Check size={12} />
+                                                                                                        )}
+                                                                                                    </span>
+                                                                                                    <span className="ixchat-activity-step-label">{step.label}</span>
+                                                                                                    {step.duration_ms != null && (
+                                                                                                        <span className="ixchat-activity-step-duration">
+                                                                                                            {(step.duration_ms / 1000).toFixed(1)}s
+                                                                                                        </span>
+                                                                                                    )}
+                                                                                                </div>
+                                                                                            ))}
+                                                                                        </div>
+                                                                                    )}
+                                                                                </div>
+                                                                            )}
+                                                                            <div className="ixchat-typing-shell">
+                                                                                <div className="ixchat-typing-dotrow">
+                                                                                    <div className="ixchat-typing-dot" />
+                                                                                    <div className="ixchat-typing-dot" />
+                                                                                    <div className="ixchat-typing-dot" />
+                                                                                </div>
+                                                                                <span>{t.thinking}</span>
+                                                                            </div>
+                                                                        </div>
+                                                                    ) : (
+                                                                        (() => {
+                                                                            const formatted = formatAssistantMarkdown(m.content);
+
+                                                                            // log only for last assistant message to avoid spam
+                                                                            if (i === messages.length - 1 && m.role === "assistant") {
+                                                                                console.log("RAW:", m.content);
+                                                                                console.log("FORMATTED:", formatted);
+                                                                            }
+
+                                                                            return (
+                                                                                <ReactMarkdown
+                                                                                    remarkPlugins={[remarkGfm]}
+                                                                                    components={{
+                                                                                        a: ({ href = "", children, ...props }) => {
+                                                                                            if (isReportUrl(href)) {
+                                                                                                const arr = Children.toArray(children);
+                                                                                                const text = arr.map((n) => (typeof n === "string" ? n : "")).join("").trim();
+                                                                                                const filenameRaw = text || getFilenameFromHref(href);
+                                                                                                const filename = filenameRaw.toLowerCase().endsWith(".pdf") ? filenameRaw : `${filenameRaw}.pdf`;
+
+                                                                                                return (
+                                                                                                    <ReportFileCard
+                                                                                                        filename={filename}
+                                                                                                        href={href}
+                                                                                                        onView={() => window.open(href, "_blank")}
+                                                                                                        onDownload={() => {
+                                                                                                            if (reportAvailable) downloadReport("rapport-insight.pdf");
+                                                                                                            else window.open(href, "_blank");
+                                                                                                        }}
+                                                                                                    />
+                                                                                                );
+                                                                                            }
+
+                                                                                            return (
+                                                                                                <a href={href} target="_blank" rel="noreferrer" {...props}>
+                                                                                                    {children}
+                                                                                                </a>
+                                                                                            );
+                                                                                        },
+
+                                                                                        // ✅ IMPORTANT: avoid <p> affecting the layout if it contains a ReportFileCard
+                                                                                        p: ({ children }) => <div className="ixchat-md-paragraph">{children}</div>,
+                                                                                    }}
+                                                                                >
+                                                                                    {formatAssistantMarkdown(m.content)}
+                                                                                </ReactMarkdown>
+                                                                            );
+                                                                        })()
+                                                                    )}
                                                                 </div>
                                                             </div>
                                                         )}
@@ -1186,41 +1090,91 @@ const InsightAgentInterface: React.FC = () => {
                                             </div>
                                         );
                                     })}
+
+                                    {/* Activity timeline shown during streaming (when text is flowing) */}
+                                    {thinking && activitySteps.length > 0 && messages.length > 0 && messages[messages.length - 1].content.trim() !== "" && (
+                                        <div className="ixchat-message-lane ixchat-message-lane-agent">
+                                            <div style={{ width: '36px', flexShrink: 0 }} />
+                                            <div className={`ixchat-activity-timeline ${showActivity ? "expanded" : "collapsed"}`}>
+                                                <button className="ixchat-activity-toggle" onClick={() => setShowActivity(!showActivity)}>
+                                                    <Zap size={12} />
+                                                    <span>{activitySteps.length} {activitySteps.length > 1 ? "steps" : "step"}</span>
+                                                    <ChevronDown size={12} className={showActivity ? "ixchat-rotated" : ""} />
+                                                </button>
+                                                {showActivity && (
+                                                    <div className="ixchat-activity-steps">
+                                                        {activitySteps.map((step) => (
+                                                            <div key={step.id} className={`ixchat-activity-step ${step.status}`}>
+                                                                <span className="ixchat-activity-step-icon">
+                                                                    {step.status === "running" ? (
+                                                                        <Loader2 size={12} className="ixchat-spinning" />
+                                                                    ) : (
+                                                                        <Check size={12} />
+                                                                    )}
+                                                                </span>
+                                                                <span className="ixchat-activity-step-label">{step.label}</span>
+                                                                {step.duration_ms != null && (
+                                                                    <span className="ixchat-activity-step-duration">
+                                                                        {(step.duration_ms / 1000).toFixed(1)}s
+                                                                    </span>
+                                                                )}
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {/* sentinel for reliable scroll-to-bottom */}
+                                    <div ref={messagesEndRef} />
                                 </div>
                             )}
+
+                            {/* sentinel also when welcome/loading to avoid null */}
+                            {(loadingHistory || showWelcome) && <div ref={messagesEndRef} />}
                         </div>
 
-                        {/* INPUT - RESPONSIVE */}
-                        <div className="message-input-container">
-                            <div className="input-content">
-                                <div className="input-left-section">
+                        <div className="ixchat-input-shell">
+                            <div className="ixchat-input-row">
+                                <div className="ixchat-input-fieldwrap">
                                     <textarea
                                         ref={textareaRef}
                                         value={input}
-                                        onChange={handleInputChange}
-                                        onKeyPress={handleKeyPress}
-                                        placeholder={t.inputPlaceholder}
-                                        className="message-textarea"
+                                        onChange={(e) => {
+                                            setInput(e.target.value);
+                                            if (textareaRef.current) {
+                                                textareaRef.current.style.height = "auto";
+                                                textareaRef.current.style.height = `${textareaRef.current.scrollHeight}px`;
+                                            }
+                                        }}
+                                        onKeyDown={(e) => {
+                                            if (e.key === "Enter" && !e.shiftKey) {
+                                                e.preventDefault();
+                                                sendMessage();
+                                            }
+                                        }}
+                                        placeholder={t.placeholder}
+                                        className="ixchat-input-textarea"
                                         rows={1}
-                                        style={{minHeight: "44px", maxHeight: "120px"}}
                                     />
                                 </div>
 
-                                <button
-                                    onClick={sendMessage}
-                                    disabled={thinking || !input.trim()}
-                                    className="send-button"
-                                    title="Envoyer le message"
-                                >
-                                    {thinking ? (
-                                        <Loader2 className="send-icon loading"/>
-                                    ) : (
-                                        <Send className="send-icon"/>
+                                <button onClick={sendMessage} disabled={thinking || !input.trim()} className="ixchat-send-orb" title="Envoyer">
+                                    {thinking ? <Loader2 className="ixchat-send-glyph ixchat-state-loading" /> : (
+                                        <svg className="ixchat-send-glyph" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true">
+                                            <path
+                                                d="M58.5 8.7 7.7 30.8c-2 .9-1.9 3.8.1 4.6l13.3 5.4c.7.3 1.5.2 2.1-.3L46 22.7c.8-.6 1.8.4 1.2 1.2L29.4 46.8c-.5.6-.6 1.4-.3 2.1l5.4 13.3c.8 2 3.7 2.1 4.6.1L61.3 11.5c.7-1.7-.9-3.4-2.8-2.8Z"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                strokeWidth="6"
+                                                strokeLinejoin="round"
+                                                strokeLinecap="round"
+                                            />
+                                        </svg>
                                     )}
                                 </button>
                             </div>
-
-                            <div className="input-hint"></div>
                         </div>
                     </div>
                 </div>

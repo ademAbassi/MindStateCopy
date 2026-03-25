@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState, useMemo } from "react";
 import {
-    FileText,
     Loader2,
     Paperclip,
     Send,
@@ -11,7 +10,6 @@ import {
     ChevronDown,
     ChevronRight,
     Plus,
-    CreditCard,
     History,
     FileUp,
     Scan
@@ -20,8 +18,7 @@ import { useNavigate } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import keycloak from "../../../auth/keycloak";
-import OCRCardScanner from "./OCRCardScanner";
-import { IdCard } from 'lucide-react';
+import OCRCardScanner from "../OCRCardScanner";
 
 import {
     startConversation,
@@ -47,7 +44,7 @@ interface BankAgentSession {
 interface Message {
     role: "user" | "assistant";
     content: string;
-    file?: File;
+    file?: File | { name: string; size: number };
     downloadUrl?: string;
     filename?: string;
     timestamp?: Date;
@@ -75,6 +72,128 @@ interface IdentityCardData {
     address?: string;
     expirationDate?: string;
 }
+
+interface EmailConfirmationPreview {
+    to: string;
+    cc?: string;
+    subject: string;
+    body: string;
+    confirmationQuestion: string;
+    approveValue: string;
+    rejectValue: string;
+    approveLabel: string;
+    rejectLabel: string;
+}
+
+interface EditableEmailDraft {
+    to: string;
+    cc: string;
+    subject: string;
+    body: string;
+    confirmationQuestion: string;
+    approveValue: string;
+    rejectValue: string;
+    approveLabel: string;
+    rejectLabel: string;
+}
+
+const normalizeMailField = (value: string) =>
+    value.replace(/\s+/g, " ").trim().replace(/^["']|["']$/g, "");
+
+const sanitizeConfirmationQuestion = (value: string) =>
+    value
+        .replace(/\*\*/g, "")
+        .replace(/\(\s*(?:oui|yes)\s*\/\s*(?:non|no)\s*\)/gi, "")
+        .replace(/\b(?:oui|yes)\s*\/\s*(?:non|no)\b/gi, "")
+        .replace(/\s+([?!:;,.])/g, "$1")
+        .replace(/\s{2,}/g, " ")
+        .trim();
+
+const toEditableEmailDraft = (preview: EmailConfirmationPreview): EditableEmailDraft => ({
+    to: preview.to,
+    cc: preview.cc || "",
+    subject: preview.subject,
+    body: preview.body,
+    confirmationQuestion: preview.confirmationQuestion,
+    approveValue: preview.approveValue,
+    rejectValue: preview.rejectValue,
+    approveLabel: preview.approveLabel,
+    rejectLabel: preview.rejectLabel
+});
+
+const buildEditedEmailApprovalMessage = (draft: EditableEmailDraft): string => {
+    const ccPart = draft.cc.trim() ? `\nCC: ${draft.cc.trim()}` : "";
+    const isEnglish = draft.approveValue.toLowerCase() === "yes";
+
+    const header = isEnglish
+        ? "Use exactly this updated version for the email:"
+        : "Utilise exactement cette version modifiee pour l'email:";
+    const footer = isEnglish
+        ? "Confirm and send this exact content."
+        : "Confirme et envoie exactement ce contenu.";
+
+    return `${draft.approveValue}
+
+${header}
+To: ${draft.to.trim()}${ccPart}
+Subject: ${draft.subject.trim()}
+
+Body:
+${draft.body.trim()}
+
+${footer}`;
+};
+
+const parseEmailConfirmationPreview = (rawContent: string): EmailConfirmationPreview | null => {
+    if (!rawContent) return null;
+
+    const normalizedContent = rawContent
+        .replace(/\r\n/g, "\n")
+        .replace(/\*\*\s*(To|CC|Cc|Subject|Body|Message Body)\s*:\s*\*\*/gi, "$1:")
+        .trim();
+
+    const bodyLabelMatch = normalizedContent.match(/(?:Body|Message Body)\s*:\s*/i);
+    if (!bodyLabelMatch || bodyLabelMatch.index === undefined) return null;
+
+    const headerContent = normalizedContent.slice(0, bodyLabelMatch.index).trim();
+    const toMatch = headerContent.match(/To:\s*([\s\S]*?)(?=\s+(?:CC|Cc):|\s+Subject:|$)/i);
+    const ccMatch = headerContent.match(/(?:CC|Cc):\s*([\s\S]*?)(?=\s+Subject:|$)/i);
+    const subjectMatch = headerContent.match(/Subject:\s*([\s\S]*?)$/i);
+
+    if (!toMatch || !subjectMatch) return null;
+
+    const lines = normalizedContent
+        .split("\n")
+        .map(line => line.trim())
+        .filter(Boolean);
+
+    const confirmationQuestion =
+        [...lines].reverse().find(line => /(oui\s*\/\s*non|yes\s*\/\s*no)/i.test(line)) || "";
+
+    if (!confirmationQuestion) return null;
+
+    const bodyStartIndex = bodyLabelMatch.index + bodyLabelMatch[0].length;
+    const confirmationIndex = normalizedContent.lastIndexOf(confirmationQuestion);
+    if (confirmationIndex <= bodyStartIndex) return null;
+
+    const body = normalizedContent.slice(bodyStartIndex, confirmationIndex).trim();
+    if (!body) return null;
+
+    const hasEnglishDecision = /yes\s*\/\s*no/i.test(confirmationQuestion);
+    const cleanedConfirmationQuestion = sanitizeConfirmationQuestion(confirmationQuestion);
+
+    return {
+        to: normalizeMailField(toMatch[1]),
+        cc: ccMatch ? normalizeMailField(ccMatch[1]) : undefined,
+        subject: normalizeMailField(subjectMatch[1]),
+        body,
+        confirmationQuestion: cleanedConfirmationQuestion,
+        approveValue: hasEnglishDecision ? "yes" : "oui",
+        rejectValue: hasEnglishDecision ? "no" : "non",
+        approveLabel: hasEnglishDecision ? "Yes" : "Oui",
+        rejectLabel: hasEnglishDecision ? "No" : "Non"
+    };
+};
 
 // Avatar pour l'utilisateur (modifié pour utiliser la photo de profil)
 const UserAvatar = ({ profileImage, initials = "U" }: { profileImage?: string; initials?: string }) => {
@@ -145,28 +264,28 @@ const ConversationItem: React.FC<{
 }> = ({ session, isActive, onSelect, onDelete, noTitleText }) => {
     return (
         <div
-            className="conversation-item-new"
+            className="bank-conversation-item-new"
             onClick={onSelect}
             style={{
                 background: isActive ? '#F5EDFF' : 'transparent',
             }}
         >
-            <div className="conversation-item-content">
-                {isActive && <div className="conversation-indicator" />}
-                <div className="conversation-title-text">{session.title || noTitleText}</div>
+            <div className="bank-conversation-item-content">
+                {isActive && <div className="bank-conversation-indicator" />}
+                <div className="bank-conversation-title-text">{session.title || noTitleText}</div>
             </div>
 
             <button
                 type="button"
-                className="conversation-menu-button"
+                className="bank-conversation-menu-button"
                 onClick={(e) => {
                     e.stopPropagation();
                     onDelete(e);
                 }}
             >
-                <div className="menu-dot" />
-                <div className="menu-dot" />
-                <div className="menu-dot" />
+                <div className="bank-menu-dot" />
+                <div className="bank-menu-dot" />
+                <div className="bank-menu-dot" />
             </button>
         </div>
     );
@@ -335,6 +454,7 @@ const BankAgentChat: React.FC = () => {
     const ragFileInputRef = useRef<HTMLInputElement>(null);
     const [downloadingFiles, setDownloadingFiles] = useState<Set<string>>(new Set());
     const [downloadedFiles, setDownloadedFiles] = useState<Set<string>>(new Set());
+    const [emailDraftEdits, setEmailDraftEdits] = useState<Record<number, EditableEmailDraft>>({});
     const plusMenuRef = useRef<HTMLDivElement>(null); // Référence pour le menu "+"
 
     // Traductions pour chaque langue
@@ -404,7 +524,15 @@ const BankAgentChat: React.FC = () => {
             removeFile: "Supprimer le fichier",
             docUploadError: "❌ Seuls les fichiers .doc et .docx sont acceptés.",
             manageDocumentAction: "Gérer les documents",
-            scanAction: "Scanner"
+            scanAction: "Scanner",
+            emailPreviewTitle: "Email prêt à envoyer",
+            toLabel: "To",
+            ccLabel: "CC",
+            subjectLabel: "Objet",
+            bodyLabel: "Message",
+            emailConfirmPrompt: "Souhaitez-vous envoyer cet email ?",
+            emailApprove: "Oui",
+            emailReject: "Non"
         },
         'English': {
             loading: "Loading...",
@@ -471,7 +599,15 @@ const BankAgentChat: React.FC = () => {
             removeFile: "Remove file",
             docUploadError: "❌ Only .doc and .docx files are accepted.",
             manageDocumentAction: "Manage documents",
-            scanAction: "Scan"
+            scanAction: "Scan",
+            emailPreviewTitle: "Email ready to send",
+            toLabel: "To",
+            ccLabel: "CC",
+            subjectLabel: "Subject",
+            bodyLabel: "Body",
+            emailConfirmPrompt: "Do you want me to send this email?",
+            emailApprove: "Yes",
+            emailReject: "No"
         },
         'Espagnol': {
             loading: "Cargando...",
@@ -538,7 +674,15 @@ const BankAgentChat: React.FC = () => {
             removeFile: "Eliminar archivo",
             docUploadError: "❌ Solo se aceptan archivos .doc y .docx.",
             manageDocumentAction: "Gestionar documentos",
-            scanAction: "Escanear"
+            scanAction: "Escanear",
+            emailPreviewTitle: "Correo listo para enviar",
+            toLabel: "To",
+            ccLabel: "CC",
+            subjectLabel: "Asunto",
+            bodyLabel: "Mensaje",
+            emailConfirmPrompt: "¿Desea que envíe este correo?",
+            emailApprove: "Sí",
+            emailReject: "No"
         },
         'Deutsch': {
             loading: "Lädt...",
@@ -605,7 +749,15 @@ const BankAgentChat: React.FC = () => {
             removeFile: "Datei entfernen",
             docUploadError: "❌ Nur .doc- und .docx-Dateien sind erlaubt.",
             manageDocumentAction: "Dokumente verwalten",
-            scanAction: "Scannen"
+            scanAction: "Scannen",
+            emailPreviewTitle: "E-Mail bereit zum Senden",
+            toLabel: "To",
+            ccLabel: "CC",
+            subjectLabel: "Betreff",
+            bodyLabel: "Nachricht",
+            emailConfirmPrompt: "Möchten Sie, dass ich diese E-Mail sende?",
+            emailApprove: "Ja",
+            emailReject: "Nein"
         }
     };
 
@@ -623,6 +775,10 @@ const BankAgentChat: React.FC = () => {
             ]);
         }
     }, [messages.length, t.welcomeMessage]);
+
+    useEffect(() => {
+        setEmailDraftEdits({});
+    }, [conversationId]);
 
     // Fonction helper pour obtenir les initiales
     const getInitialsFromName = () => {
@@ -677,7 +833,7 @@ const BankAgentChat: React.FC = () => {
 
     useEffect(() => {
         const scrollToBottom = () => {
-            const messagesContainer = document.querySelector('.messages-container');
+            const messagesContainer = document.querySelector('.bank-messages-container');
             if (messagesContainer) {
                 if (streaming || uploading) {
                     messagesContainer.scrollTop = messagesContainer.scrollHeight;
@@ -915,6 +1071,12 @@ const BankAgentChat: React.FC = () => {
                 const formattedMessages: Message[] = history.messages.map((msg: any) => ({
                     role: msg.role as "user" | "assistant",
                     content: msg.content,
+                    ...(msg.file && {
+                        file: {
+                            name: msg.file.name,
+                            size: msg.file.size,
+                        }
+                    }),
                     timestamp: new Date(),
                 }));
                 setMessages(formattedMessages);
@@ -1015,24 +1177,29 @@ const BankAgentChat: React.FC = () => {
         }
     };
 
-    const sendMessage = async () => {
-        if ((!input.trim() && !file) || uploading || streaming) return;
-        if (!userId) return;
+    const sendMessage = async (presetMessage?: string) => {
+        const isPresetMessage = typeof presetMessage === "string";
+        const userMsg = (isPresetMessage ? presetMessage : input).trim();
+        const fileToSend = isPresetMessage ? null : file;
 
-        const userMsg = input.trim();
+        if ((!userMsg && !fileToSend) || uploading || streaming) return;
+        if (!userId) return;
         const userMessage: Message = {
             role: "user",
             content: userMsg,
-            file: file || undefined,
+            file: fileToSend || undefined,
             timestamp: new Date(),
         };
 
         setMessages(prev => [...prev, userMessage]);
-        setInput("");
+        if (!isPresetMessage) {
+            setInput("");
+        }
         setStreaming(true);
 
-        const fileToSend = file;
-        setFile(null);
+        if (!isPresetMessage) {
+            setFile(null);
+        }
 
         // Créer un message assistant vide pour le streaming
         const assistantMessageId = Date.now(); // ID unique pour le message
@@ -1352,13 +1519,125 @@ const BankAgentChat: React.FC = () => {
         const truncatedName = truncateFileName(fileName, 25);
 
         return (
-            <div className="file-message-container">
-                <div className="file-icon-new">
+            <div className="bank-file-message-container">
+                <div className="bank-file-icon-new">
                     <FileUploadIcon />
                 </div>
-                <div className="file-details-new">
-                    <div className="file-name-new">{truncatedName}</div>
-                    <div className="file-size-new">{formatFileSize(fileSize / 1024)}</div>
+                <div className="bank-file-details-new">
+                    <div className="bank-file-name-new">{truncatedName}</div>
+                    <div className="bank-file-size-new">{formatFileSize(fileSize / 1024)}</div>
+                </div>
+            </div>
+        );
+    };
+
+    const renderAssistantMessageContent = (msg: Message, messageIndex: number) => {
+        const emailPreview = parseEmailConfirmationPreview(msg.content);
+
+        if (!emailPreview) {
+            return (
+                <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                    {msg.content}
+                </ReactMarkdown>
+            );
+        }
+
+        const fallbackDraft = toEditableEmailDraft(emailPreview);
+        const draft = emailDraftEdits[messageIndex] || fallbackDraft;
+
+        const updateDraft = (updates: Partial<EditableEmailDraft>) => {
+            setEmailDraftEdits(prev => {
+                const current = prev[messageIndex] || fallbackDraft;
+                return {
+                    ...prev,
+                    [messageIndex]: {
+                        ...current,
+                        ...updates
+                    }
+                };
+            });
+        };
+
+        const handleApprove = () => {
+            const approvalMessage = buildEditedEmailApprovalMessage(draft);
+            sendMessage(approvalMessage);
+        };
+        const canApproveEditedDraft = Boolean(
+            draft.to.trim() && draft.subject.trim() && draft.body.trim()
+        );
+
+        return (
+            <div className="bank-email-preview-card">
+                <div className="bank-email-preview-header">
+                    <span className="bank-email-preview-badge">Email</span>
+                    <span className="bank-email-preview-title">{t.emailPreviewTitle}</span>
+                </div>
+
+                <div className="bank-email-preview-content">
+                    <div className="bank-email-preview-row">
+                        <span className="bank-email-preview-label">{t.toLabel}</span>
+                        <input
+                            type="text"
+                            className="bank-email-preview-input"
+                            value={draft.to}
+                            onChange={(e) => updateDraft({ to: e.target.value })}
+                            placeholder="email@domain.com"
+                        />
+                    </div>
+
+                    <div className="bank-email-preview-row">
+                        <span className="bank-email-preview-label">{t.ccLabel}</span>
+                        <input
+                            type="text"
+                            className="bank-email-preview-input"
+                            value={draft.cc}
+                            onChange={(e) => updateDraft({ cc: e.target.value })}
+                            placeholder="facultatif"
+                        />
+                    </div>
+
+                    <div className="bank-email-preview-row">
+                        <span className="bank-email-preview-label">{t.subjectLabel}</span>
+                        <input
+                            type="text"
+                            className="bank-email-preview-input"
+                            value={draft.subject}
+                            onChange={(e) => updateDraft({ subject: e.target.value })}
+                        />
+                    </div>
+
+                    <div className="bank-email-preview-body-block">
+                        <div className="bank-email-preview-label">{t.bodyLabel}</div>
+                        <textarea
+                            className="bank-email-preview-textarea"
+                            value={draft.body}
+                            onChange={(e) => updateDraft({ body: e.target.value })}
+                            rows={8}
+                        />
+                    </div>
+
+                    <div className="bank-email-preview-confirmation">
+                        {draft.confirmationQuestion || t.emailConfirmPrompt}
+                    </div>
+
+                    <div className="bank-email-preview-actions">
+                        <button
+                            type="button"
+                            className="bank-email-preview-btn bank-email-preview-btn-primary"
+                            onClick={handleApprove}
+                            disabled={streaming || uploading || !canApproveEditedDraft}
+                        >
+                            {draft.approveLabel || t.emailApprove}
+                        </button>
+                        <button
+                            type="button"
+                            className="bank-email-preview-btn bank-email-preview-btn-secondary"
+                            onClick={() => sendMessage(draft.rejectValue)}
+                            disabled={streaming || uploading}
+                        >
+                            {draft.rejectLabel || t.emailReject}
+                        </button>
+                    </div>
                 </div>
             </div>
         );
@@ -1366,7 +1645,7 @@ const BankAgentChat: React.FC = () => {
 
     // Ajout du CSS inline
     const styles = `
-.conversations-sidebar-new {
+.bank-conversations-sidebar-new {
     width: 320px;
     min-width: 320px;
     max-width: 320px;
@@ -1388,7 +1667,7 @@ const BankAgentChat: React.FC = () => {
     visibility: ${showHistorySidebar ? 'visible' : 'hidden'};
 }
 
-        .sidebar-header {
+        .bank-sidebar-header {
             min-height: 49px;
             padding: 12px 24px;
             border-bottom: 0.5px solid #D9D9D9;
@@ -1399,7 +1678,7 @@ const BankAgentChat: React.FC = () => {
             justify-content: space-between;
         }
 
-        .sidebar-title {
+        .bank-sidebar-title {
             color: #262626;
             font-size: 20px;
             font-family: 'Inter', sans-serif;
@@ -1407,7 +1686,7 @@ const BankAgentChat: React.FC = () => {
             margin: 0;
         }
 
-        .sidebar-collapse-btn {
+        .bank-sidebar-collapse-btn {
             width: 24px;
             height: 24px;
             background: transparent;
@@ -1421,12 +1700,12 @@ const BankAgentChat: React.FC = () => {
             transition: all 0.2s ease;
         }
 
-        .sidebar-collapse-btn:hover {
+        .bank-sidebar-collapse-btn:hover {
             color: #7A1ECB;
             transform: scale(1.1);
         }
 
-        .sidebar-content {
+        .bank-sidebar-content {
             flex: 1;
             padding: 24px;
             display: flex;
@@ -1435,7 +1714,7 @@ const BankAgentChat: React.FC = () => {
             overflow: hidden;
         }
 
-        .search-box {
+        .bank-search-box {
             height: 44px;
             padding: 0 8px;
             background: white;
@@ -1447,11 +1726,11 @@ const BankAgentChat: React.FC = () => {
             flex-shrink: 0;
         }
 
-        .search-icon2 {
+        .bank-search-icon2 {
             flex-shrink: 0;
         }
 
-        .search-input2 {
+        .bank-search-input2 {
             flex: 1;
             height: 100%;
             padding: 12px 0;
@@ -1468,12 +1747,12 @@ const BankAgentChat: React.FC = () => {
             appearance: none;
         }
 
-        .search-input2::placeholder {
+        .bank-search-input2::placeholder {
             color: #BFBFBF;
             font-size: small;
         }
 
-        .new-conversation-button {
+        .bank-new-conversation-button {
             padding: 12px 16px;
             background: #0053E0;
             border: none;
@@ -1488,24 +1767,24 @@ const BankAgentChat: React.FC = () => {
             margin-top: 4px;
         }
 
-        .new-conversation-button:hover {
+        .bank-new-conversation-button:hover {
             background: #0047C4;
             transform: translateY(-1px);
             box-shadow: 0 4px 12px rgba(0, 83, 224, 0.2);
         }
 
-        .new-conversation-button span {
+        .bank-new-conversation-button span {
             color: white;
             font-size: 16px;
             font-family: 'Inter', sans-serif;
             font-weight: 600;
         }
 
-        .new-conversation-button svg {
+        .bank-new-conversation-button svg {
             color: white;
         }
 
-        .conversations-scroll {
+        .bank-conversations-scroll {
             flex: 1;
             overflow-y: auto;
             padding: 12px 0;
@@ -1513,36 +1792,36 @@ const BankAgentChat: React.FC = () => {
             flex-direction: column;
         }
 
-        .conversations-scroll::-webkit-scrollbar {
+        .bank-conversations-scroll::-webkit-scrollbar {
             width: 6px;
         }
 
-        .conversations-scroll::-webkit-scrollbar-track {
+        .bank-conversations-scroll::-webkit-scrollbar-track {
             background: transparent;
         }
 
-        .conversations-scroll::-webkit-scrollbar-thumb {
+        .bank-conversations-scroll::-webkit-scrollbar-thumb {
             background: #D9D9D9;
             border-radius: 3px;
         }
 
-        .conversations-scroll::-webkit-scrollbar-thumb:hover {
+        .bank-conversations-scroll::-webkit-scrollbar-thumb:hover {
             background: #BFBFBF;
         }
 
-        .grouped-conversations {
+        .bank-grouped-conversations {
             display: flex;
             flex-direction: column;
             gap: 16px;
         }
 
-        .conversation-group {
+        .bank-conversation-group {
             display: flex;
             flex-direction: column;
             gap: 8px;
         }
 
-        .group-header {
+        .bank-group-header {
             padding: 8px;
             display: flex;
             justify-content: space-between;
@@ -1551,19 +1830,19 @@ const BankAgentChat: React.FC = () => {
             user-select: none;
         }
 
-        .group-header:hover {
+        .bank-group-header:hover {
             background: #FCFCFC;
             border-radius: 8px;
         }
 
-        .group-title {
+        .bank-group-title {
             color: #8C8C8C;
             font-size: 14px;
             font-family: 'Inter', sans-serif;
             font-weight: 500;
         }
 
-        .group-toggle-btn {
+        .bank-group-toggle-btn {
             background: transparent;
             border: none;
             cursor: pointer;
@@ -1575,14 +1854,14 @@ const BankAgentChat: React.FC = () => {
             transition: transform 0.2s ease;
         }
 
-        .group-items {
+        .bank-group-items {
             display: flex;
             flex-direction: column;
             gap: 8px;
             padding-left: 0;
         }
 
-        .conversation-item-new {
+        .bank-conversation-item-new {
             padding: 8px;
             display: flex;
             justify-content: space-between;
@@ -1594,11 +1873,11 @@ const BankAgentChat: React.FC = () => {
             transition: all 0.2s ease;
         }
 
-        .conversation-item-new:hover {
+        .bank-conversation-item-new:hover {
             background: #F5EDFF;
         }
 
-        .conversation-item-content {
+        .bank-conversation-item-content {
             flex: 1;
             display: flex;
             align-items: center;
@@ -1606,7 +1885,7 @@ const BankAgentChat: React.FC = () => {
             min-width: 0;
         }
 
-        .conversation-indicator {
+        .bank-conversation-indicator {
             width: 8px;
             height: 8px;
             background: #9C49E4;
@@ -1614,7 +1893,7 @@ const BankAgentChat: React.FC = () => {
             border-radius: 50%;
         }
 
-        .conversation-title-text {
+        .bank-conversation-title-text {
             flex: 1;
             color: #595959;
             font-size: 14px;
@@ -1625,7 +1904,7 @@ const BankAgentChat: React.FC = () => {
             text-overflow: ellipsis;
         }
 
-        .conversation-menu-button {
+        .bank-conversation-menu-button {
             width: 20px;
             height: 20px;
             background: transparent;
@@ -1640,7 +1919,7 @@ const BankAgentChat: React.FC = () => {
             position: relative;
         }
 
-        .menu-dot {
+        .bank-menu-dot {
             width: 1.67px;
             height: 1.67px;
             border-radius: 50%;
@@ -1648,9 +1927,9 @@ const BankAgentChat: React.FC = () => {
             border: 2px solid #BFBFBF;
         }
 
-        .conversations-container {
+        .bank-conversations-container {
             display: flex;
-            height: 100vh;
+            height: 100dvh;
             background: #FCFCFC;
             padding: 16px;
             gap: 8px;
@@ -1659,7 +1938,7 @@ const BankAgentChat: React.FC = () => {
             position: relative;
         }
 
-  .chat-area {
+  .bank-chat-area {
     flex: 1;
     background: #ffffff;
     overflow: hidden;
@@ -1675,7 +1954,7 @@ const BankAgentChat: React.FC = () => {
 }
 
         /* NOUVEAU STYLE DE LA ZONE DE TEXTE GRISE */
-.message-input-container {
+.bank-message-input-container {
     display: flex;
     width: 100%;
     max-width: 1000px;
@@ -1690,7 +1969,7 @@ const BankAgentChat: React.FC = () => {
     position: relative;
     border: 1px solid #E5E5E5;
 }
-.input-content {
+.bank-input-content {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -1698,14 +1977,14 @@ const BankAgentChat: React.FC = () => {
     gap: 12px;
 }
 
-        .input-left-section {
+        .bank-input-left-section {
             display: flex;
             align-items: center;
             gap: 12px;
             flex: 1;
         }
 
-        .file-attach-button {
+        .bank-file-attach-button {
             background: none;
             cursor: pointer;
             transition: all 0.2s ease;
@@ -1715,12 +1994,12 @@ const BankAgentChat: React.FC = () => {
             flex-shrink: 0;
         }
 
-        .file-attach-button:hover {
+        .bank-file-attach-button:hover {
             background: #F0F0F0;
             border-color: #BFBFBF;
         }
 
-        .message-textarea {
+        .bank-message-textarea {
             flex: 1;
             background: transparent;
             border: none;
@@ -1740,12 +2019,12 @@ const BankAgentChat: React.FC = () => {
             box-sizing: border-box;
         }
 
-        .message-textarea::placeholder {
+        .bank-message-textarea::placeholder {
             color: #8c8c8c;
             font-weight: 400;
         }
 
-      .send-button {
+    .bank-send-button {
     width: 48px;
     height: 48px;
     background: #0053E0;
@@ -1759,19 +2038,19 @@ const BankAgentChat: React.FC = () => {
     box-shadow: 0 2px 4px rgba(0, 83, 224, 0.2);
     flex-shrink: 0;
 }
-        .send-button:hover:not(:disabled) {
+        .bank-send-button:hover:not(:disabled) {
             background: #0047C4;
             transform: translateY(-1px);
             box-shadow: 0 4px 8px rgba(0, 83, 224, 0.3);
         }
 
-        .send-button:disabled {
+        .bank-send-button:disabled {
             opacity: 0.5;
             cursor: not-allowed;
         }
 
       
-     .input-info-text {
+     .bank-input-info-text {
     position: absolute;
     left: 16px;
     bottom: 80px; /* Changé de -24px à 16px pour être À L'INTÉRIEUR */
@@ -1784,16 +2063,16 @@ const BankAgentChat: React.FC = () => {
     gap: 4px;
     pointer-events: none;
 }
-        .info-icon {
+        .bank-info-icon {
             color: #BFBFBF;
             font-size: 10px;
         }
 
-        .info-text {
+        .bank-info-text {
             color: #8C8C8C;
         }
 
-     .input-wrapper {
+     .bank-input-wrapper {
     width: 100%;
     display: flex;
     justify-content: center;
@@ -1802,7 +2081,7 @@ const BankAgentChat: React.FC = () => {
     position: relative;
 }
 
-.messages-container {
+.bank-messages-container {
     flex: 1;
     overflow-y: auto;
     padding: 24px;
@@ -1810,7 +2089,7 @@ const BankAgentChat: React.FC = () => {
     position: relative;
 }
 
-.messages-container::before {
+.bank-messages-container::before {
     content: '';
     position: absolute;
     width: 300px;   
@@ -1833,16 +2112,16 @@ const BankAgentChat: React.FC = () => {
     transition: opacity 0.5s ease;
 }
 
-.messages-container:has(> :nth-child(2))::before {
+.bank-messages-container:has(> :nth-child(2))::before {
     opacity: 0;
 }
 
-.messages-container:has(.message-wrapper:only-child)::before {
+.bank-messages-container:has(.bank-message-wrapper:only-child)::before {
     opacity: 0.8;
-    animation: floatBlue 8s ease-in-out infinite;
+    animation: bank-floatBlue 8s ease-in-out infinite;
 }
 
-@keyframes floatBlue {
+@keyframes bank-floatBlue {
     0%, 100% {
         transform: translateX(-50%) scale(1);
     }
@@ -1851,50 +2130,50 @@ const BankAgentChat: React.FC = () => {
     }
 }
 
-.message-wrapper {
+.bank-message-wrapper {
     position: relative;
     z-index: 1;
 }
 
-.messages-container::-webkit-scrollbar {
+.bank-messages-container::-webkit-scrollbar {
     display: none; /* Pour Chrome, Safari, Opera */
 }
-        .main-container {
+        .bank-main-container {
             overflow: hidden;
             max-width: 100%;
-            height: 100vh;
+            height: 100dvh;
         }
 
-        .message-wrapper {
+        .bank-message-wrapper {
             margin-bottom: 24px;
             display: flex;
             flex-direction: column;
         }
 
-        .user-message-wrapper {
+        .bank-user-message-wrapper {
             align-items: flex-end;
         }
 
-        .assistant-message-wrapper {
+        .bank-assistant-message-wrapper {
             align-items: flex-start;
         }
         
-        .message-content {
+        .bank-message-content {
             display: flex;
             gap: 12px;
             max-width: 80%;
             align-items: flex-start;
         }
         
-        .user-message {
+        .bank-user-message {
             justify-content: flex-end;
         }
 
-        .assistant-message {
+        .bank-assistant-message {
             justify-content: flex-start;
         }
 
-    .message-avatar {
+    .bank-message-avatar {
     flex-shrink: 0;
     margin-top: 0px; /* CHANGE de 8px à 0px pour aligner */
     width: 40px;
@@ -1908,33 +2187,43 @@ const BankAgentChat: React.FC = () => {
     box-shadow: inset 4px 0 4px 0 rgba(0, 0, 0, 0.25);
 }
 
-        .user-message-avatar {
+        .bank-user-message-avatar {
             background: #0053E0;
             order: 1;
             margin-top: 8px;
         }
 
-        .avatar-image-in-message {
+        .bank-avatar-image-in-message {
             width: 100%;
             height: 100%;
             object-fit: cover;
         }
 
-        .avatar-initials-in-message {
+        .bank-avatar-initials-in-message {
             font-size: 14px;
             font-weight: 600;
             color: #595959;
         }
 
-        .user-avatar-initials {
+        .bank-user-avatar-initials {
             color: white;
         }
-.message-bubble-container {
+.bank-message-bubble-container {
     max-width: calc(100% - 52px);
     margin-top: 0px;
 }
+
+.bank-email-message-content {
+    max-width: 90% !important;
+    width: 90%;
+}
+
+.bank-email-message-bubble-container {
+    max-width: 100%;
+    width: 100%;
+}
         /* Messages utilisateur en gris */
-        .user-message-bubble {
+        .bank-user-message-bubble {
             background: transparent;
             color: #262626;
             padding: 0;
@@ -1947,7 +2236,7 @@ const BankAgentChat: React.FC = () => {
         }
 
         /* Messages assistant sans fond */
-        .assistant-message-bubble {
+        .bank-assistant-message-bubble {
             background: transparent;
             color: #262626;
             padding: 0;
@@ -1956,27 +2245,229 @@ const BankAgentChat: React.FC = () => {
             border: none;
         }
 
-        .assistant-content {
+        .bank-assistant-content {
             font-size: 14px;
             line-height: 1.5;
             color: #262626;
             padding-top: 4px;
         }
+
+        .bank-email-preview-card {
+            width: 100%;
+            border: 1px solid #d5e5ff;
+            border-radius: 16px;
+            overflow: hidden;
+            background: linear-gradient(160deg, #ffffff 0%, #f8fbff 100%);
+            box-shadow: 0 10px 30px rgba(0, 83, 224, 0.08);
+        }
+
+        .bank-assistant-message-wrapper:has(.bank-email-preview-card) .bank-message-content {
+            max-width: min(1120px, 95%);
+        }
+
+        .bank-email-preview-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 14px;
+            background: linear-gradient(120deg, #0053e0 0%, #2b7bff 100%);
+            color: #ffffff;
+        }
+
+        .bank-email-preview-badge {
+            padding: 4px 9px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.22);
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 0.2px;
+        }
+
+        .bank-email-preview-title {
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .bank-email-preview-content {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding: 14px;
+        }
+
+        .bank-email-preview-row {
+            display: grid;
+            grid-template-columns: 72px 1fr;
+            align-items: start;
+            gap: 8px;
+            padding-bottom: 10px;
+            border-bottom: 1px dashed #e8edf6;
+        }
+
+        .bank-email-preview-label {
+            color: #6b7280;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+
+        .bank-email-preview-value {
+            color: #111827;
+            font-size: 13px;
+            font-weight: 500;
+            word-break: break-word;
+        }
+
+        .bank-email-preview-input {
+            width: 100%;
+            border: 1px solid #d6e3f8;
+            border-radius: 10px;
+            background: #ffffff;
+            color: #111827;
+            font-size: 13px;
+            font-weight: 500;
+            padding: 9px 10px;
+            outline: none;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .bank-email-preview-input:focus {
+            border-color: #2b7bff;
+            box-shadow: 0 0 0 3px rgba(43, 123, 255, 0.12);
+        }
+
+        .bank-email-preview-body-block {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .bank-email-preview-textarea {
+            width: 100%;
+            border: 1px solid #d6e3f8;
+            border-radius: 12px;
+            background: #ffffff;
+            color: #1f2937;
+            font-size: 13px;
+            line-height: 1.55;
+            padding: 12px;
+            resize: vertical;
+            min-height: 120px;
+            outline: none;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .bank-email-preview-textarea:focus {
+            border-color: #2b7bff;
+            box-shadow: 0 0 0 3px rgba(43, 123, 255, 0.12);
+        }
+
+        .bank-email-preview-body-text {
+            margin: 0;
+            padding: 12px;
+            border: 1px solid #ebf1fb;
+            border-radius: 12px;
+            background: #ffffff;
+            color: #1f2937;
+            font-size: 13px;
+            line-height: 1.55;
+            white-space: pre-wrap;
+        }
+
+        .bank-email-preview-body-text p {
+            margin: 0 0 10px 0;
+        }
+
+        .bank-email-preview-body-text p:last-child {
+            margin-bottom: 0;
+        }
+
+        .bank-email-preview-body-text strong {
+            font-weight: 700;
+            color: #111827;
+        }
+
+        .bank-email-preview-confirmation {
+            margin-top: 2px;
+            color: #374151;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .bank-email-preview-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 2px;
+        }
+
+        .bank-email-preview-btn {
+            border: none;
+            border-radius: 999px;
+            padding: 7px 14px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .bank-email-preview-btn:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+
+        .bank-email-preview-btn-primary {
+            background: #0053e0;
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(0, 83, 224, 0.25);
+        }
+
+        .bank-email-preview-btn-primary:hover:not(:disabled) {
+            background: #0047c4;
+            transform: translateY(-1px);
+        }
+
+        .bank-email-preview-btn-secondary {
+            background: #ffffff;
+            color: #4b5563;
+            border: 1px solid #d1d5db;
+        }
+
+        .bank-email-preview-btn-secondary:hover:not(:disabled) {
+            background: #f9fafb;
+            border-color: #9ca3af;
+        }
+
+        @media (max-width: 768px) {
+            .bank-email-preview-row {
+                grid-template-columns: 1fr;
+                gap: 4px;
+            }
+
+            .bank-email-preview-actions {
+                width: 100%;
+            }
+
+            .bank-email-preview-btn {
+                flex: 1;
+            }
+        }
         
-        .welcome-message {
+        .bank-welcome-message {
             font-size: 14px;
             line-height: 1.5;
             color: #262626;
         }
         
-        .welcome-categories {
+        .bank-welcome-categories {
             display: flex;
             flex-direction: column;
             gap: 8px;
             margin-top: 16px;
         }
         
-        .category-item {
+        .bank-category-item {
             display: flex;
             align-items: center;
             gap: 8px;
@@ -1988,11 +2479,11 @@ const BankAgentChat: React.FC = () => {
             transition: all 0.2s ease;
         }
         
-        .category-item:hover {
+        .bank-category-item:hover {
             border-color: #D9D9D9;
         }
         
-        .category-checkbox {
+        .bank-category-checkbox {
             width: 16px;
             height: 16px;
             border: 2px solid #D9D9D9;
@@ -2002,36 +2493,36 @@ const BankAgentChat: React.FC = () => {
             justify-content: center;
         }
         
-        .category-checkbox.checked {
+        .bank-category-checkbox.checked {
             background: #0053E0;
             border-color: #0053E0;
         }
         
-        .category-checkbox.checked::after {
+        .bank-category-checkbox.checked::after {
             content: '✓';
             color: white;
             font-size: 12px;
         }
         
-        .category-text {
+        .bank-category-text {
             font-size: 13px;
             font-weight: 500;
             color: #454545;
         }
         
-        .separator {
+        .bank-separator {
             height: 1px;
             background: #F0F0F0;
             margin: 16px 0;
         }
 
         /* Fichier attaché dans l'input (AVANT envoi) */
-        .attached-file-preview {
+        .bank-attached-file-preview {
             width: 100%;
             margin-top: 12px;
         }
 
-        .file-preview-container {
+        .bank-file-preview-container {
             display: flex;
             align-items: center;
             gap: 12px;
@@ -2044,7 +2535,7 @@ const BankAgentChat: React.FC = () => {
         }
 
         /* Fichier dans le message (APRÈS envoi - SANS bouton X) */
-        .file-message-container {
+        .bank-file-message-container {
             display: flex;
             align-items: center;
             gap: 12px;
@@ -2058,19 +2549,19 @@ const BankAgentChat: React.FC = () => {
         }
 
         /* Styles communs */
-        .file-icon-new {
+        .bank-file-icon-new {
             flex-shrink: 0;
             display: flex;
             align-items: center;
             justify-content: center;
         }
 
-        .file-details-new {
+        .bank-file-details-new {
             flex: 1;
             min-width: 0;
         }
 
-        .file-name-new {
+        .bank-file-name-new {
             color: #374151;
             font-size: 14px;
             font-family: 'Inter', sans-serif;
@@ -2080,7 +2571,7 @@ const BankAgentChat: React.FC = () => {
             white-space: nowrap;
         }
 
-        .file-size-new {
+        .bank-file-size-new {
             color: #A1A1AA;
             font-size: 12px;
             font-family: 'Inter', sans-serif;
@@ -2088,7 +2579,7 @@ const BankAgentChat: React.FC = () => {
             margin-top: 2px;
         }
 
-        .file-remove-btn-new {
+        .bank-file-remove-btn-new {
             flex-shrink: 0;
             background: transparent;
             border: none;
@@ -2102,11 +2593,11 @@ const BankAgentChat: React.FC = () => {
             border-radius: 4px;
         }
 
-        .file-remove-btn-new:hover {
+        .bank-file-remove-btn-new:hover {
             background: #F5F5F5;
         }
 
-        .user-message-content {
+        .bank-user-message-content {
             background: #F5F5F5;
             color: #262626;
             padding: 12px 16px;
@@ -2116,7 +2607,7 @@ const BankAgentChat: React.FC = () => {
             margin-top: 8px;
         }
 
-        .status-text {
+        .bank-status-text {
             padding: 12px;
             color: #8C8C8C;
             font-size: 14px;
@@ -2124,7 +2615,7 @@ const BankAgentChat: React.FC = () => {
             text-align: center;
         }
 
-        .error-text {
+        .bank-error-text {
             padding: 12px;
             color: #ff4d4f;
             font-size: 14px;
@@ -2132,7 +2623,7 @@ const BankAgentChat: React.FC = () => {
             text-align: center;
         }
 
-        .no-conversations-text {
+        .bank-no-conversations-text {
             padding: 12px;
             color: #8C8C8C;
             font-size: 14px;
@@ -2141,7 +2632,7 @@ const BankAgentChat: React.FC = () => {
         }
         
         /* Menu déroulant historique */
-        .history-menu {
+        .bank-history-menu {
             position: absolute;
             right: 0;
             top: 100%;
@@ -2159,7 +2650,7 @@ const BankAgentChat: React.FC = () => {
             min-width: 140px;
         }
 
-        .menu-delete-btn {
+        .bank-menu-delete-btn {
             width: 100%;
             display: flex;
             align-items: center;
@@ -2172,7 +2663,7 @@ const BankAgentChat: React.FC = () => {
             transition: all 0.2s ease;
         }
 
-        .delete-text {
+        .bank-delete-text {
             color: #D02B23;
             font-size: 12px;
             font-family: 'Inter', sans-serif;
@@ -2180,11 +2671,11 @@ const BankAgentChat: React.FC = () => {
             white-space: nowrap;
         }
 
-        .menu-delete-btn:hover {
+        .bank-menu-delete-btn:hover {
             background: #FEF2F2;
         }
 
-        .delete-text {
+        .bank-delete-text {
             color: #D02B23;
             font-size: 14px;
             font-family: 'Inter', sans-serif;
@@ -2193,7 +2684,7 @@ const BankAgentChat: React.FC = () => {
         }
         
         /* Animation de spin pour le chargement */
-        @keyframes spin {
+        @keyframes bank-spin {
             from {
                 transform: rotate(0deg);
             }
@@ -2202,46 +2693,46 @@ const BankAgentChat: React.FC = () => {
             }
         }
 
-        .animate-spin {
-            animation: spin 1s linear infinite;
+        .bank-animate-spin {
+            animation: bank-spin 1s linear infinite;
         }
 
         /* Transition douce pour les changements d'état */
-        .transition-all {
+        .bank-transition-all {
             transition-property: all;
             transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
             transition-duration: 300ms;
         }
 
         /* Styles pour les états du bouton */
-        .bg-\[008500\] {
+        .bank-bg-\\[008500\\] {
             background-color: #008500;
         }
 
-        .cursor-not-allowed {
+        .bank-cursor-not-allowed {
             cursor: not-allowed;
         }
 
-        .bg-gray-400 {
+        .bank-bg-gray-400 {
             background-color: #9CA3AF;
         }
 
         /* Arrondi spécifique pour le bouton "Téléchargé" */
-        .rounded-\[16px\] {
+        .bank-rounded-\\[16px\\] {
             border-radius: 16px;
         }
         
-        .tooltip-container {
+        .bank-tooltip-container {
             position: relative;
             display: inline-block;
         }
         
-        .tooltip-container:hover .tooltip-text {
+        .bank-tooltip-container:hover .bank-tooltip-text {
             visibility: visible;
             opacity: 1;
         }
         
-        .tooltip-text {
+        .bank-tooltip-text {
             visibility: hidden;
             opacity: 0;
             position: absolute;
@@ -2258,7 +2749,7 @@ const BankAgentChat: React.FC = () => {
             transition: opacity 0.3s;
         }
         
-        .tooltip-text::after {
+        .bank-tooltip-text::after {
             content: "";
             position: absolute;
             top: 100%;
@@ -2270,7 +2761,7 @@ const BankAgentChat: React.FC = () => {
         }
         
         /* Bouton flottant pour ouvrir l'historique */
-        .floating-history-button {
+        .bank-floating-history-button {
             position: absolute;
             left: 24px;
             top: 24px;
@@ -2288,23 +2779,23 @@ const BankAgentChat: React.FC = () => {
             box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
         }
         
-        .floating-history-button:hover {
+        .bank-floating-history-button:hover {
             background: #F5F5F5;
             transform: translateY(-2px);
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
         }
         
-        .floating-history-button.active {
+        .bank-floating-history-button.active {
             background: #0053E0;
             color: white;
         }
         
-        .floating-history-button.active:hover {
+        .bank-floating-history-button.active:hover {
             background: #0047C4;
         }
         
         /* Bouton pour scanner une carte */
-        .card-scan-button {
+        .bank-card-scan-button {
             position: absolute;
             left: 88px;
             top: 24px;
@@ -2322,14 +2813,14 @@ const BankAgentChat: React.FC = () => {
             box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
         }
         
-        .card-scan-button:hover {
+        .bank-card-scan-button:hover {
             background: #F5F5F5;
             transform: translateY(-2px);
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
         }
         
         /* Overlay pour l'historique */
-        .history-overlay {
+        .bank-history-overlay {
             position: fixed;
             top: 0;
             left: 0;
@@ -2342,7 +2833,7 @@ const BankAgentChat: React.FC = () => {
         
      /* Bouton "+" flottant - Version icône seule */
 /* Bouton "+" flottant - Version icône seule */
-.floating-plus-button {
+.bank-floating-plus-button {
     /* Reset COMPLET */
     background: transparent !important;
     border: none !important;
@@ -2372,21 +2863,21 @@ const BankAgentChat: React.FC = () => {
 }
 
 /* Pas de fond au survol - seulement un effet subtil */
-.floating-plus-button:hover {
+.bank-floating-plus-button:hover {
     background: transparent !important;
     transform: scale(1.1); /* Agrandissement léger au lieu de fond */
 }
 
-.floating-plus-button:hover svg {
+.bank-floating-plus-button:hover svg {
     stroke: #0053E0; /* Change la couleur de l'icône au survol */
 }
 
-.floating-plus-button.active svg {
+.bank-floating-plus-button.active svg {
     stroke: #0053E0; /* Ou la couleur que tu veux pour l'état actif */
 }
 
 /* Style pour le SVG */
-.floating-plus-button svg {
+.bank-floating-plus-button svg {
     display: block;
     width: 100%;
     height: 100%;
@@ -2395,7 +2886,7 @@ const BankAgentChat: React.FC = () => {
 }
         
         /* Menu "+" */
-        .plus-menu {
+        .bank-plus-menu {
             position: absolute;
             right: 24px;
             top: 88px;
@@ -2406,10 +2897,10 @@ const BankAgentChat: React.FC = () => {
             box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
             min-width: 200px;
             overflow: hidden;
-            animation: slideDown 0.2s ease-out;
+            animation: bank-slideDown 0.2s ease-out;
         }
         
-        @keyframes slideDown {
+        @keyframes bank-slideDown {
             from {
                 opacity: 0;
                 transform: translateY(-10px);
@@ -2420,7 +2911,7 @@ const BankAgentChat: React.FC = () => {
             }
         }
         
-        .plus-menu-item {
+        .bank-plus-menu-item {
             display: flex;
             align-items: center;
             gap: 12px;
@@ -2436,28 +2927,28 @@ const BankAgentChat: React.FC = () => {
             font-weight: 500;
         }
         
-        .plus-menu-item:hover {
+        .bank-plus-menu-item:hover {
             background: #F5F5F5;
         }
         
-        .plus-menu-item:not(:last-child) {
+        .bank-plus-menu-item:not(:last-child) {
             border-bottom: 1px solid #F0F0F0;
         }
         
-        .plus-menu-icon {
+        .bank-plus-menu-icon {
             color: #595959;
             width: 20px;
             height: 20px;
         }
             /* Styles pour centrer uniquement le premier message quand il n'y a qu'un seul message */
-.messages-container:has(.message-wrapper:only-child) {
+.bank-messages-container:has(.bank-message-wrapper:only-child) {
     display: flex;
     align-items: center;
     justify-content: center;
     min-height: 60vh;
 }
 
-.messages-container:has(.message-wrapper:only-child) .message-wrapper {
+.bank-messages-container:has(.bank-message-wrapper:only-child) .bank-message-wrapper {
     display: flex;
     justify-content: center;
     align-items: center;
@@ -2465,26 +2956,26 @@ const BankAgentChat: React.FC = () => {
     margin-bottom: 0;
 }
 
-.messages-container:has(.message-wrapper:only-child) .message-content {
+.bank-messages-container:has(.bank-message-wrapper:only-child) .bank-message-content {
     flex-direction: column;
     align-items: center;
     text-align: center;
     max-width: 100%;
 }
 
-.messages-container:has(.message-wrapper:only-child) 
-.message-bubble-container {
+.bank-messages-container:has(.bank-message-wrapper:only-child) 
+.bank-message-bubble-container {
     max-width: 600px;
     margin-top: -20px; /* Changé de 20px à 10px (ou même 0px) pour monter */
     display: flex;
     justify-content: center;
 }
-.messages-container:has(.message-wrapper:only-child) 
-.message-avatar {
+.bank-messages-container:has(.bank-message-wrapper:only-child) 
+.bank-message-avatar {
     margin-bottom: 16px;
 }
 
-.messages-container:has(.message-wrapper:only-child) .assistant-content {
+.bank-messages-container:has(.bank-message-wrapper:only-child) .bank-assistant-content {
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -2494,16 +2985,16 @@ const BankAgentChat: React.FC = () => {
     /* ========== SOLUTION SIMPLE POUR MASQUER LES SCROLL INUTILES ========== */
 
 /* 1. Masquer la barre de défilement dans la zone des messages quand pas besoin */
-.messages-container {
+.bank-messages-container {
     overflow-y: auto;
 }
 
 /* Quand il n'y a qu'un seul message (le message de bienvenue), masquer le scroll */
-.messages-container:only-child .message-wrapper:only-child {
+.bank-messages-container:only-child .bank-message-wrapper:only-child {
     overflow-y: hidden !important;
 }
 
-.conversations-scroll {
+.bank-conversations-scroll {
     flex: 1;
     overflow-y: auto;
     padding: 12px 0;
@@ -2514,55 +3005,55 @@ const BankAgentChat: React.FC = () => {
     -ms-overflow-style: none;
 }
 
-.conversations-scroll::-webkit-scrollbar {
+.bank-conversations-scroll::-webkit-scrollbar {
     display: none;
 }
 /* Quand pas de conversations, pas besoin de scroll */
-.conversations-scroll:empty {
+.bank-conversations-scroll:empty {
     overflow-y: hidden;
 }
 
 /* 3. Pour la liste des documents RAG */
-.flex-1.overflow-y-auto {
+.bank-flex-1.overflow-y-auto {
     max-height: 50vh; /* Limite la hauteur */
 }
 
 /* Quand pas de documents, pas de scroll */
-.flex-1.overflow-y-auto:has(.h-full:only-child) {
+.bank-flex-1.overflow-y-auto:has(.h-full:only-child) {
     overflow-y: hidden;
 }
 
 /* 4. Style des scrollbars (toujours visibles mais discrètes) */
-.messages-container::-webkit-scrollbar,
-.conversations-scroll::-webkit-scrollbar,
-.flex-1.overflow-y-auto::-webkit-scrollbar {
+.bank-messages-container::-webkit-scrollbar,
+.bank-conversations-scroll::-webkit-scrollbar,
+.bank-flex-1.overflow-y-auto::-webkit-scrollbar {
     width: 4px;
 }
 
-.messages-container::-webkit-scrollbar-track,
-.conversations-scroll::-webkit-scrollbar-track,
-.flex-1.overflow-y-auto::-webkit-scrollbar-track {
+.bank-messages-container::-webkit-scrollbar-track,
+.bank-conversations-scroll::-webkit-scrollbar-track,
+.bank-flex-1.overflow-y-auto::-webkit-scrollbar-track {
     background: #f1f1f1;
     border-radius: 2px;
 }
 
-.messages-container::-webkit-scrollbar-thumb,
-.conversations-scroll::-webkit-scrollbar-thumb,
-.flex-1.overflow-y-auto::-webkit-scrollbar-thumb {
+.bank-messages-container::-webkit-scrollbar-thumb,
+.bank-conversations-scroll::-webkit-scrollbar-thumb,
+.bank-flex-1.overflow-y-auto::-webkit-scrollbar-thumb {
     background: #c1c1c1;
     border-radius: 2px;
 }
 
-.messages-container::-webkit-scrollbar-thumb:hover,
-.conversations-scroll::-webkit-scrollbar-thumb:hover,
-.flex-1.overflow-y-auto::-webkit-scrollbar-thumb:hover {
+.bank-messages-container::-webkit-scrollbar-thumb:hover,
+.bank-conversations-scroll::-webkit-scrollbar-thumb:hover,
+.bank-flex-1.overflow-y-auto::-webkit-scrollbar-thumb:hover {
     background: #a1a1a1;
 }
             
     `;
 
     return (
-        <div className="main-container">
+        <div className="bank-main-container">
             <style>{styles}</style>
 
             {/* Notification */}
@@ -2622,7 +3113,7 @@ const BankAgentChat: React.FC = () => {
             )}
 
             {/* Container principal */}
-            <div className="conversations-container">
+            <div className="bank-conversations-container">
                 {/* Bouton flottant pour ouvrir l'historique */}
 
 
@@ -2630,7 +3121,7 @@ const BankAgentChat: React.FC = () => {
                 {/* Bouton flottant "+" - CACHÉ QUAND UN AUTRE PANNEAU EST OUVERT */}
                 {!showDocuments && !showHistorySidebar && !showOCRScanner && (
                     <button
-                        className={`floating-plus-button ${showPlusMenu ? 'active' : ''}`}
+                        className={`bank-floating-plus-button ${showPlusMenu ? 'active' : ''}`}
                         onClick={() => setShowPlusMenu(!showPlusMenu)}
                         title={t.quickMenu}
                     >
@@ -2640,32 +3131,32 @@ const BankAgentChat: React.FC = () => {
 
                 {/* Menu "+" */}
                 {showPlusMenu && (
-                    <div className="plus-menu" ref={plusMenuRef}>
+                    <div className="bank-plus-menu" ref={plusMenuRef}>
                         <button
-                            className="plus-menu-item"
+                            className="bank-plus-menu-item"
                             onClick={() => {
                                 setShowDocuments(true);
                                 setShowPlusMenu(false);
                             }}
                         >
-                            <FileUp className="plus-menu-icon" />
+                            <FileUp className="bank-plus-menu-icon" />
                             {t.manageDocumentAction}
                         </button>
                         <button
-                            className="plus-menu-item"
+                            className="bank-plus-menu-item"
                             onClick={() => {
                                 setShowHistorySidebar(true);
                                 setShowPlusMenu(false);
                             }}
                         >
-                            <History className="plus-menu-icon" />
+                            <History className="bank-plus-menu-icon" />
                             {t.history}
                         </button>
                         <button
-                            className="plus-menu-item"
+                            className="bank-plus-menu-item"
                             onClick={() => navigate('/ocr-scanner')}
                         >
-                            <Scan className="plus-menu-icon" />
+                            <Scan className="bank-plus-menu-icon" />
                             {t.scanAction}
                         </button>
                     </div>
@@ -2674,16 +3165,16 @@ const BankAgentChat: React.FC = () => {
                 {/* Overlay pour fermer l'historique en cliquant à côté */}
                 {showHistorySidebar && (
                     <div
-                        className="history-overlay"
+                        className="bank-history-overlay"
                         onClick={() => setShowHistorySidebar(false)}
                     />
                 )}
 
                 {/* SIDEBAR HISTORIQUE */}
-                <div className="conversations-sidebar-new">
+                <div className="bank-conversations-sidebar-new">
                     {/* Header */}
-                    <div className="sidebar-header">
-                        <h2 className="sidebar-title">{t.history}</h2>
+                    <div className="bank-sidebar-header">
+                        <h2 className="bank-sidebar-title">{t.history}</h2>
                         <div className="relative">
                             <button
                                 className="p-1 hover:bg-gray-100 rounded transition-colors"
@@ -2694,10 +3185,10 @@ const BankAgentChat: React.FC = () => {
 
                             {/* Menu déroulant */}
                             {showHistoryMenu && (
-                                <div className="history-menu">
+                                <div className="bank-history-menu">
                                     <button
                                         onClick={deleteAllConversations}
-                                        className="menu-delete-btn"
+                                        className="bank-menu-delete-btn"
                                     >
                                         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" fill="none">
                                             <g clipPath="url(#clip0_1703_10495)">
@@ -2713,7 +3204,7 @@ const BankAgentChat: React.FC = () => {
                                                 </clipPath>
                                             </defs>
                                         </svg>
-                                        <span className="delete-text">{t.deleteAllConversations}</span>
+                                        <span className="bank-delete-text">{t.deleteAllConversations}</span>
                                     </button>
                                 </div>
                             )}
@@ -2721,23 +3212,23 @@ const BankAgentChat: React.FC = () => {
                     </div>
 
                     {/* Content */}
-                    <div className="sidebar-content">
+                    <div className="bank-sidebar-content">
                         {/* Search */}
-                        <div className="search-box">
-                            <Search className="search-icon2" size={20} color="#595959" />
+                        <div className="bank-search-box">
+                            <Search className="bank-search-icon2" size={20} color="#595959" />
                             <input
                                 type="text"
                                 placeholder={t.searchPlaceholder}
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
-                                className="search-input2"
+                                className="bank-search-input2"
                             />
                         </div>
 
                         {/* Bouton Nouvelle Conversation */}
                         <button
                             type="button"
-                            className="new-conversation-button"
+                            className="bank-new-conversation-button"
                             onClick={() => loadSession("new")}
                         >
                             <Plus size={20} strokeWidth={2.5} />
@@ -2745,7 +3236,7 @@ const BankAgentChat: React.FC = () => {
                         </button>
 
                         {/* Conversations List */}
-                        <div className="conversations-scroll">
+                        <div className="bank-conversations-scroll">
                             {sessions.length === 0 ? (
                                 <div className="h-full flex flex-col items-center justify-center gap-2 py-10">
                                     <div className="text-lg font-medium text-[#595959]">
@@ -2757,18 +3248,18 @@ const BankAgentChat: React.FC = () => {
                                     />
                                 </div>
                             ) : (
-                                <div className="grouped-conversations">
+                                <div className="bank-grouped-conversations">
                                     {groupedSessions.map(([groupName, groupSessions]) => {
                                         const isExpanded = expandedGroups.has(groupName);
 
                                         return (
-                                            <div key={groupName} className="conversation-group">
+                                            <div key={groupName} className="bank-conversation-group">
                                                 <div
-                                                    className="group-header"
+                                                    className="bank-group-header"
                                                     onClick={() => toggleGroup(groupName)}
                                                 >
-                                                    <span className="group-title">{groupName}</span>
-                                                    <button type="button" className="group-toggle-btn">
+                                                    <span className="bank-group-title">{groupName}</span>
+                                                    <button type="button" className="bank-group-toggle-btn">
                                                         {isExpanded ? (
                                                             <ChevronDown size={18} />
                                                         ) : (
@@ -2777,7 +3268,7 @@ const BankAgentChat: React.FC = () => {
                                                     </button>
                                                 </div>
                                                 {isExpanded && (
-                                                    <div className="group-items">
+                                                    <div className="bank-group-items">
                                                         {groupSessions.map(session => (
                                                             <ConversationItem
                                                                 key={session.id}
@@ -2802,7 +3293,7 @@ const BankAgentChat: React.FC = () => {
                 {/* CONTENEUR DROITE */}
                 <div className="flex-1 h-full relative">
                     {/* ZONE CHAT PRINCIPALE */}
-                    <div className="chat-area">
+                    <div className="bank-chat-area">
                         {/* HEADER du chat principal - MODIFIÉ pour retirer le bouton "Gérer les documents" */}
                         <div className="p-6 border-b border-[#F0F0F0] flex-shrink-0">
                             <div className="flex items-center justify-between">
@@ -2822,33 +3313,39 @@ const BankAgentChat: React.FC = () => {
                         </div>
 
                         {/* ZONE MESSAGES */}
-                        <div className="messages-container" ref={messagesEndRef}>
+                        <div className="bank-messages-container" ref={messagesEndRef}>
                             {loadingHistory ? (
                                 <div className="h-full flex justify-center items-center py-10">
                                     <div className="flex flex-col items-center gap-4 text-gray-600">
-                                        <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
+                                        <Loader2 className="w-8 h-8 bank-animate-spin text-blue-600" />
                                         <span className="text-sm font-medium">{t.loading}</span>
                                     </div>
                                 </div>
                             ) : (
                                 <div className="space-y-6 pb-4">
-                                    {messages.map((msg, i) => (
-                                        <div
-                                            key={i}
-                                            className={`message-wrapper ${msg.role === "user" ? "user-message-wrapper" : "assistant-message-wrapper"}`}
-                                        >
-                                            <div className={`message-content ${msg.role === "user" ? "user-message" : "assistant-message"}`}>
+                                    {messages.map((msg, i) => {
+                                        const hasEmailPreview =
+                                            msg.role === "assistant" &&
+                                            i !== 0 &&
+                                            Boolean(parseEmailConfirmationPreview(msg.content));
+
+                                        return (
+                                            <div
+                                                key={i}
+                                                className={`bank-message-wrapper ${msg.role === "user" ? "bank-user-message-wrapper" : "bank-assistant-message-wrapper"}`}
+                                            >
+                                                <div className={`bank-message-content ${msg.role === "user" ? "bank-user-message" : "bank-assistant-message"} ${hasEmailPreview ? "bank-email-message-content" : ""}`}>
                                                 {/* Avatar */}
-                                                <div className={`message-avatar ${msg.role === "user" ? "user-message-avatar" : ""}`}>
+                                                <div className={`bank-message-avatar ${msg.role === "user" ? "bank-user-message-avatar" : ""}`}>
                                                     {msg.role === "user" ? (
                                                         profileImage ? (
                                                             <img
                                                                 src={profileImage}
                                                                 alt="Profile"
-                                                                className="avatar-image-in-message"
+                                                                className="bank-avatar-image-in-message"
                                                             />
                                                         ) : (
-                                                            <div className="avatar-initials-in-message user-avatar-initials">
+                                                            <div className="bank-avatar-initials-in-message bank-user-avatar-initials">
                                                                 {getInitialsFromName()}
                                                             </div>
                                                         )
@@ -2858,24 +3355,24 @@ const BankAgentChat: React.FC = () => {
                                                 </div>
 
                                                 {/* Message */}
-                                                <div className="message-bubble-container">
+                                                <div className={`bank-message-bubble-container ${hasEmailPreview ? "bank-email-message-bubble-container" : ""}`}>
                                                     {msg.role === "user" ? (
-                                                        <div className="user-message-bubble">
+                                                        <div className="bank-user-message-bubble">
                                                             {msg.file && (
                                                                 renderFileInMessage(msg.file.name, msg.file.size)
                                                             )}
                                                             {msg.content && (
-                                                                <div className="user-message-content">
+                                                                <div className="bank-user-message-content">
                                                                     <p className="text-sm whitespace-pre-wrap">{msg.content}</p>
                                                                 </div>
                                                             )}
                                                         </div>
                                                     ) : (
-                                                        <div className="assistant-message-bubble">
-                                                            <div className="assistant-content">
+                                                        <div className="bank-assistant-message-bubble">
+                                                            <div className="bank-assistant-content">
                                                                 {i === 0 ? (
                                                                     // Premier message d'accueil avec les catégories
-                                                                    <div className="welcome-message">
+                                                                    <div className="bank-welcome-message">
                                                                         <p>{t.welcomeMessage}</p>
                                                                         <div style={{ marginTop: '12px' }}>
                                                                             {msg.downloadUrl && (
@@ -2932,9 +3429,7 @@ const BankAgentChat: React.FC = () => {
                                                                     </div>
                                                                 ) : (
                                                                     // Autres messages de l'assistant
-                                                                    <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                                                                        {msg.content}
-                                                                    </ReactMarkdown>
+                                                                    renderAssistantMessageContent(msg, i)
                                                                 )}
                                                                 {msg.downloadUrl && i !== 0 && (
                                                                     <div className="mt-3">
@@ -2979,7 +3474,7 @@ const BankAgentChat: React.FC = () => {
                                                                                 {downloadingFiles.has(msg.filename || "") ? (
                                                                                     // Animation de chargement avec icône blanche
                                                                                     <>
-                                                                                        <svg className="animate-spin" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 20 20" fill="none">
+                                                                                        <svg className="bank-animate-spin" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 20 20" fill="none">
                                                                                             <g clipPath="url(#clip0_2008_8336)">
                                                                                                 <path d="M10 5V2.5" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                                                                                                 <path d="M13.541 6.45817L15.3327 4.6665" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
@@ -3047,19 +3542,20 @@ const BankAgentChat: React.FC = () => {
                                                 </div>
                                             </div>
                                         </div>
-                                    ))}
+                                        );
+                                    })}
                                 </div>
                             )}
                         </div>
 
                         {/* INPUT - ZONE DE TEXTE MODIFIÉE */}
-                        <div className="message-input-container">
-                            <div className="input-content">
-                                <div className="input-left-section">
+                        <div className="bank-message-input-container">
+                            <div className="bank-input-content">
+                                <div className="bank-input-left-section">
                                     {/* Bouton Attacher fichier */}
                                     <button
                                         onClick={() => fileInputRef.current?.click()}
-                                        className="file-attach-button"
+                                        className="bank-file-attach-button"
                                         title={t.attachFile}
                                     >
                                         <Paperclip className="w-5 h-5 text-[#595959]" />
@@ -3079,19 +3575,19 @@ const BankAgentChat: React.FC = () => {
                                         onChange={handleInputChange}
                                         onKeyPress={handleKeyPress}
                                         placeholder={t.placeholder}
-                                        className="message-textarea"
+                                        className="bank-message-textarea"
                                         rows={1}
                                     />
                                 </div>
 
                                 <button
-                                    onClick={sendMessage}
+                                    onClick={() => sendMessage()}
                                     disabled={uploading || streaming || (!input.trim() && !file)}
-                                    className="send-button"
+                                    className="bank-send-button"
                                     title={t.sendMessage}
                                 >
                                     {uploading || streaming ? (
-                                        <Loader2 className="w-5 h-5 animate-spin text-white" />
+                                        <Loader2 className="w-5 h-5 bank-animate-spin text-white" />
                                     ) : (
                                         <Send className="w-5 h-5 text-white" />
                                     )}
@@ -3100,17 +3596,17 @@ const BankAgentChat: React.FC = () => {
 
                             {/* Afficher le fichier attaché dans l'input AVANT envoi */}
                             {file && (
-                                <div className="attached-file-preview">
-                                    <div className="file-preview-container">
-                                        <div className="file-icon-new">
+                                <div className="bank-attached-file-preview">
+                                    <div className="bank-file-preview-container">
+                                        <div className="bank-file-icon-new">
                                             <FileUploadIcon />
                                         </div>
-                                        <div className="file-details-new">
-                                            <div className="file-name-new">{truncateFileName(file.name, 25)}</div>
-                                            <div className="file-size-new">{formatFileSize(file.size / 1024)}</div>
+                                        <div className="bank-file-details-new">
+                                            <div className="bank-file-name-new">{truncateFileName(file.name, 25)}</div>
+                                            <div className="bank-file-size-new">{formatFileSize(file.size / 1024)}</div>
                                         </div>
                                         <button
-                                            className="file-remove-btn-new"
+                                            className="bank-file-remove-btn-new"
                                             onClick={resetFileInput}
                                             title={t.removeFile}
                                         >
@@ -3121,9 +3617,9 @@ const BankAgentChat: React.FC = () => {
                             )}
 
                             {/* NOUVEAU TEXTE D'INFORMATION EN BAS */}
-                            <div className="input-info-text">
-                                <span className="info-icon">ⓘ</span>
-                                <span className="info-text">{t.formatAccepted}</span>
+                            <div className="bank-input-info-text">
+                                <span className="bank-info-icon">ⓘ</span>
+                                <span className="bank-info-text">{t.formatAccepted}</span>
                             </div>
                         </div>
                     </div>
@@ -3213,7 +3709,7 @@ const BankAgentChat: React.FC = () => {
                                     <div className="flex-1 overflow-y-auto py-6 min-h-0">
                                         {loadingDocuments ? (
                                             <div className="h-full flex flex-col items-center justify-center text-gray-500 py-10">
-                                                <Loader2 className="w-12 h-12 animate-spin text-blue-600 mb-4" />
+                                                <Loader2 className="w-12 h-12 bank-animate-spin text-blue-600 mb-4" />
                                                 <p className="text-sm font-medium">{t.loading}</p>
                                             </div>
                                         ) : ragDocuments.length === 0 ? (

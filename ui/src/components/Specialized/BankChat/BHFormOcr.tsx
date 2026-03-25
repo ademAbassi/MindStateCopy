@@ -2,6 +2,10 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { BankBhFormData, CustomerType } from "./bankForm.types";
 import toast from "react-hot-toast";
 import bhBankLogo from "../../../assets/BH-Bank.png";
+import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
+import fontkit from "@pdf-lib/fontkit";
+import { ocrService, type OCRResponseData } from "../../../api/ocrService";
+
 
 const validateForm = (data: BankBhFormData, customerType: CustomerType) => {
   const newErrors: Partial<Record<keyof BankBhFormData, string>> = {};
@@ -27,7 +31,11 @@ const validateForm = (data: BankBhFormData, customerType: CustomerType) => {
     newErrors.idNumber = "Le numéro CIN doit contenir exactement 8 chiffres";
   }
 
-  if (data.idIssueDate instanceof Date && data.idIssueDate > new Date()) {
+  if (
+    data.idIssueDate instanceof Date &&
+    !Number.isNaN(data.idIssueDate.getTime()) &&
+    data.idIssueDate > new Date()
+  ) {
     newErrors.idIssueDate =
       "La date de délivrance ne peut pas être dans le futur";
   }
@@ -76,17 +84,26 @@ const validateForm = (data: BankBhFormData, customerType: CustomerType) => {
 
   return newErrors;
 };
+
+const getTodayCompactDate = (): string => {
+  const today = new Date();
+  const dd = String(today.getDate()).padStart(2, "0");
+  const mm = String(today.getMonth() + 1).padStart(2, "0");
+  const yyyy = String(today.getFullYear());
+  return `${dd}${mm}${yyyy}`;
+};
+
 const getInitialFormData = (): BankBhFormData => ({
   customerType: "natural",
   nameOrCompanyName: "",
   firstName: "",
   gender: undefined,
   nationality: "",
-  dateOfBirth: new Date(),
+  dateOfBirth: new Date(""),
   placeOfBirth: "",
   idType: "CIN",
   idNumber: "",
-  idIssueDate: new Date(),
+  idIssueDate: new Date(""),
   rne: undefined,
   taxId: "",
   customsCode: undefined,
@@ -97,37 +114,173 @@ const getInitialFormData = (): BankBhFormData => ({
   city: "",
   postalCode: "",
   governorate: "",
+  sigle: "",
   email: "",
   mobilePhone: "",
   accountNumber: "",
-  openingDate: "",
+  openingDate: getTodayCompactDate(),
   currency: "TND",
   signatureManagement: 0,
   mandatoryName: undefined,
+  mandatoryDatePlaceOfBirth: "",
+  mandatoryIdNumber: "",
+  mandatoryIdType: "",
+  mandatoryAddress: "",
   mandateTitle: undefined,
   signatureSpecimen: undefined,
   dataUsageConsent: false,
   jurisdictionLocation: "",
-  agreementDate: new Date(),
+  agreementDate: new Date(""),
   readAndApproved: false,
   finalSignature: undefined,
   bctAuthorization: "",
   footerDate: "",
 });
 
+const OCR_MONTHS: Record<string, string> = {
+  janvier: "01",
+  janv: "01",
+  fevrier: "02",
+  fevr: "02",
+  fev: "02",
+  "fév": "02",
+  mars: "03",
+  avril: "04",
+  avr: "04",
+  mai: "05",
+  juin: "06",
+  juillet: "07",
+  juil: "07",
+  aout: "08",
+  "août": "08",
+  septembre: "09",
+  sept: "09",
+  octobre: "10",
+  oct: "10",
+  novembre: "11",
+  nov: "11",
+  decembre: "12",
+  dec: "12",
+  "جانفي": "01",
+  "يناير": "01",
+  "فيفري": "02",
+  "فبراير": "02",
+  "مارس": "03",
+  "افريل": "04",
+  "أفريل": "04",
+  "ابريل": "04",
+  "أبريل": "04",
+  "ماي": "05",
+  "مايو": "05",
+  "جوان": "06",
+  "يونيو": "06",
+  "جويلية": "07",
+  "يوليو": "07",
+  "أوت": "08",
+  "اوت": "08",
+  "أغسطس": "08",
+  "اغسطس": "08",
+  "سبتمبر": "09",
+  "أكتوبر": "10",
+  "اكتوبر": "10",
+  "نوفمبر": "11",
+  "ديسمبر": "12",
+  "Ø£ÙƒØªÙˆØ¨Ø±": "10",
+};
+
+const normalizeMonthToken = (value: string): string =>
+  value
+    .toLowerCase()
+    .trim()
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[إأآٱ]/g, "ا")
+    .replace(/[^\p{L}]/gu, "");
+
+const toISODate = (value: string): string => {
+  if (!value) return "";
+  const clean = value
+    .replace(/تونس في|في تونس/gi, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(clean)) return clean;
+
+  const slash = clean.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (slash) {
+    return `${slash[3]}-${slash[2].padStart(2, "0")}-${slash[1].padStart(2, "0")}`;
+  }
+
+  const dashOrDot = clean.match(/^(\d{1,2})[.-](\d{1,2})[.-](\d{4})$/);
+  if (dashOrDot) {
+    return `${dashOrDot[3]}-${dashOrDot[2].padStart(2, "0")}-${dashOrDot[1].padStart(2, "0")}`;
+  }
+
+  const yearFirst = clean.match(/^(\d{4})[\/.-](\d{1,2})[\/.-](\d{1,2})$/);
+  if (yearFirst) {
+    return `${yearFirst[1]}-${yearFirst[2].padStart(2, "0")}-${yearFirst[3].padStart(2, "0")}`;
+  }
+
+  const monthWord = clean.match(/^(\d{1,2})\s+([^\s\d]+)\s+(\d{4})/u);
+  if (monthWord) {
+    const month = OCR_MONTHS[normalizeMonthToken(monthWord[2])];
+    if (month) return `${monthWord[3]}-${month}-${monthWord[1].padStart(2, "0")}`;
+  }
+
+  const dayYearWord = clean.match(/^(\d{1,2})\s+(\d{4})\s+([^\s\d]+)/u);
+  if (dayYearWord) {
+    const month = OCR_MONTHS[normalizeMonthToken(dayYearWord[3])];
+    if (month) return `${dayYearWord[2]}-${month}-${dayYearWord[1].padStart(2, "0")}`;
+  }
+
+  const wordDayYear = clean.match(/^([^\s\d]+)\s+(\d{1,2})\s+(\d{4})/u);
+  if (wordDayYear) {
+    const month = OCR_MONTHS[normalizeMonthToken(wordDayYear[1])];
+    if (month) return `${wordDayYear[3]}-${month}-${wordDayYear[2].padStart(2, "0")}`;
+  }
+
+  return "";
+};
+
+const toDateOrUndefined = (isoDate: string): Date | undefined => {
+  if (!isoDate) return undefined;
+  const parsed = new Date(`${isoDate}T00:00:00`);
+  return Number.isNaN(parsed.getTime()) ? undefined : parsed;
+};
+
+const isValidDate = (value: unknown): value is Date =>
+  value instanceof Date && !Number.isNaN(value.getTime());
+
+const formatDateForInput = (value: Date): string => {
+  const year = value.getFullYear();
+  const month = String(value.getMonth() + 1).padStart(2, "0");
+  const day = String(value.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+};
+
+const parseInputDate = (value: string): Date => {
+  if (!value) return new Date("");
+  const parts = value.split("-").map(Number);
+  if (parts.length !== 3 || parts.some((v) => Number.isNaN(v))) return new Date("");
+  return new Date(parts[0], parts[1] - 1, parts[2]);
+};
+
 interface BHFormOcrProps {
   initialData?: Partial<BankBhFormData>; // Data from OCR scan (optional)
+  scannedData?: OCRResponseData;
   translations?: {
     french?: Partial<BankBhFormData>;
     arabic?: Partial<BankBhFormData>;
   };
   autoFilledFields?: string[]; // List of fields that were auto-filled
+  formResetToken?: number;
 }
 
 export const BHFormOcr: React.FC<BHFormOcrProps> = ({
   initialData,
+  scannedData,
   translations,
   autoFilledFields = [],
+  formResetToken,
 }) => {
   const [customerType, setCustomerType] = useState<CustomerType>("natural");
   const [formData, setFormData] =
@@ -142,12 +295,42 @@ export const BHFormOcr: React.FC<BHFormOcrProps> = ({
         ? "arabic"
         : "french",
   );
+  const [isOcrLoading, setIsOcrLoading] = useState(false);
+  const [ocrMessage, setOcrMessage] = useState<{
+    text: string;
+    type: "success" | "error";
+  } | null>(null);
 
   // Keep latest props in refs so the effect only re-runs when dataLanguage changes
   const translationsRef = useRef(translations);
   const initialDataRef = useRef(initialData);
+  const previousScannedDataRef = useRef<OCRResponseData | undefined>(scannedData);
+  const ocrInputRef = useRef<HTMLInputElement | null>(null);
   translationsRef.current = translations;
   initialDataRef.current = initialData;
+
+  const applyOCRData = (data: OCRResponseData) => {
+    const birthDate = toDateOrUndefined(toISODate(data.dateNaissance || ""));
+    const issueDate = toDateOrUndefined(
+      toISODate((data.dateDelivrance || data.dateEtablissement || "").trim()),
+    );
+
+    setCustomerType("natural");
+    setFormData((prev) => ({
+      ...prev,
+      customerType: "natural",
+      nameOrCompanyName: data.nom || prev.nameOrCompanyName,
+      firstName: data.prenom || prev.firstName,
+      dateOfBirth: birthDate || prev.dateOfBirth,
+      placeOfBirth: data.lieuNaissance || prev.placeOfBirth,
+      nationality: data.nationalite || prev.nationality,
+      idNumber: data.numeroCarte || prev.idNumber,
+      idIssueDate: issueDate || prev.idIssueDate,
+      idType: data.numeroCarte ? "CIN" : prev.idType,
+      profession: data.profession || prev.profession,
+      address: data.adresse || prev.address,
+    }));
+  };
 
   useEffect(() => {
     const t = translationsRef.current;
@@ -160,11 +343,41 @@ export const BHFormOcr: React.FC<BHFormOcrProps> = ({
       setFormData((prev) => ({
         ...prev,
         ...next,
+        openingDate:
+          typeof next.openingDate === "string" && next.openingDate.trim()
+            ? next.openingDate
+            : prev.openingDate,
       }));
     }
     // Only re-merge when the user toggles language
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dataLanguage]);
+
+  useEffect(() => {
+    if (!scannedData) return;
+    applyOCRData(scannedData);
+    setOcrMessage({ text: "Donnees OCR integrees depuis le scan", type: "success" });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scannedData]);
+
+  useEffect(() => {
+    if (!scannedData && previousScannedDataRef.current) {
+      setCustomerType("natural");
+      setFormData(getInitialFormData());
+      setErrors({});
+      setOcrMessage(null);
+    }
+    previousScannedDataRef.current = scannedData;
+  }, [scannedData]);
+
+  useEffect(() => {
+    if (formResetToken === undefined) return;
+    setCustomerType("natural");
+    setFormData(getInitialFormData());
+    setErrors({});
+    setOcrMessage(null);
+    setDataLanguage("french");
+  }, [formResetToken]);
 
   /**
    * Helper function to check if a field was auto-filled by OCR
@@ -177,180 +390,1164 @@ export const BHFormOcr: React.FC<BHFormOcrProps> = ({
   const formRef = useRef<HTMLDivElement>(null);
 
   /**
-   * Download the filled form as a PDF document
+   * Format a Date to ddMMyyyy string (no separators, for box fields)
    */
-  const downloadPDF = async () => {
-    if (!formRef.current) return;
+  const formatDateRaw = (d: Date | string | undefined): string => {
+    if (!d) return "";
+    if (d instanceof Date) {
+      if (Number.isNaN(d.getTime())) return "";
+      const dd = String(d.getDate()).padStart(2, "0");
+      const mm = String(d.getMonth() + 1).padStart(2, "0");
+      const yyyy = d.getFullYear();
+      return `${dd}${mm}${yyyy}`;
+    }
 
+    const value = d.trim();
+    if (!value) return "";
+
+    const iso = value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (iso) return `${iso[3]}${iso[2]}${iso[1]}`;
+
+    const fr = value.match(/^(\d{2})[./-](\d{2})[./-](\d{4})$/);
+    if (fr) return `${fr[1]}${fr[2]}${fr[3]}`;
+
+    const digits = value.replace(/\D/g, "");
+    if (digits.length === 8) return digits;
+
+    const parsed = new Date(value);
+    if (Number.isNaN(parsed.getTime())) return "";
+    const dd = String(parsed.getDate()).padStart(2, "0");
+    const mm = String(parsed.getMonth() + 1).padStart(2, "0");
+    const yyyy = parsed.getFullYear();
+    return `${dd}${mm}${yyyy}`;
+  };
+
+  /**
+   * Download the filled form as a PDF using pdf-lib
+   */
+  const downloadPDFLegacy = async () => {
     try {
       toast.loading("Préparation du PDF...");
 
-      // Wait for fonts
-      if (document.fonts?.ready) await document.fonts.ready;
-
-      const sourceEl = formRef.current;
-
-      // ── Step 1: Collect all stylesheets from the current page ──
-      const styleSheets: string[] = [];
-
-      // Grab all <link rel="stylesheet"> hrefs
-      document.querySelectorAll('link[rel="stylesheet"]').forEach((link) => {
-        styleSheets.push((link as HTMLLinkElement).outerHTML);
+      // ── Step 1: Load the BH template PDF ──
+      const templateUrl = "/bh_template.pdf";
+      const templateBytes = await fetch(templateUrl).then((res) => {
+        if (!res.ok)
+          throw new Error(
+            `Impossible de charger le template PDF (${res.status})`,
+          );
+        return res.arrayBuffer();
       });
 
-      // Grab all <style> tags
-      document.querySelectorAll("style").forEach((style) => {
-        styleSheets.push(style.outerHTML);
-      });
+      const pdfDoc = await PDFDocument.load(templateBytes);
+      pdfDoc.registerFontkit(fontkit);
 
-      // ── Step 2: Clone the form and bake in all input values ──
-      const clone = sourceEl.cloneNode(true) as HTMLElement;
+      // Remove any existing interactive form fields from the template
+      try {
+        const form = pdfDoc.getForm();
+        const fields = form.getFields();
+        fields.forEach((field) => form.removeField(field));
+      } catch {
+        // No form fields in template
+      }
 
-      // Bake input values into the clone
-      const origInputs = sourceEl.querySelectorAll("input");
-      const cloneInputs = clone.querySelectorAll("input");
-      origInputs.forEach((orig, i) => {
-        const cl = cloneInputs[i];
-        if (!cl) return;
-        if (orig.type === "radio" || orig.type === "checkbox") {
-          if (orig.checked) cl.setAttribute("checked", "checked");
-          else cl.removeAttribute("checked");
-        } else {
-          cl.setAttribute("value", orig.value);
+      // ── Step 2: Embed Arabic-capable font ──
+      const fontUrl = "/Rubik-VariableFont_wght.ttf";
+      const fontBytes = await fetch(fontUrl).then((res) => res.arrayBuffer());
+      const font = await pdfDoc.embedFont(fontBytes, { subset: true });
+      const boxFont = await pdfDoc.embedFont(StandardFonts.CourierBold);
+
+      const page = pdfDoc.getPage(0);
+      const textColor = rgb(0, 0, 0);
+      const BOX_W = 12;
+      const BOX_H = 14;
+
+      /**
+       * Draw characters one-per-box, centered in each box.
+       * groups: array of { count, gapAfter } defining box groups.
+       * e.g. [{ count: 3, gapAfter: 6 }, { count: 4, gapAfter: 6 }, ...]
+       *
+       * Centering uses CourierBold metrics:
+       *   - width  = fontSize × 0.6   (600 / 1000 em)
+       *   - descent= fontSize × 0.157 (157 / 1000 em)
+       *   - total glyph height = boxFont.heightAtSize(fontSize)
+       *   - baseline = (BOX_H − glyphH) / 2 + descent   → true visual centre
+       */
+      const drawBoxField = (
+        value: string | undefined,
+        startX: number,
+        startY: number,
+        groups: { count: number; gapAfter: number }[],
+        fontSize: number = 10,
+      ) => {
+        if (!value) return;
+        const totalBoxes = groups.reduce((sum, g) => sum + g.count, 0);
+        const chars = value
+          .padEnd(totalBoxes, " ")
+          .slice(0, totalBoxes)
+          .split("");
+
+        // Pre-compute vertical baseline offset (same for every char in Courier)
+        const glyphH = boxFont.heightAtSize(fontSize);
+        const descent = fontSize * 0.157; // Courier descent
+        const yBase = (BOX_H - glyphH) / 2 + descent; // baseline from box bottom
+
+        let charIdx = 0;
+        let currentX = startX;
+
+        for (const group of groups) {
+          for (let b = 0; b < group.count; b++) {
+            if (charIdx < chars.length) {
+              const ch = chars[charIdx];
+              if (ch.trim()) {
+                const charWidth = boxFont.widthOfTextAtSize(ch, fontSize);
+                const xOffset = (BOX_W - charWidth) / 2;
+                page.drawText(ch, {
+                  x: currentX + xOffset,
+                  y: startY + yBase,
+                  size: fontSize,
+                  font: boxFont,
+                  color: textColor,
+                });
+              }
+            }
+            charIdx++;
+            currentX += BOX_W;
+          }
+          currentX += group.gapAfter;
         }
-      });
+      };
 
-      const origSelects = sourceEl.querySelectorAll("select");
-      const cloneSelects = clone.querySelectorAll("select");
-      origSelects.forEach((orig, i) => {
-        const cl = cloneSelects[i];
-        if (!cl) return;
-        Array.from(cl.options).forEach((opt, oi) => {
-          if (oi === orig.selectedIndex)
-            opt.setAttribute("selected", "selected");
-          else opt.removeAttribute("selected");
+      /**
+       * Draw plain text in a field area (auto-scales to fit).
+       */
+      const drawTextField = (
+        value: string | undefined,
+        x: number,
+        y: number,
+        maxWidth: number = 200,
+        fontSize: number = 10,
+      ) => {
+        if (!value) return;
+        // Scale down if text is too wide
+        let size = fontSize;
+        while (size > 5 && font.widthOfTextAtSize(value, size) > maxWidth) {
+          size -= 0.5;
+        }
+        page.drawText(value, {
+          x,
+          y,
+          size,
+          font,
+          color: textColor,
+          maxWidth,
         });
-      });
+      };
 
-      const origTextareas = sourceEl.querySelectorAll("textarea");
-      const cloneTextareas = clone.querySelectorAll("textarea");
-      origTextareas.forEach((orig, i) => {
-        const cl = cloneTextareas[i];
-        if (cl) cl.textContent = orig.value;
-      });
+      // Build full name helper
+      const fullName =
+        `${formData.nameOrCompanyName || ""} ${formData.firstName || ""}`.trim();
 
-      // Bake canvas drawings (signatures) into <img> tags
-      const origCanvases = sourceEl.querySelectorAll("canvas");
-      const cloneCanvases = clone.querySelectorAll("canvas");
-      origCanvases.forEach((orig, i) => {
-        const cl = cloneCanvases[i];
-        if (!cl) return;
+      // ── Step 3: Draw each form field at its coordinates ──
+      // Note: PDF coordinates are from bottom-left. Y values below are
+      // measured from the bottom of the page.
+
+      // ╔════════════════════════════════════════════════════════════════╗
+      // ║  TOP SECTION: Account, ID, Registration                       ║
+      // ╚════════════════════════════════════════════════════════════════╝
+
+      // --- Left Side ---
+
+      // Compte N° — 13 boxes: groups 3/gap6/4/gap6/5/gap6/1
+      drawBoxField(formData.accountNumber, 140, 743, [
+        { count: 3, gapAfter: 0 },
+        { count: 4, gapAfter: 0 },
+        { count: 5, gapAfter: 0 },
+        { count: 1, gapAfter: 0 },
+      ]);
+
+      // Date d'ouverture — 8 boxes (ddMMyyyy)
+      drawBoxField(formData.openingDate, 145, 702, [
+        { count: 2, gapAfter: 0 },
+        { count: 2, gapAfter: 0 },
+        { count: 4, gapAfter: 0 },
+      ]);
+
+      // Matricule fiscal — 11 boxes
+      drawBoxField(formData.taxId, 145, 671, [{ count: 11, gapAfter: 0 }]);
+
+      // Code devise — 3 boxes
+      drawBoxField(formData.currency, 151, 647, [{ count: 3, gapAfter: 0 }]);
+
+      // --- Right Side ---
+
+      // Pièce d'identité N° — 8 boxes
+      drawBoxField(formData.idNumber, 467, 755, [{ count: 8, gapAfter: 0 }]);
+
+      // Nature de la pièce d'identité — plain text
+      drawTextField(formData.idType, 507, 738, 62, 10);
+
+      // Délivrée le — 8 boxes: 2/gap9/2/gap9/4
+      drawBoxField(formatDateRaw(formData.idIssueDate), 468, 719, [
+        { count: 2, gapAfter: 9 },
+        { count: 2, gapAfter: 9 },
+        { count: 4, gapAfter: 0 },
+      ]);
+
+      // R.N.E° — 11 boxes
+      drawBoxField(formData.rne, 460, 670, [{ count: 11, gapAfter: 0 }]);
+
+      // Code en douane — 8 boxes
+      drawBoxField(formData.customsCode, 468, 646, [{ count: 8, gapAfter: 0 }]);
+
+      // ╔════════════════════════════════════════════════════════════════╗
+      // ║  IDENTIFICATION SECTION                                       ║
+      // ╚════════════════════════════════════════════════════════════════╝
+
+      // Nom ou raison sociale — plain text
+      drawTextField(formData.nameOrCompanyName, 177, 579, 396, 11);
+
+      // Prénom — plain text
+      drawTextField(formData.firstName, 129, 550, 389, 11);
+
+      // Sexe — 1 box
+      drawBoxField(formData.gender, 556, 553, [{ count: 1, gapAfter: 0 }]);
+
+      // Nationalité — plain text
+      drawTextField(formData.nationality, 125, 521, 180, 10);
+
+      // Forme juridique — plain text
+      drawTextField(formData.legalForm, 374, 520, 97, 10);
+
+      // Profession/Fonction — plain text
+      drawTextField(formData.profession, 515, 514, 55, 10);
+
+      // Secteur d'activité — plain text
+      drawTextField(formData.sectorOfActivity, 149, 487, 154, 10);
+
+      // Date de naissance ou de constitution — 8 boxes (ddMMyyyy)
+      drawBoxField(formatDateRaw(formData.dateOfBirth), 487, 485, [
+        { count: 2, gapAfter: 0 },
+        { count: 2, gapAfter: 0 },
+        { count: 4, gapAfter: 0 },
+      ]);
+
+      // ╔════════════════════════════════════════════════════════════════╗
+      // ║  ADDRESS & CONTACT SECTION                                    ║
+      // ╚════════════════════════════════════════════════════════════════╝
+
+      // Domicile ou siège N° — plain text
+      drawTextField(formData.address, 157, 453, 425, 10);
+
+      // Cité — plain text
+      drawTextField(formData.city, 117, 424, 294, 10);
+
+      // Code postal — 5 boxes
+      drawBoxField(formData.postalCode, 468, 426, [{ count: 5, gapAfter: 0 }]);
+
+      // Ville — plain text
+      drawTextField(formData.city, 117, 401, 285, 10);
+
+      // Délégation / Gouvernorat — plain text
+      drawTextField(formData.governorate, 466, 399, 115, 10);
+
+      // Sigle (abréviation) — plain text
+      drawTextField(formData.sigle, 156, 378, 400, 10);
+
+      // N° Téléphone — 8 boxes
+      const phoneDigits = formData.mobilePhone?.replace(/\D/g, "").slice(-8);
+      drawBoxField(phoneDigits, 142, 345, [{ count: 8, gapAfter: 0 }]);
+
+      // N° Téléphone portable — 8 boxes
+      drawBoxField(phoneDigits, 325, 343, [{ count: 8, gapAfter: 0 }]);
+
+      // E-mail — plain text
+      drawTextField(formData.email, 442, 340, 143, 9);
+
+      // ╔════════════════════════════════════════════════════════════════╗
+      // ║  OPTION DE SIGNATURE SECTION                                  ║
+      // ╚════════════════════════════════════════════════════════════════╝
+
+      // Signature management type indicator
+      // 0=Unique, 1=Séparée, 2=Conjointe
+      // Draw a mark/check at the appropriate radio option position
+      const sigType = formData.signatureManagement;
+      // We'll write the number near the option — approximate positions
+      // These are rough; the radio circles in the PDF are at approximately:
+      // Unique: ~168, Séparée: ~263, Conjointe: ~380 (y ≈ 310)
+      if (sigType === 0) {
+        drawTextField("X", 168, 310, 12, 10);
+      } else if (sigType === 1) {
+        drawTextField("X", 263, 310, 12, 10);
+      } else {
+        drawTextField("X", 380, 310, 12, 10);
+      }
+
+      // --- Left column: Account Holder Info ---
+      // Nom et Prénom (left)
+      drawTextField(fullName, 163, 265, 191, 9);
+
+      // Date et lieu de naissance (left)
+      drawTextField(formData.placeOfBirth, 218, 243, 155, 9);
+
+      // Pièce d'identité N° (left)
+      drawTextField(formData.idNumber, 182, 221, 123, 9);
+
+      // Nature de la pièce d'identité (left)
+      drawTextField(formData.idType, 207, 208, 123, 9);
+
+      // Adresse (left)
+      drawTextField(formData.address, 165, 188, 191, 9);
+
+      // --- Right column: Mandatory/Mandataire Info ---
+      // Nom et Prénom (right)
+      drawTextField(formData.mandatoryName, 429, 265, 100, 9);
+
+      // Date et lieu de naissance (right)
+      drawTextField(formData.mandatoryDatePlaceOfBirth, 449, 239, 148, 9);
+
+      // Pièce identité N° (right)
+      drawTextField(formData.mandatoryIdNumber, 456, 218, 148, 9);
+
+      // Nature de la pièce d'identité (right)
+      drawTextField(formData.mandatoryIdType, 476, 208, 117, 9);
+
+      // Adresse (right)
+      drawTextField(formData.mandatoryAddress, 412, 190, 128, 9);
+
+      // Titre du Mandat (right)
+      drawTextField(formData.mandateTitle, 437, 170, 117, 9);
+
+      // ╔════════════════════════════════════════════════════════════════╗
+      // ║  SIGNATURES                                                   ║
+      // ╚════════════════════════════════════════════════════════════════╝
+
+      // Embed signature images if available
+      const embedSignature = async (
+        dataUrl: string | undefined,
+        x: number,
+        y: number,
+        w: number,
+        h: number,
+      ) => {
+        if (!dataUrl) return;
         try {
-          const dataUrl = orig.toDataURL("image/png");
-          const img = document.createElement("img");
-          img.src = dataUrl;
-          img.style.width = "100%";
-          img.style.height = cl.style.height || "96px";
-          img.style.objectFit = "contain";
-          img.style.border = "1px solid #d1d5db";
-          img.style.background = "#fff";
-          cl.parentNode?.replaceChild(img, cl);
+          const pngBytes = await fetch(dataUrl).then((r) => r.arrayBuffer());
+          const pngImage = await pdfDoc.embedPng(pngBytes);
+          page.drawImage(pngImage, { x, y, width: w, height: h });
         } catch {
-          // canvas tainted or empty — leave as-is
+          // signature data invalid or empty
         }
-      });
+      };
 
-      // Remove action buttons from clone
-      clone.querySelectorAll('[data-pdf-hide="true"]').forEach((el) => {
-        el.remove();
-      });
+      // Spécimen de signature du (des) titulaire(s) — left
+      await embedSignature(formData.signatureSpecimen, 86, 101, 177, 43);
 
-      // Remove box-shadow for print
-      clone.style.boxShadow = "none";
-      clone.style.margin = "0 auto";
+      // Spécimen de signature du mandataire — right
+      await embedSignature(formData.finalSignature, 404, 101, 175, 43);
 
-      // ── Step 3: Build the print HTML document ──
-      const printHTML = `<!DOCTYPE html>
-<html lang="fr" dir="ltr">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Demande d'ouverture de compte courant</title>
-  ${styleSheets.join("\n  ")}
-  <style>
-    @page {
-      size: A4;
-      margin: 8mm;
-    }
-    html, body {
-      margin: 0;
-      padding: 0;
-      background: #fff;
-      -webkit-print-color-adjust: exact !important;
-      print-color-adjust: exact !important;
-      color-adjust: exact !important;
-    }
-    body {
-      display: flex;
-      justify-content: center;
-      padding: 0;
-    }
-    /* Ensure the form looks identical */
-    [data-pdf-root="true"] {
-      box-shadow: none !important;
-      border: 1px solid #d1d5db;
-      max-width: 820px;
-      width: 100%;
-      margin: 0 auto;
-    }
-    @media print {
-      html, body {
-        width: 210mm;
-      }
-      [data-pdf-root="true"] {
-        border: 1px solid #d1d5db;
-        box-shadow: none !important;
-      }
-    }
-  </style>
-</head>
-<body>
-  ${clone.outerHTML}
-  <script>
-    // Auto-print when the page loads, then close
-    window.onload = function() {
-      setTimeout(function() {
-        window.print();
-      }, 500);
-    };
-    // Close after print (or cancel)
-    window.onafterprint = function() {
-      window.close();
-    };
-  </script>
-</body>
-</html>`;
+      // ╔════════════════════════════════════════════════════════════════╗
+      // ║  FOOTER                                                       ║
+      // ╚════════════════════════════════════════════════════════════════╝
 
-      // ── Step 4: Open in a new window and trigger print ──
-      const printWindow = window.open("", "_blank", "width=900,height=700");
-      if (!printWindow) {
-        toast.dismiss();
-        toast.error("Veuillez autoriser les popups pour télécharger le PDF");
-        return;
-      }
+      // Autorisation BCT — 7 boxes
+      drawBoxField(formData.bctAuthorization, 154, 88, [
+        { count: 7, gapAfter: 0 },
+      ]);
 
-      printWindow.document.open();
-      printWindow.document.write(printHTML);
-      printWindow.document.close();
+      // Date (footer) — 8 boxes (ddMMyyyy)
+      drawBoxField(formData.footerDate, 470, 88, [
+        { count: 2, gapAfter: 8 },
+        { count: 2, gapAfter: 8 },
+        { count: 4, gapAfter: 0 },
+      ]);
+
+      // ── Step 4: Save and trigger download ──
+      const pdfBytes = await pdfDoc.save();
+      const pdfArray = new Uint8Array(pdfBytes.byteLength);
+      pdfArray.set(pdfBytes);
+      const blob = new Blob([pdfArray], { type: "application/pdf" });
+      const url = URL.createObjectURL(blob);
+
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `BH_Ouverture_Compte_${formData.nameOrCompanyName || "formulaire"}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
 
       toast.dismiss();
-      toast.success(
-        'Choisissez "Enregistrer en PDF" dans la boîte de dialogue',
-      );
+      toast.success("PDF téléchargé avec succès");
     } catch (error) {
       console.error("Error generating PDF:", error);
       toast.dismiss();
       toast.error("Erreur lors de la génération du PDF");
+    }
+  };
+
+  const downloadPDF = async () => {
+    const toastId = toast.loading("Preparation du PDF...");
+    try {
+      const templateBytes = await fetch("/bh_template.pdf").then((res) => {
+        if (!res.ok) {
+          throw new Error(`Impossible de charger le template PDF (${res.status})`);
+        }
+        return res.arrayBuffer();
+      });
+
+      const pdfDoc = await PDFDocument.load(templateBytes);
+      pdfDoc.registerFontkit(fontkit);
+
+      try {
+        const form = pdfDoc.getForm();
+        const fields = form.getFields();
+        fields.forEach((field) => form.removeField(field));
+      } catch {
+        // Template without interactive fields
+      }
+
+      const fontBytes = await fetch("/Rubik-VariableFont_wght.ttf").then((res) =>
+        res.arrayBuffer(),
+      );
+      const textFont = await pdfDoc.embedFont(fontBytes, { subset: true });
+      const boxFont = await pdfDoc.embedFont(StandardFonts.CourierBold);
+      const pages = pdfDoc.getPages();
+
+      type Coord = {
+        page: number;
+        x: number;
+        y: number;
+        width: number;
+        height: number;
+      };
+
+      const c = (
+        x: number,
+        y: number,
+        width: number,
+        height: number,
+        page = 1,
+      ): Coord => ({ page, x, y, width, height });
+
+      const rawCoords = {
+        personLegal: c(573, 836, 23, 14),
+        personNatural: c(573, 813, 25, 11),
+
+        accountNumber: [
+          c(144, 742, 11, 12),
+          c(154, 742, 11, 12),
+          c(164, 742, 11, 12),
+          c(177, 742, 11, 12),
+          c(187, 742, 11, 12),
+          c(197, 742, 10, 12),
+          c(207, 742, 11, 12),
+          c(221, 742, 12, 12),
+          c(231, 742, 11, 12),
+          c(241, 742, 11, 12),
+          c(251, 742, 10, 12),
+          c(261, 742, 12, 12),
+          c(277, 742, 13, 12),
+        ],
+        openingDate: [
+          c(149, 700, 14, 13),
+          c(159, 701, 13, 11),
+          c(170.5, 701, 11, 12),
+          c(180, 700, 11, 14),
+          c(188, 700, 15, 14),
+          c(200, 700, 11, 14),
+          c(209, 700, 15, 14),
+          c(218, 700, 16, 14),
+        ],
+        taxId: [
+          c(144, 671, 11, 11),
+          c(154, 671, 13, 11),
+          c(164, 671, 13, 11),
+          c(175, 671, 12, 11),
+          c(187, 671, 11, 11),
+          c(195, 671, 13, 11),
+          c(206, 671, 11, 11),
+          c(215, 671, 13, 11),
+          c(227, 671, 12, 11),
+          c(237, 671, 11, 11),
+          c(247, 671, 11, 11),
+        ],
+        currency: [c(150, 648, 11, 10), c(160, 648, 12, 9), c(170, 648, 11, 9)],
+
+        idNumber: [
+          c(466, 755, 11, 11),
+          c(476, 755, 12, 11),
+          c(488, 755, 10, 11),
+          c(495, 755, 14, 11),
+          c(507, 755, 11, 11),
+          c(517, 755, 12, 11),
+          c(527, 755, 11, 11),
+          c(537, 755, 13, 11),
+        ],
+        idType: c(505, 735, 65, 15),
+        idIssueDate: [
+          c(467, 717, 12, 13),
+          c(478, 717, 11, 13),
+          c(497, 717, 13, 13),
+          c(509, 717, 11, 13),
+          c(526, 717, 12, 13),
+          c(536, 717, 12, 13),
+          c(545, 717, 12, 13),
+          c(556, 717, 11, 13),
+        ],
+        rne: [
+          c(460, 669, 11, 12),
+          c(470, 669, 11, 12),
+          c(481, 669, 11, 12),
+          c(491, 669, 11, 12),
+          c(500, 669, 14, 12),
+          c(513, 669, 10, 12),
+          c(520, 669, 15, 12),
+          c(533, 669, 12, 12),
+          c(542, 669, 11, 12),
+          c(551, 669, 13, 12),
+          c(563, 669, 14, 12),
+        ],
+        customsCode: [
+          c(466, 645, 12, 14),
+          c(475, 645, 14, 14),
+          c(487, 645, 14, 14),
+          c(496, 645, 13, 14),
+          c(506, 645, 14, 14),
+          c(518, 645, 11, 14),
+          c(526, 645, 14, 14),
+          c(538, 645, 11, 14),
+        ],
+
+        beneficiaryName: c(250, 578, 209, 17),
+        beneficiaryFirstName: c(178, 550, 245, 15),
+        beneficiaryGender: c(551, 550, 20, 18),
+        beneficiaryNationality: c(143, 520, 123, 14),
+        beneficiaryLegalForm: c(383, 520, 78, 17),
+        profession: c(390, 520, 71, 17),
+        beneficiarySector: c(179, 487, 83, 11),
+        beneficiaryBirthDate: [
+          c(484, 484, 13, 12),
+          c(496, 484, 12, 12),
+          c(506, 484, 10, 12),
+          c(513, 484, 14, 12),
+          c(524, 484, 14, 12),
+          c(536, 484, 11, 12),
+          c(545, 484, 11, 12),
+          c(556, 484, 12, 12),
+        ],
+
+        address: c(215, 454, 213, 11),
+        cityDistrict: c(154, 426, 167, 12),
+        postalCode: [
+          c(466, 422, 13, 16),
+          c(476, 422, 12, 16),
+          c(487, 422, 11, 16),
+          c(496, 422, 12, 16),
+          c(507, 422, 11, 16),
+        ],
+        city: c(168, 401, 163, 15),
+        governorate: c(496, 401, 68, 14),
+        sigle: c(223, 380, 243, 8),
+        phone: [
+          c(141, 342, 14, 14),
+          c(154, 342, 11, 14),
+          c(163, 342, 12, 14),
+          c(174, 342, 11, 14),
+          c(184, 342, 13, 14),
+          c(193, 342, 13, 14),
+          c(205, 342, 11, 14),
+          c(214, 342, 12, 14),
+        ],
+        mobile: [
+          c(325, 343, 11, 12),
+          c(334, 343, 13, 12),
+          c(345, 343, 12, 12),
+          c(354, 343, 14, 12),
+          c(365, 343, 12, 12),
+          c(377, 343, 9, 12),
+          c(385, 343, 11, 12),
+          c(395, 343, 14, 12),
+        ],
+        email: c(447, 343, 117, 8),
+
+        sigUnique: c(244, 284, 11, 11),
+        sigSeparated: c(287, 284, 8, 11),
+        sigJoint: c(328, 284, 8, 11),
+        leftName: c(163, 265, 120, 17),
+        leftBirthDatePlace: c(190, 242, 101, 17),
+        leftIdNumber: c(182, 222, 100, 15),
+        leftIdType: c(200, 210, 87, 10),
+        leftAddress: c(149, 189, 113, 15),
+
+        rightName: c(429, 265, 100, 15),
+        rightBirthDatePlace: c(457, 242, 85, 16),
+        rightIdNumber: c(450, 220, 95, 18),
+        rightIdType: c(460, 209, 89, 11),
+        rightAddress: c(412, 190, 128, 11),
+        mandateTitle: c(431, 173, 112, 14),
+
+        signatureHolder: c(91, 105, 164, 38),
+        signatureHolderPage3: c(246, 581, 75, 23, 3),
+        signatureMandatory: c(425, 104, 133, 40),
+
+        bctAuthorization: [
+          c(153, 87, 13, 11),
+          c(165, 87, 11, 11),
+          c(175, 87, 12, 11),
+          c(185, 87, 12, 11),
+          c(196, 87, 11, 11),
+          c(205, 87, 14, 11),
+          c(215, 87, 15, 11),
+        ],
+        footerDate: [
+          c(468, 86, 12, 11),
+          c(478, 86, 12, 11),
+          c(496, 86, 11, 11),
+          c(505, 86, 13, 11),
+          c(524, 86, 14, 11),
+          c(534, 86, 13, 11),
+          c(545, 86, 13, 11),
+          c(556, 86, 12, 11),
+        ],
+      };
+
+      const isCoord = (value: unknown): value is Coord => {
+        if (!value || typeof value !== "object") return false;
+        const candidate = value as Partial<Coord>;
+        return (
+          typeof candidate.page === "number" &&
+          typeof candidate.x === "number" &&
+          typeof candidate.y === "number" &&
+          typeof candidate.width === "number" &&
+          typeof candidate.height === "number"
+        );
+      };
+
+      const collectCoords = (value: unknown): Coord[] => {
+        if (isCoord(value)) return [value];
+        if (Array.isArray(value)) return value.flatMap((item) => collectCoords(item));
+        if (value && typeof value === "object") {
+          return Object.values(value as Record<string, unknown>).flatMap((item) =>
+            collectCoords(item),
+          );
+        }
+        return [];
+      };
+
+      const transformCoords = <T,>(
+        value: T,
+        mapper: (coord: Coord) => Coord,
+      ): T => {
+        if (isCoord(value)) return mapper(value) as T;
+        if (Array.isArray(value)) {
+          return value.map((item) => transformCoords(item, mapper)) as T;
+        }
+        if (value && typeof value === "object") {
+          const mappedEntries = Object.entries(value as Record<string, unknown>).map(
+            ([key, nested]) => [key, transformCoords(nested, mapper)],
+          );
+          return Object.fromEntries(mappedEntries) as T;
+        }
+        return value;
+      };
+
+      // Auto-center all overlay fields on each page to reduce global drift.
+      const AUTO_CENTER_COORDS = false;
+      const MANUAL_NUDGE_BY_PAGE: Record<number, { x: number; y: number }> = {
+        1: { x: 0, y: 0 },
+      };
+
+      const allCoords = collectCoords(rawCoords);
+      const autoOffsetByPage: Record<number, { x: number; y: number }> = {};
+
+      if (AUTO_CENTER_COORDS) {
+        const pagesWithCoords = Array.from(new Set(allCoords.map((coord) => coord.page)));
+        for (const pageNumber of pagesWithCoords) {
+          const pageCoords = allCoords.filter((coord) => coord.page === pageNumber);
+          if (!pageCoords.length) continue;
+
+          const minX = Math.min(...pageCoords.map((coord) => coord.x));
+          const maxX = Math.max(...pageCoords.map((coord) => coord.x + coord.width));
+          const minY = Math.min(...pageCoords.map((coord) => coord.y));
+          const maxY = Math.max(...pageCoords.map((coord) => coord.y + coord.height));
+
+          const page = pages[pageNumber - 1];
+          if (!page) continue;
+
+          const pageCenterX = page.getWidth() / 2;
+          const pageCenterY = page.getHeight() / 2;
+          const dataCenterX = minX + (maxX - minX) / 2;
+          const dataCenterY = minY + (maxY - minY) / 2;
+
+          autoOffsetByPage[pageNumber] = {
+            x: pageCenterX - dataCenterX,
+            y: pageCenterY - dataCenterY,
+          };
+        }
+      }
+
+      const getPageOffset = (pageNumber: number) => {
+        const autoOffset = autoOffsetByPage[pageNumber] || { x: 0, y: 0 };
+        const manualOffset = MANUAL_NUDGE_BY_PAGE[pageNumber] || { x: 0, y: 0 };
+        return {
+          x: autoOffset.x + manualOffset.x,
+          y: autoOffset.y + manualOffset.y,
+        };
+      };
+
+      const coords = transformCoords(rawCoords, (coord) => {
+        const offset = getPageOffset(coord.page);
+        return {
+          ...coord,
+          x: coord.x + offset.x,
+          y: coord.y + offset.y,
+        };
+      });
+
+      const getPage = (coord: Coord) => {
+        const page = pages[coord.page - 1];
+        if (!page) throw new Error(`Page ${coord.page} introuvable`);
+        return page;
+      };
+
+      const compactForBoxes = (
+        value: string | undefined,
+        mode: "any" | "digits" | "alnum" = "any",
+      ) => {
+        const raw = value || "";
+        if (mode === "digits") return raw.replace(/\D/g, "");
+        if (mode === "alnum") return raw.replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
+        return raw.replace(/\s+/g, "");
+      };
+
+      const PDF_NUDGE = {
+        text: { x: 0, y: 0 },
+        boxes: { x: 0, y: 0 },
+        marks: { x: 0, y: 0 },
+      };
+      const INK = rgb(0, 0, 0);
+
+      type DrawCenteredTextOptions = {
+        value?: string;
+        coord: Coord;
+        page: import("pdf-lib").PDFPage;
+        font: import("pdf-lib").PDFFont;
+        color?: ReturnType<typeof rgb>;
+        maxFontSize?: number;
+        minFontSize?: number;
+        paddingX?: number;
+        align?: "left" | "center";
+        baselineNudge?: number;
+      };
+
+      const drawCenteredTextInCoord = ({
+        value,
+        coord,
+        page,
+        font,
+        color = INK,
+        maxFontSize = 9,
+        minFontSize = 5,
+        paddingX = 1,
+        align = "left",
+        baselineNudge = 0,
+      }: DrawCenteredTextOptions) => {
+        const text = (value ?? "").trim();
+        if (!text) return;
+
+        const maxWidth = Math.max(0, coord.width - paddingX * 2);
+        let size = maxFontSize;
+        while (size > minFontSize && font.widthOfTextAtSize(text, size) > maxWidth) {
+          size -= 0.5;
+        }
+
+        const textWidth = font.widthOfTextAtSize(text, size);
+        const glyphH = font.heightAtSize(size);
+        const descent = size * 0.18;
+        const y = coord.y + (coord.height - glyphH) / 2 + descent + baselineNudge;
+
+        const x =
+          align === "center"
+            ? coord.x + (coord.width - textWidth) / 2
+            : coord.x + paddingX;
+
+        page.drawText(text, { x, y, size, font, color });
+      };
+
+      type DrawBoxesOptions = {
+        value?: string;
+        boxCoords: Coord[];
+        pages: import("pdf-lib").PDFPage[];
+        boxFont: import("pdf-lib").PDFFont;
+        color?: ReturnType<typeof rgb>;
+        maxFontSize?: number;
+        minFontSize?: number;
+        baselineNudge?: number;
+      };
+
+      const drawCenteredBoxes = ({
+        value,
+        boxCoords,
+        pages,
+        boxFont,
+        color = INK,
+        maxFontSize = 9,
+        minFontSize = 6,
+        baselineNudge = 0,
+      }: DrawBoxesOptions) => {
+        const chars = (value || "").slice(0, boxCoords.length).split("");
+
+        boxCoords.forEach((coord, idx) => {
+          const ch = chars[idx];
+          if (!ch) return;
+          const page = pages[coord.page - 1];
+          if (!page) return;
+
+          let size = maxFontSize;
+          while (
+            size > minFontSize &&
+            boxFont.widthOfTextAtSize(ch, size) > coord.width - 2
+          ) {
+            size -= 0.5;
+          }
+
+          const charWidth = boxFont.widthOfTextAtSize(ch, size);
+          const glyphH = boxFont.heightAtSize(size);
+          const descent = size * 0.157;
+          const x = coord.x + (coord.width - charWidth) / 2;
+          const y = coord.y + (coord.height - glyphH) / 2 + descent + baselineNudge;
+
+          page.drawText(ch, { x, y, size, font: boxFont, color });
+        });
+      };
+
+      const drawTextAt = (
+        value: string | undefined,
+        coord: Coord,
+        sizeBase = 9,
+        centered = true,
+      ) => {
+        const page = getPage(coord);
+        drawCenteredTextInCoord({
+          value,
+          coord: { ...coord, x: coord.x + PDF_NUDGE.text.x },
+          page,
+          font: textFont,
+          color: INK,
+          maxFontSize: sizeBase,
+          minFontSize: 5,
+          align: centered ? "center" : "left",
+          baselineNudge: PDF_NUDGE.text.y,
+        });
+      };
+
+      const drawMark = (coord: Coord) => {
+        const page = getPage(coord);
+        drawCenteredTextInCoord({
+          value: "X",
+          coord: { ...coord, x: coord.x + PDF_NUDGE.marks.x },
+          page,
+          font: textFont,
+          color: INK,
+          maxFontSize: 10,
+          minFontSize: 6,
+          align: "center",
+          baselineNudge: PDF_NUDGE.marks.y,
+        });
+      };
+
+      const drawSelectedOptionCircle = (coord: Coord) => {
+        const page = getPage(coord);
+        const cx = coord.x + coord.width / 2 + PDF_NUDGE.marks.x;
+        const cy = coord.y + coord.height / 2 + PDF_NUDGE.marks.y;
+        const radius = Math.max(4, Math.min(coord.width, coord.height) * 0.45);
+        page.drawCircle({
+          x: cx,
+          y: cy,
+          size: radius,
+          borderColor: INK,
+          borderWidth: 1,
+          color: rgb(1, 1, 1),
+          opacity: 0,
+          borderOpacity: 1,
+        });
+      };
+
+      const drawBoxes = (value: string | undefined, boxCoords: Coord[], sizeBase = 9) => {
+        drawCenteredBoxes({
+          value,
+          boxCoords: boxCoords.map((coord) => ({
+            ...coord,
+            x: coord.x + PDF_NUDGE.boxes.x,
+          })),
+          pages,
+          boxFont,
+          color: INK,
+          maxFontSize: sizeBase,
+          minFontSize: 6,
+          baselineNudge: PDF_NUDGE.boxes.y,
+        });
+      };
+
+      const drawSignature = async (dataUrl: string | undefined, coord: Coord) => {
+        if (!dataUrl) return;
+        const page = pages[coord.page - 1];
+        if (!page) return;
+        try {
+          const imgBytes = await fetch(dataUrl).then((r) => r.arrayBuffer());
+          let image;
+          try {
+            image = await pdfDoc.embedPng(imgBytes);
+          } catch {
+            image = await pdfDoc.embedJpg(imgBytes);
+          }
+          page.drawImage(image, {
+            x: coord.x,
+            y: coord.y,
+            width: coord.width,
+            height: coord.height,
+          });
+        } catch {
+          // Ignore malformed signature data
+        }
+      };
+
+      const formatDateSlash = (value: Date | string | undefined) => {
+        const raw = formatDateRaw(value);
+        if (raw.length !== 8) return "";
+        return `${raw.slice(0, 2)}/${raw.slice(2, 4)}/${raw.slice(4)}`;
+      };
+
+      const formatSlashFromAnyDate = (value: string | undefined) => {
+        if (!value) return "";
+        const iso = toISODate(value);
+        if (!iso) return "";
+        const parts = iso.split("-");
+        if (parts.length !== 3) return "";
+        return `${parts[2]}/${parts[1]}/${parts[0]}`;
+      };
+
+      const normalizeBirthPlace = (value: string | undefined) =>
+        (value || "").replace(/\s+/g, " ").trim();
+
+      const extractDateAndPlaceFromText = (rawValue: string | undefined) => {
+        const source = normalizeBirthPlace(rawValue);
+        if (!source) return { date: "", place: "" };
+
+        const datePatterns = [
+          /\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}/u,
+          /\d{4}[\/.-]\d{1,2}[\/.-]\d{1,2}/u,
+          /\d{1,2}\s+[^\s\d]+\s+\d{2,4}/u,
+          /\d{1,2}\s+\d{2,4}\s+[^\s\d]+/u,
+          /[^\s\d]+\s+\d{1,2}\s+\d{2,4}/u,
+        ];
+
+        for (const pattern of datePatterns) {
+          const found = source.match(pattern);
+          if (!found) continue;
+          const date = formatSlashFromAnyDate(found[0]);
+          if (!date) continue;
+          const place = source
+            .replace(found[0], " ")
+            .replace(/^[,;:./\-\s]+|[,;:./\-\s]+$/g, "")
+            .replace(/\s+/g, " ")
+            .trim();
+          return { date, place };
+        }
+
+        return { date: "", place: source };
+      };
+
+      const truncateToWidth = (
+        value: string,
+        maxWidth: number,
+        size: number,
+        forceVisible = false,
+      ) => {
+        const text = value.trim();
+        if (!text) return "";
+        if (maxWidth <= 0) return "";
+        if (textFont.widthOfTextAtSize(text, size) <= maxWidth) return text;
+
+        const ellipsis = "...";
+        const ellipsisW = textFont.widthOfTextAtSize(ellipsis, size);
+        if (ellipsisW > maxWidth) {
+          return forceVisible ? "." : "";
+        }
+
+        let out = text;
+        while (out.length > 1) {
+          const candidate = `${out.slice(0, -1).trim()}${ellipsis}`;
+          if (textFont.widthOfTextAtSize(candidate, size) <= maxWidth) return candidate;
+          out = out.slice(0, -1);
+        }
+
+        return forceVisible ? ellipsis : "";
+      };
+
+      // Keep numeric dates left-to-right when mixed with Arabic text.
+      // LRM + LRE/PDF are more consistently respected in PDF viewers.
+      const asLtr = (value: string) =>
+        value ? `\u200E\u202A${value}\u202C\u200E` : "";
+      const containsArabic = (value: string) => /[\u0600-\u06FF]/.test(value);
+
+      const ext = formData as BankBhFormData & {
+        sigle?: string;
+        mandatoryDatePlaceOfBirth?: string;
+        mandatoryIdNumber?: string;
+        mandatoryIdType?: string;
+        mandatoryAddress?: string;
+      };
+
+      const fullName = `${formData.nameOrCompanyName || ""} ${formData.firstName || ""}`.trim();
+      const phoneDigits = compactForBoxes(formData.mobilePhone, "digits").slice(-8);
+
+      const drawLeftBirthDatePlace = () => {
+        const coord = coords.leftBirthDatePlace;
+        const typedPlace = normalizeBirthPlace(formData.placeOfBirth);
+        const extracted = extractDateAndPlaceFromText(typedPlace);
+
+        const dateText =
+          formatDateSlash(formData.dateOfBirth) ||
+          extracted.date ||
+          formatSlashFromAnyDate(scannedData?.dateNaissance);
+
+        const placeText =
+          extracted.place ||
+          (extracted.date ? "" : typedPlace) ||
+          normalizeBirthPlace(scannedData?.lieuNaissance);
+
+        if (!dateText && !placeText) return;
+
+        // Hard fix for Arabic + digits bidi inversion: draw date and place separately.
+        if (containsArabic(placeText) && dateText) {
+          const page = getPage(coord);
+          let size = 8;
+          const maxWidth = Math.max(0, coord.width - 2);
+          let placeToDraw = placeText;
+
+          while (size > 5) {
+            const dateW = textFont.widthOfTextAtSize(dateText, size);
+            const availableForPlace = Math.max(0, maxWidth - dateW - (placeText ? 3 : 0));
+            placeToDraw = truncateToWidth(placeText, availableForPlace, size, true);
+            const placeW = placeToDraw ? textFont.widthOfTextAtSize(placeToDraw, size) : 0;
+            const totalW = dateW + (placeToDraw ? 3 : 0) + placeW;
+            if (totalW <= maxWidth) break;
+            size -= 0.5;
+          }
+
+          const glyphH = textFont.heightAtSize(size);
+          const descent = size * 0.18;
+          const y = coord.y + (coord.height - glyphH) / 2 + descent + PDF_NUDGE.text.y;
+          const xStart = coord.x + 1 + PDF_NUDGE.text.x;
+          page.drawText(dateText, { x: xStart, y, size, font: textFont, color: INK });
+
+          if (placeToDraw) {
+            const dateW = textFont.widthOfTextAtSize(dateText, size);
+            page.drawText(placeToDraw, {
+              x: xStart + dateW + 3,
+              y,
+              size,
+              font: textFont,
+              color: INK,
+            });
+          }
+          return;
+        }
+
+        let size = 8;
+        let placeToDraw = placeText;
+        const maxWidth = Math.max(0, coord.width - 2);
+        while (size > 5) {
+          if (!dateText) {
+            placeToDraw = truncateToWidth(placeText, maxWidth, size, false);
+            break;
+          }
+          const dateW = textFont.widthOfTextAtSize(dateText, size);
+          const availableForPlace = Math.max(0, maxWidth - dateW - (placeText ? 3 : 0));
+          placeToDraw = truncateToWidth(placeText, availableForPlace, size, true);
+          const placeW = placeToDraw ? textFont.widthOfTextAtSize(placeToDraw, size) : 0;
+          if (dateW + (placeToDraw ? 3 : 0) + placeW <= maxWidth) break;
+          size -= 0.5;
+        }
+
+        const combined = [asLtr(dateText), placeToDraw].filter(Boolean).join(" ").trim();
+        drawTextAt(combined, coord, 8);
+      };
+
+      if (customerType === "legal") drawMark(coords.personLegal);
+      if (customerType === "natural") drawMark(coords.personNatural);
+
+      drawBoxes(compactForBoxes(formData.accountNumber, "alnum"), coords.accountNumber);
+      drawBoxes(compactForBoxes(formData.openingDate, "digits"), coords.openingDate);
+      drawBoxes(compactForBoxes(formData.taxId, "alnum"), coords.taxId);
+      drawBoxes(compactForBoxes(formData.currency, "alnum"), coords.currency);
+      drawBoxes(compactForBoxes(formData.idNumber, "alnum"), coords.idNumber);
+      drawTextAt(formData.idType, coords.idType, 9);
+      drawBoxes(formatDateRaw(formData.idIssueDate), coords.idIssueDate);
+      drawBoxes(compactForBoxes(formData.rne, "alnum"), coords.rne);
+      drawBoxes(compactForBoxes(formData.customsCode, "alnum"), coords.customsCode);
+
+      drawTextAt(formData.nameOrCompanyName, coords.beneficiaryName, 10);
+      drawTextAt(formData.firstName, coords.beneficiaryFirstName, 10);
+      drawTextAt(formData.gender, coords.beneficiaryGender, 9, true);
+      drawTextAt(formData.nationality, coords.beneficiaryNationality, 9);
+      drawTextAt(formData.legalForm, coords.beneficiaryLegalForm, 9);
+      drawTextAt(formData.profession, coords.profession, 9);
+      drawTextAt(formData.sectorOfActivity, coords.beneficiarySector, 8);
+      drawBoxes(formatDateRaw(formData.dateOfBirth), coords.beneficiaryBirthDate);
+
+      drawTextAt(formData.address, coords.address, 8);
+      drawTextAt(formData.city, coords.cityDistrict, 8);
+      drawBoxes(compactForBoxes(formData.postalCode, "digits"), coords.postalCode);
+      drawTextAt(formData.city, coords.city, 9);
+      drawTextAt(formData.governorate, coords.governorate, 8);
+      drawTextAt(ext.sigle, coords.sigle, 8);
+      drawBoxes(phoneDigits, coords.phone);
+      drawBoxes(phoneDigits, coords.mobile);
+      drawTextAt(formData.email, coords.email, 7);
+
+      if (formData.signatureManagement === 0) drawSelectedOptionCircle(coords.sigUnique);
+      if (formData.signatureManagement === 1) drawSelectedOptionCircle(coords.sigSeparated);
+      if (formData.signatureManagement === 2) drawSelectedOptionCircle(coords.sigJoint);
+
+      drawTextAt(fullName, coords.leftName, 9);
+      drawLeftBirthDatePlace();
+      drawTextAt(formData.idNumber, coords.leftIdNumber, 9);
+      drawTextAt(formData.idType, coords.leftIdType, 8);
+      drawTextAt(formData.address, coords.leftAddress, 8);
+      drawTextAt(formData.mandatoryName, coords.rightName, 9);
+      drawTextAt(ext.mandatoryDatePlaceOfBirth, coords.rightBirthDatePlace, 8);
+      drawTextAt(ext.mandatoryIdNumber, coords.rightIdNumber, 9);
+      drawTextAt(ext.mandatoryIdType, coords.rightIdType, 8);
+      drawTextAt(ext.mandatoryAddress, coords.rightAddress, 8);
+      drawTextAt(formData.mandateTitle, coords.mandateTitle, 8);
+
+      await drawSignature(formData.signatureSpecimen, coords.signatureHolder);
+      await drawSignature(formData.signatureSpecimen, coords.signatureHolderPage3);
+      await drawSignature(formData.finalSignature, coords.signatureMandatory);
+
+      drawBoxes(compactForBoxes(formData.bctAuthorization, "alnum"), coords.bctAuthorization);
+      drawBoxes(compactForBoxes(formData.footerDate, "digits"), coords.footerDate);
+
+      const pdfBytes = await pdfDoc.save();
+      const blob = new Blob([pdfBytes], { type: "application/pdf" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `BH_Ouverture_Compte_${formData.nameOrCompanyName || "formulaire"}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      toast.dismiss(toastId);
+      toast.success("PDF telecharge avec succes");
+    } catch (error) {
+      console.error("Error generating PDF:", error);
+      toast.dismiss(toastId);
+      toast.error("Erreur lors de la generation du PDF");
     }
   };
 
@@ -394,10 +1591,56 @@ export const BHFormOcr: React.FC<BHFormOcrProps> = ({
     }
   };
 
+  const signatureBirthDateDisplay = (() => {
+    const raw = formatDateRaw(formData.dateOfBirth);
+    if (raw.length === 8) {
+      return `${raw.slice(0, 2)}/${raw.slice(2, 4)}/${raw.slice(4)}`;
+    }
+
+    const scannedIso = toISODate(scannedData?.dateNaissance || "");
+    if (scannedIso) {
+      const [year, month, day] = scannedIso.split("-");
+      if (year && month && day) return `${day}/${month}/${year}`;
+    }
+
+    return "";
+  })();
+
+  const handleOCRUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const validation = ocrService.validateFile(file);
+    if (!validation.isValid) {
+      setOcrMessage({ text: validation.error || "Fichier OCR invalide", type: "error" });
+      return;
+    }
+
+    setIsOcrLoading(true);
+    setOcrMessage(null);
+
+    try {
+      const result = await ocrService.uploadDocument(file);
+      if (result.success && result.data) {
+        applyOCRData(result.data);
+        setOcrMessage({ text: "Donnees extraites avec succes", type: "success" });
+      } else {
+        setOcrMessage({
+          text: result.message || "Echec de l'extraction OCR",
+          type: "error",
+        });
+      }
+    } catch {
+      setOcrMessage({ text: "Erreur lors du traitement OCR", type: "error" });
+    } finally {
+      setIsOcrLoading(false);
+      if (ocrInputRef.current) ocrInputRef.current.value = "";
+    }
+  };
+
   /* ── Shared styles ── */
   const inp = (f?: keyof BankBhFormData) =>
-    `w-full bg-transparent border-b border-dotted border-gray-400 px-1 py-1 text-sm focus:outline-none focus:border-[#003B7E] transition ${
-      f && errors[f] ? "border-red-500! border-solid" : ""
+    `w-full bg-transparent border-b border-dotted border-gray-400 px-1 py-1 text-sm focus:outline-none focus:border-[#003B7E] transition ${f && errors[f] ? "border-red-500! border-solid" : ""
     }`;
   const sel = () =>
     "w-full bg-transparent border-b border-dotted border-gray-400 px-0 py-1 text-sm focus:outline-none focus:border-[#003B7E] transition";
@@ -424,6 +1667,21 @@ export const BHFormOcr: React.FC<BHFormOcrProps> = ({
         data-pdf-root="true"
         className="max-w-[820px] mx-auto bg-white shadow-md border border-gray-300 print:shadow-none print:border-0"
       >
+        <div
+          className="flex items-center justify-start gap-2 px-4 pt-3"
+          data-pdf-hide="true"
+        >
+          <input
+            ref={ocrInputRef}
+            type="file"
+            className="hidden"
+            accept=".jpg,.jpeg,.png,.bmp,.tiff,.heic,.pdf,image/*"
+            onChange={handleOCRUpload}
+          />
+
+
+        </div>
+
         {/* Language toggle (not printed) */}
         <div
           className="flex items-center justify-end gap-2 px-4 pt-3"
@@ -435,11 +1693,10 @@ export const BHFormOcr: React.FC<BHFormOcrProps> = ({
               type="button"
               onClick={() => setDataLanguage("french")}
               disabled={!translations?.french && dataLanguage !== "french"}
-              className={`px-3 py-1 text-xs font-medium transition-colors ${
-                dataLanguage === "french"
-                  ? "bg-[#003B7E] text-white"
-                  : "bg-white text-gray-700 hover:bg-gray-100"
-              } ${!translations?.french ? "opacity-50 cursor-not-allowed" : ""}`}
+              className={`px-3 py-1 text-xs font-medium transition-colors ${dataLanguage === "french"
+                ? "bg-[#003B7E] text-white"
+                : "bg-white text-gray-700 hover:bg-gray-100"
+                } ${!translations?.french ? "opacity-50 cursor-not-allowed" : ""}`}
             >
               Français
             </button>
@@ -447,11 +1704,10 @@ export const BHFormOcr: React.FC<BHFormOcrProps> = ({
               type="button"
               onClick={() => setDataLanguage("arabic")}
               disabled={!translations?.arabic && dataLanguage !== "arabic"}
-              className={`px-3 py-1 text-xs font-medium border-l border-gray-300 transition-colors ${
-                dataLanguage === "arabic"
-                  ? "bg-[#003B7E] text-white"
-                  : "bg-white text-gray-700 hover:bg-gray-100"
-              } ${!translations?.arabic ? "opacity-50 cursor-not-allowed" : ""}`}
+              className={`px-3 py-1 text-xs font-medium border-l border-gray-300 transition-colors ${dataLanguage === "arabic"
+                ? "bg-[#003B7E] text-white"
+                : "bg-white text-gray-700 hover:bg-gray-100"
+                } ${!translations?.arabic ? "opacity-50 cursor-not-allowed" : ""}`}
             >
               عربي
             </button>
@@ -587,12 +1843,15 @@ export const BHFormOcr: React.FC<BHFormOcrProps> = ({
                 <input
                   type="date"
                   value={
-                    formData.idIssueDate instanceof Date
-                      ? formData.idIssueDate.toISOString().split("T")[0]
+                    isValidDate(formData.idIssueDate)
+                      ? formatDateForInput(formData.idIssueDate)
                       : ""
                   }
                   onChange={(e) =>
-                    handleInputChange("idIssueDate", new Date(e.target.value))
+                    handleInputChange(
+                      "idIssueDate",
+                      parseInputDate(e.target.value),
+                    )
                   }
                   className={inp("idIssueDate")}
                 />
@@ -764,12 +2023,15 @@ export const BHFormOcr: React.FC<BHFormOcrProps> = ({
                 <input
                   type="date"
                   value={
-                    formData.dateOfBirth instanceof Date
-                      ? formData.dateOfBirth.toISOString().split("T")[0]
+                    isValidDate(formData.dateOfBirth)
+                      ? formatDateForInput(formData.dateOfBirth)
                       : ""
                   }
                   onChange={(e) =>
-                    handleInputChange("dateOfBirth", new Date(e.target.value))
+                    handleInputChange(
+                      "dateOfBirth",
+                      parseInputDate(e.target.value),
+                    )
                   }
                   className={inp()}
                 />
@@ -858,7 +2120,12 @@ export const BHFormOcr: React.FC<BHFormOcrProps> = ({
                 </select>
               </Row>
               <Row lbl="Sigle (abréviation)" lblAr="شعار">
-                <input type="text" className={inp()} />
+                <input
+                  type="text"
+                  value={formData.sigle || ""}
+                  onChange={(e) => handleInputChange("sigle", e.target.value)}
+                  className={inp()}
+                />
               </Row>
             </div>
 
@@ -948,14 +2215,24 @@ export const BHFormOcr: React.FC<BHFormOcrProps> = ({
                   lbl="Date et lieu de naissance"
                   lblAr="تاريخ ومكان الولادة"
                 >
-                  <input
-                    type="text"
-                    value={formData.placeOfBirth}
-                    onChange={(e) =>
-                      handleInputChange("placeOfBirth", e.target.value)
-                    }
-                    className={inp()}
-                  />
+                  <div className="grid grid-cols-2 gap-2">
+                    <input
+                      type="text"
+                      value={signatureBirthDateDisplay}
+                      readOnly
+                      className={inp()}
+                      placeholder="JJ/MM/AAAA"
+                    />
+                    <input
+                      type="text"
+                      value={formData.placeOfBirth}
+                      onChange={(e) =>
+                        handleInputChange("placeOfBirth", e.target.value)
+                      }
+                      className={inp()}
+                      placeholder="Lieu de naissance"
+                    />
+                  </div>
                 </Row>
                 <Row lbl="Pièce d'identité N°" lblAr="وثيقة تعريف عدد">
                   <input
@@ -1002,19 +2279,50 @@ export const BHFormOcr: React.FC<BHFormOcrProps> = ({
                   lbl="Date et lieu de naissance"
                   lblAr="تاريخ ومكان الولادة"
                 >
-                  <input type="text" className={inp()} />
+                  <input
+                    type="text"
+                    value={formData.mandatoryDatePlaceOfBirth || ""}
+                    onChange={(e) =>
+                      handleInputChange(
+                        "mandatoryDatePlaceOfBirth",
+                        e.target.value,
+                      )
+                    }
+                    className={inp()}
+                  />
                 </Row>
                 <Row lbl="Pièce identité N°" lblAr="وثيقة تعريف عدد">
-                  <input type="text" className={inp()} />
+                  <input
+                    type="text"
+                    value={formData.mandatoryIdNumber || ""}
+                    onChange={(e) =>
+                      handleInputChange("mandatoryIdNumber", e.target.value)
+                    }
+                    className={inp()}
+                  />
                 </Row>
                 <Row
                   lbl="Nature de la pièce d'identité"
                   lblAr="طبيعة وثيقة التعريف"
                 >
-                  <input type="text" className={inp()} />
+                  <input
+                    type="text"
+                    value={formData.mandatoryIdType || ""}
+                    onChange={(e) =>
+                      handleInputChange("mandatoryIdType", e.target.value)
+                    }
+                    className={inp()}
+                  />
                 </Row>
                 <Row lbl="Adresse" lblAr="العنوان">
-                  <input type="text" className={inp()} />
+                  <input
+                    type="text"
+                    value={formData.mandatoryAddress || ""}
+                    onChange={(e) =>
+                      handleInputChange("mandatoryAddress", e.target.value)
+                    }
+                    className={inp()}
+                  />
                 </Row>
                 <Row lbl="Titre du Mandat" lblAr="سند الوكالة">
                   <input
@@ -1177,7 +2485,10 @@ function BoxCells({
 }) {
   const cellRefs = useRef<(HTMLInputElement | null)[]>([]);
   const effectiveMax = maxLength ?? count;
-  const chars = (value || "").split("");
+  const chars = (value || "")
+    .padEnd(effectiveMax, " ")
+    .slice(0, effectiveMax)
+    .split("");
 
   const filterChar = (raw: string) =>
     inputType === "alpha"
@@ -1187,11 +2498,11 @@ function BoxCells({
   // Non-interactive mode (e.g. footer boxes)
   if (!onChange) {
     return (
-      <div className="flex gap-px">
+      <div className="flex gap-0">
         {Array.from({ length: count }).map((_, i) => (
           <div
             key={i}
-            className="w-4 h-5 border border-gray-300 text-center text-[10px] leading-5 bg-white"
+            className="w-4 h-5 border border-gray-300 text-center text-[10px] leading-5 font-mono tabular-nums tracking-normal bg-white"
           />
         ))}
       </div>
@@ -1203,7 +2514,6 @@ function BoxCells({
     if (!filtered) return;
 
     const arr = [...chars];
-    while (arr.length < idx) arr.push("");
     arr[idx] = filtered;
     const next = arr.join("").slice(0, effectiveMax);
     onChange(next);
@@ -1218,12 +2528,12 @@ function BoxCells({
     if (e.key === "Backspace") {
       e.preventDefault();
       const arr = [...chars];
-      if (arr[idx]) {
-        arr[idx] = "";
-        onChange(arr.join("").replace(/\s+$/g, ""));
+      if (arr[idx] && arr[idx].trim()) {
+        arr[idx] = " ";
+        onChange(arr.join(""));
       } else if (idx > 0) {
-        arr[idx - 1] = "";
-        onChange(arr.join("").replace(/\s+$/g, ""));
+        arr[idx - 1] = " ";
+        onChange(arr.join(""));
         cellRefs.current[idx - 1]?.focus();
       }
     } else if (e.key === "ArrowLeft" && idx > 0) {
@@ -1240,14 +2550,18 @@ function BoxCells({
       effectiveMax,
     );
     if (pasted) {
-      onChange(pasted);
-      const focusIdx = Math.min(pasted.length, count - 1);
+      const arr = Array.from(
+        { length: effectiveMax },
+        (_, i) => pasted[i] || " ",
+      );
+      onChange(arr.join(""));
+      const focusIdx = Math.min(pasted.length, effectiveMax - 1, count - 1);
       setTimeout(() => cellRefs.current[focusIdx]?.focus(), 0);
     }
   };
 
   return (
-    <div className="flex gap-px">
+    <div className="flex gap-0">
       {Array.from({ length: count }).map((_, i) => (
         <input
           key={i}
@@ -1257,11 +2571,11 @@ function BoxCells({
           type="text"
           inputMode={inputType === "alpha" ? "text" : "numeric"}
           maxLength={1}
-          value={chars[i] || ""}
+          value={chars[i] === " " ? "" : chars[i] || ""}
           onChange={(e) => handleCellChange(i, e.target.value)}
           onKeyDown={(e) => handleKeyDown(i, e)}
           onPaste={i === 0 ? handlePaste : undefined}
-          className="w-4 h-5 border border-gray-300 text-center text-[10px] leading-5 bg-white focus:outline-none focus:border-[#003B7E] focus:ring-1 focus:ring-[#003B7E]/30 transition"
+          className="w-4 h-5 border border-gray-300 text-center text-[10px] leading-5 font-mono tabular-nums tracking-normal bg-white focus:outline-none focus:border-[#003B7E] focus:ring-1 focus:ring-[#003B7E]/30 transition"
         />
       ))}
     </div>
@@ -1306,8 +2620,7 @@ function SignaturePad({
 
   useEffect(() => {
     initCanvas();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [initCanvas]);
 
   const getPos = (
     e: React.MouseEvent | React.TouchEvent,

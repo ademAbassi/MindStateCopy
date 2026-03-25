@@ -1,5 +1,6 @@
 import React, {useEffect, useRef} from "react";
 import Sidebar from "./Sidebar";
+import {ConversationSidebarProvider} from "../contexts/ConversationSidebarContext";
 import "./Layout.css";
 
 interface LayoutProps {
@@ -27,14 +28,13 @@ export default function Layout({children}: LayoutProps) {
     }, []);
 
     return (
-        <div className="min-h-screen w-full flex flex-row bg-[#FCFCFC] relative">  {/* ← always flex-row */}
-            {/* Sidebar */}
-            {!hideSidebar && <Sidebar/>}
-
-            {/* Main Content */}
-            <div className={`flex-1 flex flex-col layout-content-wrapper min-w-0 ${hideSidebar ? "no-sidebar" : ""}`}>
-                <main className="flex-1 relative z-10 overflow-x-hidden p-2">{children}</main>
+        <ConversationSidebarProvider>
+            <div className="h-screen w-full flex flex-row overflow-hidden" style={{ background: 'var(--app-bg)' }}>
+                {!hideSidebar && <Sidebar/>}
+                <div className={`flex-1 flex flex-col layout-content-wrapper min-w-0 ${hideSidebar ? "no-sidebar" : ""}`}>
+                    <main className="flex-1 relative z-10 overflow-y-auto overflow-x-hidden">{children}</main>
+                </div>
             </div>
-        </div>
+        </ConversationSidebarProvider>
     );
 }

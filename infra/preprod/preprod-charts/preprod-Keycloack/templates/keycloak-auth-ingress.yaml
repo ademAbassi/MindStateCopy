@@ -1,0 +1,28 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: keycloak-auth-ingress # New name to avoid conflict
+  namespace: mindstate-preprod
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/backend-protocol: "HTTP"
+    nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
+  labels:
+    app: keycloak
+spec:
+  ingressClassName: nginx
+  tls:
+  - hosts:
+    - auth.preprodmindstate.cloud # New host
+    secretName: keycloak-subdomain-tls-secret
+  rules:
+  - host: auth.preprodmindstate.cloud # New host
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: keycloak # Same as before
+            port:
+              number: 8080 # Same as before

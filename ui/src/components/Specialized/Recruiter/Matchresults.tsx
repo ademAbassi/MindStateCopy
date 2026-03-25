@@ -1,9 +1,10 @@
-import React, { useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { ChevronDown, ChevronUp, ArrowUpRight, TrendingUp, AlertCircle, X, ArrowRight, ArrowDown, TrendingDown } from 'lucide-react';
 import './MatchResults.css';
 import { JobDescriptionDetail } from './types';
 import JDDetailModal from './JDDetailModal';
 import { getJobDescriptionById } from '../../../api/recruiter/jobDescription';
+import { getCVById } from '../../../api/recruiter/cv';
 import { useRecruiterLanguage } from './recruiterI18n';
 
 interface Match {
@@ -161,10 +162,68 @@ const getMatchResultsTranslations = (language: string) => {
   return matchResultsTranslations[language as keyof typeof matchResultsTranslations] || matchResultsTranslations.Français;
 };
 
+const extractCandidateName = (source: any): string => {
+  if (!source) return '';
+
+  const directCandidates = [
+    source.candidate_name,
+    source.candidateName,
+    source.full_name,
+    source.fullName,
+    source.name,
+    source.nom,
+    source.last_name,
+    source.lastName,
+    source.first_name,
+    source.firstName,
+    source.nom_complet,
+    source?.personal_info?.name,
+    source?.personal_info?.full_name,
+    source?.personal_info?.candidate_name,
+    source?.personalInformation?.name,
+    source?.personalInformation?.fullName,
+  ];
+
+  for (const candidate of directCandidates) {
+    if (typeof candidate === 'string' && candidate.trim()) {
+      return candidate.trim();
+    }
+  }
+
+  const firstName = typeof source.prenom === 'string' ? source.prenom.trim() : '';
+  const lastName = typeof source.nom === 'string' ? source.nom.trim() : '';
+  const mergedName = `${firstName} ${lastName}`.trim();
+  if (mergedName) return mergedName;
+
+  const rawText = typeof source.raw_text === 'string' ? source.raw_text : typeof source.rawText === 'string' ? source.rawText : '';
+  if (rawText) {
+    const firstLine = rawText
+      .split('\n')
+      .map((line: string) => line.trim())
+      .find((line: string) => line.length > 0);
+    if (firstLine) return firstLine;
+  }
+
+  const fileCandidate =
+    (typeof source.filename === 'string' && source.filename) ||
+    (typeof source.fileName === 'string' && source.fileName) ||
+    (typeof source.file_path === 'string' && source.file_path) ||
+    (typeof source.cv_file_path === 'string' && source.cv_file_path) ||
+    '';
+
+  if (fileCandidate) {
+    const base = fileCandidate.split('/').pop()?.split('\\').pop() || fileCandidate;
+    return base.replace(/\.[^/.]+$/, '').trim();
+  }
+
+  return '';
+};
+
 const MatchResults: React.FC<MatchResultsProps> = ({ results, onReset }) => {
   const currentLanguage = useRecruiterLanguage();
   const t = useMemo(() => getMatchResultsTranslations(currentLanguage), [currentLanguage]);
   const [expandedCards, setExpandedCards] = useState<Set<number>>(new Set());
+  const [candidateName, setCandidateName] = useState('');
   const [selectedJD, setSelectedJD] = useState<JobDescriptionDetail | null>(null);
   const [showModal, setShowModal] = useState(false);
   const toggleExpand = (jdId: number) => {
@@ -178,6 +237,38 @@ const MatchResults: React.FC<MatchResultsProps> = ({ results, onReset }) => {
       return newSet;
     });
   };
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const loadCandidateName = async () => {
+      const matchCandidateName = extractCandidateName(results?.matches?.[0]);
+      if (matchCandidateName) {
+        setCandidateName(matchCandidateName);
+        return;
+      }
+
+      if (!results?.cv_id) {
+        setCandidateName('');
+        return;
+      }
+
+      try {
+        const cv = await getCVById(results.cv_id);
+        if (!isMounted) return;
+        setCandidateName(extractCandidateName(cv));
+      } catch {
+        if (!isMounted) return;
+        setCandidateName('');
+      }
+    };
+
+    loadCandidateName();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [results]);
 
   const getScoreLevel = (score: number): { label: string; color: string; icon: JSX.Element } => {
     if (score >= 0.75) return { 
@@ -308,12 +399,16 @@ const MatchResults: React.FC<MatchResultsProps> = ({ results, onReset }) => {
             const scoreLevel = getScoreLevel(match.score_global);
             const recommendationConfig = getRecommendationConfig(match.recommendation);
             const isExpanded = expandedCards.has(match.jd_id);
+            const cardCandidateName = extractCandidateName(match) || candidateName;
             
             return (
               <div key={match.jd_id} className="match-card">
                 {/* Header */}
                 <div className="card-header">
-                  <h3 className="job-title">{match.jd_title || t.positionFallback.replace("{id}", String(match.jd_id))}</h3>
+                  <div className="job-title-group">
+                    <h3 className="job-title">{match.jd_title || t.positionFallback.replace("{id}", String(match.jd_id))}</h3>
+                    {cardCandidateName && <p className="candidate-name">{cardCandidateName}</p>}
+                  </div>
                   <span className={`prefilter-badge ${match.passed_prefilter ? 'success' : 'warning'}`}>
                     {match.passed_prefilter ? t.prefilterSuccess : t.prefilterFail}
                   </span>

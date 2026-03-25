@@ -18,17 +18,51 @@ export interface AgentConfig {
     description: string;
     basePrompt: string;
     temperature: number;
-    clientId?: string;
     workspaceId?: string;
     agentKey?:
     | "recruiter"
     | "qaTester"
     | "bankChat"
+    | "insuranceChat"
     | "smartDocs"
     | "legal"
     | "finance"
     | "govFlow"
-    | "travel";
+    | "travel"
+    | "scrapper";
+}
+
+export interface AgentTeam {
+    id: number;
+    name: string;
+    description?: string;
+    user_id: string;
+    workspace_id?: string;
+    created_at?: string;
+    updated_at?: string;
+    member_count?: number;
+}
+
+export interface AgentTeamMember {
+    id: number;
+    agent_id: number;
+    agent_name?: string;
+    agent_description?: string;
+    position_x: number;
+    position_y: number;
+    role?: string;
+    execution_order: number;
+}
+
+export interface AgentTeamConnection {
+    id: number;
+    from_member_id: number;
+    to_member_id: number;
+}
+
+export interface AgentTeamFull extends AgentTeam {
+    members: AgentTeamMember[];
+    connections: AgentTeamConnection[];
 }
 
 export interface User {
@@ -37,6 +71,7 @@ export interface User {
     last_name: string;
     email: string;
     phone: string;
+    job_title?: string;
     prompt?: string;
     selected_agent?: string;
     status?: string;
@@ -46,6 +81,9 @@ export interface User {
     locale?: string;
     default_workspace_id?: string;
     profile_image_url?: string;
+    created_at?: string;
+    costs_limit?: number;
+    costs?: number;
 }
 
 export interface Client {
@@ -109,4 +147,5 @@ export interface Client {
     projects?: number;
     users?: number;
     agents?: number;
+    admins?: number;
 }

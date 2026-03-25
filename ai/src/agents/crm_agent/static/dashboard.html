@@ -1,0 +1,1506 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CRM Agent — Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #0f1117;
+            --bg-secondary: #1a1d27;
+            --bg-card: #21242f;
+            --bg-hover: #282c3a;
+            --bg-input: #1a1d27;
+            --border: #2a2e3d;
+            --border-active: #f59e0b;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --orange-500: #f59e0b;
+            --orange-400: #fbbf24;
+            --orange-600: #d97706;
+            --orange-glow: rgba(245, 158, 11, 0.15);
+            --red-500: #ef4444;
+            --red-glow: rgba(239, 68, 68, 0.15);
+            --green-500: #22c55e;
+            --blue-500: #3b82f6;
+            --purple-500: #a855f7;
+            --sidebar-width: 260px;
+            --radius: 12px;
+            --radius-sm: 8px;
+            --transition: all 0.2s ease;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* ═══ LAYOUT ═══ */
+        .app-layout {
+            display: flex;
+            height: 100vh;
+        }
+
+        /* ═══ SIDEBAR ═══ */
+        .sidebar {
+            width: var(--sidebar-width);
+            background: var(--bg-secondary);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+        }
+
+        .sidebar-header {
+            padding: 24px 20px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .sidebar-logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .sidebar-logo .logo-icon {
+            width: 36px;
+            height: 36px;
+            background: linear-gradient(135deg, var(--orange-500), var(--orange-600));
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+        }
+
+        .sidebar-logo .logo-text {
+            font-weight: 700;
+            font-size: 16px;
+        }
+
+        .sidebar-logo .logo-sub {
+            font-size: 11px;
+            color: var(--text-muted);
+            font-weight: 400;
+        }
+
+        .sidebar-nav {
+            padding: 16px 12px;
+            flex: 1;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: var(--transition);
+            color: var(--text-secondary);
+            font-size: 14px;
+            font-weight: 500;
+            margin-bottom: 4px;
+            border: none;
+            background: none;
+            width: 100%;
+            text-align: left;
+        }
+
+        .nav-item:hover {
+            background: var(--bg-hover);
+            color: var(--text-primary);
+        }
+
+        .nav-item.active {
+            background: var(--orange-glow);
+            color: var(--orange-400);
+            border: 1px solid rgba(245, 158, 11, 0.2);
+        }
+
+        .nav-item .nav-icon {
+            font-size: 18px;
+            width: 24px;
+            text-align: center;
+        }
+
+        .nav-item .nav-badge {
+            margin-left: auto;
+            background: var(--red-500);
+            color: white;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 10px;
+            min-width: 22px;
+            text-align: center;
+        }
+
+        .sidebar-footer {
+            padding: 16px 20px;
+            border-top: 1px solid var(--border);
+            font-size: 11px;
+            color: var(--text-muted);
+            text-align: center;
+        }
+
+        /* ═══ MAIN ═══ */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .main-header {
+            padding: 16px 28px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--bg-secondary);
+        }
+
+        .main-header h1 {
+            font-size: 20px;
+            font-weight: 700;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 18px;
+            border-radius: var(--radius-sm);
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            border: none;
+            font-family: inherit;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--orange-500), var(--orange-600));
+            color: white;
+            box-shadow: 0 2px 8px rgba(245, 158, 11, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 16px rgba(245, 158, 11, 0.4);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-ghost {
+            background: transparent;
+            color: var(--text-secondary);
+            border: 1px solid var(--border);
+        }
+
+        .btn-ghost:hover {
+            background: var(--bg-hover);
+            color: var(--text-primary);
+        }
+
+        /* ═══ TABS ═══ */
+        .tab-panel {
+            display: none;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .tab-panel.active {
+            display: flex;
+        }
+
+        /* ═══ AUTONOMOUS TAB ═══ */
+        .autonomous-layout {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .deals-list-panel {
+            width: 380px;
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+        }
+
+        .deals-list-header {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .deals-list-header h3 {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .deals-count {
+            font-size: 12px;
+            color: var(--text-muted);
+            background: var(--bg-hover);
+            padding: 4px 10px;
+            border-radius: 12px;
+        }
+
+        .deals-scroll {
+            flex: 1;
+            overflow-y: auto;
+            padding: 8px;
+        }
+
+        .deals-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .deals-scroll::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 3px;
+        }
+
+        .deal-card {
+            padding: 16px;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: var(--transition);
+            margin-bottom: 4px;
+            border: 1px solid transparent;
+        }
+
+        .deal-card:hover {
+            background: var(--bg-hover);
+            border-color: var(--border);
+        }
+
+        .deal-card.selected {
+            background: var(--orange-glow);
+            border-color: rgba(245, 158, 11, 0.3);
+        }
+
+        .deal-card-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+
+        .deal-card-name {
+            font-weight: 600;
+            font-size: 14px;
+            flex: 1;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-right: 8px;
+        }
+
+        .deal-badge {
+            font-size: 10px;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            flex-shrink: 0;
+        }
+
+        .badge-critique {
+            background: var(--red-glow);
+            color: var(--red-500);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+        }
+
+        .badge-important {
+            background: var(--orange-glow);
+            color: var(--orange-400);
+            border: 1px solid rgba(245, 158, 11, 0.2);
+        }
+
+        .badge-modere {
+            background: rgba(59, 130, 246, 0.1);
+            color: var(--blue-500);
+            border: 1px solid rgba(59, 130, 246, 0.2);
+        }
+
+        .badge-faible {
+            background: rgba(100, 116, 139, 0.1);
+            color: var(--text-muted);
+            border: 1px solid var(--border);
+        }
+
+        .deal-card-meta {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .deal-card-meta .meta-score {
+            font-weight: 700;
+            color: var(--orange-400);
+        }
+
+        /* ═══ DEAL DETAIL ═══ */
+        .deal-detail-panel {
+            flex: 1;
+            overflow-y: auto;
+            padding: 28px;
+        }
+
+        .deal-detail-panel::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .deal-detail-panel::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 3px;
+        }
+
+        .detail-empty {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: var(--text-muted);
+            gap: 12px;
+        }
+
+        .detail-empty .empty-icon {
+            font-size: 48px;
+            opacity: 0.5;
+        }
+
+        .detail-header {
+            margin-bottom: 28px;
+        }
+
+        .detail-header h2 {
+            font-size: 22px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .detail-header-meta {
+            display: flex;
+            gap: 16px;
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .detail-header-meta span {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        /* Score gauge */
+        .score-section {
+            display: flex;
+            gap: 24px;
+            margin-bottom: 28px;
+        }
+
+        .score-gauge {
+            width: 140px;
+            height: 140px;
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        .score-gauge svg {
+            width: 100%;
+            height: 100%;
+            transform: rotate(-90deg);
+        }
+
+        .score-gauge .gauge-bg {
+            fill: none;
+            stroke: var(--border);
+            stroke-width: 8;
+        }
+
+        .score-gauge .gauge-fill {
+            fill: none;
+            stroke-width: 8;
+            stroke-linecap: round;
+            transition: stroke-dashoffset 1s ease;
+        }
+
+        .score-gauge .gauge-label {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+        }
+
+        .score-gauge .gauge-value {
+            font-size: 28px;
+            font-weight: 800;
+            display: block;
+        }
+
+        .score-gauge .gauge-unit {
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .score-bars {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .score-bar-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            border-radius: 6px;
+            padding: 4px 0;
+        }
+
+        .score-bar-row:hover {
+            background: var(--bg-hover);
+        }
+
+        .score-bar-label {
+            font-size: 12px;
+            color: var(--text-secondary);
+            width: 100px;
+            flex-shrink: 0;
+        }
+
+        .score-bar-track {
+            flex: 1;
+            height: 8px;
+            background: var(--border);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .score-bar-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.8s ease;
+        }
+
+        .score-bar-value {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-primary);
+            width: 45px;
+            text-align: right;
+            flex-shrink: 0;
+        }
+
+        /* Cards */
+        .detail-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 20px;
+            margin-bottom: 16px;
+        }
+
+        .detail-card h4 {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .actions-list {
+            list-style: none;
+        }
+
+        .actions-list li {
+            padding: 10px 14px;
+            background: var(--bg-secondary);
+            border-radius: var(--radius-sm);
+            margin-bottom: 6px;
+            font-size: 13px;
+            line-height: 1.5;
+            border-left: 3px solid var(--orange-500);
+            transition: var(--transition);
+        }
+
+        .actions-list li:hover {
+            background: var(--bg-hover);
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .info-item {
+            padding: 12px;
+            background: var(--bg-secondary);
+            border-radius: var(--radius-sm);
+        }
+
+        .info-item .info-label {
+            font-size: 11px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 4px;
+        }
+
+        .info-item .info-value {
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        /* ═══ SCORE BREAKDOWN (EXPANDABLE) ═══ */
+        .score-breakdown-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            margin-bottom: 16px;
+            overflow: hidden;
+        }
+
+        .breakdown-header {
+            padding: 16px 20px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: var(--transition);
+        }
+
+        .breakdown-header:hover {
+            background: var(--bg-hover);
+        }
+
+        .breakdown-header h4 {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 0;
+        }
+
+        .breakdown-toggle {
+            color: var(--text-muted);
+            font-size: 14px;
+            transition: transform 0.3s ease;
+        }
+
+        .breakdown-toggle.open {
+            transform: rotate(180deg);
+        }
+
+        .breakdown-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.4s ease, padding 0.3s ease;
+            padding: 0 20px;
+        }
+
+        .breakdown-content.open {
+            max-height: 600px;
+            padding: 0 20px 20px 20px;
+        }
+
+        .breakdown-sub {
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            margin-bottom: 10px;
+            overflow: hidden;
+        }
+
+        .breakdown-sub-header {
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .breakdown-sub-header:hover {
+            background: var(--bg-hover);
+        }
+
+        .breakdown-sub-title {
+            font-size: 13px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .breakdown-sub-score {
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .breakdown-sub-body {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+            padding: 0 16px;
+        }
+
+        .breakdown-sub-body.open {
+            max-height: 300px;
+            padding: 0 16px 14px 16px;
+        }
+
+        .formula-box {
+            background: var(--bg-primary);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 10px 14px;
+            margin-bottom: 10px;
+            font-size: 12px;
+            font-family: 'Courier New', monospace;
+            color: var(--orange-400);
+            line-height: 1.6;
+        }
+
+        .feature-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .feature-table td {
+            padding: 6px 10px;
+            font-size: 12px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .feature-table td:first-child {
+            color: var(--text-muted);
+            width: 160px;
+        }
+
+        .feature-table td:last-child {
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .feature-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .bool-yes {
+            color: var(--green-500);
+        }
+
+        .bool-no {
+            color: var(--red-500);
+        }
+
+        /* ═══ CHAT ═══ */
+        .chat-layout {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            max-width: 900px;
+            margin: 0 auto;
+            width: 100%;
+            padding: 0 20px;
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px 0;
+        }
+
+        .chat-messages::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .chat-messages::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 3px;
+        }
+
+        .chat-msg {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 20px;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(8px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .chat-msg-avatar {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            flex-shrink: 0;
+        }
+
+        .chat-msg.user .chat-msg-avatar {
+            background: var(--bg-hover);
+        }
+
+        .chat-msg.assistant .chat-msg-avatar {
+            background: linear-gradient(135deg, var(--orange-500), var(--orange-600));
+        }
+
+        .chat-msg-content {
+            flex: 1;
+            max-width: 700px;
+        }
+
+        .chat-msg-sender {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+        }
+
+        .chat-msg-text {
+            font-size: 14px;
+            line-height: 1.7;
+            color: var(--text-primary);
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .chat-msg.assistant .chat-msg-text {
+            background: var(--bg-card);
+            padding: 14px 18px;
+            border-radius: 0 var(--radius) var(--radius) var(--radius);
+            border: 1px solid var(--border);
+        }
+
+        .chat-input-area {
+            padding: 16px 0 24px;
+            border-top: 1px solid var(--border);
+        }
+
+        .chat-input-wrapper {
+            display: flex;
+            gap: 10px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 4px;
+            transition: var(--transition);
+        }
+
+        .chat-input-wrapper:focus-within {
+            border-color: var(--orange-500);
+            box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.1);
+        }
+
+        .chat-input {
+            flex: 1;
+            background: none;
+            border: none;
+            color: var(--text-primary);
+            font-size: 14px;
+            font-family: inherit;
+            padding: 12px 16px;
+            outline: none;
+            resize: none;
+            min-height: 44px;
+            max-height: 120px;
+        }
+
+        .chat-input::placeholder {
+            color: var(--text-muted);
+        }
+
+        .chat-send-btn {
+            background: linear-gradient(135deg, var(--orange-500), var(--orange-600));
+            border: none;
+            color: white;
+            width: 44px;
+            height: 44px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: var(--transition);
+            align-self: flex-end;
+        }
+
+        .chat-send-btn:hover {
+            transform: scale(1.05);
+        }
+
+        .chat-send-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* ═══ MISC ═══ */
+        .loading-spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid var(--border);
+            border-top-color: var(--orange-500);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .loading-overlay {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            gap: 12px;
+            color: var(--text-muted);
+        }
+
+        @media (max-width: 900px) {
+            .sidebar {
+                width: 60px;
+            }
+
+            .sidebar .logo-text,
+            .sidebar .logo-sub,
+            .sidebar .nav-label,
+            .sidebar-footer {
+                display: none;
+            }
+
+            .deals-list-panel {
+                width: 280px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app-layout">
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-logo">
+                    <div class="logo-icon">🤖</div>
+                    <div>
+                        <div class="logo-text">CRM Agent</div>
+                        <div class="logo-sub">MindState AI</div>
+                    </div>
+                </div>
+            </div>
+            <nav class="sidebar-nav">
+                <button class="nav-item active" onclick="switchTab('autonomous')" id="nav-autonomous">
+                    <span class="nav-icon">⚡</span>
+                    <span class="nav-label">Autonomous</span>
+                    <span class="nav-badge" id="urgent-count">0</span>
+                </button>
+                <button class="nav-item" onclick="switchTab('chat')" id="nav-chat">
+                    <span class="nav-icon">💬</span>
+                    <span class="nav-label">Chat</span>
+                </button>
+            </nav>
+            <div class="sidebar-footer">MindState AI © 2026</div>
+        </aside>
+
+        <!-- MAIN -->
+        <main class="main-content">
+            <div class="main-header">
+                <h1 id="page-title">⚡ Deals Autonomes</h1>
+                <div class="header-actions">
+                    <button class="btn btn-ghost" onclick="refreshDeals()" id="btn-refresh"> Actualiser</button>
+                    <button class="btn btn-primary" onclick="triggerRescore()" id="btn-rescore"> Re-scorer</button>
+                </div>
+            </div>
+
+            <!-- AUTONOMOUS TAB -->
+            <div class="tab-panel active" id="tab-autonomous">
+                <div class="autonomous-layout">
+                    <div class="deals-list-panel">
+                        <div class="deals-list-header">
+                            <h3>Deals scorés</h3>
+                            <span class="deals-count" id="deals-total">0 deals</span>
+                        </div>
+                        <div class="deals-scroll" id="deals-list">
+                            <div class="loading-overlay">
+                                <div class="loading-spinner"></div> Chargement...
+                            </div>
+                        </div>
+                    </div>
+                    <div class="deal-detail-panel" id="deal-detail">
+                        <div class="detail-empty">
+
+                            <p>Sélectionnez un deal pour voir ses détails</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CHAT TAB -->
+            <div class="tab-panel" id="tab-chat">
+                <div class="chat-layout">
+                    <div class="chat-messages" id="chat-messages">
+                        <div class="chat-msg assistant">
+                            <div class="chat-msg-avatar">🤖</div>
+                            <div class="chat-msg-content">
+                                <div class="chat-msg-sender">CRM Agent</div>
+                                <div class="chat-msg-text">Bonjour ! Je suis votre agent CRM. Posez-moi vos questions
+                                    sur les deals, le pipeline, ou demandez-moi de scorer un deal.</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="chat-input-area">
+                        <div class="chat-input-wrapper">
+                            <textarea class="chat-input" id="chat-input"
+                                placeholder="Ex: Quels sont mes deals urgents ? Score le deal 23..." rows="1"
+                                onkeydown="handleChatKeydown(event)"></textarea>
+                            <button class="chat-send-btn" onclick="sendChatMessage()" id="chat-send-btn">➤</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const API_BASE = '/ai/crm';
+        let deals = [];
+        let selectedDealId = null;
+        let chatSessionId = null;
+        let chatBusy = false;
+
+        /* ═══ CONFIG: Thresholds from scoring.py ═══ */
+        const REVENUE_SEUIL = 50000; // DEAL_REVENUE_SEUIL from config.py
+
+        /* ═══ TAB SWITCHING ═══ */
+        function switchTab(tab) {
+            document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            document.getElementById('tab-' + tab).classList.add('active');
+            document.getElementById('nav-' + tab).classList.add('active');
+            const title = document.getElementById('page-title');
+            const actions = document.querySelector('.header-actions');
+            if (tab === 'autonomous') {
+                title.textContent = '⚡ Deals Autonomes';
+                actions.style.display = 'flex';
+            } else {
+                title.textContent = '💬 Chat CRM Agent';
+                actions.style.display = 'none';
+                initChat();
+            }
+        }
+
+        /* ═══ AUTONOMOUS TAB ═══ */
+        async function loadDeals() {
+            const listEl = document.getElementById('deals-list');
+            listEl.innerHTML = '<div class="loading-overlay"><div class="loading-spinner"></div> Chargement...</div>';
+            try {
+                const resp = await fetch(API_BASE + '/deals/urgent');
+                const data = await resp.json();
+                deals = data.deals || [];
+                document.getElementById('deals-total').textContent = deals.length + ' deals';
+                const urgentCount = deals.filter(d => d.classification === 'CRITIQUE' || d.classification === 'IMPORTANT').length;
+                document.getElementById('urgent-count').textContent = urgentCount;
+                renderDealsList();
+            } catch (err) {
+                listEl.innerHTML = '<div class="loading-overlay"> Erreur de chargement</div>';
+            }
+        }
+
+        function renderDealsList() {
+            const listEl = document.getElementById('deals-list');
+            if (!deals.length) {
+                listEl.innerHTML = '<div class="loading-overlay">Aucun deal scoré.</div>';
+                return;
+            }
+            listEl.innerHTML = deals.map(d => {
+                const cls = d.classification || 'FAIBLE';
+                const selected = d.id === selectedDealId ? 'selected' : '';
+                const revenue = (d.expected_revenue || 0).toLocaleString('fr-FR');
+                return `
+                    <div class="deal-card ${selected}" onclick="selectDeal(${d.id})">
+                        <div class="deal-card-top">
+                            <span class="deal-card-name">${esc(d.deal_name || 'Deal #' + d.id)}</span>
+                            <span class="deal-badge badge-${cls.toLowerCase()}">${cls}</span>
+                        </div>
+                        <div class="deal-card-meta">
+                            <span class="meta-score">⚡ ${(d.score_total || 0).toFixed(1)}/100</span>
+                            <span>💰 ${revenue} TND</span>
+                            <span>👤 ${esc(d.client_name || '-')}</span>
+                        </div>
+                    </div>`;
+            }).join('');
+        }
+
+        async function selectDeal(dealId) {
+            selectedDealId = dealId;
+            renderDealsList();
+            const detailEl = document.getElementById('deal-detail');
+            detailEl.innerHTML = '<div class="loading-overlay"><div class="loading-spinner"></div> Chargement...</div>';
+            try {
+                const resp = await fetch(API_BASE + '/deals/' + dealId);
+                const deal = await resp.json();
+                renderDealDetail(deal);
+            } catch (err) {
+                detailEl.innerHTML = '<div class="loading-overlay"> Erreur</div>';
+            }
+        }
+
+        function renderDealDetail(deal) {
+            const el = document.getElementById('deal-detail');
+            const score = deal.score_total || 0;
+            const sd = deal.score_detail || {};
+            const inp = deal.inputs || {};
+            const actions = deal.actions || [];
+            const cls = deal.classification || 'FAIBLE';
+
+            let gColor = '#64748b';
+            if (score >= 70) gColor = '#ef4444';
+            else if (score >= 50) gColor = '#f59e0b';
+            else if (score >= 30) gColor = '#3b82f6';
+
+            const r = 54, circ = 2 * Math.PI * r, off = circ - (score / 100) * circ;
+            const revenue = (deal.expected_revenue || 0).toLocaleString('fr-FR');
+
+            const bars = [
+                { key: 'montant', label: ' Montant', val: sd.S_montant || 0, max: 30, color: '#f59e0b' },
+                { key: 'probabilite', label: ' Probabilité', val: sd.S_probabilite || 0, max: 25, color: '#3b82f6' },
+                { key: 'urgence', label: ' Urgence', val: sd.S_urgence || 0, max: 20, color: '#ef4444' },
+                { key: 'stagnation', label: ' Stagnation', val: sd.S_stagnation || 0, max: 15, color: '#a855f7' },
+                { key: 'priorite', label: ' Priorité', val: sd.S_priorite || 0, max: 10, color: '#22c55e' },
+            ];
+
+            el.innerHTML = `
+                <div class="detail-header">
+                    <h2>${esc(deal.deal_name || 'Deal #' + deal.id)}</h2>
+                    <div class="detail-header-meta">
+                        <span>👤 ${esc(deal.client_name || '-')}</span>
+                        <span>🏢 ${esc(deal.commercial || '-')}</span>
+                        <span class="deal-badge badge-${cls.toLowerCase()}">${cls}</span>
+                    </div>
+                </div>
+
+                <!-- SCORE GAUGE + BARS -->
+                <div class="score-section">
+                    <div class="score-gauge">
+                        <svg viewBox="0 0 120 120">
+                            <circle class="gauge-bg" cx="60" cy="60" r="${r}" />
+                            <circle class="gauge-fill" cx="60" cy="60" r="${r}" stroke="${gColor}"
+                                stroke-dasharray="${circ}" stroke-dashoffset="${off}" />
+                        </svg>
+                        <div class="gauge-label">
+                            <span class="gauge-value" style="color:${gColor}">${score.toFixed(1)}</span>
+                            <span class="gauge-unit">/ 100</span>
+                        </div>
+                    </div>
+                    <div class="score-bars">
+                        ${bars.map(b => `
+                            <div class="score-bar-row" onclick="toggleSub('sub-${b.key}')" title="Cliquez pour voir le détail">
+                                <span class="score-bar-label">${b.label}</span>
+                                <div class="score-bar-track">
+                                    <div class="score-bar-fill" style="width: ${(b.val / b.max * 100).toFixed(0)}%; background: ${b.color}"></div>
+                                </div>
+                                <span class="score-bar-value">${b.val.toFixed(1)}/${b.max}</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+
+                <!-- SCORE BREAKDOWN DETAILS -->
+                <div class="score-breakdown-card">
+                    <div class="breakdown-header" onclick="toggleBreakdown(this)">
+                        <h4> Détail du calcul des scores</h4>
+                        <span class="breakdown-toggle">▼</span>
+                    </div>
+                    <div class="breakdown-content" id="breakdown-content">
+                        ${renderMontantBreakdown(sd, inp)}
+                        ${renderProbabiliteBreakdown(sd, inp)}
+                        ${renderUrgenceBreakdown(sd, inp)}
+                        ${renderStagnationBreakdown(sd, inp)}
+                        ${renderPrioriteBreakdown(sd, inp)}
+                    </div>
+                </div>
+
+                ${actions.length > 0 ? `
+                    <div class="detail-card">
+                        <h4> Actions à faire</h4>
+                        <ul class="actions-list">${actions.map(a => `<li>${esc(a)}</li>`).join('')}</ul>
+                    </div>
+                ` : ''}
+
+                <div class="detail-card">
+                    <h4> Informations du deal</h4>
+                    <div class="info-grid">
+                        <div class="info-item"><div class="info-label">Montant attendu</div><div class="info-value">${revenue} TND</div></div>
+                        <div class="info-item"><div class="info-label">Étape pipeline</div><div class="info-value">${esc(deal.stage_name || '-')}</div></div>
+                        <div class="info-item"><div class="info-label">Jours d'inactivité</div><div class="info-value">${deal.jours_inactif != null ? deal.jours_inactif + ' j' : '-'}</div></div>
+                        <div class="info-item"><div class="info-label">P(importance)</div><div class="info-value">${((deal.p_importance || 0) * 100).toFixed(1)}%</div></div>
+                        <div class="info-item"><div class="info-label">Messages</div><div class="info-value">${inp.nb_messages ?? '-'}</div></div>
+                        <div class="info-item"><div class="info-label">Activités</div><div class="info-value">${inp.nb_activities ?? '-'} (${inp.nb_activities_done ?? 0} faites)</div></div>
+                    </div>
+                </div>
+            `;
+        }
+
+        /* ═══ SCORE BREAKDOWN RENDERERS ═══ */
+        function renderMontantBreakdown(sd, inp) {
+            const rev = inp.expected_revenue || 0;
+            return `
+                <div class="breakdown-sub">
+                    <div class="breakdown-sub-header" onclick="toggleSubBody(this)" style="border-left: 3px solid #f59e0b">
+                        <span class="breakdown-sub-title"> S_montant</span>
+                        <span class="breakdown-sub-score" style="color:#f59e0b">${(sd.S_montant || 0).toFixed(1)} / 30</span>
+                    </div>
+                    <div class="breakdown-sub-body">
+                        <!--
+                        <div class="formula-box">
+                            S_montant = min(30, (revenue / seuil) × 30)<br>
+                            = min(30, (${rev.toLocaleString('fr-FR')} / ${REVENUE_SEUIL.toLocaleString('fr-FR')}) × 30)<br>
+                            = <b>${(sd.S_montant || 0).toFixed(2)}</b>
+                        </div>
+                        -->
+                        <table class="feature-table">
+                            <tr><td>expected_revenue</td><td>${rev.toLocaleString('fr-FR')} TND</td></tr>
+                            <tr><td>seuil (config)</td><td>${REVENUE_SEUIL.toLocaleString('fr-FR')} TND</td></tr>
+                        </table>
+                    </div>
+                </div>`;
+        }
+
+        function renderProbabiliteBreakdown(sd, inp) {
+            const seq = inp.stage_sequence || 0;
+            const total = inp.stage_count_total || 1;
+            const msgs = inp.nb_messages || 0;
+            const acts = inp.nb_activities || 0;
+            const ratio = seq / Math.max(total, 1);
+            const sPipeline = (ratio * 15).toFixed(2);
+            const sInteract = Math.min(10, (msgs + acts) / 3).toFixed(2);
+            return `
+                <div class="breakdown-sub">
+                    <div class="breakdown-sub-header" onclick="toggleSubBody(this)" style="border-left: 3px solid #3b82f6">
+                        <span class="breakdown-sub-title"> S_probabilite</span>
+                        <span class="breakdown-sub-score" style="color:#3b82f6">${(sd.S_probabilite || 0).toFixed(1)} / 25</span>
+                    </div>
+                    <div class="breakdown-sub-body">
+                        <!--
+                        <div class="formula-box">
+                            ratio_pipeline = stage_sequence / stage_count_total<br>
+                            &nbsp;&nbsp;= ${seq} / ${total} = <b>${ratio.toFixed(2)}</b><br><br>
+                            score_pipeline = ratio × 15 = <b>${sPipeline}</b>  (0-15 pts)<br>
+                            score_interactions = min(10, (msgs + acts) / 3)<br>
+                            &nbsp;&nbsp;= min(10, (${msgs} + ${acts}) / 3) = <b>${sInteract}</b>  (0-10 pts)<br><br>
+                            S_probabilite = ${sPipeline} + ${sInteract} = <b>${(sd.S_probabilite || 0).toFixed(2)}</b>
+                        </div>
+                        -->
+                        <table class="feature-table">
+                            <tr><td>stage_sequence</td><td>${seq} (position dans le pipeline)</td></tr>
+                            <tr><td>stage_count_total</td><td>${total} (étapes totales)</td></tr>
+                            <tr><td>nb_messages</td><td>${msgs}</td></tr>
+                            <tr><td>nb_activities</td><td>${acts}</td></tr>
+                        </table>
+                    </div>
+                </div>`;
+        }
+
+        function renderUrgenceBreakdown(sd, inp) {
+            const age = inp.deal_age_days || 0;
+            const seq = inp.stage_sequence || 0;
+            const total = inp.stage_count_total || 1;
+            const ratio = seq / Math.max(total, 1);
+
+            let urgAge = 1;
+            if (age > 180) urgAge = 18;
+            else if (age > 90) urgAge = 14;
+            else if (age > 60) urgAge = 10;
+            else if (age > 30) urgAge = 7;
+            else if (age > 14) urgAge = 4;
+
+            const pen = ((1 - ratio) * urgAge * 0.5).toFixed(2);
+
+            return `
+                <div class="breakdown-sub">
+                    <div class="breakdown-sub-header" onclick="toggleSubBody(this)" style="border-left: 3px solid #ef4444">
+                        <span class="breakdown-sub-title"> S_urgence</span>
+                        <span class="breakdown-sub-score" style="color:#ef4444">${(sd.S_urgence || 0).toFixed(1)} / 20</span>
+                    </div>
+                    <div class="breakdown-sub-body">
+                         <!--
+                        <div class="formula-box">
+                            urgence_age = f(deal_age_days=${age})<br>
+                            ${age > 180 ? '&nbsp;&nbsp;> 180j → 18' : age > 90 ? '&nbsp;&nbsp;> 90j → 14' : age > 60 ? '&nbsp;&nbsp;> 60j → 10' : age > 30 ? '&nbsp;&nbsp;> 30j → 7' : age > 14 ? '&nbsp;&nbsp;> 14j → 4' : '&nbsp;&nbsp;≤ 14j → 1'}<br><br>
+                            ratio_avancement = ${seq}/${total} = ${ratio.toFixed(2)}<br>
+                            pénalité = (1 - ${ratio.toFixed(2)}) × ${urgAge} × 0.5 = <b>${pen}</b><br><br>
+                            S_urgence = min(20, ${urgAge} + ${pen}) = <b>${(sd.S_urgence || 0).toFixed(2)}</b>
+                        </div>
+                        -->
+                        <table class="feature-table">
+                            <tr><td>deal_age_days</td><td>${age} jours</td></tr>
+                            <tr><td>stage_sequence</td><td>${seq}</td></tr>
+                            <tr><td>stage_count_total</td><td>${total}</td></tr>
+                        </table>
+                    </div>
+                </div>`;
+        }
+
+        function renderStagnationBreakdown(sd, inp) {
+            const age = inp.deal_age_days || 0;
+            const msgs = inp.nb_messages || 0;
+            const acts = inp.nb_activities || 0;
+            const done = inp.nb_activities_done || 0;
+            const total = msgs + acts + done;
+            const weeks = Math.max(age / 7, 1);
+            const iPerW = total / weeks;
+
+            let label = 'Actif';
+            if (iPerW < 0.5) label = 'Très stagnant (15 pts)';
+            else if (iPerW < 1) label = 'Stagnant (10 pts)';
+            else if (iPerW < 2) label = 'Peu actif (5 pts)';
+            else label = 'Actif (0 pts)';
+
+            return `
+                <div class="breakdown-sub">
+                    <div class="breakdown-sub-header" onclick="toggleSubBody(this)" style="border-left: 3px solid #a855f7">
+                        <span class="breakdown-sub-title"> S_stagnation</span>
+                        <span class="breakdown-sub-score" style="color:#a855f7">${(sd.S_stagnation || 0).toFixed(1)} / 15</span>
+                    </div>
+                    <div class="breakdown-sub-body">
+                        <div class="formula-box">
+                            
+<!--
+                            total_interactions = msgs + acts + acts_done<br>
+                            &nbsp;&nbsp;= ${msgs} + ${acts} + ${done} = <b>${total}</b><br><br>
+                            semaines = max(${age}/7, 1) = ${weeks.toFixed(1)}<br>
+                            interactions/semaine = ${total} / ${weeks.toFixed(1)} = <b>${iPerW.toFixed(2)}</b><br><br>
+                            → ${label}<br>
+                            S_stagnation = <b>${(sd.S_stagnation || 0).toFixed(1)}</b>
+                        </div>
+                        -->
+                        <table class="feature-table">
+                            <tr><td>nb_messages</td><td>${msgs}</td></tr>
+                            <tr><td>nb_activities</td><td>${acts}</td></tr>
+                            <tr><td>nb_activities_done</td><td>${done}</td></tr>
+                            <tr><td>deal_age_days</td><td>${age} jours</td></tr>
+                        </table>
+                    </div>
+                </div>`;
+        }
+
+        function renderPrioriteBreakdown(sd, inp) {
+            const hasEmail = inp.has_email || false;
+            const hasPhone = inp.has_phone || false;
+            const hasDesc = inp.has_description || false;
+
+            const sComp = (hasEmail ? 4 : 0) + (hasPhone ? 3 : 0) + (hasDesc ? 3 : 0);
+            const boolHtml = (v) => v ? '<span class="bool-yes"> Oui</span>' : '<span class="bool-no"> Non</span>';
+
+            return `
+                <div class="breakdown-sub">
+                    <div class="breakdown-sub-header" onclick="toggleSubBody(this)" style="border-left: 3px solid #22c55e">
+                        <span class="breakdown-sub-title"> S_priorite (Complétude dossier)</span>
+                        <span class="breakdown-sub-score" style="color:#22c55e">${(sd.S_priorite || 0).toFixed(1)} / 10</span>
+                    </div>
+                    <!--
+                    <div class="breakdown-sub-body">
+                        <div class="formula-box">
+                            score_complétude = email(${hasEmail ? 4 : 0}) + phone(${hasPhone ? 3 : 0}) + desc(${hasDesc ? 3 : 0}) = <b>${sComp}</b> / 10<br><br>
+                            S_priorite = min(10, ${sComp}) = <b>${(sd.S_priorite || 0).toFixed(2)}</b>
+                        </div>
+                        -->
+                        <table class="feature-table">
+                            <tr><td>has_email</td><td>${boolHtml(hasEmail)} → ${hasEmail ? '4' : '0'} pts</td></tr>
+                            <tr><td>has_phone</td><td>${boolHtml(hasPhone)} → ${hasPhone ? '3' : '0'} pts</td></tr>
+                            <tr><td>has_description</td><td>${boolHtml(hasDesc)} → ${hasDesc ? '3' : '0'} pts</td></tr>
+                        </table>
+                    </div>
+                </div>`;
+        }
+
+        /* ═══ TOGGLE HELPERS ═══ */
+        function toggleBreakdown(header) {
+            const content = header.nextElementSibling;
+            const toggle = header.querySelector('.breakdown-toggle');
+            content.classList.toggle('open');
+            toggle.classList.toggle('open');
+        }
+
+        function toggleSubBody(header) {
+            const body = header.nextElementSibling;
+            body.classList.toggle('open');
+        }
+
+        function toggleSub(id) {
+            // Open the breakdown section first
+            const bc = document.getElementById('breakdown-content');
+            if (bc && !bc.classList.contains('open')) {
+                bc.classList.add('open');
+                bc.previousElementSibling.querySelector('.breakdown-toggle')?.classList.add('open');
+            }
+        }
+
+        /* ═══ REFRESH / RESCORE ═══ */
+        async function refreshDeals() {
+            const btn = document.getElementById('btn-refresh');
+            btn.disabled = true; btn.textContent = ' ...';
+            await loadDeals();
+            btn.disabled = false; btn.textContent = ' Actualiser';
+        }
+
+        async function triggerRescore() {
+            const btn = document.getElementById('btn-rescore');
+            btn.disabled = true; btn.innerHTML = '<div class="loading-spinner"></div> Re-scoring...';
+            try {
+                await fetch(API_BASE + '/chat/' + (chatSessionId || 'rescore'), {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message: 'Score tous les deals', streaming: false }),
+                });
+                await loadDeals();
+            } catch (e) { console.error(e); }
+            btn.disabled = false; btn.innerHTML = ' Re-scorer';
+        }
+
+        /* ═══ CHAT ═══ */
+        async function initChat() {
+            if (chatSessionId) return;
+            try {
+                const r = await fetch(API_BASE + '/initialize', { method: 'POST' });
+                chatSessionId = (await r.json()).session_id;
+            } catch (e) { console.error(e); }
+        }
+
+        function handleChatKeydown(e) {
+            if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChatMessage(); }
+        }
+
+        async function sendChatMessage() {
+            if (chatBusy) return;
+            const input = document.getElementById('chat-input');
+            const msg = input.value.trim();
+            if (!msg) return;
+            if (!chatSessionId) await initChat();
+            input.value = '';
+            appendMsg('user', msg);
+            chatBusy = true;
+            document.getElementById('chat-send-btn').disabled = true;
+
+            const aEl = appendMsg('assistant', '');
+            const tEl = aEl.querySelector('.chat-msg-text');
+            tEl.innerHTML = '<div class="loading-spinner"></div>';
+
+            try {
+                const resp = await fetch(API_BASE + '/chat/' + chatSessionId, {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message: msg, streaming: true }),
+                });
+                const reader = resp.body.getReader();
+                const dec = new TextDecoder();
+                let acc = '';
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+                    acc += dec.decode(value, { stream: true });
+                    tEl.textContent = acc;
+                }
+                tEl.textContent = acc;
+            } catch (e) {
+                tEl.textContent = ' Erreur de communication.';
+            }
+            chatBusy = false;
+            document.getElementById('chat-send-btn').disabled = false;
+            scrollChat();
+        }
+
+        function appendMsg(role, text) {
+            const c = document.getElementById('chat-messages');
+            const d = document.createElement('div');
+            d.className = 'chat-msg ' + role;
+            d.innerHTML = `
+                <div class="chat-msg-avatar">${role === 'user' ? '👤' : '🤖'}</div>
+                <div class="chat-msg-content">
+                    <div class="chat-msg-sender">${role === 'user' ? 'Vous' : 'CRM Agent'}</div>
+                    <div class="chat-msg-text">${esc(text)}</div>
+                </div>`;
+            c.appendChild(d);
+            scrollChat();
+            return d;
+        }
+
+        function scrollChat() { const e = document.getElementById('chat-messages'); e.scrollTop = e.scrollHeight; }
+
+        function esc(s) {
+            if (!s) return '';
+            return s.toString().replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        /* ═══ INIT ═══ */
+        loadDeals();
+    </script>
+</body>
+
+</html>

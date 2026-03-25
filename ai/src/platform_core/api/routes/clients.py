@@ -1,11 +1,12 @@
 # ai/src/platform_core/routes/clients.py
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
+from sqlalchemy import func
 from uuid import uuid4
 
 from ai.src.data.db import get_db
 from ai.src.platform_core.api.schema.clients import ClientOut, ClientCreate, ClientUpdate
-from ai.src.platform_core.db.models import Client
+from ai.src.platform_core.db.models import Client, UserModel, Agent, Workspace
 
 
 router = APIRouter(prefix="/clients", tags=["Clients"])
@@ -37,7 +38,25 @@ def list_clients(
     search: str | None = None,
     db: Session = Depends(get_db)
 ):
-    query = db.query(Client)
+    query = db.query(
+        Client,
+        func.count(UserModel.id).filter(UserModel.role == 'user').label('users'),
+        func.count(UserModel.id).filter(UserModel.role == 'admin').label('admins'),
+    ).outerjoin(UserModel, Client.id == UserModel.client_id).group_by(Client.id)
+
+    # Note: Projects/Agents would require subqueries, or we can query separately & combine.
+    # To keep it completely in one query:
+    
+    agent_subq = db.query(Agent.client_id, func.count(Agent.id).label('agents')).group_by(Agent.client_id).subquery()
+    
+    query = db.query(
+        Client,
+        func.count(UserModel.id).filter(UserModel.role == 'user').label('users'),
+        func.count(UserModel.id).filter(UserModel.role == 'admin').label('admins'),
+        func.coalesce(agent_subq.c.agents, 0).label('agents')
+    ).outerjoin(UserModel, Client.id == UserModel.client_id) \
+     .outerjoin(agent_subq, Client.id == agent_subq.c.client_id) \
+     .group_by(Client.id, agent_subq.c.agents)
 
     if workspace_id:
         query = query.filter(Client.selected_workspace_id == workspace_id)
@@ -45,7 +64,17 @@ def list_clients(
     if search:
         query = query.filter(Client.name.ilike(f"%{search}%"))
 
-    return query.all()
+    results = []
+    for client, users, admins, agents in query.all():
+        client_out = client.__dict__
+        client_out['users'] = users
+        client_out['admins'] = admins
+        client_out['agents'] = agents
+        # Placeholder for projects until workspace counting is requested
+        client_out['projects'] = 0 
+        results.append(client_out)
+
+    return results
 
 
 @router.get("/{client_id}", response_model=ClientOut)

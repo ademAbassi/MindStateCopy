@@ -20,6 +20,7 @@ export interface AdminCreateUserPayload {
   phone?: string;
   password: string;
   role: string;
+  client_id?: string;
 }
 
 export interface AdminUpdateUserPayload {
@@ -27,9 +28,11 @@ export interface AdminUpdateUserPayload {
   last_name?: string;
   email?: string;
   phone?: string;
+  job_title?: string;
   password?: string;
   role?: string;
   default_workspace_id?: string;
+  costs_limit?: number;
 }
 // ===============================
 // CREATE USER (ADMIN PROVISION)
@@ -50,10 +53,12 @@ export async function provisionUser(payload: AdminCreateUserPayload) {
 // ===============================
 // LIST ALL USERS
 // ===============================
-export async function listUsers() {
+export async function listUsers(clientId?: string) {
   try {
     console.log("🌐 Calling /users");
-    const response = await apiClient.get("/users/admin/users");
+    const response = await apiClient.get("/users/admin/users", {
+      params: clientId ? { client_id: clientId } : undefined,
+    });
     return response.data.users as User[];
   } catch (error: any) {
     const message =

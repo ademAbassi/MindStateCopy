@@ -18,11 +18,23 @@ AVAILABLE_MODELS = [
     "gpt-5",
     "gpt-5.1",
     "gpt-5.2",
+    "gpt-5.4",
+    "gpt-5.4-pro",
     # Anthropic Claude Models
     "claude-sonnet-4-5",
     "claude-opus-4-6",
+    "claude-haiku-4-5-20251001",
     # xAI Grok Models
     "grok-4-1-fast-reasoning",
+    # Nebius Token Factory Models (open-source, low cost)
+    "deepseek-ai/DeepSeek-V3.2",
+    "deepseek-ai/DeepSeek-R1-0528",
+    "Qwen/Qwen3-235B-A22B-Thinking-2507",
+    "Qwen/Qwen3-30B-A3B-Instruct-2507",
+    "meta-llama/Llama-3.3-70B-Instruct",
+    "MiniMaxAI/MiniMax-M2.5",
+    "moonshotai/Kimi-K2.5",
+    "nvidia/Llama-3_1-Nemotron-Ultra-253B-v1",
 ]
 
 HARDCODED_FALLBACK = "gpt-4o-mini" 

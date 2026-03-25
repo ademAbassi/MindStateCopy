@@ -29,7 +29,6 @@ export default function ConfigForm({
         description: "",
         basePrompt: "",
         temperature: 0.7,
-        clientId: "mindstate",
         workspaceId: ""
     });
 
@@ -322,7 +321,7 @@ export default function ConfigForm({
                 <style>{`
     .config-form-wrapper {
         width: 100%;
-        min-height: 100vh;
+        min-height: 100dvh;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -332,8 +331,8 @@ export default function ConfigForm({
     .config-form-container {
         width: 100%;
         max-width: 440px;
-        max-height: calc(100vh - 4rem);
-        background: white;
+        max-height: calc(100dvh - 4rem);
+        background: var(--app-surface, white);
         border-radius: 16px;
         box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05), 0 10px 15px rgba(0, 0, 0, 0.1);
         display: flex;
@@ -353,7 +352,7 @@ export default function ConfigForm({
     .form-title {
         font-size: 1.125rem;
         font-weight: 600;
-        color: #111827;
+        color: var(--app-text, #111827);
         margin: 0;
     }
 
@@ -366,15 +365,15 @@ export default function ConfigForm({
         background: transparent;
         border: none;
         border-radius: 6px;
-        color: #6b7280;
+        color: var(--app-text-secondary, #6b7280);
         font-size: 1.125rem;
         cursor: pointer;
         transition: all 0.2s ease;
     }
 
     .close-button:hover {
-        background: #f3f4f6;
-        color: #111827;
+        background: var(--app-hover, #f3f4f6);
+        color: var(--app-text, #111827);
     }
 
     .form {
@@ -402,14 +401,14 @@ export default function ConfigForm({
     .form-label {
         font-size: 0.8125rem;
         font-weight: 500;
-        color: #374151;
+        color: var(--app-text, #374151);
     }
 
     .temperature-value {
         font-size: 0.75rem;
         font-weight: 600;
         color: #8b5cf6;
-        background: #f5f3ff;
+        background: var(--app-hover, #f5f3ff);
         padding: 0.2rem 0.5rem;
         border-radius: 4px;
     }
@@ -417,18 +416,18 @@ export default function ConfigForm({
     .input {
         width: 100%;
         padding: 0.625rem 0.875rem;
-        border: 1px solid #e5e7eb;
+        border: 1px solid var(--app-border, #e5e7eb);
         border-radius: 8px;
         font-family: inherit;
         font-size: 0.8125rem;
-        color: #111827;
-        background: white;
+        color: var(--app-text, #111827);
+        background: var(--app-surface, white);
         transition: all 0.2s ease;
         box-sizing: border-box;
     }
 
     .input::placeholder {
-        color: #9ca3af;
+        color: var(--app-text-muted, #9ca3af);
     }
 
     .input:focus {
@@ -534,14 +533,14 @@ export default function ConfigForm({
     }
 
     .btn-cancel {
-        background: white;
-        color: #6b7280;
-        border: 1px solid #e5e7eb;
+        background: var(--app-surface, white);
+        color: var(--app-text-secondary, #6b7280);
+        border: 1px solid var(--app-border, #e5e7eb);
     }
 
     .btn-cancel:hover {
-        background: #f9fafb;
-        color: #111827;
+        background: var(--app-hover, #f9fafb);
+        color: var(--app-text, #111827);
     }
 
     .btn-submit {
@@ -565,7 +564,7 @@ export default function ConfigForm({
         }
 
         .config-form-container {
-            max-height: calc(100vh - 2rem);
+            max-height: calc(100dvh - 2rem);
         }
 
         .form-header {
@@ -589,7 +588,7 @@ export default function ConfigForm({
 
         .config-form-container {
             max-width: 100%;
-            max-height: calc(100vh - 1rem);
+            max-height: calc(100dvh - 1rem);
             border-radius: 12px;
         }
 
@@ -608,3 +607,4 @@ export default function ConfigForm({
         </div>
     );
 }
+

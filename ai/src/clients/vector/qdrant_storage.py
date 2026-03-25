@@ -3,7 +3,7 @@
 import os
 import logging
 import uuid
-from typing import List, Dict, Any
+from typing import List, Dict, Any, Optional
 
 from qdrant_client import QdrantClient
 from qdrant_client.http import models as rest
@@ -19,12 +19,13 @@ EMBED_DIM = int(os.getenv("EMBEDDING_DIM"))
 
 client = QdrantClient(
     url=QDRANT_URL,
-    api_key=QDRANT_API_KEY,
+    #api_key=QDRANT_API_KEY,
 )
 
 
-def ensure_collection():
+def ensure_collection(dimension: Optional[int] = None):
     """Create the collection if it doesn't exist."""
+    dim = dimension or EMBED_DIM
     try:
         collections = client.get_collections().collections
         existing = [c.name for c in collections]
@@ -33,7 +34,7 @@ def ensure_collection():
             client.recreate_collection(
                 collection_name=QDRANT_COLLECTION,
                 vectors_config=rest.VectorParams(
-                    size=EMBED_DIM,
+                    size=dim,
                     distance=rest.Distance.COSINE,
                 ),
             )
@@ -42,13 +43,32 @@ def ensure_collection():
         logging.error("Qdrant ensure_collection failed: %s", e)
 
 
+def get_collection_dim() -> int | None:
+    """Returns the current collection's vector dimension, or None if it doesn't exist."""
+    try:
+        info = client.get_collection(QDRANT_COLLECTION)
+        return info.config.params.vectors.size
+    except Exception:
+        return None
+
+
+def delete_qdrant_collection():
+    """Delete the entire collection (all vectors + schema)."""
+    try:
+        client.delete_collection(QDRANT_COLLECTION)
+        logging.info("Deleted Qdrant collection: %s", QDRANT_COLLECTION)
+    except Exception as e:
+        logging.error("Failed to delete collection %s: %s", QDRANT_COLLECTION, e)
+        raise
+
+
 # --- Insert vectors ---
-def insert_vectors(vectors: List[List[float]], payloads: List[Dict[str, Any]]):
+def insert_vectors(vectors: List[List[float]], payloads: List[Dict[str, Any]], dimension: Optional[int] = None):
     """
     Insert a batch of vectors and their metadata (payloads) into Qdrant.
     Each point is assigned a UUID string as its ID.
     """
-    ensure_collection()
+    ensure_collection(dimension=dimension)
 
     if len(vectors) != len(payloads):
         raise ValueError(
@@ -76,12 +96,12 @@ def insert_vectors(vectors: List[List[float]], payloads: List[Dict[str, Any]]):
 
 
 # --- Search similar vectors ---
-def search_vector(vector: List[float], limit: int = 5) -> List[Dict[str, Any]]:
+def search_vector(vector: List[float], limit: int = 5, dimension: Optional[int] = None) -> List[Dict[str, Any]]:
     """
     Search for the most similar vectors in Qdrant.
     Returns list of dicts with keys: id, score, payload
     """
-    ensure_collection()
+    ensure_collection(dimension=dimension)
 
     results = client.query_points(
         collection_name=QDRANT_COLLECTION,

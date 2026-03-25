@@ -37,6 +37,14 @@ export interface HistoryResponse {
   messages: Message[];
 }
 
+export interface ActivityStep {
+  id: string;
+  event: "start" | "end";
+  name: string;
+  label: string;
+  duration_ms?: number;
+}
+
 const API_BASE = "/insight";
 
 export class InsightAgentService {
@@ -60,7 +68,8 @@ export class InsightAgentService {
     userId: string,
     question: string,
     streaming?: boolean,
-    onStreamChunk?: (chunk: string) => void
+    onStreamChunk?: (chunk: string) => void,
+    onActivityStep?: (step: ActivityStep) => void
   ): Promise<ChatResponse> {
     // Streaming mode with fetch
     if (streaming && onStreamChunk) {
@@ -100,14 +109,49 @@ export class InsightAgentService {
 
       const decoder = new TextDecoder();
       let fullResponse = "";
+      let lineBuffer = "";
+      let isNdjson: boolean | null = null;
 
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
 
         const text = decoder.decode(value, { stream: true });
-        fullResponse += text;
-        onStreamChunk(text);
+        if (!text) continue;
+
+        // Auto-detect format on first chunk
+        if (isNdjson === null) {
+          isNdjson = text.trimStart().startsWith("{");
+        }
+
+        if (!isNdjson) {
+          fullResponse += text;
+          onStreamChunk(text);
+          continue;
+        }
+
+        // NDJSON parsing
+        lineBuffer += text;
+        const lines = lineBuffer.split("\n");
+        lineBuffer = lines.pop() || "";
+
+        for (const line of lines) {
+          const trimmed = line.trim();
+          if (!trimmed) continue;
+          try {
+            const data = JSON.parse(trimmed);
+            if (data.type === "token") {
+              fullResponse += data.content;
+              onStreamChunk(data.content);
+            } else if (data.type === "step" && onActivityStep) {
+              onActivityStep(data as ActivityStep);
+            }
+          } catch {
+            // Non-JSON line, treat as plain text
+            fullResponse += trimmed;
+            onStreamChunk(trimmed);
+          }
+        }
       }
 
       console.log(`[INSIGHT] Streaming complete - ID: ${streamConversationId}`);
@@ -131,10 +175,10 @@ export class InsightAgentService {
         `${API_BASE}/v2/chat`,
         requestBody,
         {
-          headers: this.getAuthHeaders() 
+          headers: this.getAuthHeaders()
         }
       );
-      
+
       this.currentConversationId = response.data.conversation_id;
       console.log(`[INSIGHT] ✅ Conversation créée ID: ${response.data.conversation_id}`);
       return response.data;
@@ -148,13 +192,14 @@ export class InsightAgentService {
     }
   }
 
-  
+
   async continueConversation(
     userId: string,
     question: string,
     conversationId: string,
     streaming?: boolean,
-    onStreamChunk?: (chunk: string) => void
+    onStreamChunk?: (chunk: string) => void,
+    onActivityStep?: (step: ActivityStep) => void
   ): Promise<ChatResponse> {
     // Streaming mode with fetch
     if (streaming && onStreamChunk) {
@@ -190,17 +235,49 @@ export class InsightAgentService {
 
       const decoder = new TextDecoder();
       let fullResponse = "";
+      let lineBuffer = "";
+      let isNdjson: boolean | null = null;
 
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
 
         const text = decoder.decode(value, { stream: true });
-        fullResponse += text;
-        onStreamChunk(text);
+        if (!text) continue;
+
+        if (isNdjson === null) {
+          isNdjson = text.trimStart().startsWith("{");
+        }
+
+        if (!isNdjson) {
+          fullResponse += text;
+          onStreamChunk(text);
+          continue;
+        }
+
+        lineBuffer += text;
+        const lines = lineBuffer.split("\n");
+        lineBuffer = lines.pop() || "";
+
+        for (const line of lines) {
+          const trimmed = line.trim();
+          if (!trimmed) continue;
+          try {
+            const data = JSON.parse(trimmed);
+            if (data.type === "token") {
+              fullResponse += data.content;
+              onStreamChunk(data.content);
+            } else if (data.type === "step" && onActivityStep) {
+              onActivityStep(data as ActivityStep);
+            }
+          } catch {
+            fullResponse += trimmed;
+            onStreamChunk(trimmed);
+          }
+        }
       }
 
-      console.log("[INSIGHT] ✅ Streaming complete");
+      console.log("[INSIGHT] Streaming complete");
       return {
         conversation_id: conversationId,
         answer: fullResponse,
@@ -216,15 +293,15 @@ export class InsightAgentService {
       };
 
       console.log(`[INSIGHT] POST /v2/chat/${conversationId} - Message: "${question.substring(0, 50)}..."`);
-      
+
       const response = await apiClient.post<ChatResponse>(
         `${API_BASE}/v2/chat/${conversationId}`,
         requestBody,
         {
-          headers: this.getAuthHeaders() 
+          headers: this.getAuthHeaders()
         }
       );
-      
+
       console.log("[INSIGHT] ✅ Message envoyé");
       return response.data;
     } catch (error: any) {
@@ -236,29 +313,29 @@ export class InsightAgentService {
     }
   }
 
- 
+
   async getConversations(
-    userId: string, 
+    userId: string,
     limit: number = 20,
     offset: number = 0
   ): Promise<Conversation[]> {
     try {
       console.log(`[INSIGHT] GET /v2/conversations - User: ${userId}, Limit: ${limit}`);
-      
+
       const response = await apiClient.get<ConversationListResponse>(
         `${API_BASE}/v2/conversations`,
         {
-          params: { 
+          params: {
             user_id: userId,
             limit: limit,
             offset: offset
           },
-          headers: this.getAuthHeaders() 
+          headers: this.getAuthHeaders()
         }
       );
-      
+
       console.log(`[INSIGHT] ✅ ${response.data.conversations.length} conversations chargées`);
-      return response.data.conversations.sort((a, b) => 
+      return response.data.conversations.sort((a, b) =>
         new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime()
       );
     } catch (error: any) {
@@ -270,19 +347,19 @@ export class InsightAgentService {
     }
   }
 
-  
+
   async getConversationMessages(conversationId: string, userId: string): Promise<Message[]> {
     try {
       console.log(`[INSIGHT] GET /v2/conversations/${conversationId}/messages`);
-      
+
       const response = await apiClient.get<HistoryResponse>(
         `${API_BASE}/v2/conversations/${conversationId}/messages`,
         {
           params: { user_id: userId },
-          headers: this.getAuthHeaders() 
+          headers: this.getAuthHeaders()
         }
       );
-      
+
       console.log(`[INSIGHT] ✅ ${response.data.messages.length} messages chargés`);
       return response.data.messages;
     } catch (error: any) {
@@ -291,7 +368,7 @@ export class InsightAgentService {
     }
   }
 
- 
+
   async deleteConversation(conversationId: string, userId: string): Promise<boolean> {
     try {
       console.log(`[INSIGHT] DELETE /v2/conversations/${conversationId}`);
@@ -425,7 +502,7 @@ export class InsightAgentService {
       console.log(`[INSIGHT] POST /v2/chat/${conversationId} - Mode streaming`);
 
       // Utilisation de fetch pour streaming avec auth
-      const baseURL = process.env.REACT_APP_API_URL || 'http://localhost:8000';
+      const baseURL = apiClient.defaults.baseURL || '';
       const url = `${baseURL}${API_BASE}/v2/chat/${conversationId}`;
 
       const headers: HeadersInit = {
@@ -502,14 +579,8 @@ export class InsightAgentService {
   }
 
   detectReportInResponse(response: string): boolean {
-    const lowerResponse = response.toLowerCase();
-    const reportKeywords = [
-      'rapport', 'pdf', 'document', 'télécharger', 'généré',
-      'prêt', 'disponible', 'fichier', 'export', 'analyse complète',
-      'rapport détaillé', 'pdf disponible'
-    ];
-
-    return reportKeywords.some(keyword => lowerResponse.includes(keyword));
+    // Check for the actual URL patterns that backend tools return
+    return response.includes('generated_report.pdf');
   }
 
   private handleError(error: any, context: string): Error {

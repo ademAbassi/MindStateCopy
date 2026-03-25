@@ -53,10 +53,6 @@ def upgrade() -> None:
         ),
     )
 
-    # Optional: remove server defaults after backfill (good practice)
-    op.alter_column("users", "costs_limit", server_default=None)
-    op.alter_column("users", "requests_limit", server_default=None)
-
 
 def downgrade() -> None:
     # Remove added columns

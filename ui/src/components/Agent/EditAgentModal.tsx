@@ -52,7 +52,6 @@ const EditAgentModal: React.FC<EditAgentModalProps> = ({ agent, onClose, onSubmi
         description: formData.description,
         base_prompt: formData.basePrompt,
         temperature: formData.temperature,
-        client_id: agent.clientId,
         workspace_id: agent.workspaceId,
       };
 

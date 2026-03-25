@@ -62,7 +62,7 @@ def build_chat_response(
             content=edited_bytes,
             media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
             headers={
-                "Content-Disposition": f"attachment; filename={filename}",
+                "Content-Disposition": f"attachment; filename=\"document.docx\"; filename*=UTF-8''{quote(filename)}",
                 "X-Agent-Response": quote(assistant_message, safe='')
             }
         )

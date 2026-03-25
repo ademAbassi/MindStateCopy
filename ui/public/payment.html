@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Paiement sécurisé — Intelligo!</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --purple:#534AB7; --purple-light:#AFA9EC; --purple-soft:#EEEDFE;
+      --teal:#1D9E75; --teal-light:#5DCAA5; --teal-soft:#E1F5EE;
+      --bg:#F4F3FF; --white:#FFFFFF;
+      --text:#1A1A2E; --text2:#4A4A5A; --text3:#8A8A9A;
+      --border:#E8E7E3; --danger:#E24B4A;
+      --font-display:'Syne',sans-serif;
+      --font-body:'DM Sans',sans-serif;
+      --font-mono:'Space Mono',monospace;
+    }
+    *{box-sizing:border-box;margin:0;padding:0;}
+    body{font-family:var(--font-body);background:var(--bg);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:32px 20px;-webkit-font-smoothing:antialiased;}
+
+    a{color:var(--purple);text-decoration:none;}
+    a:hover{text-decoration:underline;}
+
+    .page{display:flex;gap:28px;width:100%;max-width:900px;align-items:flex-start;}
+
+    /* ── LEFT COLUMN ── */
+    .left-col{flex:0 0 300px;position:sticky;top:32px;}
+
+    .back-link{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--text3);text-decoration:none;margin-bottom:20px;transition:color .2s;font-weight:500;}
+    .back-link:hover{color:var(--purple);}
+    .back-link svg{flex-shrink:0;}
+
+    /* Brand block */
+    .brand-block{background:var(--white);border-radius:16px;border:1px solid var(--border);padding:24px;margin-bottom:14px;}
+    .brand-logo{font-family:var(--font-display);font-size:26px;font-weight:800;color:var(--text);letter-spacing:-.5px;margin-bottom:4px;}
+    .brand-logo span{color:var(--purple);}
+    .brand-sub{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:1.5px;font-weight:500;}
+
+    /* Order box */
+    .order-box{background:var(--white);border-radius:16px;border:1px solid var(--border);padding:20px;margin-bottom:14px;}
+    .order-title{font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:1px;margin-bottom:14px;}
+    .order-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:14px;color:var(--text2);}
+    .order-row:last-child{margin-bottom:0;padding-top:12px;border-top:1px solid var(--border);font-weight:700;font-size:15px;color:var(--text);}
+    .order-badge{display:inline-flex;padding:2px 9px;border-radius:999px;background:linear-gradient(135deg,#fff3cd,#ffeaa0);color:#8a6500;font-size:11px;font-weight:700;}
+
+    .secure-badges{display:flex;flex-direction:column;gap:8px;padding:16px;background:var(--white);border-radius:14px;border:1px solid var(--border);}
+    .secure-badge{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text3);font-weight:500;}
+    .secure-badge svg{color:var(--teal);flex-shrink:0;}
+
+    /* ── RIGHT COLUMN ── */
+    .right-col{flex:1;}
+    .form-card{background:var(--white);border-radius:20px;border:1px solid var(--border);box-shadow:0 8px 32px rgba(0,0,0,.06);overflow:hidden;}
+
+    .form-header{padding:24px 28px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:12px;}
+    .form-header h2{font-family:var(--font-display);font-size:20px;font-weight:800;letter-spacing:-.3px;margin-bottom:3px;}
+    .form-header p{font-size:13px;color:var(--text3);}
+    .ssl-badge{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:600;color:var(--teal);background:var(--teal-soft);padding:6px 12px;border-radius:999px;white-space:nowrap;flex-shrink:0;}
+
+    /* Payment method tabs */
+    .pm-tabs{display:flex;padding:0 28px;border-bottom:1px solid var(--border);gap:4px;}
+    .pm-tab{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:16px 8px;cursor:pointer;border:none;background:none;font-family:var(--font-body);font-size:13px;font-weight:600;color:var(--text3);border-bottom:2.5px solid transparent;transition:all .2s;white-space:nowrap;}
+    .pm-tab svg{width:18px;height:18px;flex-shrink:0;}
+    .pm-tab:hover{color:var(--purple);}
+    .pm-tab.active{color:var(--purple);border-bottom-color:var(--purple);}
+
+    /* Panels */
+    .pm-panel{display:none;padding:28px;}
+    .pm-panel.active{display:block;}
+
+    /* Form */
+    .form-group{margin-bottom:16px;}
+    .form-label{display:block;font-size:13px;font-weight:600;color:var(--text2);margin-bottom:6px;}
+    .form-row-2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+    .form-input{width:100%;padding:12px 15px;border-radius:11px;border:1.5px solid var(--border);background:#FAFAF8;font-size:14px;font-family:var(--font-body);color:var(--text);transition:all .2s;outline:none;}
+    .form-input:focus{border-color:var(--purple);background:#fff;box-shadow:0 0 0 3px rgba(83,74,183,.1);}
+    .form-input::placeholder{color:var(--text3);}
+
+    /* Invoice toggle */
+    .invoice-toggle{display:flex;align-items:center;gap:10px;padding:13px 16px;border:1.5px solid var(--border);border-radius:11px;cursor:pointer;margin-bottom:20px;transition:all .2s;background:#FAFAF8;user-select:none;}
+    .invoice-toggle:hover{border-color:var(--purple-light);}
+    .invoice-toggle.open{border-color:var(--purple);background:var(--purple-soft);}
+    .invoice-toggle input{width:15px;height:15px;accent-color:var(--purple);cursor:pointer;flex-shrink:0;}
+    .invoice-toggle-label{font-size:13.5px;font-weight:600;color:var(--text2);cursor:pointer;display:flex;align-items:center;gap:7px;}
+    .invoice-fields{background:#FAFAF8;border:1.5px solid var(--border);border-radius:11px;padding:18px;margin-bottom:20px;display:none;}
+    .invoice-fields.show{display:block;}
+
+    /* Info box — virement */
+    .info-box{background:#F8F7FF;border:1.5px solid var(--purple-soft);border-radius:14px;padding:20px;margin-bottom:18px;}
+    .info-box-title{font-size:11px;font-weight:700;color:var(--purple);text-transform:uppercase;letter-spacing:.8px;margin-bottom:16px;display:flex;align-items:center;gap:7px;}
+    .rib-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--purple-soft);}
+    .rib-row:last-child{border-bottom:none;padding-bottom:0;}
+    .rib-label{font-size:12px;color:var(--text3);font-weight:600;}
+    .rib-value{font-size:13px;color:var(--text);font-weight:600;text-align:right;max-width:220px;}
+    .rib-value.mono{font-family:var(--font-mono);font-size:14px;color:var(--purple);letter-spacing:.5px;}
+    .copy-btn{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;color:var(--purple);background:var(--purple-soft);border:none;border-radius:6px;padding:4px 9px;cursor:pointer;transition:all .2s;white-space:nowrap;margin-left:8px;}
+    .copy-btn:hover{background:var(--purple);color:#fff;}
+
+    /* Steps */
+    .info-steps{border-radius:14px;padding:18px;margin-bottom:22px;}
+    .info-steps.purple{background:#F8F7FF;border:1.5px solid var(--purple-soft);}
+    .info-steps.teal{background:#F0FFF8;border:1.5px solid #B8EDD8;}
+    .info-steps-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;margin-bottom:12px;display:flex;align-items:center;gap:6px;}
+    .info-steps.purple .info-steps-title{color:var(--purple);}
+    .info-steps.teal .info-steps-title{color:var(--teal);}
+    .step-item{display:flex;gap:10px;align-items:flex-start;margin-bottom:9px;font-size:13px;color:var(--text2);line-height:1.5;}
+    .step-item:last-child{margin-bottom:0;}
+    .step-num{width:22px;height:22px;border-radius:50%;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;}
+    .info-steps.purple .step-num{background:var(--purple-soft);color:var(--purple);}
+    .info-steps.teal .step-num{background:var(--teal-soft);color:var(--teal);}
+
+    /* Agence box */
+    .agence-box{background:#F0FFF8;border:1.5px solid #B8EDD8;border-radius:14px;padding:20px;margin-bottom:18px;}
+    .agence-title{font-size:11px;font-weight:700;color:var(--teal);text-transform:uppercase;letter-spacing:.8px;margin-bottom:14px;display:flex;align-items:center;gap:7px;}
+    .agence-row{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid #B8EDD8;font-size:13px;}
+    .agence-row:last-child{border-bottom:none;padding-bottom:0;}
+    .agence-label{color:var(--text3);font-weight:600;font-size:12px;}
+    .agence-value{color:var(--text);font-weight:700;text-align:right;}
+
+    /* Submit */
+    .btn-pay{width:100%;padding:14px;border-radius:12px;font-size:15px;font-weight:700;font-family:var(--font-body);border:none;cursor:pointer;color:#fff;transition:all .25s;display:flex;align-items:center;justify-content:center;gap:9px;}
+    .btn-pay.purple{background:linear-gradient(135deg,var(--purple),#7B68EE);box-shadow:0 6px 18px rgba(83,74,183,.3);}
+    .btn-pay.purple:hover{transform:translateY(-1px);box-shadow:0 10px 28px rgba(83,74,183,.4);}
+    .btn-pay.teal{background:linear-gradient(135deg,var(--teal),#15866A);box-shadow:0 6px 18px rgba(29,158,117,.25);}
+    .btn-pay.teal:hover{transform:translateY(-1px);box-shadow:0 10px 28px rgba(29,158,117,.35);}
+    .btn-pay:active{transform:translateY(0);}
+
+    .spinner{width:17px;height:17px;border:2.5px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .6s linear infinite;display:none;}
+    .btn-pay.loading .spinner{display:block;}
+    .btn-pay.loading .btn-text{display:none;}
+    @keyframes spin{to{transform:rotate(360deg);}}
+
+    .form-note{display:flex;align-items:center;justify-content:center;gap:5px;margin-top:11px;font-size:12px;color:var(--text3);}
+
+    /* Footer */
+    .pm-footer{padding:14px 28px;background:#FAFAF8;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:12px;}
+    .pm-footer-label{font-size:11px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.6px;}
+    .pm-logos{display:flex;gap:8px;align-items:center;}
+    .pm-logo{height:26px;padding:4px 9px;border-radius:6px;border:1px solid var(--border);background:white;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;color:var(--text2);}
+
+    @media(max-width:720px){
+      .page{flex-direction:column;}
+      .left-col{flex:none;width:100%;position:static;}
+      .form-row-2{grid-template-columns:1fr;}
+    }
+  </style>
+</head>
+<body>
+<div class="page">
+
+  <!-- ── LEFT ── -->
+  <div class="left-col">
+    <a href="javascript:history.back()" class="back-link">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
+      Retour
+    </a>
+
+    <div class="brand-block">
+      <div class="brand-logo">Intelligo<span>!</span></div>
+      <div class="brand-sub">by Mindstate AI</div>
+    </div>
+
+    <div class="order-box">
+      <div class="order-title">Récapitulatif</div>
+      <div class="order-row">
+        <span>Plan <strong id="planName">—</strong></span>
+        <span class="order-badge">Lancement</span>
+      </div>
+      <div class="order-row">
+        <span>Abonnement mensuel</span>
+        <span id="planPrice">—</span>
+      </div>
+      <div class="order-row">
+        <span>Total à régler</span>
+        <strong id="planTotal">—</strong>
+      </div>
+    </div>
+
+    <div class="secure-badges">
+      <div class="secure-badge">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 3L4 7v6c0 5 3.5 8.5 8 10 4.5-1.5 8-5 8-10V7l-8-4z"/></svg>
+        Paiement sécurisé
+      </div>
+      <div class="secure-badge">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+        Conforme RGPD
+      </div>
+      <div class="secure-badge">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+        Données chiffrées
+      </div>
+    </div>
+  </div>
+
+  <!-- ── RIGHT ── -->
+  <div class="right-col">
+    <div class="form-card">
+
+      <div class="form-header">
+        <div>
+          <h2>Finaliser le paiement</h2>
+          <p>Choisissez votre mode de règlement</p>
+        </div>
+        <div class="ssl-badge">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+          Sécurisé
+        </div>
+      </div>
+
+      <!-- TABS -->
+      <div class="pm-tabs">
+        <button class="pm-tab active" onclick="switchPM('virement')" id="tab-virement">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <rect x="2" y="5" width="20" height="14" rx="2"/>
+            <path d="M2 10h20"/>
+          </svg>
+          Virement bancaire
+        </button>
+        <button class="pm-tab" onclick="switchPM('especes')" id="tab-especes">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>
+            <polyline points="9 22 9 12 15 12 15 22"/>
+          </svg>
+          Versement en agence
+        </button>
+      </div>
+
+      <!-- ── PANEL: VIREMENT ── -->
+      <div class="pm-panel active" id="panel-virement">
+
+        <label class="invoice-toggle" id="invToggleV">
+          <input type="checkbox" id="invCheckV" onchange="toggleInvoice('V')"/>
+          <span class="invoice-toggle-label">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            Je souhaite recevoir une facture
+          </span>
+        </label>
+        <div class="invoice-fields" id="invFieldsV">
+          <div class="form-group" style="margin-bottom:12px">
+            <label class="form-label">Raison sociale</label>
+            <input class="form-input" id="inv_company_v" placeholder="Nom de l'entreprise"/>
+          </div>
+          <div class="form-row-2">
+            <div class="form-group" style="margin-bottom:0">
+              <label class="form-label">Matricule fiscal</label>
+              <input class="form-input" id="inv_mat_v" placeholder="1234567A/P/M/000"/>
+            </div>
+            <div class="form-group" style="margin-bottom:0">
+              <label class="form-label">Adresse de facturation</label>
+              <input class="form-input" id="inv_addr_v" placeholder="Tunis, Tunisie"/>
+            </div>
+          </div>
+        </div>
+
+        <div class="info-box">
+          <div class="info-box-title">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+            Coordonnées bancaires — Banque Zitouna
+          </div>
+          <div class="rib-row">
+            <span class="rib-label">Banque</span>
+            <span class="rib-value">Banque Zitouna</span>
+          </div>
+          <div class="rib-row">
+            <span class="rib-label">Bénéficiaire</span>
+            <span class="rib-value">MINDSTATE SARL</span>
+          </div>
+          <div class="rib-row">
+            <span class="rib-label">RIB</span>
+            <div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px;justify-content:flex-end">
+              <span class="rib-value mono" id="ribDisplay">25 175 000 000 018 809 064</span>
+              <button class="copy-btn" onclick="copyRIB(this)">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+                Copier
+              </button>
+            </div>
+          </div>
+          <div class="rib-row">
+            <span class="rib-label">Objet du virement</span>
+            <span class="rib-value" id="virObj">—</span>
+          </div>
+        </div>
+
+        <div class="info-steps purple">
+          <div class="info-steps-title">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
+            Comment procéder
+          </div>
+          <div class="step-item">
+            <div class="step-num">1</div>
+            <span>Effectuez le virement depuis votre banque en ligne ou en agence en mentionnant l'objet ci-dessus.</span>
+          </div>
+          <div class="step-item">
+            <div class="step-num">2</div>
+            <span>Envoyez la preuve de virement à <strong>billing@mindstate.tech</strong> avec votre adresse e-mail d'inscription.</span>
+          </div>
+          <div class="step-item">
+            <div class="step-num">3</div>
+            <span>Votre accès sera activé sous <strong>24h ouvrables</strong> après réception et confirmation du paiement.</span>
+          </div>
+        </div>
+
+        <button class="btn-pay purple" onclick="confirmPayment(this)">
+          <span class="btn-text">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+            Confirmer — virement en cours
+          </span>
+          <div class="spinner"></div>
+        </button>
+        <div class="form-note">Activation de votre compte sous 24h ouvrables</div>
+      </div>
+
+      <!-- ── PANEL: ESPÈCES ── -->
+      <div class="pm-panel" id="panel-especes">
+
+        <label class="invoice-toggle" id="invToggleE">
+          <input type="checkbox" id="invCheckE" onchange="toggleInvoice('E')"/>
+          <span class="invoice-toggle-label">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            Je souhaite recevoir une facture
+          </span>
+        </label>
+        <div class="invoice-fields" id="invFieldsE">
+          <div class="form-group" style="margin-bottom:12px">
+            <label class="form-label">Raison sociale</label>
+            <input class="form-input" id="inv_company_e" placeholder="Nom de l'entreprise"/>
+          </div>
+          <div class="form-row-2">
+            <div class="form-group" style="margin-bottom:0">
+              <label class="form-label">Matricule fiscal</label>
+              <input class="form-input" id="inv_mat_e" placeholder="1234567A/P/M/000"/>
+            </div>
+            <div class="form-group" style="margin-bottom:0">
+              <label class="form-label">Adresse de facturation</label>
+              <input class="form-input" id="inv_addr_e" placeholder="Tunis, Tunisie"/>
+            </div>
+          </div>
+        </div>
+
+        <div class="agence-box">
+          <div class="agence-title">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>
+            Versement en agence — Banque Zitouna
+          </div>
+          <div class="agence-row">
+            <span class="agence-label">Banque</span>
+            <span class="agence-value">Banque Zitouna</span>
+          </div>
+          <div class="agence-row">
+            <span class="agence-label">Bénéficiaire</span>
+            <span class="agence-value">MINDSTATE SARL</span>
+          </div>
+          <div class="agence-row">
+            <span class="agence-label">Numéro de compte</span>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end">
+              <span class="agence-value" style="font-family:var(--font-mono);color:var(--teal);font-size:13px">25 175 000 000 018 809 064</span>
+              <button class="copy-btn" onclick="copyRIB(this)" style="background:var(--teal-soft);color:var(--teal);">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+                Copier
+              </button>
+            </div>
+          </div>
+          <div class="agence-row">
+            <span class="agence-label">Montant à verser</span>
+            <span class="agence-value" id="especesMontant" style="color:var(--teal);font-size:16px">—</span>
+          </div>
+          <div class="agence-row">
+            <span class="agence-label">Référence à indiquer</span>
+            <span class="agence-value" id="especesRef">—</span>
+          </div>
+        </div>
+
+        <div class="info-steps teal">
+          <div class="info-steps-title">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
+            Comment procéder
+          </div>
+          <div class="step-item">
+            <div class="step-num">1</div>
+            <span>Rendez-vous dans n'importe quelle agence <strong>Banque Zitouna</strong> avec le numéro de compte et le montant exact.</span>
+          </div>
+          <div class="step-item">
+            <div class="step-num">2</div>
+            <span>Effectuez un versement espèces au compte indiqué en mentionnant la référence ci-dessus.</span>
+          </div>
+          <div class="step-item">
+            <div class="step-num">3</div>
+            <span>Photographiez le reçu et envoyez-le à <strong>billing@mindstate.tech</strong>. Activation sous <strong>24h ouvrables</strong>.</span>
+          </div>
+        </div>
+
+        <button class="btn-pay teal" onclick="confirmPayment(this)">
+          <span class="btn-text">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+            Confirmer — versement en agence
+          </span>
+          <div class="spinner"></div>
+        </button>
+        <div class="form-note">Activation de votre compte sous 24h ouvrables</div>
+      </div>
+
+      <div class="pm-footer">
+        <span class="pm-footer-label">Modes de paiement</span>
+        <div class="pm-logos">
+          <div class="pm-logo" style="color:var(--purple)">Virement</div>
+          <div class="pm-logo" style="color:var(--teal)">Zitouna</div>
+          <div class="pm-logo">Espèces</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+  // ── URL params ──
+  const p      = new URLSearchParams(window.location.search);
+  const plan   = p.get('plan')   || 'starter';
+  const amount = p.get('amount') || '79';
+  const email  = p.get('email')  || '';
+  const name   = p.get('name')   || '';
+  const company= p.get('company')|| '';
+  const mat    = p.get('matricule')|| '';
+
+  const planNames = { starter:'Starter', pro:'Pro' };
+
+  // Order summary
+  document.getElementById('planName').textContent  = planNames[plan] || plan;
+  document.getElementById('planPrice').textContent = amount + ' DT/mois';
+  document.getElementById('planTotal').textContent = amount + ' DT TTC';
+
+  // Virement ref
+  document.getElementById('virObj').textContent      = 'Intelligo! ' + (planNames[plan]||plan) + ' — ' + email;
+  document.getElementById('especesMontant').textContent = amount + ' DT';
+  document.getElementById('especesRef').textContent  = 'INTLG-' + (email.split('@')[0]||'').toUpperCase();
+
+  // Pre-fill invoice fields
+  ['v','e'].forEach(sfx => {
+    const c = document.getElementById('inv_company_'+sfx);
+    const m = document.getElementById('inv_mat_'+sfx);
+    if(c && company) c.value = company;
+    if(m && mat)     m.value = mat;
+  });
+
+  // ── Switch tab ──
+  function switchPM(mode) {
+    ['virement','especes'].forEach(m => {
+      document.getElementById('tab-'+m).classList.toggle('active', m===mode);
+      document.getElementById('panel-'+m).classList.toggle('active', m===mode);
+    });
+  }
+
+  // ── Invoice toggle ──
+  function toggleInvoice(sfx) {
+    const cb     = document.getElementById('invCheck'+sfx);
+    const fields = document.getElementById('invFields'+sfx);
+    const toggle = document.getElementById('invToggle'+sfx);
+    fields.classList.toggle('show', cb.checked);
+    toggle.classList.toggle('open', cb.checked);
+  }
+
+  // ── Copy RIB ──
+  function copyRIB(btn) {
+    navigator.clipboard.writeText('25175000000018809064').then(() => {
+      const orig = btn.innerHTML;
+      btn.textContent = 'Copié !';
+      setTimeout(() => btn.innerHTML = orig, 2000);
+    });
+  }
+
+  // ── Confirm ──
+  async function confirmPayment(btn) {
+    btn.classList.add('loading');
+    btn.disabled = true;
+
+    // Parse first/last name
+    const parts      = name.trim().split(' ');
+    const first_name = parts[0] || '';
+    const last_name  = parts.slice(1).join(' ') || '';
+
+    // Notify backend → triggers welcome email + admin notification
+    try {
+      await fetch('/ai/registration/notify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ first_name, last_name, email, company, plan, amount })
+      });
+    } catch (e) { /* non-blocking */ }
+
+    setTimeout(() => {
+      window.location.href = 'payment-success.html';
+    }, 1400);
+  }
+</script>
+</body>
+</html>

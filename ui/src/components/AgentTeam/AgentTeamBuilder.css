@@ -1,0 +1,659 @@
+/* ═══════════════════════════════════════════════════════════════
+   Agent Team Builder — 3-column layout with React Flow canvas
+   ═══════════════════════════════════════════════════════════════ */
+
+.team-builder {
+    display: flex;
+    height: calc(100vh - 64px);
+    width: 100%;
+    overflow: hidden;
+    background: var(--bg-light, #f7f8fa);
+}
+
+/* ── LEFT SIDEBAR: Team list ── */
+.team-builder-sidebar {
+    width: 260px;
+    min-width: 260px;
+    background: #fff;
+    border-right: 1px solid #e5e7eb;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.team-builder-sidebar-header {
+    padding: 20px 16px 12px;
+    border-bottom: 1px solid #f0f0f3;
+}
+
+.team-builder-sidebar-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 16px;
+    font-weight: 700;
+    color: #1a1a2e;
+    margin-bottom: 12px;
+}
+
+.team-builder-sidebar-title svg {
+    color: #7C3AED;
+}
+
+.team-builder-new-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    padding: 8px 12px;
+    background: linear-gradient(135deg, #7C3AED, #9333EA);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.team-builder-new-btn:hover {
+    background: linear-gradient(135deg, #6D28D9, #7C3AED);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(124, 58, 237, 0.3);
+}
+
+.team-builder-team-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px;
+}
+
+.team-builder-team-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.15s;
+    margin-bottom: 2px;
+}
+
+.team-builder-team-item:hover {
+    background: #f5f3ff;
+}
+
+.team-builder-team-item.active {
+    background: #ede9fe;
+    border: 1px solid #c4b5fd;
+}
+
+.team-item-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: #f5f3ff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #7C3AED;
+    flex-shrink: 0;
+}
+
+.team-builder-team-item.active .team-item-icon {
+    background: #7C3AED;
+    color: #fff;
+}
+
+.team-item-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.team-item-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: #1a1a2e;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.team-item-count {
+    font-size: 11px;
+    color: #9ca3af;
+    margin-top: 1px;
+}
+
+.team-builder-empty {
+    text-align: center;
+    padding: 24px 12px;
+    color: #9ca3af;
+    font-size: 13px;
+}
+
+/* ── CENTER: Canvas ── */
+.team-builder-canvas {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    overflow: hidden;
+    background: #fafbfc;
+}
+
+.team-builder-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 16px;
+    background: #fff;
+    border-bottom: 1px solid #e5e7eb;
+    z-index: 5;
+}
+
+.team-builder-name-input {
+    font-size: 16px;
+    font-weight: 700;
+    color: #1a1a2e;
+    border: none;
+    background: transparent;
+    outline: none;
+    padding: 4px 8px;
+    border-radius: 8px;
+    flex: 1;
+    max-width: 400px;
+    transition: background 0.15s;
+}
+
+.team-builder-name-input:focus {
+    background: #f5f3ff;
+}
+
+.team-builder-toolbar-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.team-toolbar-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border: none;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+}
+
+.team-toolbar-btn.save {
+    background: linear-gradient(135deg, #7C3AED, #9333EA);
+    color: #fff;
+}
+
+.team-toolbar-btn.save:hover {
+    box-shadow: 0 4px 12px rgba(124, 58, 237, 0.3);
+    transform: translateY(-1px);
+}
+
+.team-toolbar-btn.delete {
+    background: #fef2f2;
+    color: #ef4444;
+    padding: 6px 10px;
+}
+
+.team-toolbar-btn.delete:hover {
+    background: #fee2e2;
+}
+
+.team-flow {
+    flex: 1;
+}
+
+/* React Flow overrides */
+.team-flow .react-flow__controls {
+    border-radius: 10px;
+    border: 1px solid #e5e7eb;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+    overflow: hidden;
+}
+
+.team-flow .react-flow__controls-button {
+    background: #fff;
+    border-bottom: 1px solid #f0f0f3;
+    width: 28px;
+    height: 28px;
+}
+
+.team-flow .react-flow__controls-button:hover {
+    background: #f5f3ff;
+}
+
+.team-flow .react-flow__minimap {
+    border-radius: 10px;
+    border: 1px solid #e5e7eb;
+    overflow: hidden;
+}
+
+.team-builder-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    color: #c4b5fd;
+    gap: 12px;
+}
+
+.team-builder-placeholder p {
+    font-size: 14px;
+    color: #9ca3af;
+}
+
+/* ── RIGHT: Agent panel ── */
+.team-builder-agents {
+    width: 240px;
+    min-width: 240px;
+    background: #fff;
+    border-left: 1px solid #e5e7eb;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.team-builder-agents-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 20px 16px 12px;
+    font-size: 14px;
+    font-weight: 700;
+    color: #1a1a2e;
+    border-bottom: 1px solid #f0f0f3;
+}
+
+.team-builder-agents-header svg {
+    color: #7C3AED;
+}
+
+.team-builder-agents-search {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 10px 12px;
+    padding: 6px 10px;
+    background: #f7f8fa;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+}
+
+.team-builder-agents-search svg {
+    color: #9ca3af;
+    flex-shrink: 0;
+}
+
+.team-builder-agents-search input {
+    flex: 1;
+    border: none;
+    background: transparent;
+    outline: none;
+    font-size: 12px;
+    color: #1a1a2e;
+}
+
+.team-builder-agents-search input::placeholder {
+    color: #9ca3af;
+}
+
+.team-builder-agents-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px;
+}
+
+.team-agent-card {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    border: 1px solid #e5e7eb;
+    background: #fff;
+    cursor: grab;
+    transition: all 0.15s;
+    margin-bottom: 6px;
+}
+
+.team-agent-card:hover {
+    border-color: #c4b5fd;
+    background: #faf5ff;
+    box-shadow: 0 2px 8px rgba(124, 58, 237, 0.1);
+}
+
+.team-agent-card:active {
+    cursor: grabbing;
+    transform: scale(0.98);
+}
+
+.team-agent-grip {
+    color: #d1d5db;
+    flex-shrink: 0;
+}
+
+.team-agent-avatar {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #7C3AED, #9333EA);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 700;
+    flex-shrink: 0;
+}
+
+.team-agent-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.team-agent-name {
+    font-size: 12px;
+    font-weight: 600;
+    color: #1a1a2e;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.team-agent-desc {
+    font-size: 11px;
+    color: #9ca3af;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-top: 1px;
+}
+
+.team-builder-drag-hint {
+    padding: 10px 16px;
+    text-align: center;
+    font-size: 11px;
+    color: #c4b5fd;
+    border-top: 1px solid #f0f0f3;
+}
+
+/* ── Custom Agent Node ── */
+.agent-node {
+    background: #fff;
+    border: 1.5px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 180px;
+    max-width: 260px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+    position: relative;
+    transition: all 0.15s;
+    overflow: visible;
+}
+
+/* Ensure React Flow node wrapper doesn't clip handles */
+.react-flow__node-agentNode {
+    overflow: visible !important;
+}
+
+.agent-node:hover {
+    border-color: #c4b5fd;
+    box-shadow: 0 4px 16px rgba(124, 58, 237, 0.12);
+}
+
+.agent-node-handle {
+    width: 14px !important;
+    height: 14px !important;
+    min-width: 14px !important;
+    min-height: 14px !important;
+    background: #7C3AED !important;
+    border: 2.5px solid #fff !important;
+    border-radius: 50% !important;
+    cursor: crosshair !important;
+    transition: transform 0.15s, box-shadow 0.15s;
+    z-index: 10 !important;
+    pointer-events: all !important;
+}
+
+.agent-node-handle:hover {
+    transform: scale(1.5);
+    box-shadow: 0 0 0 6px rgba(124, 58, 237, 0.3) !important;
+    background: #6D28D9 !important;
+}
+
+/* Fix: React Flow edges container must fill the viewport */
+.team-flow .react-flow__edges {
+    width: 100% !important;
+    height: 100% !important;
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: auto !important;
+    bottom: auto !important;
+    pointer-events: none;
+}
+
+.team-flow .react-flow__edges > svg {
+    width: 100% !important;
+    height: 100% !important;
+    overflow: visible !important;
+}
+
+/* Ensure React Flow edge paths are visible */
+.team-flow .react-flow__edge-path {
+    stroke: #7C3AED;
+    stroke-width: 2;
+}
+
+.team-flow .react-flow__connection-path {
+    stroke: #7C3AED !important;
+    stroke-width: 2 !important;
+}
+
+.team-flow .react-flow__edge.animated path {
+    animation-duration: 1s;
+}
+
+.agent-node-delete {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #ef4444;
+    color: #fff;
+    border: 2px solid #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.15s;
+    z-index: 10;
+}
+
+.agent-node:hover .agent-node-delete {
+    opacity: 1;
+}
+
+.agent-node-delete:hover {
+    background: #dc2626;
+}
+
+.agent-node-avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #7C3AED, #9333EA);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: 700;
+    flex-shrink: 0;
+}
+
+.agent-node-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.agent-node-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: #1a1a2e;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.agent-node-role {
+    font-size: 11px;
+    color: #7C3AED;
+    font-weight: 500;
+    margin-top: 1px;
+}
+
+.agent-node-desc {
+    font-size: 11px;
+    color: #9ca3af;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-top: 1px;
+}
+
+/* ── Create Team Modal ── */
+.team-modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.4);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+}
+
+.team-modal {
+    background: #fff;
+    border-radius: 16px;
+    padding: 24px;
+    width: 400px;
+    max-width: 90vw;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+}
+
+.team-modal h3 {
+    font-size: 18px;
+    font-weight: 700;
+    color: #1a1a2e;
+    margin: 0 0 16px;
+}
+
+.team-modal-input,
+.team-modal-textarea {
+    width: 100%;
+    padding: 10px 14px;
+    border: 1.5px solid #e5e7eb;
+    border-radius: 10px;
+    font-size: 14px;
+    color: #1a1a2e;
+    outline: none;
+    transition: border-color 0.15s;
+    margin-bottom: 10px;
+    box-sizing: border-box;
+    font-family: inherit;
+}
+
+.team-modal-input:focus,
+.team-modal-textarea:focus {
+    border-color: #7C3AED;
+    box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.1);
+}
+
+.team-modal-textarea {
+    resize: vertical;
+    min-height: 60px;
+}
+
+.team-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.team-modal-cancel {
+    padding: 8px 16px;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    background: #fff;
+    color: #6b7280;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+}
+
+.team-modal-cancel:hover {
+    background: #f9fafb;
+    border-color: #d1d5db;
+}
+
+.team-modal-create {
+    padding: 8px 20px;
+    border: none;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #7C3AED, #9333EA);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+}
+
+.team-modal-create:hover:not(:disabled) {
+    box-shadow: 0 4px 12px rgba(124, 58, 237, 0.3);
+    transform: translateY(-1px);
+}
+
+.team-modal-create:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* ── Responsive ── */
+@media (max-width: 900px) {
+    .team-builder {
+        flex-direction: column;
+        height: auto;
+    }
+    .team-builder-sidebar,
+    .team-builder-agents {
+        width: 100%;
+        min-width: unset;
+        max-height: 200px;
+        border-right: none;
+        border-left: none;
+        border-bottom: 1px solid #e5e7eb;
+    }
+    .team-builder-canvas {
+        min-height: 400px;
+    }
+}

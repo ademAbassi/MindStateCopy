@@ -1,0 +1,22 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: ceph-rgw
+  namespace: {{ .Values.namespace }}
+  labels:
+    app: ceph-rgw
+spec:
+  type: {{ .Values.service.type }}
+  ports:
+    - port: {{ .Values.service.s3Port }}
+      targetPort: 8080
+      protocol: TCP
+      name: s3
+    {{- if .Values.dashboard.enabled }}
+    - port: {{ .Values.service.dashboardPort }}
+      targetPort: 5000
+      protocol: TCP
+      name: dashboard
+    {{- end }}
+  selector:
+    app: ceph-rgw

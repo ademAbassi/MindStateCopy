@@ -5,14 +5,13 @@ on:
 
 permissions:
   contents: read
-  packages: write  # needed for GHCR
+  packages: write
 
 jobs:
-  build-and-deploy:
+  build-and-push:
     runs-on: ubuntu-latest
 
-    # Only allow a specific actor
-    if: github.actor == 'haouas6'
+    if: github.actor == 'haouas6' || github.actor == 'hgara-AI'
 
     permissions:
       contents: read
@@ -32,7 +31,6 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      # UI image
       - name: Build and push UI image
         uses: docker/build-push-action@v6
         with:
@@ -49,7 +47,6 @@ jobs:
             VITE_AI_URL=https://ai.mindstate.tech/ai
             VITE_OCR_MOCK_MODE=false
 
-      # AI image
       - name: Build and push AI image
         uses: docker/build-push-action@v6
         with:

@@ -14,7 +14,7 @@
   width: 711px;
   max-width: 100vw;
   height: 971px;
-  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
   background: #fff;
   border-radius: 14px;
   box-shadow: 0 20px 60px rgba(0,0,0,0.22);
@@ -215,6 +215,17 @@
   letter-spacing: 0.4px;
 }
 
+.jddm-pdf-icon{
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: #FEE2E2;
+  color: #EF4444;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+}
+
 .jddm-file-meta{ min-width: 0; }
 
 .jddm-file-name{
@@ -313,3 +324,4 @@
   color: #6B7280;
   white-space: nowrap;
 }
+

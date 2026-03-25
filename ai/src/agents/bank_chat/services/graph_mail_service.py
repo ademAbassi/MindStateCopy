@@ -1,13 +1,18 @@
 # ai/src/agents/bank_chat/services/graph_mail_service.py
+import os
 import requests
 import json
-from ..config import (
-    MICROSOFT_TENANT_ID,
-    MICROSOFT_CLIENT_ID,
-    MICROSOFT_CLIENT_SECRET,
-    SENDER_EMAIL,
-)
+
+from dotenv import load_dotenv
+
 from ..utils.logger import log
+
+load_dotenv()
+
+# Microsoft Graph Config
+MICROSOFT_TENANT_ID = os.getenv("MICROSOFT_TENANT_ID")
+MICROSOFT_CLIENT_ID = os.getenv("MICROSOFT_CLIENT_ID")
+MICROSOFT_CLIENT_SECRET = os.getenv("MICROSOFT_CLIENT_SECRET")
 
 
 def get_graph_token():
@@ -34,14 +39,20 @@ def get_graph_token():
     return response.json()["access_token"]
 
 
-def send_email_graph(to: str, subject: str, body: str, cc=None, bcc=None):
+def send_email_graph(to: str, subject: str, body: str, cc=None, bcc=None, sender_email: str = None):
     """
-    Send an email using Microsoft Graph as SENDER_EMAIL.
+    Send an email using Microsoft Graph.
+    Uses sender_email to determine whose mailbox to send from.
     Supports To, CC and BCC as documented in Microsoft Graph API.
 
     https://learn.microsoft.com/en-us/graph/api/resources/message
     """
-    log.info(f"[GRAPH_MAIL] Sending email to: {to}, subject: {subject[:30]}...")
+    if not sender_email:
+        error_msg = "No sender email provided — cannot send email without a resolved user email."
+        log.warning(f"[GRAPH_MAIL] {error_msg}")
+        return {"status": "error", "message": error_msg}
+
+    log.info(f"[GRAPH_MAIL] Sending email from: {sender_email}, to: {to}, subject: {subject[:30]}...")
     # Get access token
     try:
         access_token = get_graph_token()
@@ -54,7 +65,7 @@ def send_email_graph(to: str, subject: str, body: str, cc=None, bcc=None):
         log.info(f"[GRAPH_MAIL] {error_msg}")
         return {"status": "error", "message": error_msg}
 
-    url = f"https://graph.microsoft.com/v1.0/users/{SENDER_EMAIL}/sendMail"
+    url = f"https://graph.microsoft.com/v1.0/users/{sender_email}/sendMail"
 
     # Base message structure
     message = {

@@ -1,7 +1,7 @@
 # ai/src/agents/bank_chat/api/routes/chat_routes_v2.py
 from typing import Annotated, Optional
 
-from fastapi import APIRouter, UploadFile, File, Form, Depends, Query, HTTPException
+from fastapi import APIRouter, UploadFile, File, Form, Depends, Query, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BeforeValidator
 from pydantic.json_schema import SkipJsonSchema
@@ -10,14 +10,40 @@ from sqlalchemy import text
 
 from ...services.agent import empty_str_to_none
 from ...services.bank_chat_service import (create_conversation, get_conversation, list_conversations,
-                                           delete_conversation, run_agent_with_history, stream_agent_response, stream_agent_response_wrapper)
+                                           delete_conversation, run_agent_with_history, stream_agent_response_wrapper)
 from ...services.chat_service import build_chat_response
 from ...services.history_service import get_session_history
 from ...tools.docx_edit import set_tool_context, clear_tool_context
+from ...tools.email_tool import set_sender_email
 from ...api.schemas.bank_agent import ChatResponse, ConversationResponse, ConversationListResponse, HistoryResponse
 from ...utils.logger import log
 
 from ai.src.data.db import get_db
+from ai.src.platform_core.db.models import UserModel
+
+
+def _resolve_sender_email(request: Request, user_id: str, db: Session) -> str | None:
+    """Resolve the sender email: JWT claims -> DB users table."""
+    # 1. Try JWT claims from Keycloak introspection middleware
+    user_data = getattr(request.state, "user", None)
+    if user_data and isinstance(user_data, dict):
+        email = user_data.get("email")
+        if email:
+            log.info(f"[CHAT_ROUTES] Resolved sender email from JWT: {email}")
+            return email
+
+    # 2. Fallback: query users table
+    try:
+        user = db.query(UserModel).filter(UserModel.id == user_id).first()
+        if user and user.email:
+            log.info(f"[CHAT_ROUTES] Resolved sender email from DB: {user.email}")
+            return user.email
+    except Exception as e:
+        log.warning(f"[CHAT_ROUTES] Failed to query user email from DB: {e}")
+
+    # No email found — email tool will report an error
+    log.warning(f"[CHAT_ROUTES] Could not resolve sender email for user: {user_id}")
+    return None
 
 
 router = APIRouter(prefix="/api/bank-agent/v2", tags=["Bank Agent V2"])
@@ -25,8 +51,9 @@ router = APIRouter(prefix="/api/bank-agent/v2", tags=["Bank Agent V2"])
 
 @router.post("/chat", response_model=ChatResponse)
 async def start_chat(
+    request: Request,
     user_id: str = Form(...),
-    message: str = Form(...),
+    message: str = Form(""),
     file: Annotated[
         UploadFile | SkipJsonSchema[None],
         File(description="Optional DOCX document to upload"),
@@ -45,13 +72,18 @@ async def start_chat(
     """
     log.info(f"[CHAT_ROUTES] Starting new conversation for user: {user_id}, Streaming: {streaming}")
     
-    # Create conversation
-    conversation = create_conversation(user_id=user_id, title=message, db=db)
+    # Create conversation (fallback title if message is empty)
+    title = message.strip() or (file.filename if file else "New conversation")
+    conversation = create_conversation(user_id=user_id, title=title, db=db)
     
     # Set tool context for DOCX editing
     # Note: For streaming, context is handled inside the wrapper
     
     try:
+        # Resolve sender email for the email tool
+        sender_email = _resolve_sender_email(request, user_id, db)
+        set_sender_email(sender_email)
+
         # Read file if provided
         file_bytes = None
         filename = None
@@ -103,8 +135,9 @@ async def start_chat(
 @router.post("/chat/{conversation_id}", response_model=ChatResponse)
 async def continue_chat(
     conversation_id: str,
+    request: Request,
     user_id: str = Form(...),
-    message: str = Form(...),
+    message: str = Form(""),
     file: Annotated[
         UploadFile | SkipJsonSchema[None],
         File(description="Optional DOCX document to upload"),
@@ -127,6 +160,10 @@ async def continue_chat(
     conversation = get_conversation(conversation_id, user_id, db)
     
     try:
+        # Resolve sender email for the email tool
+        sender_email = _resolve_sender_email(request, user_id, db)
+        set_sender_email(sender_email)
+
         # Read file if provided
         file_bytes = None
         filename = None

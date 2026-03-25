@@ -160,6 +160,7 @@ const JDDetailModal: React.FC<JDDetailModalProps> = ({
       ? (jd as any).file_path.split("/").pop()
       : null) ??
     "job_description.txt";
+  const isTxtFile = fileName.toLowerCase().trim().endsWith(".txt");
 
   const fileSize = (jd as any)?.file_size ?? (jd as any)?.size ?? "";
 
@@ -351,9 +352,34 @@ const JDDetailModal: React.FC<JDDetailModalProps> = ({
           <div className="jddm-download-box">
             <div className="jddm-download-row">
               <div className="jddm-file">
-                <div className="jddm-txt-icon" aria-hidden="true">
-                  <span>TXT</span>
-                </div>
+                {isTxtFile ? (
+                  <div className="jddm-txt-icon" aria-hidden="true">
+                    <span>TXT</span>
+                  </div>
+                ) : (
+                  <div className="jddm-pdf-icon" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                      <path
+                        d="M7 3h7l3 3v15a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3Z"
+                        fill="currentColor"
+                        opacity="0.14"
+                      />
+                      <path
+                        d="M14 3v4a2 2 0 0 0 2 2h4"
+                        stroke="currentColor"
+                        strokeWidth="1.6"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                      <path
+                        d="M8 14h8M8 17h6"
+                        stroke="currentColor"
+                        strokeWidth="1.6"
+                        strokeLinecap="round"
+                      />
+                    </svg>
+                  </div>
+                )}
 
                 <div className="jddm-file-meta">
                   <div className="jddm-file-name" title={fileName}>

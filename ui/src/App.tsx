@@ -7,6 +7,7 @@ import {
   useLocation,
 } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
+import { ThemeProvider } from "./hooks/ThemeContext";
 import WorkspaceDashboard from "./components/Workspace/WorkspaceDashboard";
 import ConfigForm from "./components/Agent/ConfigForm";
 import WorkspacesInterface from "./components/Workspace/WorkspaceInterface";
@@ -35,9 +36,13 @@ import GovFlowCompanies from "./components/Specialized/GovFlow/GovFlowCompanies"
 import GovFlowAchats from "./components/Specialized/GovFlow/GovFlowAchats";
 import GovFlowChat from "./components/Specialized/GovFlow/GovFlowChat";
 import GovFlowVentes from "./components/Specialized/GovFlow/GovFlowVentes";
+import InsuranceAgentLayout from "./components/Specialized/InsuranceAgent/InsuranceAgentLayout";
+import InsuranceAgentChat from "./components/Specialized/InsuranceAgent/InsuranceAgentChat";
+import Insurance from "./components/Specialized/InsuranceAgent/insurance";
 import InsightAgentChat from "./components/Specialized/Insight/InsightAgentChat";
-import OCRScannerPage from "./components/Specialized/BankChat/OCRCardScanner";
-import Cartegrise from "./components/Specialized/BankChat/cartegrise";
+import OCRScannerPage from "./components/Specialized/OCRCardScanner";
+import ScrapperAgentInterface from "./components/Specialized/Scrapper/ScrapperAgentInterface";
+import AgentTeamBuilder from "./components/AgentTeam/AgentTeamBuilder";
 const PageTransition: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
@@ -90,7 +95,7 @@ const AnimatedRoutes: React.FC = () => {
   const location = useLocation();
 
   return (
-    <div className="min-h-screen bg-gray-100">
+    <div className="min-h-screen" style={{ background: 'var(--app-bg)', color: 'var(--app-text)' }}>
       <Layout>
         <AnimatePresence
           mode="wait"
@@ -114,7 +119,7 @@ const AnimatedRoutes: React.FC = () => {
               path="/agent"
               element={
                 <PageTransition>
-                  <ConfigForm onCreated={() => {}} />
+                  <ConfigForm onCreated={() => { }} />
                 </PageTransition>
               }
             />
@@ -135,6 +140,14 @@ const AnimatedRoutes: React.FC = () => {
                 </PageTransition>
               }
             />
+              <Route
+                  path="/scrapper"
+                  element={
+                      <PageTransition>
+                          <ScrapperAgentInterface />
+                      </PageTransition>
+                  }
+              />
             <Route
               path="/workspaces"
               element={
@@ -170,11 +183,30 @@ const AnimatedRoutes: React.FC = () => {
               }
             />
 
+            {/* Shared conversation deep-link: /chat/:conversationId */}
+            <Route
+              path="/chat/:conversationId"
+              element={
+                <PageTransition>
+                  <ConversationsInterface />
+                </PageTransition>
+              }
+            />
+
             <Route
               path="/agents"
               element={
                 <PageTransition>
                   <AgentsList />
+                </PageTransition>
+              }
+            />
+
+            <Route
+              path="/agent-teams"
+              element={
+                <PageTransition>
+                  <AgentTeamBuilder />
                 </PageTransition>
               }
             />
@@ -209,17 +241,22 @@ const AnimatedRoutes: React.FC = () => {
                 </ProtectedRoute>
               }
             />
-              <Route
-                  path="/bank-agent2"
-                  element={
-                      <PageTransition>
-                          <Cartegrise />
-                      </PageTransition>
-                  }
-              />
+
+            <Route
+              path="/insurance-agent"
+              element={
+                <PageTransition>
+                  <InsuranceAgentLayout />
+                </PageTransition>
+              }
+            >
+              <Route index element={<InsuranceAgentChat />} />
+              <Route path="chat" element={<InsuranceAgentChat />} />
+              <Route path="scan" element={<Insurance />} />
+            </Route>
 
 
-              <Route
+            <Route
               path="/finance"
               element={
                 <PageTransition>
@@ -357,11 +394,13 @@ const AnimatedRoutes: React.FC = () => {
 
 function App() {
   return (
-    <Router>
-      <RequireDefaultWorkspace>
-        <AnimatedRoutes />
-      </RequireDefaultWorkspace>
-    </Router>
+    <ThemeProvider>
+      <Router>
+        <RequireDefaultWorkspace>
+          <AnimatedRoutes />
+        </RequireDefaultWorkspace>
+      </Router>
+    </ThemeProvider>
   );
 }
 

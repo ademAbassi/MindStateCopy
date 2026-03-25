@@ -1,25 +1,31 @@
-import React, { useEffect, useRef, useState, useMemo } from "react";
+import React, { useEffect, useRef, useState, useMemo, Children } from "react";
 import {
-    Download,
-    FileSpreadsheet,
-    Loader2,
-    Plus,
-    X,
-    Send,
-    Trash2,
-    Paperclip,
-    History,
-    Search,
+    AlertCircle,
+    CheckCircle,
     ChevronDown,
     ChevronRight,
-    AlertCircle,
-    CheckCircle
+    Download,
+    ExternalLink,
+    History,
+    Loader2,
+    Plus,
+    Search,
+    Send,
+    Trash2,
+    X,
+    BarChart3,
+    LayoutGrid,
+    TrendingUp,
+    FileText,
+    Paperclip,
+    DollarSign,
+    PieChart
 } from "lucide-react";
-import { useNavigate } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { financeAgentService, ChartData } from "../../../api/finance";
-import Chart from 'chart.js/auto';
+import { financeAgentService } from "../../../api/finance";
+import { useKeycloakUser } from "../../../auth/KeycloakProvider";
+import { getUser } from "../../../api/users";
 import {
     Bar,
     BarChart,
@@ -29,77 +35,363 @@ import {
     Line,
     LineChart,
     Pie,
-    PieChart,
+    PieChart as RePieChart,
     ResponsiveContainer,
     Tooltip,
     XAxis,
     YAxis,
 } from "recharts";
-import { FaCheck, FaCopy } from "react-icons/fa";
-import PlotlyChart from "../../finance/PlotlyChart";
-import { useKeycloakUser } from "../../../auth/KeycloakProvider";
-import { getUser } from "../../../api/users";
-import keycloak from "../../../auth/keycloak";
-import { buildApiUrl } from "../../../api/client/apiClient";
+import "./FinanceAgentInterface.css";
 
-// Chart colors matching the theme
+// Chart colors
 const CHART_COLORS = ['#059669', '#10B981', '#34D399', '#6EE7B7', '#A7F3D0', '#D1FAE5'];
 
-// Function to detect if text contains chart data
-const detectChartData = (text: string): { type: string; data: any[] } | null => {
-    const lowerText = text.toLowerCase();
-    const hasLineKeywords = /line chart|line graph|trend|over time|timeline/i.test(text);
-    const hasBarKeywords = /bar chart|bar graph|comparison|compare/i.test(text);
-    const hasPieKeywords = /pie chart|pie graph|distribution|percentage|proportion/i.test(text);
+interface Message {
+    role: "user" | "assistant";
+    content?: string;
+    fullContent?: string;
+    file?: File;
+    fileInfo?: {
+        name: string;
+        size: number;
+        rowCount?: number;
+        colCount?: number;
+        type: 'csv' | 'excel' | 'pdf';
+    };
+    timestamp?: Date;
+    charts?: any[];
+    sources?: string[];
+    kpis?: Record<string, any>;
+    pdfUrl?: string;
+    id?: number;
+    downloadUrl?: string;
+    filename?: string;
+    isFileMessage?: boolean;
+}
 
-    try {
-        const jsonMatch = text.match(/```json\s*([\s\S]*?)\s*```/);
-        if (jsonMatch) {
-            const parsed = JSON.parse(jsonMatch[1]);
-            if (Array.isArray(parsed) && parsed.length > 0) {
-                if (hasBarKeywords) return { type: 'bar', data: parsed };
-                if (hasPieKeywords) return { type: 'pie', data: parsed };
-                if (hasLineKeywords) return { type: 'line', data: parsed };
+interface SessionInfo {
+    id: string;
+    title: string;
+    preview: string;
+    lastActivity: string;
+    messageCount: number;
+}
 
-                const keys = Object.keys(parsed[0] || {});
-                const valueKeys = keys.slice(1);
-                if (valueKeys.length === 1) {
-                    const rows = parsed.length;
-                    const preferPie = rows > 0 && rows <= 8;
-                    return { type: preferPie ? 'pie' : 'line', data: parsed };
-                }
-                return { type: 'line', data: parsed };
-            }
-        }
-    } catch (e) { }
+interface RagDocument {
+    filename: string;
+    size_kb: number;
+    indexed_at?: string;
+}
 
-    // Markdown table detection
-    const tableRegex = /\|(.+)\|\n\|[-:\s|]+\|\n((?:\|.+\|\n?)+)/g;
-    const match = tableRegex.exec(text);
-    if (match) {
-        const headers = match[1].split('|').map(h => h.trim()).filter(Boolean);
-        const rows = match[2].trim().split('\n');
-        const data = rows.map(row => {
-            const values = row.split('|').map(v => v.trim()).filter(Boolean);
-            const obj: any = {};
-            headers.forEach((header, i) => {
-                const value = values[i];
-                const numValue = parseFloat(value);
-                obj[header] = isNaN(numValue) ? value : numValue;
-            });
-            return obj;
-        });
-        if (data.length > 0) {
-            let type = 'bar';
-            if (hasPieKeywords) type = 'pie';
-            else if (hasLineKeywords) type = 'line';
-            return { type, data };
-        }
+interface T {
+    history: string;
+    search: string;
+    newAnalysis: string;
+    noItems: string;
+    noItemsSub: string;
+    deleteAll: string;
+    loading: string;
+    today: string;
+    yesterday: string;
+    thisWeek: string;
+    lastWeek: string;
+    thisMonth: string;
+    lastMonth: string;
+    older: string;
+    title: string;
+    status: string;
+    welcomeMessage: string;
+    loadedSession: string;
+    notFound: string;
+    placeholder: string;
+    allDeleted: string;
+    deleteError: string;
+    deleteConfirm: string;
+    noTitle: string;
+    serviceError: string;
+    thinking: string;
+    welcomeTitle: string;
+    welcomeSubtitle: string;
+    knowledgeBase: string;
+    ragActive: string;
+    uploadError: string;
+    uploadSuccess: string;
+    deleteSuccess: string;
+    errorLoading: string;
+    errorDeleting: string;
+    pdfUploadError: string;
+    pdfUploadSuccess: string;
+    copy: string;
+    copied: string;
+    download: string;
+    downloaded: string;
+    downloadReportLabel: string;
+    analysisNotFound: string;
+    analyzeFile: string;
+    fileUploaded: string;
+    analysisComplete: string;
+    formatAccepted: string;
+    pdfFormatAccepted: string;
+    kb: string;
+    mb: string;
+    quickOneLabel: string;
+    quickOnePrompt: string;
+    quickTwoLabel: string;
+    quickTwoPrompt: string;
+    quickThreeLabel: string;
+    quickThreePrompt: string;
+    quickFourLabel: string;
+    quickFourPrompt: string;
+}
+
+const dict: Record<string, T> = {
+    Français: {
+        history: "Historique",
+        search: "Rechercher une analyse...",
+        newAnalysis: "Nouvelle analyse",
+        noItems: "Aucune analyse trouvée !",
+        noItemsSub: "Démarrez votre première analyse<br />dans le panneau de droite.",
+        deleteAll: "Supprimer toutes les analyses",
+        loading: "Chargement...",
+        today: "Aujourd'hui",
+        yesterday: "Hier",
+        thisWeek: "Cette semaine",
+        lastWeek: "Semaine dernière",
+        thisMonth: "Ce mois-ci",
+        lastMonth: "Mois dernier",
+        older: "Plus ancien",
+        title: "Agent Financier",
+        status: "Intelligence Pro",
+        welcomeMessage: "Bonjour ! Je suis votre Agent Financier, spécialisé dans l'analyse de données et la visualisation interactive.",
+        loadedSession: "**Session chargée**\n\nVous pouvez continuer votre analyse.",
+        notFound: "Analyse introuvable.\n\nDémarrons une nouvelle analyse.",
+        placeholder: "Posez votre question financière ici...",
+        allDeleted: "Toutes les analyses ont été supprimées",
+        deleteError: "Erreur lors de la suppression",
+        deleteConfirm: "Voulez-vous vraiment supprimer cette analyse ?",
+        noTitle: "Analyse sans titre",
+        serviceError: "Service temporairement indisponible. Veuillez réessayer.",
+        thinking: "Analyse en cours...",
+        welcomeTitle: "Bienvenue dans votre Espace d'Intelligence Financière",
+        welcomeSubtitle: "Comment puis-je vous aider aujourd'hui ?",
+        knowledgeBase: "Base de Connaissance",
+        ragActive: "Intelligence Pro",
+        uploadError: "Seuls les fichiers Excel/CSV sont acceptés",
+        uploadSuccess: "uploadé avec succès",
+        deleteSuccess: "supprimé",
+        errorLoading: "Impossible de charger les analyses",
+        errorDeleting: "Erreur lors de la suppression",
+        pdfUploadError: "Échec de l'indexation du PDF",
+        pdfUploadSuccess: "indexé avec succès",
+        copy: "Copier",
+        copied: "Copié !",
+        download: "Télécharger",
+        downloaded: "Téléchargé",
+        downloadReportLabel: "Télécharger le rapport PDF",
+        analysisNotFound: "Analyse introuvable.",
+        analyzeFile: "Analyse ce fichier",
+        fileUploaded: "Fichier uploadé",
+        analysisComplete: "Analyse complétée avec succès.",
+        formatAccepted: "Excel/CSV: .xlsx, .xls, .csv",
+        pdfFormatAccepted: "Base de Connaissance: .pdf",
+        kb: "Ko",
+        mb: "Mo",
+        quickOneLabel: "Analyse des risques",
+        quickOnePrompt: "Réalise une analyse complète des risques financiers de mon entreprise.",
+        quickTwoLabel: "Ratios financiers",
+        quickTwoPrompt: "Calcule et analyse les principaux ratios financiers (rentabilité, liquidité, solvabilité).",
+        quickThreeLabel: "Prévisions",
+        quickThreePrompt: "Génère des prévisions financières basées sur les tendances actuelles.",
+        quickFourLabel: "Audit financier",
+        quickFourPrompt: "Effectue un audit financier rapide et identifie les points d'amélioration."
+    },
+    English: {
+        history: "History",
+        search: "Search an analysis...",
+        newAnalysis: "New analysis",
+        noItems: "No analysis found!",
+        noItemsSub: "Start your first analysis<br />in the right panel.",
+        deleteAll: "Delete all analyses",
+        loading: "Loading...",
+        today: "Today",
+        yesterday: "Yesterday",
+        thisWeek: "This week",
+        lastWeek: "Last week",
+        thisMonth: "This month",
+        lastMonth: "Last month",
+        older: "Older",
+        title: "Financial Agent",
+        status: "Pro Intelligence",
+        welcomeMessage: "Hello! I'm your Financial Agent, specialized in data analysis and interactive visualization.",
+        loadedSession: "**Session loaded**\n\nYou can continue your analysis.",
+        notFound: "Analysis not found.\n\nLet's start a new analysis.",
+        placeholder: "Ask your financial question here...",
+        allDeleted: "All analyses have been deleted",
+        deleteError: "Deletion error",
+        deleteConfirm: "Do you really want to delete this analysis?",
+        noTitle: "Untitled analysis",
+        serviceError: "Service temporarily unavailable. Please try again.",
+        thinking: "Analyzing...",
+        welcomeTitle: "Welcome to your Financial Intelligence Space",
+        welcomeSubtitle: "How can I help you today?",
+        knowledgeBase: "Knowledge Base",
+        ragActive: "Pro Intelligence",
+        uploadError: "Only Excel/CSV files are accepted",
+        uploadSuccess: "uploaded successfully",
+        deleteSuccess: "deleted",
+        errorLoading: "Unable to load analysis",
+        errorDeleting: "Error while deleting",
+        pdfUploadError: "PDF indexing failed",
+        pdfUploadSuccess: "indexed successfully",
+        copy: "Copy",
+        copied: "Copied!",
+        download: "Download",
+        downloaded: "Downloaded",
+        downloadReportLabel: "Download PDF report",
+        analysisNotFound: "Analysis not found.",
+        analyzeFile: "Analyze this file",
+        fileUploaded: "File uploaded",
+        analysisComplete: "Analysis completed successfully.",
+        formatAccepted: "Excel/CSV: .xlsx, .xls, .csv",
+        pdfFormatAccepted: "Knowledge Base: .pdf",
+        kb: "KB",
+        mb: "MB",
+        quickOneLabel: "Risk analysis",
+        quickOnePrompt: "Perform a comprehensive financial risk analysis of my company.",
+        quickTwoLabel: "Financial ratios",
+        quickTwoPrompt: "Calculate and analyze key financial ratios (profitability, liquidity, solvency).",
+        quickThreeLabel: "Forecasts",
+        quickThreePrompt: "Generate financial forecasts based on current trends.",
+        quickFourLabel: "Financial audit",
+        quickFourPrompt: "Perform a quick financial audit and identify areas for improvement."
     }
-    return null;
 };
 
-// Code Block with Copy Button
+const langKey = (raw: string | null) => {
+    if (raw && dict[raw]) return raw;
+    if (raw === "Français" || raw === "Francais") return "Français";
+    return "Français";
+};
+
+// Avatar pour l'agent financier
+const FinanceAgentAvatar = ({ large = false }: { large?: boolean }) => (
+    <div className={`fa-agent-avatar ${large ? "fa-avatar-large" : ""}`}>
+        <svg
+            width={large ? 32 : 24}
+            height={large ? 32 : 24}
+            viewBox="0 0 38 38"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+            className="fa-avatar-svg"
+        >
+            <g clipPath="url(#clip0_finance)">
+                <path d="M14.25 19V12.6667" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M23.75 19V15.8333" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M19 19V17.4167" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M4.75 6.33334H33.25" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M6.33337 6.33334V22.1667C6.33337 23.0065 6.667 23.812 7.26087 24.4058C7.85473 24.9997 8.66019 25.3333 9.50004 25.3333H28.5C29.3399 25.3333 30.1453 24.9997 30.7392 24.4058C31.3331 23.812 31.6667 23.0065 31.6667 22.1667V6.33334" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M19 25.3333V31.6667" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M14.25 31.6667H23.75" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+            </g>
+            <defs>
+                <clipPath id="clip0_finance">
+                    <rect width="38" height="38" fill="white" />
+                </clipPath>
+            </defs>
+        </svg>
+    </div>
+);
+
+// Avatar utilisateur
+const UserAvatar = ({ profileImage, initials }: { profileImage?: string | null; initials: string }) => (
+    <div className=" fa-avatar-user">
+        {profileImage ? (
+            <img src={profileImage} alt="Profile" className="fa-avatar-image" />
+        ) : (
+            <div className="fa-avatar-initials fa-avatar-initials-user">{initials}</div>
+        )}
+    </div>
+);
+
+// ===== COMPOSANTS DE FICHIER EXACTEMENT COMME INSIGHT =====
+
+// Carte de fichier uploadé (exactement comme Insight)
+const UploadedFileCard: React.FC<{
+    filename: string;
+    fileSize: number;
+    rowCount?: number;
+    colCount?: number;
+}> = ({ filename, fileSize, rowCount, colCount }) => {
+    const formatSize = (bytes: number) => {
+        if (bytes < 1024) return bytes + ' B';
+        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+        return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+    };
+
+    return (
+        <div className="fa-file-row">
+            <div className="fa-file-card">
+                <div className="fa-file-icon">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path
+                            d="M14 2H7a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-6Z"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                        />
+                        <path d="M14 2v6h6" stroke="currentColor" strokeWidth="2" />
+                    </svg>
+                </div>
+                <div className="fa-file-meta">
+                    <div className="fa-file-name" title={filename}>
+                        {filename.length > 40 ? filename.substring(0, 40) + '...' : filename}
+                    </div>
+                    <div className="fa-file-details">
+                        <span className="fa-file-size">{formatSize(fileSize)}</span>
+                        {rowCount && colCount && (
+                            <span className="fa-file-dimensions"> • {rowCount} lignes • {colCount} colonnes</span>
+                        )}
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+};
+
+// Carte de rapport PDF (exactement comme Insight)
+const ReportFileCard: React.FC<{
+    filename: string;
+    href: string;
+    onView: () => void;
+    onDownload: () => void;
+}> = ({ filename, href, onView, onDownload }) => {
+    return (
+        <div className="fa-report-row">
+            <div className="fa-report-card">
+                <div className="fa-report-icon">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M14 2H7a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-6Z" stroke="currentColor" strokeWidth="2" />
+                        <path d="M14 2v6h6" stroke="currentColor" strokeWidth="2" />
+                    </svg>
+                </div>
+                <div className="fa-report-meta">
+                    <div className="fa-report-name" title={filename}>{filename}</div>
+                </div>
+            </div>
+            <div className="fa-report-actions">
+                <button type="button" className="fa-report-actionbtn" onClick={onView} title="Voir">
+                    <ExternalLink size={16} />
+                </button>
+                <button type="button" className="fa-report-actionbtn" onClick={onDownload} title="Télécharger">
+                    <Download size={16} />
+                </button>
+            </div>
+        </div>
+    );
+};
+
+// ===== FIN COMPOSANTS DE FICHIER =====
+
+// Code Block avec copie
 const CodeBlock: React.FC<{
     children: any;
     className?: string;
@@ -117,22 +409,22 @@ const CodeBlock: React.FC<{
     const isCodeBlock = className?.includes('language-');
     if (!isCodeBlock) return <code className={className}>{children}</code>;
     return (
-        <div className="relative group">
+        <div className="fa-codeblock-relative fa-codeblock-group">
             <button
-                className="absolute right-2 top-2 p-1.5 bg-gray-800/10 hover:bg-gray-800/20 rounded-md transition-colors opacity-0 group-hover:opacity-100"
+                className="fa-codeblock-copybtn"
                 onClick={handleCopy}
                 title={copied ? copiedLabel : copyLabel}
             >
-                {copied ? <FaCheck className="text-emerald-600" size={14} /> : <FaCopy className="text-gray-500" size={14} />}
+                {copied ? <CheckCircle className="fa-codeblock-check" size={14} /> : <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>}
             </button>
-            <pre className="p-4 bg-gray-900 text-gray-100 rounded-xl overflow-x-auto text-xs">
+            <pre className="fa-codeblock-pre">
                 <code className={className}>{children}</code>
             </pre>
         </div>
     );
 };
 
-// Chart Renderer Component
+// Chart Renderer
 const ChartRenderer: React.FC<{ type: string; data: any[] }> = ({ type, data }) => {
     if (!data || data.length === 0) return null;
     const keys = Object.keys(data[0]);
@@ -140,10 +432,10 @@ const ChartRenderer: React.FC<{ type: string; data: any[] }> = ({ type, data }) 
     const valueKeys = keys.slice(1);
 
     return (
-        <div className="mt-4 p-4 bg-white rounded-2xl border border-gray-200 shadow-sm w-full h-[300px] md:h-[400px]">
+        <div className="fa-chart-container">
             <ResponsiveContainer width="100%" height="100%">
                 {type === 'pie' ? (
-                    <PieChart>
+                    <RePieChart>
                         <Pie
                             data={data.map(item => ({
                                 name: item[nameKey],
@@ -156,7 +448,7 @@ const ChartRenderer: React.FC<{ type: string; data: any[] }> = ({ type, data }) 
                         </Pie>
                         <Tooltip />
                         <Legend />
-                    </PieChart>
+                    </RePieChart>
                 ) : type === 'line' ? (
                     <LineChart data={data} margin={{ top: 20, right: 30, left: 20, bottom: 20 }}>
                         <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f3f4f6" />
@@ -185,100 +477,153 @@ const ChartRenderer: React.FC<{ type: string; data: any[] }> = ({ type, data }) 
     );
 };
 
-interface Message {
-    role: "user" | "assistant";
-    content?: string;
-    file?: File;
-    kpis?: Record<string, any>;
-    pdfUrl?: string;
-    timestamp?: Date;
-    charts?: ChartData[];
-    downloadUrl?: string;
-    filename?: string;
-    id?: number;
-}
+// Fonctions utilitaires
+const parseMarkers = (content: string): {
+    cleanContent: string;
+    charts?: any[];
+    sources?: string[]
+} => {
+    let cleanContent = content;
+    let charts: any[] | undefined;
+    let sources: string[] | undefined;
 
-interface SessionInfo {
-    id: string;
-    title: string;
-    preview: string;
-    lastActivity: string;
-    messageCount: number;
-}
+    if (cleanContent.includes("[FINANCE_CHARTS:")) {
+        const parts = cleanContent.split("[FINANCE_CHARTS:");
+        const textPart = parts[0];
+        const markerPart = parts[1];
 
-// Avatar pour l'utilisateur (modifié pour utiliser la photo de profil)
-const UserAvatar = ({
-    profileImage,
-    initials = "U",
-    profileAlt = "Profile"
-}: {
-    profileImage?: string;
-    initials?: string;
-    profileAlt?: string;
-}) => {
-    return (
-        <div style={{
-            width: '40px',
-            height: '40px',
-            borderRadius: '20px',
-            background: '#F0F0F0',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            overflow: 'hidden',
-            boxShadow: 'inset 4px 0 4px 0 rgba(0, 0, 0, 0.25)'
-        }}>
-            {profileImage ? (
-                <img
-                    src={profileImage}
-                    alt={profileAlt}
-                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                />
-            ) : (
-                <div style={{ fontSize: '14px', fontWeight: 600, color: '#595959' }}>{initials}</div>
-            )}
-        </div>
-    );
+        if (markerPart.includes("]")) {
+            const lastIndex = markerPart.lastIndexOf("]");
+            const jsonStr = markerPart.substring(0, lastIndex).trim();
+            try {
+                charts = JSON.parse(jsonStr);
+                cleanContent = textPart.trim();
+                const remaining = markerPart.substring(lastIndex + 1).trim();
+                if (remaining) cleanContent += "\n\n" + remaining;
+            } catch (e) {
+                cleanContent = textPart.trim();
+            }
+        } else {
+            cleanContent = textPart.trim();
+        }
+    }
+
+    if (cleanContent.includes("[FINANCE_SOURCES:")) {
+        const parts = cleanContent.split("[FINANCE_SOURCES:");
+        const textPart = parts[0];
+        const markerPart = parts[1];
+
+        if (markerPart.includes("]")) {
+            const lastIndex = markerPart.lastIndexOf("]");
+            const jsonStr = markerPart.substring(0, lastIndex).trim();
+            try {
+                const parsedSources = JSON.parse(jsonStr);
+                sources = parsedSources.map((s: any) => s.filename);
+                cleanContent = textPart.trim();
+                const remaining = markerPart.substring(lastIndex + 1).trim();
+                if (remaining) cleanContent += "\n\n" + remaining;
+            } catch (e) {
+                cleanContent = textPart.trim();
+            }
+        } else {
+            cleanContent = textPart.trim();
+        }
+    }
+
+    return { cleanContent, charts, sources };
 };
 
-// Avatar pour l'agent financier (avec le nouveau SVG)
-const FinanceAgentAvatar = () => (
-    <div style={{
-        width: '40px',
-        height: '40px',
-        borderRadius: '20px',
-        background: '#007C9F',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        boxShadow: 'inset 4px 0 4px 0 rgba(0, 0, 0, 0.25)'
-    }}>
-        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 38 38" fill="none">
-            <g clipPath="url(#clip0_1434_3452)">
-                <path d="M14.25 19V12.6667" stroke="white" strokeWidth="2.5" strokeLinecap="round"
-                      strokeLinejoin="round" />
-                <path d="M23.75 19V15.8333" stroke="white" strokeWidth="2.5" strokeLinecap="round"
-                      strokeLinejoin="round" />
-                <path d="M19 19V17.4167" stroke="white" strokeWidth="2.5" strokeLinecap="round"
-                      strokeLinejoin="round" />
-                <path d="M4.75 6.33334H33.25" stroke="white" strokeWidth="2" strokeLinecap="round"
-                      strokeLinejoin="round" />
-                <path
-                    d="M6.33337 6.33334V22.1667C6.33337 23.0065 6.667 23.812 7.26087 24.4058C7.85473 24.9997 8.66019 25.3333 9.50004 25.3333H28.5C29.3399 25.3333 30.1453 24.9997 30.7392 24.4058C31.3331 23.812 31.6667 23.0065 31.6667 22.1667V6.33334"
-                    stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-                <path d="M19 25.3333V31.6667" stroke="white" strokeWidth="2.5" strokeLinecap="round"
-                      strokeLinejoin="round" />
-                <path d="M14.25 31.6667H23.75" stroke="white" strokeWidth="2.5" strokeLinecap="round"
-                      strokeLinejoin="round" />
-            </g>
-            <defs>
-                <clipPath id="clip0_1434_3452">
-                    <rect width="38" height="38" fill="white" />
-                </clipPath>
-            </defs>
-        </svg>
-    </div>
-);
+const detectChartData = (text: string): { type: string; data: any[] } | null => {
+    const lowerText = text.toLowerCase();
+    const hasLineKeywords = /line chart|line graph|trend|over time|timeline/i.test(text);
+    const hasBarKeywords = /bar chart|bar graph|comparison|compare/i.test(text);
+    const hasPieKeywords = /pie chart|pie graph|distribution|percentage|proportion/i.test(text);
+
+    try {
+        const jsonMatch = text.match(/```json\s*([\s\S]*?)\s*```/);
+        if (jsonMatch) {
+            const parsed = JSON.parse(jsonMatch[1]);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+                if (hasBarKeywords) return { type: 'bar', data: parsed };
+                if (hasPieKeywords) return { type: 'pie', data: parsed };
+                if (hasLineKeywords) return { type: 'line', data: parsed };
+
+                const keys = Object.keys(parsed[0] || {});
+                const valueKeys = keys.slice(1);
+                if (valueKeys.length === 1) {
+                    const rows = parsed.length;
+                    const preferPie = rows > 0 && rows <= 8;
+                    return { type: preferPie ? 'pie' : 'line', data: parsed };
+                }
+                return { type: 'line', data: parsed };
+            }
+        }
+    } catch (e) { }
+
+    const tableRegex = /\|(.+)\|\n\|[-:\s|]+\|\n((?:\|.+\|\n?)+)/g;
+    const match = tableRegex.exec(text);
+    if (match) {
+        const headers = match[1].split('|').map(h => h.trim()).filter(Boolean);
+        const rows = match[2].trim().split('\n');
+        const data = rows.map(row => {
+            const values = row.split('|').map(v => v.trim()).filter(Boolean);
+            const obj: any = {};
+            headers.forEach((header, i) => {
+                const value = values[i];
+                const numValue = parseFloat(value);
+                obj[header] = isNaN(numValue) ? value : numValue;
+            });
+            return obj;
+        });
+        if (data.length > 0) {
+            let type = 'bar';
+            if (hasPieKeywords) type = 'pie';
+            else if (hasLineKeywords) type = 'line';
+            return { type, data };
+        }
+    }
+    return null;
+};
+
+const groupByDate = (sessions: SessionInfo[], t: T) => {
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const y = new Date(today);
+    y.setDate(y.getDate() - 1);
+
+    const ws = new Date(today);
+    ws.setDate(today.getDate() - today.getDay());
+
+    const lws = new Date(ws);
+    lws.setDate(ws.getDate() - 7);
+
+    const ms = new Date(now.getFullYear(), now.getMonth(), 1);
+    const lms = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+
+    const groups: Record<string, SessionInfo[]> = {
+        [t.today]: [],
+        [t.yesterday]: [],
+        [t.thisWeek]: [],
+        [t.lastWeek]: [],
+        [t.thisMonth]: [],
+        [t.lastMonth]: [],
+        [t.older]: [],
+    };
+
+    sessions.forEach((s) => {
+        const d = new Date(s.lastActivity);
+        const dd = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+        if (dd.getTime() === today.getTime()) groups[t.today].push(s);
+        else if (dd.getTime() === y.getTime()) groups[t.yesterday].push(s);
+        else if (d >= ws && d < today) groups[t.thisWeek].push(s);
+        else if (d >= lws && d < ws) groups[t.lastWeek].push(s);
+        else if (d >= ms && d < ws) groups[t.thisMonth].push(s);
+        else if (d >= lms && d < ms) groups[t.lastMonth].push(s);
+        else groups[t.older].push(s);
+    });
+
+    return Object.entries(groups).filter(([_, list]) => list.length > 0);
+};
 
 // Conversation Item Component
 const ConversationItem: React.FC<{
@@ -290,28 +635,51 @@ const ConversationItem: React.FC<{
 }> = ({ session, isActive, onSelect, onDelete, noTitleText }) => {
     return (
         <div
-            className="conversation-item-new"
+            className={`fa-entry ${isActive ? 'fa-entry-active' : ''}`}
             onClick={onSelect}
-            style={{
-                background: isActive ? '#F0F9FF' : 'transparent',
-            }}
         >
-            <div className="conversation-item-content">
-                {isActive && <div className="conversation-indicator" style={{ background: '#059669' }} />}
-                <div className="conversation-title-text">{session.title || noTitleText}</div>
+            <div className="fa-entry-content">
+                {isActive && <div className="fa-entry-indicator" />}
+                <div className="fa-entry-title-text">{session.title || noTitleText}</div>
             </div>
 
             <button
                 type="button"
-                className="conversation-menu-button"
+                className="fa-entry-menu-btn"
                 onClick={(e) => {
                     e.stopPropagation();
                     onDelete(e);
                 }}
             >
-                <div className="menu-dot" />
-                <div className="menu-dot" />
-                <div className="menu-dot" />
+                <div className="fa-menu-dot" />
+                <div className="fa-menu-dot" />
+                <div className="fa-menu-dot" />
+            </button>
+        </div>
+    );
+};
+
+// Knowledge Doc Item Component
+const KnowledgeDocItem: React.FC<{
+    doc: any;
+    onDelete: (e: React.MouseEvent) => void;
+}> = ({ doc, onDelete }) => {
+    return (
+        <div className="fa-doc-entry">
+            <div className="fa-doc-info">
+                <FileText size={18} className="fa-doc-icon" />
+                <div className="fa-doc-details">
+                    <span className="fa-doc-name">{doc.filename}</span>
+                    <span className="fa-doc-size">{(doc.size_kb).toFixed(1)} KB</span>
+                </div>
+            </div>
+
+            <button
+                type="button"
+                className="fa-doc-trash"
+                onClick={onDelete}
+            >
+                <Trash2 size={16} color="#D02B23" />
             </button>
         </div>
     );
@@ -347,74 +715,45 @@ const XIcon = () => (
     </svg>
 );
 
-// Icône File upload SVG
-const FileUploadIcon = () => (
-    <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 30 30" fill="none">
-        <g clipPath="url(#clip0_1920_8985)">
-            <path d="M15 2.5L15.1462 2.50875C15.4253 2.54165 15.6851 2.6676 15.8837 2.86626C16.0824 3.06493 16.2083 3.32473 16.2413 3.60375L16.25 3.75V8.75L16.2563 8.9375C16.301 9.53271 16.5572 10.0923 16.9786 10.515C17.4 10.9378 17.9587 11.1958 18.5538 11.2425L18.75 11.25H23.75L23.8963 11.2587C24.1753 11.2917 24.4351 11.4176 24.6337 11.6163C24.8324 11.8149 24.9583 12.0747 24.9912 12.3538L25 12.5V23.75C25.0001 24.7065 24.6346 25.6269 23.9784 26.3228C23.3222 27.0188 22.4249 27.4376 21.47 27.4938L21.25 27.5H8.75C7.79349 27.5001 6.87311 27.1346 6.17717 26.4784C5.48124 25.8222 5.06237 24.9249 5.00625 23.97L5 23.75V6.25C4.99995 5.29349 5.36541 4.37311 6.0216 3.67717C6.6778 2.98124 7.57513 2.56237 8.53 2.50625L8.75 2.5H15Z" fill="#BFBFBF" />
-            <path d="M23.75 8.74978H18.75L18.7488 3.74854L23.75 8.74978Z" fill="#BFBFBF" />
-        </g>
-        <defs>
-            <clipPath id="clip0_1920_8985">
-                <rect width="30" height="30" fill="white" />
-            </clipPath>
-        </defs>
-    </svg>
-);
-
-const extractPdfUrlFromContent = (content?: string): string | null => {
-    if (!content) return null;
-    const match = content.match(/\((https?:\/\/[^\s)]+\.pdf[^\s)]*)\)/i);
-    if (match) return match[1];
-    const plain = content.match(/(https?:\/\/[^\s]+\.pdf[^\s]*)/i);
-    if (plain) return plain[1];
-    return null;
-};
-
 // Cartes d'actions rapides
 const QuickActionCards = ({
-    onActionClick,
-    riskLabel,
-    riskPrompt,
-    auditLabel,
-    auditPrompt
-}: {
+                              onActionClick,
+                              riskLabel,
+                              riskPrompt,
+                              auditLabel,
+                              auditPrompt
+                          }: {
     onActionClick: (action: string) => void;
     riskLabel: string;
     riskPrompt: string;
     auditLabel: string;
     auditPrompt: string;
 }) => (
-    <div className="grid grid-cols-2 gap-4 max-w-2xl">
+    <div className="fa-quick-actions-grid">
         <button
             onClick={() => onActionClick(riskPrompt)}
-            className="flex items-center gap-3 p-4 bg-white border border-gray-200 rounded-xl hover:bg-gray-50 transition text-left"
+            className="fa-quick-action-card"
         >
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path d="M14 2H6C5.46957 2 4.96086 2.21071 4.58579 2.58579C4.21071 2.96086 4 3.46957 4 4V20C4 20.5304 4.21071 21.0391 4.58579 21.4142C4.96086 21.7893 5.46957 22 6 22H18C18.5304 22 19.0391 21.7893 19.4142 21.4142C19.7893 21.0391 20 20.5304 20 20V8L14 2Z" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                <path d="M14 2V8H20" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                <path d="M16 13H8" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                <path d="M16 17H8" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                <path d="M10 9H9H8" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                <path d="M14 2H6C5.46957 2 4.96086 2.21071 4.58579 2.58579C4.21071 2.96086 4 3.46957 4 4V20C4 20.5304 4.21071 21.0391 4.58579 21.4142C4.96086 21.7893 5.46957 22 6 22H18C18.5304 22 19.0391 21.7893 19.4142 21.4142C19.7893 21.0391 20 20.5304 20 20V8L14 2Z" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M14 2V8H20" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M16 13H8" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M16 17H8" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M10 9H9H8" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
-            <span className="text-sm text-gray-700">{riskLabel}</span>
+            <span className="fa-quick-action-label">{riskLabel}</span>
         </button>
-
-
-
 
         <button
             onClick={() => onActionClick(auditPrompt)}
-            className="flex items-center gap-3 p-4 bg-white border border-gray-200 rounded-xl hover:bg-gray-50 transition text-left"
+            className="fa-quick-action-card"
         >
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path d="M22 11.08V12C21.9988 14.1564 21.3005 16.2547 20.0093 17.9818C18.7182 19.709 16.9033 20.9725 14.8354 21.5839C12.7674 22.1953 10.5573 22.1219 8.53447 21.3746C6.51168 20.6273 4.78465 19.2461 3.61096 17.4371C2.43727 15.628 1.87979 13.4881 2.02168 11.3363C2.16356 9.18455 2.99721 7.13631 4.39828 5.49706C5.79935 3.85781 7.69279 2.71537 9.79619 2.24013C11.8996 1.7649 14.1003 1.98232 16.07 2.85999" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                <path d="M22 4L12 14.01L9 11.01" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                <path d="M22 11.08V12C21.9988 14.1564 21.3005 16.2547 20.0093 17.9818C18.7182 19.709 16.9033 20.9725 14.8354 21.5839C12.7674 22.1953 10.5573 22.1219 8.53447 21.3746C6.51168 20.6273 4.78465 19.2461 3.61096 17.4371C2.43727 15.628 1.87979 13.4881 2.02168 11.3363C2.16356 9.18455 2.99721 7.13631 4.39828 5.49706C5.79935 3.85781 7.69279 2.71537 9.79619 2.24013C11.8996 1.7649 14.1003 1.98232 16.07 2.85999" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M22 4L12 14.01L9 11.01" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
-            <span className="text-sm text-gray-700">{auditLabel}</span>
+            <span className="fa-quick-action-label">{auditLabel}</span>
         </button>
-
-
     </div>
 );
 
@@ -426,6 +765,7 @@ const translations = {
     Français: {
         loading: "Chargement...",
         history: "Historique",
+        knowledgeBase: "Base de Connaissance",
         searchPlaceholder: "Rechercher une analyse...",
         newConversation: "Nouvelle analyse",
         today: "Aujourd'hui",
@@ -436,18 +776,25 @@ const translations = {
         lastMonth: "Mois dernier",
         older: "Plus ancien",
         noConversations: "Aucune analyse trouvée !",
+        noDocuments: "Aucun document trouvé !",
         startConversation: "Démarrez votre première analyse<br />dans le panneau de droite.",
         deleteAllConversations: "Supprimer toutes les analyses",
-        welcomeMessage: "Bienvenue dans Finance Agent - Intelligence Pro 👋",
+        welcomeMessage: "Bonjour ! Je suis votre Agent Financier, spécialisé dans l'analyse de données et la visualisation interactive.",
         placeholder: "Posez votre question financière ici...",
         agentTitle: "Agent Financier",
         thinking: "Analyse en cours...",
+        thinkingSteps: [
+            "Analyse de votre demande...",
+            "Recherche de contexte...",
+            "Vérification des données...",
+            "Consultation de la base RAG...",
+            "Génération de la réponse..."
+        ],
         processing: "Traitement du fichier...",
         download: "Télécharger",
         downloaded: "Téléchargé",
         deleteConversation: "Voulez-vous vraiment supprimer cette analyse ?",
         noTitle: "Analyse sans titre",
-        formatAccepted: "Formats de fichier acceptés: .xlsx, .xls, .csv",
         error: "Erreur",
         serviceUnavailable: "Service temporairement indisponible. Veuillez réessayer.",
         downloadError: "Échec du téléchargement",
@@ -466,9 +813,14 @@ const translations = {
         welcomeTitle: "Bienvenue dans votre Espace d'Intelligence Financière !",
         welcomeSubtitle: "Comment puis-je vous aider aujourd'hui ?",
         profileAlt: "Profil",
-        attachFileTitle: "Attacher un fichier",
+        attachFileTitle: "Attacher un fichier Excel/CSV",
+        attachPdfTitle: "Alimenter la Base de Connaissance (PDF)",
         sendMessageTitle: "Envoyer le message",
         removeFileTitle: "Supprimer le fichier",
+        formatAccepted: "Excel/CSV: .xlsx, .xls, .csv",
+        pdfFormatAccepted: "Base de Connaissance: .pdf",
+        pdfUploadSuccess: "indexé avec succès dans la base de connaissance",
+        pdfUploadError: "Échec de l'indexation du PDF",
         analysisNotFound: "Analyse introuvable.",
         analyzeFile: "Analyse ce fichier",
         fileUploaded: "Fichier uploadé",
@@ -484,6 +836,7 @@ const translations = {
     English: {
         loading: "Loading...",
         history: "History",
+        knowledgeBase: "Knowledge Base",
         searchPlaceholder: "Search an analysis...",
         newConversation: "New analysis",
         today: "Today",
@@ -494,18 +847,25 @@ const translations = {
         lastMonth: "Last month",
         older: "Older",
         noConversations: "No analysis found!",
+        noDocuments: "No documents found !",
         startConversation: "Start your first analysis<br />in the right panel.",
         deleteAllConversations: "Delete all analyses",
-        welcomeMessage: "Welcome to Finance Agent - Pro Intelligence 👋",
+        welcomeMessage: "Hello! I'm your Financial Agent, specialized in data analysis and interactive visualization.",
         placeholder: "Ask your financial question here...",
         agentTitle: "Financial Agent",
-        thinking: "Analysis in progress...",
+        thinking: "Analyzing...",
+        thinkingSteps: [
+            "Analyzing your request...",
+            "Checking context...",
+            "Verifying data...",
+            "Consulting RAG database...",
+            "Finalizing response..."
+        ],
         processing: "File processing...",
         download: "Download",
         downloaded: "Downloaded",
         deleteConversation: "Do you really want to delete this analysis?",
         noTitle: "Untitled analysis",
-        formatAccepted: "Accepted file formats: .xlsx, .xls, .csv",
         error: "Error",
         serviceUnavailable: "Service temporarily unavailable. Please try again.",
         downloadError: "Download failed",
@@ -524,9 +884,14 @@ const translations = {
         welcomeTitle: "Welcome to your Financial Intelligence Space!",
         welcomeSubtitle: "How can I help you today?",
         profileAlt: "Profile",
-        attachFileTitle: "Attach a file",
+        attachFileTitle: "Attach Excel/CSV file",
+        attachPdfTitle: "Feed Knowledge Base (PDF)",
         sendMessageTitle: "Send message",
         removeFileTitle: "Remove file",
+        formatAccepted: "Excel/CSV: .xlsx, .xls, .csv",
+        pdfFormatAccepted: "Knowledge Base: .pdf",
+        pdfUploadSuccess: "successfully indexed in knowledge base",
+        pdfUploadError: "PDF indexing failed",
         analysisNotFound: "Analysis not found.",
         analyzeFile: "Analyze this file",
         fileUploaded: "File uploaded",
@@ -538,222 +903,463 @@ const translations = {
         chartMetricsLabel: "Financial metrics",
         kb: "KB",
         mb: "MB"
-    },
-    Espagnol: {
-        loading: "Cargando...",
-        history: "Historial",
-        searchPlaceholder: "Buscar un análisis...",
-        newConversation: "Nuevo análisis",
-        today: "Hoy",
-        yesterday: "Ayer",
-        thisWeek: "Esta semana",
-        lastWeek: "La semana pasada",
-        thisMonth: "Este mes",
-        lastMonth: "Mes pasado",
-        older: "Más antiguo",
-        noConversations: "¡No se encontraron análisis!",
-        startConversation: "Inicie su primer análisis<br />en el panel derecho.",
-        deleteAllConversations: "Eliminar todos los análisis",
-        welcomeMessage: "Bienvenido a Finance Agent - Inteligencia Pro 👋",
-        placeholder: "Haga su pregunta financiera aquí...",
-        agentTitle: "Agente Financiero",
-        thinking: "Análisis en curso...",
-        processing: "Procesando archivo...",
-        download: "Descargar",
-        downloaded: "Descargado",
-        deleteConversation: "¿Realmente desea eliminar este análisis?",
-        noTitle: "Análisis sin título",
-        formatAccepted: "Formatos de archivo aceptados: .xlsx, .xls, .csv",
-        error: "Error",
-        serviceUnavailable: "Servicio temporalmente no disponible. Inténtelo de nuevo.",
-        downloadError: "Error al descargar",
-        uploadError: "Solo se aceptan archivos Excel/CSV",
-        uploadSuccess: "cargado correctamente",
-        deleteSuccess: "eliminado",
-        errorLoading: "No se pudieron cargar los análisis",
-        errorDeleting: "Error al eliminar",
-        ragActive: "Inteligencia Pro",
-        copy: "Copiar",
-        copied: "¡Copiado!",
-        quickActionRiskLabel: "Detección de riesgos",
-        quickActionRiskPrompt: "Analizar un estado financiero",
-        quickActionAuditLabel: "Auditoría de ratios",
-        quickActionAuditPrompt: "Auditoría financiera",
-        welcomeTitle: "¡Bienvenido a su Espacio de Inteligencia Financiera!",
-        welcomeSubtitle: "¿Cómo puedo ayudarle hoy?",
-        profileAlt: "Perfil",
-        attachFileTitle: "Adjuntar un archivo",
-        sendMessageTitle: "Enviar mensaje",
-        removeFileTitle: "Eliminar archivo",
-        analysisNotFound: "Análisis no encontrado.",
-        analyzeFile: "Analiza este archivo",
-        fileUploaded: "Archivo cargado",
-        analysisComplete: "Análisis completado con éxito.",
-        reportFilename: (date: string) => `Informe_Finanzas_${date}.pdf`,
-        reportFilenameDetailed: (date: string) => `Informe_Inteligencia_Finanzas_${date}.pdf`,
-        downloadReportLabel: "Descargar informe PDF",
-        reportHeaderLabel: "Finance Intelligence Pro",
-        chartMetricsLabel: "Métricas financieras",
-        kb: "KB",
-        mb: "MB"
-    },
-    Deutsch: {
-        loading: "Wird geladen...",
-        history: "Verlauf",
-        searchPlaceholder: "Analyse suchen...",
-        newConversation: "Neue Analyse",
-        today: "Heute",
-        yesterday: "Gestern",
-        thisWeek: "Diese Woche",
-        lastWeek: "Letzte Woche",
-        thisMonth: "Dieser Monat",
-        lastMonth: "Letzter Monat",
-        older: "Älter",
-        noConversations: "Keine Analysen gefunden!",
-        startConversation: "Starten Sie Ihre erste Analyse<br />im rechten Bereich.",
-        deleteAllConversations: "Alle Analysen löschen",
-        welcomeMessage: "Willkommen bei Finance Agent - Pro Intelligence 👋",
-        placeholder: "Stellen Sie hier Ihre Finanzfrage...",
-        agentTitle: "Finanzagent",
-        thinking: "Analyse läuft...",
-        processing: "Datei wird verarbeitet...",
-        download: "Herunterladen",
-        downloaded: "Heruntergeladen",
-        deleteConversation: "Möchten Sie diese Analyse wirklich löschen?",
-        noTitle: "Analyse ohne Titel",
-        formatAccepted: "Akzeptierte Dateiformate: .xlsx, .xls, .csv",
-        error: "Fehler",
-        serviceUnavailable: "Dienst vorübergehend nicht verfügbar. Bitte versuchen Sie es erneut.",
-        downloadError: "Download fehlgeschlagen",
-        uploadError: "Nur Excel/CSV-Dateien sind zulässig",
-        uploadSuccess: "erfolgreich hochgeladen",
-        deleteSuccess: "gelöscht",
-        errorLoading: "Analysen konnten nicht geladen werden",
-        errorDeleting: "Fehler beim Löschen",
-        ragActive: "Pro Intelligence",
-        copy: "Kopieren",
-        copied: "Kopiert!",
-        quickActionRiskLabel: "Risikodetektion",
-        quickActionRiskPrompt: "Finanzbericht analysieren",
-        quickActionAuditLabel: "Kennzahlen-Audit",
-        quickActionAuditPrompt: "Finanzaudit",
-        welcomeTitle: "Willkommen in Ihrem Finanzintelligenz-Bereich!",
-        welcomeSubtitle: "Wie kann ich Ihnen heute helfen?",
-        profileAlt: "Profil",
-        attachFileTitle: "Datei anhängen",
-        sendMessageTitle: "Nachricht senden",
-        removeFileTitle: "Datei entfernen",
-        analysisNotFound: "Analyse nicht gefunden.",
-        analyzeFile: "Diese Datei analysieren",
-        fileUploaded: "Datei hochgeladen",
-        analysisComplete: "Analyse erfolgreich abgeschlossen.",
-        reportFilename: (date: string) => `Finanzbericht_${date}.pdf`,
-        reportFilenameDetailed: (date: string) => `Finanzbericht_Intelligenz_${date}.pdf`,
-        downloadReportLabel: "PDF-Bericht herunterladen",
-        reportHeaderLabel: "Finance Intelligence Pro",
-        chartMetricsLabel: "Finanzkennzahlen",
-        kb: "KB",
-        mb: "MB"
     }
 };
 
-export default function FinanceAgentInterface() {
-    // Auth
+const FinanceAgentInterface: React.FC = () => {
     const { userId, isAuthenticated } = useKeycloakUser();
-    const navigate = useNavigate();
 
-    const [messages, setMessages] = useState<Message[]>(() => {
-        const language = getSelectedLanguage();
-        const initialTranslations = translations[language as keyof typeof translations] || translations.Français;
-        return [
-            {
-                role: "assistant",
-                content: initialTranslations.welcomeMessage,
-                timestamp: new Date(),
-            },
-        ];
-    });
+    const [lang, setLang] = useState(() => langKey(localStorage.getItem("selectedLanguage")));
+    const t = dict[lang] || dict.Français;
+
+    const [messages, setMessages] = useState<Message[]>([
+        { role: "assistant", content: t.welcomeMessage, timestamp: new Date() },
+    ]);
     const [input, setInput] = useState("");
     const [file, setFile] = useState<File | null>(null);
+    const [pdfFile, setPdfFile] = useState<File | null>(null);
     const [sessionId, setSessionId] = useState<string | null>(null);
     const [uploading, setUploading] = useState(false);
+    const [uploadingPdf, setUploadingPdf] = useState(false);
+    const [streaming, setStreaming] = useState(false);
     const [thinking, setThinking] = useState(false);
+
+    const [showWelcome, setShowWelcome] = useState(true);
     const [sessions, setSessions] = useState<SessionInfo[]>([]);
     const [showHistorySidebar, setShowHistorySidebar] = useState(false);
+    const [loadingHistory, setLoadingHistory] = useState(false);
     const [searchQuery, setSearchQuery] = useState("");
-    const [expandedGroups, setExpandedGroups] = useState<Set<string>>(
-        () => new Set([translations[getSelectedLanguage() as keyof typeof translations]?.today || translations.Français.today])
-    );
+    const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set([t.today]));
     const [showHistoryMenu, setShowHistoryMenu] = useState(false);
-    const [notification, setNotification] = useState<{
-        type: "success" | "error";
-        message: string;
-    } | null>(null);
-    const [downloadingFiles, setDownloadingFiles] = useState<Set<string>>(new Set());
-    const [downloadedFiles, setDownloadedFiles] = useState<Set<string>>(new Set());
-    const [isFirstUserMessage, setIsFirstUserMessage] = useState(true);
-    const [showWelcomeScreen, setShowWelcomeScreen] = useState(true);
 
-    // État pour la photo de profil de l'utilisateur
-    const [userProfile, setUserProfile] = useState<{
-        firstName?: string;
-        lastName?: string;
-    }>({});
+    const [activeSidebarTab, setActiveSidebarTab] = useState<'history' | 'knowledge'>('history');
+    const [ragDocs, setRagDocs] = useState<RagDocument[]>([]);
+    const [isLoadingRag, setIsLoadingRag] = useState(false);
+
+    const [notification, setNotification] = useState<{ type: "success" | "error"; message: string } | null>(null);
+    const [userProfile, setUserProfile] = useState<{ firstName?: string; lastName?: string }>({});
     const [profileImage, setProfileImage] = useState<string | null>(null);
-
-    // État pour la langue actuelle
-    const [currentLanguage, setCurrentLanguage] = useState(getSelectedLanguage());
 
     const messagesEndRef = useRef<HTMLDivElement>(null);
     const textareaRef = useRef<HTMLTextAreaElement>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
+    const pdfInputRef = useRef<HTMLInputElement>(null);
 
-    const t = translations[currentLanguage as keyof typeof translations] || translations.Français;
+    const quickActions = useMemo(() => [
+        { label: t.quickOneLabel, prompt: t.quickOnePrompt, icon: TrendingUp },
+        { label: t.quickTwoLabel, prompt: t.quickTwoPrompt, icon: BarChart3 },
+        { label: t.quickThreeLabel, prompt: t.quickThreePrompt, icon: DollarSign },
+        { label: t.quickFourLabel, prompt: t.quickFourPrompt, icon: PieChart },
+    ], [t]);
 
-    const renderCodeBlock = (props: any) => (
-        <CodeBlock {...props} copyLabel={t.copy} copiedLabel={t.copied} />
-    );
+    const initials = () =>
+        ((userProfile.firstName?.[0] || "") + (userProfile.lastName?.[0] || "")).toUpperCase() || "U";
 
-    // Fonction helper pour obtenir les initiales
-    const getInitialsFromName = () => {
-        if (!userProfile.firstName && !userProfile.lastName) return 'U';
-        const first = userProfile.firstName?.charAt(0) || '';
-        const last = userProfile.lastName?.charAt(0) || '';
-        return (first + last).toUpperCase() || 'U';
+    const notify = (type: "success" | "error", message: string) => {
+        setNotification({ type, message });
+        setTimeout(() => setNotification(null), 5000);
     };
 
-    useEffect(() => {
-        const handleStorageChange = () => {
-            const lang = getSelectedLanguage();
-            setCurrentLanguage(lang);
-            setExpandedGroups(new Set([translations[lang as keyof typeof translations]?.today || translations.Français.today]));
-        };
+    const loadSessions = async () => {
+        try {
+            const sessionList = await financeAgentService.getSessions();
+            setSessions(sessionList);
+        } catch (error) {
+            console.log("Erreur chargement sessions:", error);
+        }
+    };
 
-        window.addEventListener('storage', handleStorageChange);
+    const loadRagDocs = async () => {
+        setIsLoadingRag(true);
+        try {
+            const docs = await financeAgentService.listRagDocuments();
+            setRagDocs(docs);
+        } catch (error) {
+            console.error("Error loading RAG docs:", error);
+        } finally {
+            setIsLoadingRag(false);
+        }
+    };
 
-        const interval = setInterval(() => {
-            const lang = getSelectedLanguage();
-            if (lang !== currentLanguage) {
-                setCurrentLanguage(lang);
-                setExpandedGroups(new Set([translations[lang as keyof typeof translations]?.today || translations.Français.today]));
+    const createNewSession = async () => {
+        setSessionId(null);
+        setShowWelcome(true);
+        setShowHistorySidebar(false);
+        setMessages([{ role: "assistant", content: t.welcomeMessage, timestamp: new Date() }]);
+        await loadSessions();
+    };
+
+    const loadSession = async (sessionIdToLoad: string) => {
+        if (sessionIdToLoad === "new") {
+            await createNewSession();
+            return;
+        }
+
+        setLoadingHistory(true);
+        setShowHistorySidebar(false);
+        setShowWelcome(false);
+
+        try {
+            const history = await financeAgentService.getHistory(sessionIdToLoad);
+            const formattedMessages: Message[] = history.messages.map((msg: any) => {
+                // Vérifier si c'est un message de fichier
+                if (msg.file_info) {
+                    return {
+                        role: msg.role as "user" | "assistant",
+                        content: msg.content,
+                        timestamp: new Date(),
+                        isFileMessage: true,
+                        fileInfo: msg.file_info
+                    };
+                }
+
+                // Message normal
+                const { cleanContent, charts, sources } = parseMarkers(msg.content || "");
+                return {
+                    role: msg.role as "user" | "assistant",
+                    content: cleanContent,
+                    fullContent: msg.content,
+                    kpis: msg.kpis,
+                    pdfUrl: msg.pdf_url,
+                    timestamp: new Date(),
+                    charts: charts,
+                    sources: sources,
+                    downloadUrl: msg.download_url,
+                    filename: msg.filename
+                };
+            });
+
+            if (history.charts && history.charts.length > 0 && formattedMessages.length > 0) {
+                for (let i = formattedMessages.length - 1; i >= 0; i--) {
+                    if (formattedMessages[i].role === 'assistant') {
+                        if (!formattedMessages[i].charts || formattedMessages[i].charts?.length === 0) {
+                            formattedMessages[i].charts = history.charts;
+                        }
+                        break;
+                    }
+                }
             }
-        }, 500);
 
-        return () => {
-            window.removeEventListener('storage', handleStorageChange);
-            clearInterval(interval);
+            setMessages(formattedMessages.length > 0 ? formattedMessages : [{
+                role: "assistant",
+                content: t.welcomeMessage,
+                timestamp: new Date()
+            }]);
+            setSessionId(sessionIdToLoad);
+        } catch {
+            setMessages([{ role: "assistant", content: t.analysisNotFound, timestamp: new Date() }]);
+            setSessionId(null);
+        } finally {
+            setLoadingHistory(false);
+        }
+    };
+
+    const deleteSession = async (id: string, e: React.MouseEvent) => {
+        e.stopPropagation();
+        if (!window.confirm(t.deleteConfirm)) return;
+
+        try {
+            const updated = sessions.filter(s => s.id !== id);
+            setSessions(updated);
+            if (sessionId === id) await createNewSession();
+            notify("success", t.deleteSuccess);
+        } catch (error) {
+            notify("error", t.deleteError);
+        }
+    };
+
+    const deleteAll = async () => {
+        try {
+            setSessions([]);
+            if (sessionId) await createNewSession();
+            setShowHistoryMenu(false);
+            notify("success", t.allDeleted);
+        } catch (error) {
+            notify("error", t.deleteError);
+        }
+    };
+
+    const handleStreamChunk = (chunk: string, assistantMsgId: number) => {
+        setMessages(prev => {
+            const next = [...prev];
+            const msgIndex = next.findIndex(m => m.id === assistantMsgId);
+            if (msgIndex === -1) return next;
+
+            const msg = { ...next[msgIndex] };
+            let currentFullContent = msg.fullContent || "";
+            let newFullContent = currentFullContent + chunk;
+            msg.fullContent = newFullContent;
+
+            const { cleanContent, charts, sources } = parseMarkers(newFullContent);
+            msg.content = cleanContent;
+            if (charts) msg.charts = charts;
+            if (sources) msg.sources = sources;
+
+            next[msgIndex] = msg;
+            return next;
+        });
+    };
+
+    const sendMessage = async () => {
+        if ((!input.trim() && !file) || uploading || thinking || streaming) return;
+
+        setShowWelcome(false);
+
+        if (file) {
+            // Pour un fichier seul, on appelle handleFileUpload sans paramètre
+            handleFileUpload();
+            return;
+        }
+
+        const userMsg = input.trim();
+        setMessages(prev => [...prev, {
+            role: "user",
+            content: userMsg,
+            timestamp: new Date(),
+        }]);
+        setInput("");
+
+        const assistantMsgId = Date.now();
+        const placeholderMsg: Message = {
+            role: "assistant",
+            content: "",
+            timestamp: new Date(),
+            id: assistantMsgId
         };
-    }, [currentLanguage]);
+        setMessages(prev => [...prev, placeholderMsg]);
+        setStreaming(true);
+        setThinking(true);
 
-    useEffect(() => {
-        messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-    }, [messages, thinking, uploading]);
+        try {
+            if (!sessionId) {
+                const response = await financeAgentService.startSession(
+                    userMsg,
+                    undefined,
+                    true,
+                    (chunk) => handleStreamChunk(chunk, assistantMsgId)
+                );
+                setSessionId(response.conversation_id);
+                await loadSessions();
+            } else {
+                await financeAgentService.sendMessage(
+                    userMsg,
+                    sessionId,
+                    undefined,
+                    true,
+                    (chunk) => handleStreamChunk(chunk, assistantMsgId)
+                );
+            }
 
+            setMessages(prev => {
+                const next = [...prev];
+                const idx = next.findIndex(m => m.id === assistantMsgId);
+                if (idx !== -1) {
+                    delete next[idx].id;
+                }
+                return next;
+            });
+
+        } catch (error: any) {
+            const errorMsg = error.message || t.serviceError;
+            setMessages(prev => {
+                const filtered = prev.filter(m => m.id !== assistantMsgId);
+                return [...filtered, {
+                    role: "assistant",
+                    content: `❌ Erreur\n\n${errorMsg}`,
+                    timestamp: new Date(),
+                }];
+            });
+        } finally {
+            setStreaming(false);
+            setThinking(false);
+        }
+    };
+
+    const handleFileUpload = async (userMessage?: string) => {
+        if (!file || uploading || streaming) return;
+
+        const fileToUpload = file;
+        // On garde t.analyzeFile pour l'API uniquement
+        const apiMessage = t.analyzeFile;
+
+        setUploading(true);
+        setFile(null);
+        setInput("");
+
+        // Créer un message utilisateur avec les infos du fichier - SANS contenu texte
+        const userMsg: Message = {
+            role: "user",
+            timestamp: new Date(),
+            isFileMessage: true,
+            fileInfo: {
+                name: fileToUpload.name,
+                size: fileToUpload.size,
+                type: fileToUpload.name.endsWith('.csv') ? 'csv' : 'excel',
+                rowCount: 1051, // Ces valeurs viendraient de l'API
+                colCount: 31
+            }
+        };
+        // NE PAS AJOUTER de contenu texte
+
+        setMessages(prev => [...prev, userMsg]);
+
+        const assistantMsgId = Date.now();
+        const placeholderMsg: Message = {
+            role: "assistant",
+            content: "",
+            timestamp: new Date(),
+            id: assistantMsgId
+        };
+        setMessages(prev => [...prev, placeholderMsg]);
+        setStreaming(true);
+        setThinking(true);
+
+        try {
+            let response;
+            if (sessionId) {
+                response = await financeAgentService.sendMessage(
+                    apiMessage, // On envoie t.analyzeFile à l'API
+                    sessionId,
+                    fileToUpload,
+                    true,
+                    (chunk) => handleStreamChunk(chunk, assistantMsgId)
+                );
+            } else {
+                response = await financeAgentService.startSession(
+                    apiMessage, // On envoie t.analyzeFile à l'API
+                    fileToUpload,
+                    true,
+                    (chunk) => handleStreamChunk(chunk, assistantMsgId)
+                );
+                setSessionId(response.conversation_id);
+                await loadSessions();
+            }
+
+            setMessages(prev => {
+                const next = [...prev];
+                const idx = next.findIndex(m => m.id === assistantMsgId);
+                if (idx !== -1) {
+                    delete next[idx].id;
+                }
+                return next;
+            });
+
+            notify("success", `${fileToUpload.name} ${t.uploadSuccess}`);
+
+        } catch (error: any) {
+            const errorMsg = error.message || t.uploadError;
+            setMessages(prev => {
+                const filtered = prev.filter(m => m.id !== assistantMsgId);
+                return [...filtered, {
+                    role: "assistant",
+                    content: `❌ Erreur\n\n${errorMsg}`,
+                    timestamp: new Date(),
+                }];
+            });
+            notify("error", errorMsg);
+        } finally {
+            setUploading(false);
+            setStreaming(false);
+            setThinking(false);
+        }
+    };
+
+    const handlePdfUpload = async (pdfToUpload: File) => {
+        if (uploadingPdf) return;
+        setUploadingPdf(true);
+
+        try {
+            const result = await financeAgentService.uploadRagDocument(pdfToUpload);
+            notify("success", `${pdfToUpload.name} — ${result.chunks_created} chunks ${t.pdfUploadSuccess}`);
+            await loadRagDocs();
+        } catch (error: any) {
+            const errorMsg = error.message || t.pdfUploadError;
+            notify("error", `❌ ${errorMsg}`);
+        } finally {
+            setUploadingPdf(false);
+            if (pdfInputRef.current) pdfInputRef.current.value = "";
+        }
+    };
+
+    const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        if (e.target.files?.[0]) {
+            const selectedFile = e.target.files[0];
+            const allowed = [
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                "application/vnd.ms-excel",
+                "text/csv",
+                "application/csv"
+            ];
+
+            if (!allowed.includes(selectedFile.type)) {
+                notify("error", t.uploadError);
+                e.target.value = "";
+                return;
+            }
+
+            setFile(selectedFile);
+            e.target.value = "";
+        }
+    };
+
+    const handlePdfFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        if (e.target.files?.[0]) {
+            const selectedFile = e.target.files[0];
+            if (!selectedFile.name.toLowerCase().endsWith('.pdf')) {
+                notify("error", t.pdfUploadError);
+                e.target.value = "";
+                return;
+            }
+            handlePdfUpload(selectedFile);
+            e.target.value = "";
+        }
+    };
+
+    const handleKeyPress = (e: React.KeyboardEvent) => {
+        if (e.key === "Enter" && !e.shiftKey) {
+            e.preventDefault();
+            sendMessage();
+        }
+    };
+
+    const quick = (text: string) => {
+        setInput(text);
+        setTimeout(() => {
+            if (!textareaRef.current) return;
+            textareaRef.current.focus();
+            textareaRef.current.selectionStart = text.length;
+            textareaRef.current.selectionEnd = text.length;
+        }, 40);
+    };
+
+    const truncateFileName = (filename: string, maxLength: number = 20) => {
+        if (filename.length <= maxLength) return filename;
+        const extension = filename.split('.').pop();
+        const nameWithoutExt = filename.substring(0, filename.lastIndexOf('.'));
+        const truncated = nameWithoutExt.substring(0, maxLength - 3 - (extension?.length || 0));
+        return `${truncated}...${extension ? `.${extension}` : ''}`;
+    };
+
+    const formatFileSize = (sizeKb: number) => {
+        if (sizeKb < 1024) {
+            return `${Math.round(sizeKb)} ${t.kb}`;
+        }
+        return `${(sizeKb / 1024).toFixed(1)} ${t.mb}`;
+    };
+
+    const filtered = searchQuery.trim()
+        ? sessions.filter((s) => `${s.title} ${s.preview}`.toLowerCase().includes(searchQuery.toLowerCase()))
+        : sessions;
+
+    const grouped = useMemo(() => groupByDate(filtered, t), [filtered, t]);
+
+    // Load initial data
     useEffect(() => {
         loadSessions();
+        loadRagDocs();
     }, []);
 
-    // Charger le profil utilisateur
+    // Load user profile
     useEffect(() => {
         const loadUserProfile = async () => {
             if (!userId) return;
@@ -768,2055 +1374,453 @@ export default function FinanceAgentInterface() {
                 console.error("Erreur chargement profil:", err);
             }
         };
-
         loadUserProfile();
     }, [userId]);
 
-    const loadSessions = async () => {
-        try {
-            const sessionList = await financeAgentService.getSessions();
-            setSessions(sessionList);
-        } catch (error) {
-            console.log("Erreur chargement sessions:", error);
-        }
-    };
+    // Scroll to bottom
+    useEffect(() => {
+        messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    }, [messages, thinking, showWelcome]);
 
-    const showNotification = (type: "success" | "error", message: string) => {
-        setNotification({ type, message });
-        setTimeout(() => setNotification(null), 5000);
-    };
-
-    const groupSessionsByDate = (sessions: SessionInfo[]) => {
-        const now = new Date();
-        const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-        const yesterday = new Date(today);
-        yesterday.setDate(yesterday.getDate() - 1);
-
-        const thisWeekStart = new Date(today);
-        thisWeekStart.setDate(today.getDate() - today.getDay());
-
-        const lastWeekStart = new Date(thisWeekStart);
-        lastWeekStart.setDate(thisWeekStart.getDate() - 7);
-
-        const thisMonthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-        const lastMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-
-        const groups: { [key: string]: SessionInfo[] } = {
-            [t.today]: [],
-            [t.yesterday]: [],
-            [t.thisWeek]: [],
-            [t.lastWeek]: [],
-            [t.thisMonth]: [],
-            [t.lastMonth]: [],
-            [t.older]: []
+    // Language sync
+    useEffect(() => {
+        const onStorage = () => setLang(langKey(localStorage.getItem("selectedLanguage")));
+        window.addEventListener("storage", onStorage);
+        const i = setInterval(() => onStorage(), 500);
+        return () => {
+            window.removeEventListener("storage", onStorage);
+            clearInterval(i);
         };
+    }, []);
 
-        sessions.forEach(session => {
-            const sessionDate = new Date(session.lastActivity);
-            const sessionDateOnly = new Date(sessionDate.getFullYear(), sessionDate.getMonth(), sessionDate.getDate());
-
-            if (sessionDateOnly.getTime() === today.getTime()) {
-                groups[t.today].push(session);
-            } else if (sessionDateOnly.getTime() === yesterday.getTime()) {
-                groups[t.yesterday].push(session);
-            } else if (sessionDate >= thisWeekStart && sessionDate < today) {
-                groups[t.thisWeek].push(session);
-            } else if (sessionDate >= lastWeekStart && sessionDate < thisWeekStart) {
-                groups[t.lastWeek].push(session);
-            } else if (sessionDate >= thisMonthStart && sessionDate < thisWeekStart) {
-                groups[t.thisMonth].push(session);
-            } else if (sessionDate >= lastMonthStart && sessionDate < thisMonthStart) {
-                groups[t.lastMonth].push(session);
-            } else {
-                groups[t.older].push(session);
-            }
-        });
-
-        return Object.entries(groups).filter(([_, sessions]) => sessions.length > 0);
-    };
-
-    const filterSessions = (sessions: SessionInfo[]) => {
-        if (!searchQuery.trim()) return sessions;
-
-        const query = searchQuery.toLowerCase();
-        return sessions.filter(session =>
-            session.title.toLowerCase().includes(query) ||
-            session.preview.toLowerCase().includes(query)
-        );
-    };
-
-    const createNewSession = async () => {
-        setShowHistorySidebar(false);
-        setSessionId(null);
-        setIsFirstUserMessage(true);
-        setShowWelcomeScreen(true);
-        setMessages([{
-            role: "assistant",
-            content: t.welcomeMessage,
-            timestamp: new Date(),
-        }]);
-        await loadSessions();
-    };
-
-    const loadSession = async (sessionIdToLoad: string) => {
-        if (sessionIdToLoad === "new") {
-            await createNewSession();
-            return;
+    useEffect(() => {
+        setExpandedGroups(new Set([t.today]));
+        if (!sessionId && showWelcome) {
+            setMessages([{ role: "assistant", content: t.welcomeMessage, timestamp: new Date() }]);
         }
+    }, [t.today, t.welcomeMessage, sessionId, showWelcome]);
 
-        setShowHistorySidebar(false);
-        setIsFirstUserMessage(false);
-        setShowWelcomeScreen(false);
+    useEffect(() => {
+        const handleClickOutside = (event: MouseEvent) => {
+            const menuContainer = document.getElementById('fa-history-menu-container');
+            if (menuContainer && !menuContainer.contains(event.target as Node)) {
+                setShowHistoryMenu(false);
+            }
+        };
+        if (showHistoryMenu) {
+            document.addEventListener('mousedown', handleClickOutside);
+        }
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, [showHistoryMenu]);
 
+    const handleDownload = (url: string, filename: string) => {
+        window.open(url, '_blank');
+    };
+
+    // Fonction pour détecter si un contenu est une URL de rapport
+    const isReportUrl = (href: string) => {
+        if (!href) return false;
+        return href.includes('/api/finance/') && href.toLowerCase().includes('.pdf');
+    };
+
+    const getFilenameFromHref = (href: string) => {
         try {
-            const history = await financeAgentService.getHistory(sessionIdToLoad);
-            const formattedMessages: Message[] = history.messages.map(msg => ({
-                role: msg.role as "user" | "assistant",
-                content: msg.content,
-                kpis: msg.kpis,
-                pdfUrl: msg.pdf_url,
-                timestamp: new Date(),
-            }));
-            setMessages(formattedMessages.length > 0 ? formattedMessages : [{
-                role: "assistant",
-                content: t.welcomeMessage,
-                timestamp: new Date()
-            }]);
-            setSessionId(sessionIdToLoad);
+            const url = new URL(href, window.location.origin);
+            const last = url.pathname.split('/').pop() || 'rapport.pdf';
+            return decodeURIComponent(last);
         } catch {
-            setMessages([{ role: "assistant", content: t.analysisNotFound, timestamp: new Date() }]);
-            setSessionId(null);
+            const last = href.split('/').pop() || 'rapport.pdf';
+            return decodeURIComponent(last);
         }
     };
-
-    const handleDownload = async (url: string, filename: string, kpis?: Record<string, any>) => {
-        if (downloadingFiles.has(filename)) return;
-
-        setDownloadingFiles(prev => new Set(prev).add(filename));
-        setDownloadedFiles(prev => new Set(prev));
-
-        try {
-            const headers: HeadersInit = {};
-            if (keycloak.authenticated && keycloak.token) {
-                headers["Authorization"] = `Bearer ${keycloak.token}`;
-            }
-
-            const response = await fetch(url, { headers });
-            const contentType = response.headers.get("content-type");
-
-            if (contentType && contentType.includes("application/json")) {
-                const json = await response.json();
-                throw new Error(json.detail || t.downloadError);
-            }
-
-            if (!response.ok) {
-                throw new Error(`HTTP error! status: ${response.status}`);
-            }
-
-            const blob = await response.blob();
-
-            // Ajouter le logo MSAI si c'est un PDF et générer des graphiques si KPIs existent
-            if (blob.type === 'application/pdf') {
-                try {
-                    const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib');
-                    const arrayBuffer = await blob.arrayBuffer();
-                    const pdfDoc = await PDFDocument.load(arrayBuffer);
-
-                    // Ajouter le logo MSAI à la première page
-                    try {
-                        const logoResponse = await fetch('/MSAI.png');
-                        if (logoResponse.ok) {
-                            const logoBytes = await logoResponse.arrayBuffer();
-                            const logoImage = await pdfDoc.embedPng(logoBytes);
-
-                            const pages = pdfDoc.getPages();
-                            const firstPage = pages[0];
-                            const { width, height } = firstPage.getSize();
-
-                            firstPage.drawImage(logoImage, {
-                                x: width - 70,
-                                y: height - 40,
-                                width: 50,
-                                height: 25,
-                            });
-
-                            const helveticaFont = await pdfDoc.embedFont(StandardFonts.Helvetica);
-                            firstPage.drawText(t.reportHeaderLabel, {
-                                x: width - 200,
-                                y: height - 70,
-                                size: 10,
-                                font: helveticaFont,
-                                color: rgb(0.07, 0.56, 0.41),
-                            });
-
-                            firstPage.drawLine({
-                                start: { x: 40, y: height - 80 },
-                                end: { x: width - 40, y: height - 80 },
-                                thickness: 1,
-                                color: rgb(0.9, 0.9, 0.9),
-                            });
-                        }
-                    } catch (logoError) {
-                        console.warn('Logo non trouvé, PDF généré sans logo');
-                    }
-
-                    // === Forcer l'ajout de graphes ===
-                    if (kpis) {
-                        const numericKPIs = Object.entries(kpis).filter(([_, v]) => typeof v === "number");
-                        if (numericKPIs.length > 0) {
-                            const labels = numericKPIs.map(([k]) => k.replace(/_/g, " ").toUpperCase());
-                            const data = numericKPIs.map(([_, v]) => v as number);
-
-                            // Créer un canvas visible temporairement pour forcer le rendu
-                            const canvas = document.createElement('canvas');
-                            canvas.width = 600;
-                            canvas.height = 400;
-                            canvas.style.display = 'none'; // Caché
-                            document.body.appendChild(canvas); // Ajouter au DOM pour forcer le rendu
-
-                            const ctx = canvas.getContext('2d');
-                            if (ctx) {
-                                const chart = new Chart(ctx, {
-                                    type: 'bar',
-                                    data: {
-                                        labels,
-                                        datasets: [{
-                                            label: t.chartMetricsLabel,
-                                            data,
-                                            backgroundColor: 'rgba(16, 185, 129, 0.6)', // Vert émeraude transparent
-                                            borderColor: 'rgb(16, 185, 129)',
-                                            borderWidth: 1
-                                        }]
-                                    },
-                                    options: {
-                                        responsive: false,
-                                        scales: {
-                                            y: {
-                                                beginAtZero: true
-                                            }
-                                        }
-                                    }
-                                });
-
-                                // Forcer mise à jour
-                                chart.update();
-
-                                // Attendre un peu pour le rendu complet
-                                await new Promise(resolve => setTimeout(resolve, 500));
-
-                                const imageData = canvas.toDataURL('image/png');
-                                const imageBytes = await fetch(imageData).then(res => res.arrayBuffer());
-                                const pngImage = await pdfDoc.embedPng(imageBytes);
-
-                                // Ajouter une page pour le graphe
-                                const graphPage = pdfDoc.addPage([612, 792]);
-                                const { width, height } = graphPage.getSize();
-
-                                graphPage.drawText('Graphiques Financiers', {
-                                    x: 50,
-                                    y: height - 50,
-                                    size: 24,
-                                    font: await pdfDoc.embedFont(StandardFonts.HelveticaBold),
-                                    color: rgb(0.07, 0.56, 0.41),
-                                });
-
-                                graphPage.drawImage(pngImage, {
-                                    x: 50,
-                                    y: height - 500,
-                                    width: 500,
-                                    height: 333,
-                                });
-
-                                // Nettoyer
-                                chart.destroy();
-                                document.body.removeChild(canvas);
-                            }
-                        }
-                    }
-
-                    const modifiedPdfBytes = await pdfDoc.save();
-                    const modifiedBlob = new Blob([modifiedPdfBytes], { type: 'application/pdf' });
-
-                    const date = new Date();
-                    const formattedDate = date.toISOString().split('T')[0];
-                    const customFileName = t.reportFilenameDetailed(formattedDate);
-
-                    const fileUrl = window.URL.createObjectURL(modifiedBlob);
-                    const link = document.createElement('a');
-                    link.href = fileUrl;
-                    link.download = customFileName;
-                    document.body.appendChild(link);
-                    link.click();
-                    document.body.removeChild(link);
-                    window.URL.revokeObjectURL(fileUrl);
-
-                } catch (error) {
-                    console.error("Erreur modification PDF:", error);
-                    // Fallback to original download
-                    const fileUrl = window.URL.createObjectURL(blob);
-                    const link = document.createElement('a');
-                    link.href = fileUrl;
-                    link.download = filename;
-                    link.click();
-                    window.URL.revokeObjectURL(fileUrl);
-                }
-            } else {
-                // Téléchargement normal pour les autres types de fichiers
-                const fileUrl = window.URL.createObjectURL(blob);
-                const link = document.createElement('a');
-                link.href = fileUrl;
-                link.download = filename;
-                document.body.appendChild(link);
-                link.click();
-                document.body.removeChild(link);
-                window.URL.revokeObjectURL(fileUrl);
-            }
-
-            setDownloadedFiles(prev => new Set(prev).add(filename));
-        } catch (error: any) {
-            console.error("Download error:", error);
-            showNotification("error", `${t.error}: ${error.message || t.downloadError}`);
-        } finally {
-            setDownloadingFiles(prev => {
-                const next = new Set(prev);
-                next.delete(filename);
-                return next;
-            });
-        }
-    };
-
-    const handleFileUpload = async (userMessage?: string) => {
-        if (!file || uploading) return;
-
-        setUploading(true);
-        setShowWelcomeScreen(false);
-
-        const userMsg: Message = {
-            role: "user",
-            timestamp: new Date(),
-        };
-
-        if (userMessage && userMessage.trim()) {
-            userMsg.content = userMessage.trim();
-        }
-        if (file) {
-            userMsg.file = file;
-        }
-
-        setMessages(prev => [...prev, userMsg]);
-
-        try {
-            let response;
-            let currentConversationId = sessionId;
-
-            if (sessionId) {
-                setThinking(true);
-                response = await financeAgentService.sendMessage(
-                    userMessage || t.analyzeFile,
-                    sessionId,
-                    file
-                );
-            } else {
-                response = await financeAgentService.startSession(userMessage || t.analyzeFile, file);
-                currentConversationId = response.conversation_id;
-                setSessionId(currentConversationId);
-
-                const newSession: SessionInfo = {
-                    id: currentConversationId,
-                    title: `${file.name.split('.')[0]}`,
-                    preview: userMessage?.trim() || t.fileUploaded,
-                    lastActivity: new Date().toISOString(),
-                    messageCount: 2
-                };
-
-                await financeAgentService.saveSession(newSession);
-                await loadSessions();
-            }
-
-            setMessages(prev => [
-                ...prev,
-                {
-                    role: "assistant",
-                    content: response.response || `${file.name} ${t.uploadSuccess}`,
-                    kpis: response.kpis || undefined,
-                    charts: response.charts || undefined,
-                    timestamp: new Date(),
-                },
-            ]);
-
-            showNotification("success", `${file.name} ${t.uploadSuccess}`);
-
-        } catch (error: any) {
-            const errorMsg = error.message || t.uploadError;
-            setMessages(prev => [...prev, {
-                role: "assistant",
-                content: `❌ ${t.error}\n\n${errorMsg}`,
-                timestamp: new Date(),
-            }]);
-            showNotification("error", errorMsg);
-        } finally {
-            setUploading(false);
-            setThinking(false);
-            setFile(null);
-        }
-    };
-
-    const sendMessage = async () => {
-        if ((!input.trim() && !file) || uploading || thinking) return;
-
-        // Si c'est le premier message utilisateur, on active le loading
-        if (isFirstUserMessage) {
-            setIsFirstUserMessage(false);
-        }
-
-        setShowWelcomeScreen(false);
-
-        if (file) {
-            await handleFileUpload(input.trim());
-            setInput("");
-            return;
-        }
-
-        if (!sessionId) {
-            const userMsg = input.trim();
-            setMessages(prev => [...prev, {
-                role: "user",
-                content: userMsg,
-                timestamp: new Date(),
-            }]);
-            setInput("");
-            setThinking(true);
-
-            try {
-                const response = await financeAgentService.startSession(userMsg);
-                const { conversation_id } = response;
-
-                setSessionId(conversation_id);
-
-                const newSession: SessionInfo = {
-                    id: conversation_id,
-                    title: userMsg.length > 30 ? userMsg.substring(0, 30) + "..." : userMsg,
-                    preview: userMsg,
-                    lastActivity: new Date().toISOString(),
-                    messageCount: 2
-                };
-
-                setSessions(prev => [newSession, ...prev]);
-                await financeAgentService.saveSession(newSession);
-                await loadSessions();
-
-                setMessages(prev => [
-                    ...prev,
-                    {
-                        role: "assistant",
-                        content: response.response || "Je suis là pour vous aider.",
-                        charts: response.charts || undefined,
-                        timestamp: new Date(),
-                    },
-                ]);
-            } catch (error: any) {
-                const errorMsg = error.message || t.serviceUnavailable;
-                setMessages(prev => [...prev, {
-                    role: "assistant",
-                    content: `❌ ${t.error}\n\n${errorMsg}`,
-                    timestamp: new Date(),
-                }]);
-            } finally {
-                setThinking(false);
-            }
-            return;
-        }
-
-        const userMsg = input.trim();
-        setMessages(prev => [...prev, {
-            role: "user",
-            content: userMsg,
-            timestamp: new Date(),
-        }]);
-        setInput("");
-        setThinking(true);
-
-        try {
-            const chatResponse = await financeAgentService.sendMessage(userMsg, sessionId);
-
-            setMessages(prev => [
-                ...prev,
-                {
-                    role: "assistant",
-                    content: chatResponse.response || t.analysisComplete,
-                    kpis: chatResponse.kpis || undefined,
-                    charts: chatResponse.charts || undefined,
-                    timestamp: new Date(),
-                },
-            ]);
-        } catch (error: any) {
-            const errorMsg = error.message || t.serviceUnavailable;
-            setMessages(prev => [
-                ...prev,
-                {
-                    role: "assistant",
-                    content: `❌ ${t.error}\n\n${errorMsg}`,
-                    timestamp: new Date(),
-                },
-            ]);
-        } finally {
-            setThinking(false);
-        }
-    };
-
-    const handleQuickAction = (action: string) => {
-        // 1. Écrire l'action dans la zone de texte
-        setInput(action);
-
-        // 2. NE PAS cacher l'écran d'accueil (enlever cette ligne)
-        // setShowWelcomeScreen(false); ← RETIRER CETTE LIGNE
-
-        // 3. Optionnel : Mettre le focus sur le textarea
-        setTimeout(() => {
-            if (textareaRef.current) {
-                textareaRef.current.focus();
-                // Placer le curseur à la fin du texte
-                const length = action.length;
-                textareaRef.current.selectionStart = length;
-                textareaRef.current.selectionEnd = length;
-            }
-        }, 50);
-    };
-    const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        if (e.target.files?.[0]) {
-            const selectedFile = e.target.files[0];
-            const allowed = [
-                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                "application/vnd.ms-excel",
-                "text/csv",
-                "application/csv"
-            ];
-
-            if (!allowed.includes(selectedFile.type)) {
-                showNotification("error", t.uploadError);
-                e.target.value = "";
-                return;
-            }
-
-            setFile(selectedFile);
-            e.target.value = "";
-        }
-    };
-
-    const resetFileInput = () => {
-        setFile(null);
-        if (fileInputRef.current) fileInputRef.current.value = "";
-    };
-
-    const handleKeyPress = (e: React.KeyboardEvent) => {
-        if (e.key === "Enter" && !e.shiftKey) {
-            e.preventDefault();
-            sendMessage();
-        }
-    };
-
-    const deleteSession = async (sessionIdToDelete: string, e: React.MouseEvent) => {
-        e.stopPropagation();
-
-        if (!window.confirm(t.deleteConversation)) {
-            return;
-        }
-
-        try {
-            const updated = sessions.filter(s => s.id !== sessionIdToDelete);
-            setSessions(updated);
-            if (sessionId === sessionIdToDelete) {
-                createNewSession();
-            }
-            showNotification("success", `${t.deleteSuccess}`);
-        } catch (error) {
-            console.error("Erreur suppression:", error);
-            showNotification("error", t.errorDeleting);
-        }
-    };
-
-    const deleteAllConversations = async () => {
-        try {
-            setSessions([]);
-            if (sessionId) {
-                createNewSession();
-            }
-            setShowHistoryMenu(false);
-            showNotification("success", t.deleteAllConversations);
-        } catch (error) {
-            console.error("Erreur suppression toutes les analyses:", error);
-            showNotification("error", t.errorDeleting);
-        }
-    };
-
-    const toggleGroup = (groupName: string) => {
-        setExpandedGroups(prev => {
-            const newSet = new Set(prev);
-            if (newSet.has(groupName)) {
-                newSet.delete(groupName);
-            } else {
-                newSet.add(groupName);
-            }
-            return newSet;
-        });
-    };
-
-    const formatFileSize = (sizeKb: number) => {
-        if (sizeKb < 1024) {
-            return `${Math.round(sizeKb)} ${t.kb}`;
-        }
-        return `${(sizeKb / 1024).toFixed(1)} ${t.mb}`;
-    };
-
-    const truncateFileName = (filename: string, maxLength: number = 20) => {
-        if (filename.length <= maxLength) return filename;
-        const extension = filename.split('.').pop();
-        const nameWithoutExt = filename.substring(0, filename.lastIndexOf('.'));
-        const truncated = nameWithoutExt.substring(0, maxLength - 3 - (extension?.length || 0));
-        return `${truncated}...${extension ? `.${extension}` : ''}`;
-    };
-
-    const filteredSessions = filterSessions(sessions);
-    const groupedSessions = useMemo(() => groupSessionsByDate(filteredSessions), [filteredSessions, t]);
-
-    // Fonction pour afficher le fichier attaché dans les messages (APRÈS envoi)
-    const renderFileInMessage = (fileName: string, fileSize: number) => {
-        const truncatedName = truncateFileName(fileName, 25);
-
-        return (
-            <div className="file-message-container">
-                <div className="file-icon-new">
-                    <FileUploadIcon />
-                </div>
-                <div className="file-details-new">
-                    <div className="file-name-new">{truncatedName}</div>
-                    <div className="file-size-new">{formatFileSize(fileSize / 1024)}</div>
-                </div>
-            </div>
-        );
-    };
-
-    const styles = `
-        .conversations-sidebar-new {
-            width: 320px;
-            min-width: 320px;
-            max-width: 320px;
-            background: white;
-            border-radius: 16px;
-            border: 1px solid #F0F0F0;
-            display: flex;
-            flex-direction: column;
-            overflow: hidden;
-            transition: all 0.3s ease;
-            height: 96%;
-            position: absolute;
-            right: 0;
-            top: 16px;
-            z-index: 40;
-            box-shadow: -4px 0 20px rgba(0, 0, 0, 0.1);
-            transform: translateX(${showHistorySidebar ? '0' : '100%'});
-            opacity: ${showHistorySidebar ? '1' : '0'};
-            visibility: ${showHistorySidebar ? 'visible' : 'hidden'};
-        }
-
-        .sidebar-header {
-            min-height: 49px;
-            padding: 12px 24px;
-            border-bottom: 0.5px solid #D9D9D9;
-            background: white;
-            flex-shrink: 0;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-        }
-
-        .sidebar-title {
-            color: #262626;
-            font-size: 20px;
-            font-family: 'Inter', sans-serif;
-            font-weight: 600;
-            margin: 0;
-        }
-
-        .sidebar-collapse-btn {
-            width: 24px;
-            height: 24px;
-            background: transparent;
-            border: none;
-            cursor: pointer;
-            padding: 0;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: #595959;
-            transition: all 0.2s ease;
-        }
-
-        .sidebar-collapse-btn:hover {
-            color: #059669;
-            transform: scale(1.1);
-        }
-
-        .sidebar-content {
-            flex: 1;
-            padding: 24px;
-            display: flex;
-            flex-direction: column;
-            gap: 16px;
-            overflow: hidden;
-        }
-
-        .search-box {
-            height: 44px;
-            padding: 0 8px;
-            background: white;
-            border-radius: 12px;
-            border: 0.7px solid #D9D9D9;
-            display: flex;
-            align-items: center;
-            gap: 4px;
-            flex-shrink: 0;
-        }
-
-        .search-icon2 {
-            flex-shrink: 0;
-        }
-
-        .search-input2 {
-            flex: 1;
-            height: 100%;
-            padding: 12px 0;
-            margin: 0;
-            border: none;
-            outline: none;
-            background: transparent;
-            font-family: 'Inter', sans-serif;
-            font-size: 14px;
-            font-weight: 500;
-            line-height: 20px;
-            color: #595959;
-            box-shadow: none !important;
-            appearance: none;
-        }
-
-        .search-input2::placeholder {
-            color: #BFBFBF;
-            font-size: small;
-        }
-
-        .new-conversation-button {
-            padding: 12px 16px;
-            background: #007C9F;
-            border: none;
-            border-radius: 16px;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            gap: 8px;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            flex-shrink: 0;
-            margin-top: 4px;
-        }
-
-        .new-conversation-button:hover {
-            background:#007C9F ;
-            transform: translateY(-1px);
-            box-shadow: 0 4px 12px rgba(5, 150, 105, 0.2);
-        }
-
-        .new-conversation-button span {
-            color: white;
-            font-size: 16px;
-            font-family: 'Inter', sans-serif;
-            font-weight: 600;
-        }
-
-        .conversations-scroll {
-            flex: 1;
-            overflow-y: auto;
-            padding: 12px 0;
-            display: flex;
-            flex-direction: column;
-            scrollbar-width: none;
-            -ms-overflow-style: none;
-        }
-
-        .conversations-scroll::-webkit-scrollbar {
-            display: none;
-        }
-
-        .conversations-container {
-            display: flex;
-            height: 100vh;
-            background: #FCFCFC;
-            padding: 16px;
-            gap: 8px;
-            padding-top: 24px;
-            overflow: hidden;
-            position: relative;
-        }
-
-        .chat-area {
-            flex: 1;
-            background: #ffffff;
-            overflow: hidden;
-            display: flex;
-            flex-direction: column;
-            border-radius: 16px;
-            border: 1px solid #F0F0F0;
-            margin: 0;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
-            height: 100%;
-            transition: margin-right 0.3s ease;
-            margin-right: ${showHistorySidebar ? '320px' : '0'};
-        }
-
-        .message-input-container {
-            display: flex;
-            width: 100%;
-            max-width: 1000px;
-            padding: 5px;
-            flex-direction: column;
-            align-items: flex-start;
-            gap: 12px;
-            border-radius: 16px;
-            background: #F5F5F5;
-            margin: 0 auto 24px auto;
-            box-sizing: border-box;
-            position: relative;
-            border: 1px solid #E5E5E5;
-        }
-
-        .input-content {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            width: 100%;
-            gap: 12px;
-        }
-
-        .input-left-section {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            flex: 1;
-        }
-
-        .file-attach-button {
-            background: none;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            flex-shrink: 0;
-        }
-
-        .message-textarea {
-            flex: 1;
-            background: transparent;
-            border: none;
-            outline: none;
-            font-family: 'Inter', sans-serif;
-            font-size: 14px;
-            font-weight: 500;
-            line-height: 1.5;
-            color: #262626;
-            resize: none;
-            min-height: 24px;
-            max-height: 120px;
-            overflow-y: auto;
-            padding: 0;
-            margin: 0;
-            width: 100%;
-            box-sizing: border-box;
-        }
-
-        .message-textarea::placeholder {
-            color: #8c8c8c;
-            font-weight: 400;
-        }
-
-        .send-button {
-            width: 48px;
-            height: 48px;
-            background: #059669;
-            border: none;
-            border-radius: 50%;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            box-shadow: 0 2px 4px rgba(5, 150, 105, 0.2);
-            flex-shrink: 0;
-        }
-
-        .send-button:hover:not(:disabled) {
-            background: #047857;
-            transform: translateY(-1px);
-            box-shadow: 0 4px 8px rgba(5, 150, 105, 0.3);
-        }
-
-        .send-button:disabled {
-            opacity: 0.5;
-            cursor: not-allowed;
-        }
-
-        .input-info-text {
-            position: absolute;
-            left: 16px;
-            bottom: 80px;
-            color: #8C8C8C;
-            font-size: 12px;
-            font-family: 'Inter', sans-serif;
-            font-weight: 400;
-            display: flex;
-            align-items: center;
-            gap: 4px;
-            pointer-events: none;
-        }
-
-        .info-icon {
-            color: #BFBFBF;
-            font-size: 10px;
-        }
-
-        .info-text {
-            color: #8C8C8C;
-        }
-
-        .input-wrapper {
-            width: 100%;
-            display: flex;
-            justify-content: center;
-            padding: 0 24px;
-            box-sizing: border-box;
-            position: relative;
-        }
-
-        .messages-container {
-            flex: 1;
-            overflow-y: auto;
-            padding: 24px;
-            min-height: 0;
-            position: relative;
-        }
-
-   .messages-container::before {
-    content: '';
-    position: absolute;
-    width: 300px;
-    height: 200px;
-    background: radial-gradient(
-        circle,
-        rgba(5, 150, 105, 0.6) 0%,
-        rgba(5, 150, 105, 0.4) 30%,
-        rgba(5, 150, 105, 0.2) 50%,
-        transparent 70%
-    );
-    border-radius: 50%;
-    filter: blur(60px);
-    opacity: 0;
-    top: 20%; 
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 0;
-    pointer-events: none;
-    transition: opacity 0.5s ease;
-}
-
-        .messages-container:has(> :nth-child(2))::before {
-            opacity: 0;
-        }
-
-        .messages-container:has(.message-wrapper:only-child)::before {
-            opacity: 0.8;
-            animation: floatGreen 8s ease-in-out infinite;
-        }
-
-        @keyframes floatGreen {
-            0%, 100% {
-                transform: translateX(-50%) scale(1);
-            }
-            50% {
-                transform: translateX(-50%) scale(1.05);
-            }
-        }
-
-        .message-wrapper {
-            position: relative;
-            z-index: 1;
-        }
-
-        .messages-container::-webkit-scrollbar {
-            display: none;
-        }
-
-        .main-container {
-            overflow: hidden;
-            max-width: 100%;
-            height: 100vh;
-        }
-
-        .message-wrapper {
-            margin-bottom: 24px;
-            display: flex;
-            flex-direction: column;
-        }
-
-        .user-message-wrapper {
-            align-items: flex-end;
-        }
-
-        .assistant-message-wrapper {
-            align-items: flex-start;
-        }
-        
-        .message-content {
-            display: flex;
-            gap: 12px;
-            max-width: 80%;
-            align-items: flex-start;
-        }
-        
-        .user-message {
-            justify-content: flex-end;
-        }
-
-        .assistant-message {
-            justify-content: flex-start;
-        }
-
-        .message-avatar {
-            flex-shrink: 0;
-            margin-top: 0px;
-            width: 40px;
-            height: 40px;
-            border-radius: 20px;
-            overflow: hidden;
-            display: flex;
-            align-items: center;
-            justifyContent: center;
-            background: #F0F0F0;
-            boxShadow: inset 4px 0 4px 0 rgba(0, 0, 0, 0.25);
-        }
-
-        .user-message-avatar {
-            background: #059669;
-            order: 1;
-            margin-top: 8px;
-        }
-
-        .avatar-image-in-message {
-            width: '100%';
-            height: '100%';
-            object-fit: 'cover';
-        }
-
-        .avatar-initials-in-message {
-            font-size: 14px;
-            font-weight: 600;
-            color: #595959;
-        }
-
-        .user-avatar-initials {
-            color: white;
-        }
-
-        .message-bubble-container {
-            max-width: calc(100% - 52px);
-            margin-top: 0px;
-        }
-
-        .user-message-bubble {
-            background: transparent;
-            color: #262626;
-            padding: 0;
-            border-radius: 0;
-            max-width: 100%;
-            order: 0;
-            display: flex;
-            flex-direction: column;
-            align-items: flex-end;
-        }
-
-        .assistant-message-bubble {
-            background: transparent;
-            color: #262626;
-            padding: 0;
-            border-radius: 0;
-            max-width: 100%;
-            border: none;
-        }
-
-        .assistant-content {
-            font-size: 14px;
-            line-height: 1.5;
-            color: #262626;
-            padding-top: 4px;
-        }
-        
-        .welcome-message {
-            font-size: 14px;
-            line-height: 1.5;
-            color: #262626;
-        }
-
-        .user-message-content {
-            background: #F5F5F5;
-            color: #262626;
-            padding: 12px 16px;
-            border-radius: 16px;
-            width: fit-content;
-            max-width: 100%;
-            margin-top: 8px;
-        }
-
-        .attached-file-preview {
-            width: 100%;
-            margin-top: 12px;
-        }
-
-        .file-preview-container {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            padding: 12px;
-            background: white;
-            border: 1px solid #D9D9D9;
-            border-radius: 12px;
-            width: fit-content;
-            max-width: 100%;
-        }
-
-        .file-message-container {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            padding: 12px;
-            background: white;
-            border: 1px solid #D9D9D9;
-            border-radius: 12px;
-            margin-bottom: 8px;
-            width: fit-content;
-            max-width: 100%;
-        }
-
-        .file-icon-new {
-            flex-shrink: 0;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .file-details-new {
-            flex: 1;
-            min-width: 0;
-        }
-
-        .file-name-new {
-            color: #374151;
-            font-size: 14px;
-            font-family: 'Inter', sans-serif;
-            font-weight: 500;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-
-        .file-size-new {
-            color: #A1A1AA;
-            font-size: 12px;
-            font-family: 'Inter', sans-serif;
-            font-weight: 500;
-            margin-top: 2px;
-        }
-
-        .file-remove-btn-new {
-            flex-shrink: 0;
-            background: transparent;
-            border: none;
-            cursor: pointer;
-            padding: 4px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: #262626;
-            transition: all 0.2s ease;
-            border-radius: 4px;
-        }
-
-        .grouped-conversations {
-            display: flex;
-            flex-direction: column;
-            gap: 16px;
-        }
-
-        .conversation-group {
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-        }
-
-        .group-header {
-            padding: 8px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            cursor: pointer;
-            user-select: none;
-        }
-
-        .group-header:hover {
-            background: #FCFCFC;
-            border-radius: 8px;
-        }
-
-        .group-title {
-            color: #8C8C8C;
-            font-size: 14px;
-            font-family: 'Inter', sans-serif;
-            font-weight: 500;
-        }
-
-        .group-toggle-btn {
-            background: transparent;
-            border: none;
-            cursor: pointer;
-            padding: 0;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: #595959;
-            transition: transform 0.2s ease;
-        }
-
-        .group-items {
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-            padding-left: 0;
-        }
-
-        .conversation-item-new {
-            padding: 8px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 12px;
-            cursor: pointer;
-            border-radius: 8px;
-            background: transparent;
-            transition: all 0.2s ease;
-        }
-
-        .conversation-item-new:hover {
-            background: #F0F9FF;
-        }
-
-        .conversation-item-content {
-            flex: 1;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            min-width: 0;
-        }
-
-        .conversation-indicator {
-            width: 8px;
-            height: 8px;
-            background: #059669;
-            flex-shrink: 0;
-            border-radius: 50%;
-        }
-
-        .conversation-title-text {
-            flex: 1;
-            color: #595959;
-            font-size: 14px;
-            font-family: 'Inter', sans-serif;
-            font-weight: 500;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        .conversation-menu-button {
-            width: 20px;
-            height: 20px;
-            background: transparent;
-            border: none;
-            cursor: pointer;
-            padding: 0;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            gap: 3px;
-            position: relative;
-        }
-
-        .menu-dot {
-            width: 1.67px;
-            height: 1.67px;
-            border-radius: 50%;
-            background: #BFBFBF;
-            border: 2px solid #BFBFBF;
-        }
-
-        .history-menu {
-            position: absolute;
-            right: 0;
-            top: 100%;
-            margin-top: 4px;
-            z-index: 50;
-            display: inline-flex;
-            padding: 6px;
-            flex-direction: column;
-            align-items: flex-start;
-            gap: 2px;
-            border-radius: 8px;
-            border: 0.7px solid #D9D9D9;
-            background: #FFF;
-            box-shadow: 0 2px 6px 0 rgba(0, 0, 0, 0.06);
-            min-width: 140px;
-        }
-
-        .menu-delete-btn {
-            width: 100%;
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            padding: 4px 6px;
-            border-radius: 4px;
-            background: transparent;
-            border: none;
-            cursor: pointer;
-            transition: all 0.2s ease;
-        }
-
-        .delete-text {
-            color: #D02B23;
-            font-size: 12px;
-            font-family: 'Inter', sans-serif;
-            font-weight: 500;
-            white-space: nowrap;
-        }
-
-        .menu-delete-btn:hover {
-            background: #FEF2F2;
-        }
-
-        @keyframes spin {
-            from {
-                transform: rotate(0deg);
-            }
-            to {
-                transform: rotate(360deg);
-            }
-        }
-
-        .animate-spin {
-            animation: spin 1s linear infinite;
-        }
-
-        /* BOUTON HISTORIQUE À DROITE - SANS BOX */
-        .floating-history-button {
-            position: absolute;
-            right: 24px;
-            top: 35px;
-            z-index: 30;
-            width: 48px;
-            height: 48px;
-            background: transparent !important;
-            border: none !important;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            box-shadow: none !important;
-        }
-
-        .floating-history-button:hover {
-            background: rgba(245, 245, 245, 0.8) !important;
-            transform: translateY(-2px);
-        }
-
-        .floating-history-button:active {
-            transform: translateY(0);
-        }
-
-        /* BOUTON NOUVELLE CONVERSATION À DROITE */
-        .floating-new-conversation-button {
-            position: absolute;
-            right: 80px;
-            top: 35px;
-            z-index: 30;
-            width: 48px;
-            height: 48px;
-            background: transparent !important;
-            border: none !important;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            box-shadow: none !important;
-        }
-
-        .floating-new-conversation-button:hover {
-            background: rgba(245, 245, 245, 0.8) !important;
-            transform: translateY(-2px);
-        }
-
-        .floating-new-conversation-button:active {
-            transform: translateY(0);
-        }
-        
-        .history-overlay {
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background: rgba(0, 0, 0, 0.3);
-            z-index: 35;
-            display: ${showHistorySidebar ? 'block' : 'none'};
-        }
-
-        .messages-container:has(.message-wrapper:only-child) {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            min-height: 60vh;
-        }
-
-        .messages-container:has(.message-wrapper:only-child) .message-wrapper {
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            min-height: 60vh;
-            margin-bottom: 0;
-        }
-
-        .messages-container:has(.message-wrapper:only-child) .message-content {
-            flex-direction: column;
-            align-items: center;
-            text-align: center;
-            max-width: 100%;
-        }
-
-        .messages-container:has(.message-wrapper:only-child) 
-        .message-bubble-container {
-            max-width: 600px;
-            margin-top: -20px;
-            display: flex;
-            justify-content: center;
-        }
-
-        .messages-container:has(.message-wrapper:only-child) 
-        .message-avatar {
-            margin-bottom: 16px;
-        }
-
-        .messages-container:has(.message-wrapper:only-child) .assistant-content {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            text-align: center;
-            padding-top: 20px;
-        }
-
-        .conversations-scroll:empty {
-            overflow-y: hidden;
-        }
-
-        .messages-container::-webkit-scrollbar,
-        .conversations-scroll::-webkit-scrollbar {
-            width: 4px;
-        }
-
-        .messages-container::-webkit-scrollbar-track,
-        .conversations-scroll::-webkit-scrollbar-track {
-            background: #f1f1f1;
-            border-radius: 2px;
-        }
-
-        .messages-container::-webkit-scrollbar-thumb,
-        .conversations-scroll::-webkit-scrollbar-thumb {
-            background: #c1c1c1;
-            border-radius: 2px;
-        }
-
-        .messages-container::-webkit-scrollbar-thumb:hover,
-        .conversations-scroll::-webkit-scrollbar-thumb:hover {
-            background: #a1a1a1;
-        }
-
-        .bg-emerald-50 {
-            background-color: rgb(240 253 244);
-        }
-
-        .text-emerald-700 {
-            color: rgb(4 120 87);
-        }
-
-        .text-emerald-800 {
-            color: rgb(6 95 70);
-        }
-
-        .border-emerald-300 {
-            border-color: rgb(110 231 183);
-        }
-
-        .text-emerald-800 {
-            color: rgb(6 95 70);
-        }
-
-        .bg-emerald-600 {
-            background-color: rgb(5 150 105);
-        }
-
-        .hover\\:bg-emerald-700:hover {
-            background-color: rgb(4 120 87);
-        }
-
-        /* Style pour le loader dans la zone de sortie */
-        .typing-loader {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            padding: 12px 16px;
-            background: #f8fafc;
-            border-radius: 16px;
-            border: 1px solid #e2e8f0;
-            margin-top: 8px;
-        }
-
-        .typing-dots {
-            display: flex;
-            gap: 4px;
-        }
-
-        .typing-dot {
-            width: 8px;
-            height: 8px;
-            background: #059669;
-            border-radius: 50%;
-            animation: typing-dot 1.4s infinite ease-in-out both;
-        }
-
-        .typing-dot:nth-child(1) {
-            animation-delay: -0.32s;
-        }
-
-        .typing-dot:nth-child(2) {
-            animation-delay: -0.16s;
-        }
-
-        @keyframes typing-dot {
-            0%, 80%, 100% {
-                transform: scale(0);
-                opacity: 0.5;
-            }
-            40% {
-                transform: scale(1);
-                opacity: 1;
-            }
-        }
-
-        /* Styles pour le loader d'avatar utilisateur */
-        .avatar-loader-overlay {
-            position: absolute;
-            inset: 0;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            background: rgba(5, 150, 105, 0.7);
-            border-radius: 50%;
-        }
-
-        .avatar-image-in-message.opacity-30 {
-            opacity: 0.3;
-        }
-
-        .avatar-initials-in-message.opacity-30 {
-            opacity: 0.3;
-        }
-
-        .avatar-loading-spinner {
-            width: 20px;
-            height: 20px;
-            border: 2px solid rgba(255, 255, 255, 0.3);
-            border-radius: 50%;
-            border-top-color: white;
-            animation: spin 0.8s linear infinite;
-        }
-
-        /* Styles pour l'écran d'accueil */
-        .welcome-screen {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            min-height: 60vh;
-            text-align: center;
-        }
-
-        .welcome-glow {
-            position: absolute;
-            width: 600px;
-            height: 300px;
-            background: radial-gradient(
-                ellipse,
-                rgba(5, 150, 105, 0.8) 0%,
-                rgba(5, 150, 105, 0.6) 20%,
-                rgba(5, 150, 105, 0.4) 40%,
-                rgba(5, 150, 105, 0.2) 60%,
-                transparent 80%
-            );
-            filter: blur(80px);
-            opacity: 1;
-            top: 40%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            z-index: 0;
-            pointer-events: none;
-        }
-
-        .welcome-avatar-container {
-            position: relative;
-            display: flex;
-            items-center: center;
-            justify-content: center;
-            margin-bottom: 48px;
-        }
-
-        .welcome-avatar {
-            position: relative;
-            z-index: 10;
-            width: 64px;
-            height: 64px;
-            border-radius: 32px;
-            background: #007C9F;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            box-shadow: 0 4px 20px rgba(0, 124, 159, 0.3);
-        }
-
-        .welcome-title {
-            font-size: 24px;
-            font-weight: 600;
-            color: #262626;
-            margin-bottom: 8px;
-        }
-
-        .welcome-subtitle {
-            font-size: 16px;
-            color: #595959;
-            margin-bottom: 48px;
-        }
-
-        .quick-actions-container {
-            width: 100%;
-            max-width: 600px;
-        }
-    `;
 
     return (
-        <div className="main-container">
-            <style>{styles}</style>
-
-            {/* Notification */}
+        <div className="fa-root">
             {notification && (
-                <div className={`fixed top-24 right-6 z-50 flex items-center gap-3 px-6 py-4 rounded-2xl shadow-2xl backdrop-blur-xl border-2 animate-in slide-in-from-top-4 duration-300 ${notification.type === "success"
-                    ? "bg-emerald-50/95 border-emerald-300 text-emerald-800"
-                    : "bg-red-50/95 border-red-300 text-red-800"
-                }`}>
+                <div className={`fa-toast ${notification.type === "success" ? "fa-toast-success" : "fa-toast-error"}`}>
                     {notification.type === "success" ? (
-                        <CheckCircle className="w-5 h-5 flex-shrink-0" />
+                        <CheckCircle className="fa-toast-icon" />
                     ) : (
-                        <AlertCircle className="w-5 h-5 flex-shrink-0" />
+                        <AlertCircle className="fa-toast-icon" />
                     )}
-                    <span className="font-medium text-sm">{notification.message}</span>
-                    <button
-                        onClick={() => setNotification(null)}
-                        className="ml-2 hover:opacity-70 transition-opacity"
-                    >
-                        <X className="w-4 h-4" />
+                    <span className="fa-toast-text">{notification.message}</span>
+                    <button onClick={() => setNotification(null)} className="fa-toast-close">
+                        <X size={16} />
                     </button>
                 </div>
             )}
 
-            <div className="conversations-container">
-                {/* Bouton Nouvelle Conversation à côté du bouton Historique */}
-                <button
-                    className="floating-new-conversation-button"
-                    onClick={createNewSession}
-                    title={t.newConversation}
-                >
-                    <Plus size={24} color="#595959" />
-                </button>
+            <div className="fa-dialog-orbit">
+                {/* Drawer overlay */}
+                <div
+                    className={`fa-drawer-dim ${showHistorySidebar ? "fa-state-open" : ""}`}
+                    onClick={() => setShowHistorySidebar(false)}
+                />
 
-                {/* Bouton flottant pour ouvrir l'historique */}
-                <button
-                    className="floating-history-button"
-                    onClick={() => setShowHistorySidebar(!showHistorySidebar)}
-                    title={t.history}
-                >
-                    <History size={24} color="#595959" />
-                </button>
-
-                {/* Overlay pour fermer l'historique en cliquant à côté */}
-                {showHistorySidebar && (
-                    <div
-                        className="history-overlay"
-                        onClick={() => setShowHistorySidebar(false)}
-                    />
-                )}
-
-                {/* SIDEBAR HISTORIQUE */}
-                <div className="conversations-sidebar-new">
-                    {/* Header */}
-                    <div className="sidebar-header">
-                        <h2 className="sidebar-title">{t.history}</h2>
-                        <div className="relative">
+                {/* History/Knowledge Drawer */}
+                <aside className={`fa-drawer-panel ${showHistorySidebar ? "fa-state-open" : ""}`}>
+                    <div className="fa-drawer-header">
+                        <h2 className="fa-drawer-title">
+                            {activeSidebarTab === 'history' ? t.history : t.knowledgeBase}
+                        </h2>
+                        <div className="fa-drawer-header-actions">
+                            <div className="fa-drawer-tabs">
+                                <button
+                                    onClick={() => setActiveSidebarTab('history')}
+                                    className={`fa-drawer-tab ${activeSidebarTab === 'history' ? 'fa-drawer-tab-active' : ''}`}
+                                >
+                                    {t.history}
+                                </button>
+                                <button
+                                    onClick={() => setActiveSidebarTab('knowledge')}
+                                    className={`fa-drawer-tab ${activeSidebarTab === 'knowledge' ? 'fa-drawer-tab-active' : ''}`}
+                                >
+                                    {t.knowledgeBase}
+                                </button>
+                            </div>
                             <button
-                                className="p-1 hover:bg-gray-100 rounded transition-colors"
-                                onClick={() => setShowHistoryMenu(!showHistoryMenu)}
+                                className="fa-drawer-close"
+                                onClick={() => setShowHistorySidebar(false)}
                             >
-                                <ThreeDotsIcon />
+                                <X size={18} />
                             </button>
-
-                            {/* Menu déroulant */}
-                            {showHistoryMenu && (
-                                <div className="history-menu">
-                                    <button
-                                        onClick={deleteAllConversations}
-                                        className="menu-delete-btn"
-                                    >
-                                        <Trash2 size={16} color="#D02B23" />
-                                        <span className="delete-text">{t.deleteAllConversations}</span>
-                                    </button>
-                                </div>
-                            )}
                         </div>
                     </div>
 
-                    {/* Content */}
-                    <div className="sidebar-content">
-                        {/* Search */}
-                        <div className="search-box">
-                            <Search className="search-icon2" size={20} color="#595959" />
+                    <div className="fa-drawer-body">
+                        <div className="fa-searchbar">
+                            <Search size={16} className="fa-searchbar-icon" />
                             <input
                                 type="text"
-                                placeholder={t.searchPlaceholder}
+                                placeholder={t.search}
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
-                                className="search-input2"
+                                className="fa-searchbar-input"
                             />
                         </div>
 
-                        {/* Bouton Nouvelle Conversation */}
-                        <button
-                            type="button"
-                            className="new-conversation-button"
-                            onClick={() => loadSession("new")}
-                        >
-                            <Plus size={20} strokeWidth={2.5} />
-                            <span>{t.newConversation}</span>
-                        </button>
+                        {activeSidebarTab === 'history' ? (
+                            <>
+                                <button
+                                    type="button"
+                                    className="fa-createbtn"
+                                    onClick={() => loadSession("new")}
+                                >
+                                    <Plus size={18} />
+                                    <span>{t.newAnalysis}</span>
+                                </button>
 
-                        {/* Conversations List */}
-                        <div className="conversations-scroll">
-                            {sessions.length === 0 ? (
-                                <div className="h-full flex flex-col items-center justify-center gap-2 py-10">
-                                    <div className="text-lg font-medium text-[#595959]">
-                                        {t.noConversations}
-                                    </div>
-                                    <div
-                                        className="text-[16px] font-medium text-[#BFBFBF] text-center max-w-[298px]"
-                                        dangerouslySetInnerHTML={{ __html: t.startConversation }}
-                                    />
-                                </div>
-                            ) : (
-                                <div className="grouped-conversations">
-                                    {groupedSessions.map(([groupName, groupSessions]) => {
-                                        const isExpanded = expandedGroups.has(groupName);
+                                <div className="fa-menu-container" id="fa-history-menu-container">
+                                    <button
+                                        className="fa-menu-trigger"
+                                        onClick={() => setShowHistoryMenu(!showHistoryMenu)}
+                                    >
+                                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                                            <circle cx="12" cy="5" r="2" fill="#8C8C8C" />
+                                            <circle cx="12" cy="12" r="2" fill="#8C8C8C" />
+                                            <circle cx="12" cy="19" r="2" fill="#8C8C8C" />
+                                        </svg>
+                                    </button>
 
-                                        return (
-                                            <div key={groupName} className="conversation-group">
-                                                <div
-                                                    className="group-header"
-                                                    onClick={() => toggleGroup(groupName)}
-                                                >
-                                                    <span className="group-title">{groupName}</span>
-                                                    <button type="button" className="group-toggle-btn">
-                                                        {isExpanded ? (
-                                                            <ChevronDown size={18} />
-                                                        ) : (
-                                                            <ChevronRight size={18} />
-                                                        )}
-                                                    </button>
-                                                </div>
-                                                {isExpanded && (
-                                                    <div className="group-items">
-                                                        {groupSessions.map(session => (
-                                                            <ConversationItem
-                                                                key={session.id}
-                                                                session={session}
-                                                                isActive={sessionId === session.id}
-                                                                onSelect={() => loadSession(session.id)}
-                                                                onDelete={(e: React.MouseEvent) => deleteSession(session.id, e)}
-                                                                noTitleText={t.noTitle}
-                                                            />
-                                                        ))}
-                                                    </div>
-                                                )}
-                                            </div>
-                                        );
-                                    })}
-                                </div>
-                            )}
-                        </div>
-                    </div>
-                </div>
-
-                {/* CONTENEUR DROITE */}
-                <div className="flex-1 h-full relative">
-                    {/* ZONE CHAT PRINCIPALE */}
-                    <div className="chat-area">
-                        {/* HEADER du chat principal */}
-                        <div className="p-6 border-b border-[#F0F0F0] flex-shrink-0">
-                            <div className="flex items-center justify-between">
-                                <div className="flex items-center gap-4">
-                                    <div className="text-xl font-semibold text-[#262626]">
-                                        {t.agentTitle}
-                                    </div>
-                                    <div className="flex items-center gap-2">
-                                        <div className="w-3 h-3 bg-[#10B981] rounded-full"></div>
-                                        <div className="text-[16px] font-medium text-[#8C8C8C]">
-                                            {t.ragActive}
+                                    {showHistoryMenu && (
+                                        <div className="fa-menu-dropdown">
+                                            <button onClick={deleteAll} className="fa-menu-delete">
+                                                <Trash2 size={16} color="#D02B23" />
+                                                <span className="fa-delete-text">{t.deleteAll}</span>
+                                            </button>
                                         </div>
+                                    )}
+                                </div>
+
+                                <div className="fa-list">
+                                    {sessions.length === 0 ? (
+                                        <div className="fa-empty">
+                                            <div className="fa-empty-title">{t.noItems}</div>
+                                            <div className="fa-empty-sub" dangerouslySetInnerHTML={{ __html: t.noItemsSub }} />
+                                        </div>
+                                    ) : (
+                                        grouped.map(([groupName, groupSessions]) => {
+                                            const isExpanded = expandedGroups.has(groupName);
+                                            return (
+                                                <div key={groupName} className="fa-cluster">
+                                                    <button
+                                                        type="button"
+                                                        className="fa-cluster-header"
+                                                        onClick={() => setExpandedGroups(prev => {
+                                                            const n = new Set(prev);
+                                                            n.has(groupName) ? n.delete(groupName) : n.add(groupName);
+                                                            return n;
+                                                        })}
+                                                    >
+                                                        <span className="fa-cluster-title">{groupName}</span>
+                                                        {isExpanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+                                                    </button>
+
+                                                    {isExpanded && (
+                                                        <div className="fa-cluster-items">
+                                                            {groupSessions.map(s => (
+                                                                <div
+                                                                    key={s.id}
+                                                                    className={`fa-entry ${sessionId === s.id ? "fa-entry-active" : ""}`}
+                                                                    onClick={() => loadSession(s.id)}
+                                                                >
+                                                                    <span className="fa-entry-title">{s.title || t.noTitle}</span>
+                                                                    <button
+                                                                        className="fa-entry-trash"
+                                                                        onClick={(e) => deleteSession(s.id, e)}
+                                                                    >
+                                                                        <Trash2 size={16} />
+                                                                    </button>
+                                                                </div>
+                                                            ))}
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            );
+                                        })
+                                    )}
+                                </div>
+                            </>
+                        ) : (
+                            <div className="fa-list">
+                                {isLoadingRag ? (
+                                    <div className="fa-loading-center">
+                                        <Loader2 className="fa-spinner" />
                                     </div>
+                                ) : ragDocs.length === 0 ? (
+                                    <div className="fa-empty">
+                                        <FileText size={48} className="fa-empty-icon" />
+                                        <div className="fa-empty-title">Aucun document</div>
+                                    </div>
+                                ) : (
+                                    ragDocs
+                                        .filter(doc => doc.filename.toLowerCase().includes(searchQuery.toLowerCase()))
+                                        .map((doc, idx) => (
+                                            <div key={idx} className="fa-entry fa-doc-entry">
+                                                <div className="fa-doc-info">
+                                                    <FileText size={18} className="fa-doc-icon" />
+                                                    <div className="fa-doc-details">
+                                                        <div className="fa-doc-name">{doc.filename}</div>
+                                                        <div className="fa-doc-size">{formatFileSize(doc.size_kb)}</div>
+                                                    </div>
+                                                </div>
+                                                <button
+                                                    className="fa-doc-trash"
+                                                    onClick={async (e) => {
+                                                        e.stopPropagation();
+                                                        if (!window.confirm(t.deleteConfirm)) return;
+                                                        try {
+                                                            await financeAgentService.deleteRagDocument(doc.filename);
+                                                            notify("success", t.deleteSuccess);
+                                                            loadRagDocs();
+                                                        } catch (error: any) {
+                                                            notify("error", error.message || t.deleteError);
+                                                        }
+                                                    }}
+                                                >
+                                                    <Trash2 size={16} />
+                                                </button>
+                                            </div>
+                                        ))
+                                )}
+                            </div>
+                        )}
+                    </div>
+                </aside>
+
+                <div className="fa-shell">
+                    <div className="fa-main">
+                        {/* Header */}
+                        <div className="fa-topbar">
+                            <div className="fa-topbar-grid">
+                                <div className="fa-topbar-left">
+                                    <div className="fa-brand-title">{t.title}</div>
+                                </div>
+
+                                <div className="fa-session-title">
+                                    {sessions.find(s => s.id === sessionId)?.title || t.noTitle}
+                                </div>
+
+                                <div className="fa-topbar-actions">
+                                    <button
+                                        className="fa-topbar-btn"
+                                        onClick={createNewSession}
+                                        title={t.newAnalysis}
+                                    >
+                                        <Plus size={22} color="#595959" />
+                                    </button>
+                                    <button
+                                        className="fa-topbar-btn"
+                                        onClick={() => setShowHistorySidebar(v => !v)}
+                                        title={t.history}
+                                    >
+                                        <History size={22} color="#595959" />
+                                    </button>
                                 </div>
                             </div>
                         </div>
 
-                        {/* ZONE MESSAGES */}
-                        <div className="messages-container" ref={messagesEndRef}>
-                            {showWelcomeScreen ? (
-                                /* ÉCRAN D'ACCUEIL AVEC CARTES D'ACTIONS RAPIDES */
-                                <div className="welcome-screen">
-                                    <div className="welcome-glow"></div>
-
-                                    <div className="welcome-avatar-container">
-                                        <div className="welcome-avatar">
-                                            <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 38 38" fill="none">
-                                                <g clipPath="url(#clip0_1434_3452)">
-                                                    <path d="M14.25 19V12.6667" stroke="white" strokeWidth="2.5" strokeLinecap="round"
-                                                          strokeLinejoin="round" />
-                                                    <path d="M23.75 19V15.8333" stroke="white" strokeWidth="2.5" strokeLinecap="round"
-                                                          strokeLinejoin="round" />
-                                                    <path d="M19 19V17.4167" stroke="white" strokeWidth="2.5" strokeLinecap="round"
-                                                          strokeLinejoin="round" />
-                                                    <path d="M4.75 6.33334H33.25" stroke="white" strokeWidth="2" strokeLinecap="round"
-                                                          strokeLinejoin="round" />
-                                                    <path
-                                                        d="M6.33337 6.33334V22.1667C6.33337 23.0065 6.667 23.812 7.26087 24.4058C7.85473 24.9997 8.66019 25.3333 9.50004 25.3333H28.5C29.3399 25.3333 30.1453 24.9997 30.7392 24.4058C31.3331 23.812 31.6667 23.0065 31.6667 22.1667V6.33334"
-                                                        stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-                                                    <path d="M19 25.3333V31.6667" stroke="white" strokeWidth="2.5" strokeLinecap="round"
-                                                          strokeLinejoin="round" />
-                                                    <path d="M14.25 31.6667H23.75" stroke="white" strokeWidth="2.5" strokeLinecap="round"
-                                                          strokeLinejoin="round" />
-                                                </g>
-                                                <defs>
-                                                    <clipPath id="clip0_1434_3452">
-                                                        <rect width="38" height="38" fill="white" />
-                                                    </clipPath>
-                                                </defs>
-                                            </svg>
-                                        </div>
+                        {/* Messages Area */}
+                        <div className="fa-scroll">
+                            {loadingHistory ? (
+                                <div className="fa-loading">
+                                    <div className="fa-loading-inline">
+                                        <Loader2 className="fa-spinner-glyph" />
+                                        <span className="fa-loading-text">{t.loading}</span>
+                                    </div>
+                                </div>
+                            ) : showWelcome ? (
+                                <div className="fa-welcome">
+                                    <div className="fa-welcome-glow" />
+                                    <div className="fa-welcome-avatar">
+                                        <FinanceAgentAvatar large />
                                     </div>
 
-                                    <h2 className="welcome-title">
-                                        {t.welcomeTitle}
-                                    </h2>
-                                    <p className="welcome-subtitle">{t.welcomeSubtitle}</p>
+                                    <h2 className="fa-welcome-title">{t.welcomeTitle}</h2>
+                                    <p className="fa-welcome-subtitle">{t.welcomeSubtitle}</p>
 
-                                    <div className="quick-actions-container">
-                                        <QuickActionCards
-                                            onActionClick={handleQuickAction}
-                                            riskLabel={t.quickActionRiskLabel}
-                                            riskPrompt={t.quickActionRiskPrompt}
-                                            auditLabel={t.quickActionAuditLabel}
-                                            auditPrompt={t.quickActionAuditPrompt}
-                                        />
+                                    <div className="fa-welcome-actions">
+                                        {quickActions.map(action => {
+                                            const Icon = action.icon;
+                                            return (
+                                                <button
+                                                    key={action.label}
+                                                    className="fa-welcome-chip"
+                                                    onClick={() => quick(action.prompt)}
+                                                >
+                                                    <Icon className="fa-welcome-icon" size={16} />
+                                                    <span className="fa-welcome-label">{action.label}</span>
+                                                </button>
+                                            );
+                                        })}
                                     </div>
                                 </div>
                             ) : (
-                                /* MESSAGES NORMAUX */
-                                <div className="space-y-6 pb-4">
+                                <div className="fa-thread">
                                     {messages.map((msg, i) => {
-                                        const pdfLink = msg.pdfUrl || extractPdfUrlFromContent(msg.content);
+                                        const last = i === messages.length - 1;
+                                        const showTyping = thinking && last && msg.role === "assistant" && !msg.content;
                                         const chartInfo = msg.content ? detectChartData(msg.content) : null;
-                                        const isFirstMessage = i === 0;
-                                        const isLastMessage = i === messages.length - 1;
-                                        const isFirstUserMsgAndThinking = isFirstUserMessage && thinking && msg.role === "user" && isLastMessage;
 
                                         return (
                                             <div
-                                                key={i}
-                                                className={`message-wrapper ${msg.role === "user" ? "user-message-wrapper" : "assistant-message-wrapper"}`}
+                                                key={`${msg.role}-${i}`}
+                                                className={`fa-message-row ${msg.role === "user" ? "fa-message-row-user" : "fa-message-row-agent"}`}
                                             >
-                                                <div className={`message-content ${msg.role === "user" ? "user-message" : "assistant-message"}`}>
+                                                <div className={`fa-message-payload ${msg.role === "user" ? "fa-message-user" : "fa-message-agent"}`}>
                                                     {/* Avatar */}
-                                                    <div className={`message-avatar ${msg.role === "user" ? "user-message-avatar" : ""}`}>
+                                                    <div className={`fa-avatar ${msg.role === "user" ? "fa-avatar-user" : ""}`}>
                                                         {msg.role === "user" ? (
-                                                            <>
-                                                                {/* Afficher le loader pour le premier message utilisateur en cours d'envoi */}
-                                                                {isFirstUserMsgAndThinking ? (
-                                                                    <div className="relative w-full h-full flex items-center justify-center">
-                                                                        <div className="avatar-loader-overlay">
-                                                                            <div className="avatar-loading-spinner"></div>
-                                                                        </div>
-                                                                        {profileImage ? (
-                                                                            <img
-                                                                                src={profileImage}
-                                                                                alt={t.profileAlt}
-                                                                                className="avatar-image-in-message opacity-30"
-                                                                            />
-                                                                        ) : (
-                                                                            <div className="avatar-initials-in-message user-avatar-initials opacity-30">
-                                                                                {getInitialsFromName()}
-                                                                            </div>
-                                                                        )}
-                                                                    </div>
-                                                                ) : (
-                                                                    <>
-                                                                        {profileImage ? (
-                                                                            <img
-                                                                                src={profileImage}
-                                                                                alt={t.profileAlt}
-                                                                                className="avatar-image-in-message"
-                                                                            />
-                                                                        ) : (
-                                                                            <div className="avatar-initials-in-message user-avatar-initials">
-                                                                                {getInitialsFromName()}
-                                                                            </div>
-                                                                        )}
-                                                                    </>
-                                                                )}
-                                                            </>
+                                                            <UserAvatar profileImage={profileImage} initials={initials()} />
                                                         ) : (
                                                             <FinanceAgentAvatar />
                                                         )}
                                                     </div>
 
-                                                    {/* Message */}
-                                                    <div className="message-bubble-container">
+                                                    <div className="fa-bubble-wrap">
                                                         {msg.role === "user" ? (
-                                                            <div className="user-message-bubble">
-                                                                {msg.file && (
-                                                                    renderFileInMessage(msg.file.name, msg.file.size)
-                                                                )}
-                                                                {msg.content && (
-                                                                    <div className="user-message-content">
-                                                                        <p className="text-sm whitespace-pre-wrap">{msg.content}</p>
-                                                                    </div>
-                                                                )}
+                                                            <div className="fa-bubble-user-wrap">
+                                                                <div className="fa-bubble-user">
+                                                                    {/* Afficher la carte de fichier si c'est un message de fichier */}
+                                                                    {msg.isFileMessage && msg.fileInfo && (
+                                                                        <UploadedFileCard
+                                                                            filename={msg.fileInfo.name}
+                                                                            fileSize={msg.fileInfo.size}
+                                                                            rowCount={msg.fileInfo.rowCount}
+                                                                            colCount={msg.fileInfo.colCount}
+                                                                        />
+                                                                    )}
+
+                                                                    {/* Afficher le contenu texte s'il existe */}
+                                                                    {msg.content && (
+                                                                        <p className="fa-user-text">{msg.content}</p>
+                                                                    )}
+                                                                </div>
                                                             </div>
                                                         ) : (
-                                                            <div className="assistant-message-bubble">
-                                                                <div className="assistant-content">
-                                                                    {/* Afficher le loader si c'est le dernier message et le bot est en train de réfléchir */}
-                                                                    {thinking && isLastMessage ? (
-                                                                        <div className="typing-loader">
-                                                                            <div className="typing-dots">
-                                                                                <div className="typing-dot"></div>
-                                                                                <div className="typing-dot"></div>
-                                                                                <div className="typing-dot"></div>
+                                                            <div className="fa-bubble-agent-wrap">
+                                                                <div className="fa-markdown-content">
+                                                                    {showTyping ? (
+                                                                        <div className="fa-typing">
+                                                                            <div className="fa-typing-dots">
+                                                                                <div className="fa-typing-dot" />
+                                                                                <div className="fa-typing-dot" />
+                                                                                <div className="fa-typing-dot" />
                                                                             </div>
-                                                                            <span className="text-sm text-gray-600 ml-2">
-                                                                                {t.thinking}
-                                                                            </span>
+                                                                            <span>{t.thinking}</span>
                                                                         </div>
                                                                     ) : (
                                                                         <>
-                                                                            {(() => {
-                                                                                if (chartInfo) {
-                                                                                    const textWithoutChart = msg.content?.replace(/```json[\s\S]*?```/gi, '').trim() || '';
-                                                                                    return (
-                                                                                        <>
-                                                                                            {textWithoutChart && (
-                                                                                                <ReactMarkdown
-                                                                                                    remarkPlugins={[remarkGfm]}
-                                                                                                    components={{
-                                                                                                        code: renderCodeBlock
-                                                                                                    }}
-                                                                                                >
-                                                                                                    {textWithoutChart.replace(/\[.*\]\(https?:\/\/[^\s)]+\.pdf[^\s)]*\)/gi, '')}
-                                                                                                </ReactMarkdown>
-                                                                                            )}
-                                                                                            <ChartRenderer type={chartInfo.type} data={chartInfo.data} />
-                                                                                        </>
-                                                                                    );
-                                                                                }
-                                                                                return (
-                                                                                    <ReactMarkdown
-                                                                                        remarkPlugins={[remarkGfm]}
-                                                                                        components={{
-                                                                                            code: renderCodeBlock
-                                                                                        }}
-                                                                                    >
-                                                                                        {msg.content?.replace(/\[.*\]\(https?:\/\/[^\s)]+\.pdf[^\s)]*\)/gi, '') || ''}
-                                                                                    </ReactMarkdown>
-                                                                                );
-                                                                            })()}
+                                                                            {/* Rendu du markdown avec détection des URLs de rapport */}
+                                                                            <ReactMarkdown
+                                                                                remarkPlugins={[remarkGfm]}
+                                                                                components={{
+                                                                                    code: (props) => (
+                                                                                        <CodeBlock {...props} copyLabel={t.copy} copiedLabel={t.copied} />
+                                                                                    ),
+                                                                                    a: ({ href = "", children, ...props }) => {
+                                                                                        if (isReportUrl(href)) {
+                                                                                            const arr = Children.toArray(children);
+                                                                                            const text = arr.map((n) => (typeof n === "string" ? n : "")).join("").trim();
+                                                                                            const filenameRaw = text || getFilenameFromHref(href);
+                                                                                            const filename = filenameRaw.toLowerCase().endsWith(".pdf") ? filenameRaw : `${filenameRaw}.pdf`;
+
+                                                                                            return (
+                                                                                                <ReportFileCard
+                                                                                                    filename={filename}
+                                                                                                    href={href}
+                                                                                                    onView={() => window.open(href, "_blank")}
+                                                                                                    onDownload={() => window.open(href, "_blank")}
+                                                                                                />
+                                                                                            );
+                                                                                        }
+                                                                                        return (
+                                                                                            <a href={href} target="_blank" rel="noreferrer" {...props}>
+                                                                                                {children}
+                                                                                            </a>
+                                                                                        );
+                                                                                    },
+                                                                                    p: ({ children }) => <div className="fa-md-paragraph">{children}</div>,
+                                                                                }}
+                                                                            >
+                                                                                {msg.content || ''}
+                                                                            </ReactMarkdown>
+
+                                                                            {msg.charts && msg.charts.length > 0 && (
+                                                                                <div className="fa-charts">
+                                                                                    {/* Plotly charts would go here */}
+                                                                                </div>
+                                                                            )}
+
+                                                                            {msg.kpis && Object.keys(msg.kpis).length > 0 && (
+                                                                                <div className="fa-kpis">
+                                                                                    {Object.entries(msg.kpis).map(([key, value]) => (
+                                                                                        <div key={key} className="fa-kpi-card">
+                                                                                            <div className="fa-kpi-label">{key.replace(/_/g, ' ')}</div>
+                                                                                            <div className="fa-kpi-value">
+                                                                                                {typeof value === 'number' ? value.toLocaleString() : String(value)}
+                                                                                            </div>
+                                                                                        </div>
+                                                                                    ))}
+                                                                                </div>
+                                                                            )}
+
+                                                                            {msg.sources && msg.sources.length > 0 && (
+                                                                                <div className="fa-sources">
+                                                                                    {msg.sources.slice(0, 3).map((src, idx) => (
+                                                                                        <span key={idx} className="fa-source-tag">
+                                                                                            <FileText size={12} />
+                                                                                            {src.length > 20 ? src.substring(0, 20) + '...' : src}
+                                                                                        </span>
+                                                                                    ))}
+                                                                                    {msg.sources.length > 3 && (
+                                                                                        <span className="fa-source-more">
+                                                                                            +{msg.sources.length - 3}
+                                                                                        </span>
+                                                                                    )}
+                                                                                </div>
+                                                                            )}
                                                                         </>
-                                                                    )}
-
-                                                                    {msg.kpis && !isFirstMessage && (
-                                                                        <div className="mt-4 pt-4 border-t border-gray-200">
-                                                                            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-                                                                                {Object.entries(msg.kpis).map(([k, v]) => (
-                                                                                    <div key={k} className="bg-emerald-50 rounded-xl p-3 text-center">
-                                                                                        <p className="text-xs text-emerald-700 truncate">{k.replace(/_/g, " ")}</p>
-                                                                                        <p className="text-lg font-bold text-emerald-800">
-                                                                                            {typeof v === "number" ? (k.includes("percent") ? `${v.toFixed(1)}%` : v.toLocaleString()) : v}
-                                                                                        </p>
-                                                                                    </div>
-                                                                                ))}
-                                                                            </div>
-                                                                        </div>
-                                                                    )}
-
-                                                                    {msg.charts && !isFirstMessage && msg.charts.length > 0 && (
-                                                                        <div className="mt-4 space-y-4">
-                                                                            {msg.charts.map((chart) => (
-                                                                                <PlotlyChart
-                                                                                    key={chart.id}
-                                                                                    plotlyJson={chart.plotly_json}
-                                                                                    title={chart.title}
-                                                                                    className="!bg-white/95"
-                                                                                />
-                                                                            ))}
-                                                                        </div>
-                                                                    )}
-
-                                                                    {pdfLink && !isFirstMessage && (
-                                                                        <div className="mt-4 pt-4 border-t border-gray-200 text-center">
-                                                                            <button onClick={() => handleDownload(pdfLink, t.reportFilename(new Date().toISOString().split('T')[0]), msg.kpis)}
-                                                                                    className="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-600 text-white rounded-xl font-medium hover:bg-emerald-700 transition">
-                                                                                <Download size={18} /> {t.downloadReportLabel}
-                                                                            </button>
-                                                                        </div>
                                                                     )}
                                                                 </div>
                                                             </div>
@@ -2826,103 +1830,137 @@ export default function FinanceAgentInterface() {
                                             </div>
                                         );
                                     })}
-
-                                    {uploading && (
-                                        <div className="flex justify-start">
-                                            <div className="bg-gray-50 border border-gray-200 rounded-2xl px-6 py-4">
-                                                <div className="flex items-center gap-4">
-                                                    <div className="flex space-x-2">
-                                                        {[0, 150, 300].map(d => <div key={d} className="w-2 h-2 bg-emerald-500 rounded-full animate-bounce" style={{ animationDelay: `${d}ms` }} />)}
-                                                    </div>
-                                                    <span className="text-gray-600">
-                                                        {t.processing}
-                                                    </span>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    )}
+                                    <div ref={messagesEndRef} />
                                 </div>
                             )}
                         </div>
 
-                        {/* INPUT - ZONE DE TEXTE IDENTIQUE */}
-                        <div className="message-input-container">
-                            <div className="input-content">
-                                <div className="input-left-section">
-                                    {/* Bouton Attacher fichier */}
-                                    <button
-                                        onClick={() => fileInputRef.current?.click()}
-                                        className="file-attach-button"
-                                        title={t.attachFileTitle}
-                                        disabled={uploading}
-                                    >
-                                        {uploading ? <Loader2 className="animate-spin w-5 h-5 text-[#595959]" /> : <Paperclip className="w-5 h-5 text-[#595959]" />}
-                                    </button>
-
-                                    <input
-                                        ref={fileInputRef}
-                                        type="file"
-                                        className="hidden"
-                                        accept=".xlsx,.xls,.csv"
-                                        onChange={handleFileChange}
-                                    />
-
+                        {/* Input Area */}
+                        <div className="fa-input-shell">
+                            <div className="fa-input-row">
+                                <div className="fa-input-wrap">
                                     <textarea
                                         ref={textareaRef}
                                         value={input}
-                                        onChange={(e) => setInput(e.target.value)}
-                                        onKeyPress={handleKeyPress}
+                                        onChange={(e) => {
+                                            setInput(e.target.value);
+                                            if (textareaRef.current) {
+                                                textareaRef.current.style.height = "auto";
+                                                textareaRef.current.style.height = `${textareaRef.current.scrollHeight}px`;
+                                            }
+                                        }}
+                                        onKeyDown={handleKeyPress}
                                         placeholder={t.placeholder}
-                                        className="message-textarea"
+                                        className="fa-input"
                                         rows={1}
                                     />
                                 </div>
 
-                                <button
-                                    onClick={sendMessage}
-                                    disabled={uploading || thinking || (!input.trim() && !file)}
-                                    className="send-button"
-                                    title={t.sendMessageTitle}
-                                >
-                                    {uploading || thinking ? (
-                                        <Loader2 className="w-5 h-5 animate-spin text-white" />
-                                    ) : (
-                                        <Send className="w-5 h-5 text-white" />
-                                    )}
-                                </button>
+                                <div className="fa-actions">
+                                    <input
+                                        ref={fileInputRef}
+                                        type="file"
+                                        className="fa-hidden"
+                                        accept=".xlsx,.xls,.csv"
+                                        onChange={handleFileChange}
+                                    />
+                                    <button
+                                        onClick={() => fileInputRef.current?.click()}
+                                        className="fa-action-btn"
+                                        title={t.formatAccepted}
+                                        disabled={uploading}
+                                    >
+                                        {uploading ? (
+                                            <Loader2 className="fa-spinner-small" />
+                                        ) : (
+                                            <Paperclip size={20} color="#595959" />
+                                        )}
+                                    </button>
+
+                                    <input
+                                        ref={pdfInputRef}
+                                        type="file"
+                                        className="fa-hidden"
+                                        accept=".pdf"
+                                        onChange={handlePdfFileChange}
+                                    />
+                                    <button
+                                        onClick={() => pdfInputRef.current?.click()}
+                                        className="fa-action-btn"
+                                        title={t.pdfFormatAccepted}
+                                        disabled={uploadingPdf}
+                                    >
+                                        {uploadingPdf ? (
+                                            <Loader2 className="fa-spinner-small" />
+                                        ) : (
+                                            <FileText size={20} color="#595959" />
+                                        )}
+                                    </button>
+
+                                    <button
+                                        onClick={sendMessage}
+                                        disabled={uploading || thinking || (!input.trim() && !file)}
+                                        className="fa-send-btn"
+                                        title="Envoyer"
+                                    >
+                                        {uploading || thinking ? (
+                                            <Loader2 className="fa-send-icon fa-spin" />
+                                        ) : (
+                                            <svg className="fa-send-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+                                                <path
+                                                    d="M58.5 8.7 7.7 30.8c-2 .9-1.9 3.8.1 4.6l13.3 5.4c.7.3 1.5.2 2.1-.3L46 22.7c.8-.6 1.8.4 1.2 1.2L29.4 46.8c-.5.6-.6 1.4-.3 2.1l5.4 13.3c.8 2 3.7 2.1 4.6.1L61.3 11.5c.7-1.7-.9-3.4-2.8-2.8Z"
+                                                    fill="none"
+                                                    stroke="currentColor"
+                                                    strokeWidth="6"
+                                                    strokeLinejoin="round"
+                                                    strokeLinecap="round"
+                                                />
+                                            </svg>
+                                        )}
+                                    </button>
+                                </div>
                             </div>
 
-                            {/* Afficher le fichier attaché dans l'input AVANT envoi */}
                             {file && (
-                                <div className="attached-file-preview">
-                                    <div className="file-preview-container">
-                                        <div className="file-icon-new">
-                                            <FileSpreadsheet className="text-emerald-600" size={24} />
+                                <div className="fa-file-row" style={{ marginTop: '12px' }}>
+                                    <div className="fa-file-card">
+                                        <div className="fa-file-icon">
+                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                                <path
+                                                    d="M14 2H7a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-6Z"
+                                                    stroke="currentColor"
+                                                    strokeWidth="2"
+                                                />
+                                                <path d="M14 2v6h6" stroke="currentColor" strokeWidth="2" />
+                                            </svg>
                                         </div>
-                                        <div className="file-details-new">
-                                            <div className="file-name-new">{truncateFileName(file.name, 25)}</div>
-                                            <div className="file-size-new">{(file.size / 1024 / 1024).toFixed(1)} {t.mb}</div>
+                                        <div className="fa-file-meta">
+                                            <div className="fa-file-name" title={file.name}>
+                                                {truncateFileName(file.name, 40)}
+                                            </div>
+                                            <div className="fa-file-details">
+                                                <span className="fa-file-size">{(file.size / 1024).toFixed(1)} KB</span>
+                                            </div>
                                         </div>
+                                    </div>
+                                    <div className="fa-file-actions">
                                         <button
-                                            className="file-remove-btn-new"
-                                            onClick={resetFileInput}
-                                            title={t.removeFileTitle}
+                                            type="button"
+                                            className="fa-file-actionbtn"
+                                            onClick={() => setFile(null)}
+                                            title="Supprimer"
                                         >
-                                            <XIcon />
+                                            <X size={16} />
                                         </button>
                                     </div>
                                 </div>
                             )}
-
-                            {/* TEXTE D'INFORMATION EN BAS */}
-                            <div className="input-info-text">
-                                <span className="info-icon">ⓘ</span>
-                                <span className="info-text">{t.formatAccepted}</span>
-                            </div>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
     );
-}
+};
+
+export default FinanceAgentInterface;

@@ -1,4 +1,9 @@
 # ai/src/generic_agents/services/chat_service_v2.py
+import base64
+import json
+import os
+import re
+import time
 from typing import List, Optional
 from fastapi import UploadFile
 from sqlalchemy.orm import Session
@@ -6,12 +11,106 @@ from langchain_core.messages import SystemMessage, BaseMessage, HumanMessage
 
 
 from ..db.models import Conversation
+from ..prompt import BasePrompts
 from ..services import file_service
 from ..services.agent import create_generic_agent, get_chat_history
 from ..services.summarizer import LIVE_BUFFER_SIZE
 from ..utils.logger import log
 
-from ai.src.platform_core.db.models import Agent
+
+# ── Smart Tool Suggestion Detection ──────────────────────────────
+
+# Patterns that suggest web search would be helpful
+_WEB_SEARCH_PATTERNS = [
+    # Temporal / current info (FR + EN)
+    r"\b(actualit[ée]s?|derni[eè]res?\s+nouvelles|en\s+20\d{2}|aujourd'?hui|récemment|cette\s+semaine|ce\s+mois)\b",
+    r"\b(latest|recent|current|today|this\s+week|this\s+month|in\s+20\d{2}|breaking\s+news|trending)\b",
+    # Explicit search intent
+    r"\b(cherche[rz]?|recherche[rz]?|trouve[rz]?|search|find|look\s+up|google)\b",
+    # Real-time data
+    r"\b(prix|cours|taux|météo|weather|stock\s+price|exchange\s+rate|score|résultat[s]?)\b",
+    r"\b(combien\s+coûte|quel\s+est\s+le\s+prix|how\s+much|what\s+is\s+the\s+price)\b",
+    # News / events
+    r"\b(news|nouvelles|événement[s]?|event[s]?|annonce[s]?|announcement)\b",
+    # Specific factual queries about current state
+    r"\b(qui\s+est\s+le\s+président|who\s+is\s+the|quel\s+est\s+le\s+dernier|what\s+is\s+the\s+latest)\b",
+    # Comparison with real data
+    r"\b(compar[eé]|compare|versus|vs\.?|benchmark)\b.*\b(march[ée]|market|produit|product)\b",
+]
+
+# Patterns that suggest code interpreter would be helpful
+_CODE_INTERPRETER_PATTERNS = [
+    # Math / calculations (FR + EN)
+    r"\b(calcul[eé]|calculer|compute|calculate|résou[ds]|solve)\b",
+    r"\b(statistique[s]?|statistics|régression|regression|corrélation|correlation|écart[- ]type|standard\s+deviation)\b",
+    # Data analysis
+    r"\b(analyse[rz]?\s+(les\s+)?données|analyze?\s+data|data\s+analysis|traite[rz]?\s+les\s+données)\b",
+    # Charts / visualization
+    r"\b(graphique|graph|chart|plot|visualis|histogram|diagramme|courbe)\b",
+    # Code execution
+    r"\b(exécute[rz]?|execute|run\s+code|lance[rz]?\s+le\s+code|test\s+this\s+code)\b",
+    r"\b(script\s+python|code\s+python|programme|algorithm)\b",
+    # Numerical / tabular
+    r"\b(tableau|table|csv|excel|spreadsheet|matrice|matrix)\b",
+    # Mathematical expressions
+    r"\b(intégral[e]?|integral|dérivé[e]?|derivative|équation|equation|formule|formula)\b",
+    r"\d+[\s]*[\+\-\*\/\^][\s]*\d+",  # Simple math expressions like "25 * 30"
+]
+
+
+def detect_tool_suggestions(
+    message: str,
+    enable_web_search: bool,
+    enable_code_interpreter: bool,
+) -> List[dict]:
+    """
+    Analyze user message to detect if disabled tools would be useful.
+
+    Returns a list of suggestion dicts:
+    [{"tool": "web_search", "reason": "..."}, {"tool": "code_interpreter", "reason": "..."}]
+    """
+    suggestions = []
+    msg_lower = message.lower().strip()
+
+    # Skip very short messages or greetings
+    if len(msg_lower) < 10:
+        return suggestions
+
+    # Check web search
+    if not enable_web_search:
+        for pattern in _WEB_SEARCH_PATTERNS:
+            if re.search(pattern, msg_lower, re.IGNORECASE):
+                suggestions.append({
+                    "tool": "web_search",
+                    "reason": "Votre question semble nécessiter des informations actuelles ou en temps réel.",
+                    "reason_en": "Your question seems to require current or real-time information.",
+                })
+                break
+
+    # Check code interpreter
+    if not enable_code_interpreter:
+        for pattern in _CODE_INTERPRETER_PATTERNS:
+            if re.search(pattern, msg_lower, re.IGNORECASE):
+                suggestions.append({
+                    "tool": "code_interpreter",
+                    "reason": "Votre demande pourrait bénéficier d'un calcul ou d'une analyse de données.",
+                    "reason_en": "Your request could benefit from computation or data analysis.",
+                })
+                break
+
+    if suggestions:
+        log.info(f"[TOOL_SUGGEST] Detected suggestions: {[s['tool'] for s in suggestions]} for message: {msg_lower[:80]}...")
+
+    return suggestions
+
+
+IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".gif"}
+
+
+def is_image_file(filename: str) -> bool:
+    """Check if a file is an image based on its extension."""
+    ext = os.path.splitext(filename)[1].lower()
+    return ext in IMAGE_EXTENSIONS
 
 
 def build_agent_context(
@@ -76,6 +175,20 @@ async def handle_file_upload_to_conversation(
     await file.seek(0)
     file_content = await file.read()
     
+    # ── Image → base64 for vision (skip vector store) ──────────────
+    if is_image_file(file.filename):
+        ext = os.path.splitext(file.filename)[1].lower()
+        mime = f"image/{ext.lstrip('.')}"
+        log.info(f"[CHAT_SERVICE] Image detected ({file.filename}), encoding as base64 for vision")
+        b64 = base64.b64encode(file_content).decode("utf-8")
+        return {
+            "filename": file.filename,
+            "size": len(file_content),
+            "content_type": mime,
+            "is_image": True,
+            "image_base64": b64,
+        }
+    
     # Upload to OpenAI
     openai_file_id = file_service.upload_file_bytes_to_openai(
         file_bytes=file_content,
@@ -133,37 +246,34 @@ def handle_workspace_toggle_sync(
     db.commit()
 
 
-def create_agent_instance(
-    agent: Agent,
+async def create_agent_instance(
+    agent,
     model: str,
     conversation_id: str,
     enable_web_search: bool,
     enable_code_interpreter: bool,
     db: Session,
     streaming: bool = True,
+    sender_info: dict = None,
 ):
     """
     Create LangChain agent instance with configured tools.
-    
-    Args:
-        agent: Agent database object
-        model: LLM model name
-        conversation_id: ID of the conversation
-        enable_web_search: Enable web search tool
-        enable_code_interpreter: Enable code interpreter tool
-        db: Database session
-        streaming: Enable token streaming
-        
-    Returns:
-        Configured LangChain agent instance
     """
     # Get correct vector store for agent
     vector_store_id = file_service.get_agent_vector_store(conversation_id, db)
     enable_file_search = vector_store_id is not None
     
-    log.info(f"[CHAT_SERVICE] Creating agent with tools - Web:{enable_web_search}, Code:{enable_code_interpreter}, Files:{enable_file_search}, Streaming:{streaming}")
+    # Get conversation to check settings
+    conversation = db.get(Conversation, conversation_id)
+    enable_github_mcp = conversation.enable_github_mcp if conversation else False
+    enable_outlook_mcp = conversation.enable_outlook_mcp if conversation else False
+    enable_teams_mcp = conversation.enable_teams_mcp if conversation else False
+    enable_sharepoint_mcp = conversation.enable_sharepoint_mcp if conversation else False
+    github_repo_url = conversation.github_repo_url if conversation else None
     
-    agent_instance = create_generic_agent(
+    log.info(f"[CHAT_SERVICE] Creating agent with tools - Web:{enable_web_search}, Code:{enable_code_interpreter}, Files:{enable_file_search}, GitHub_MCP:{enable_github_mcp}, Outlook_MCP:{enable_outlook_mcp}, Teams_MCP:{enable_teams_mcp}, SharePoint_MCP:{enable_sharepoint_mcp}, Streaming:{streaming}")
+
+    agent_instance = await create_generic_agent(
         model=model,
         temperature=float(agent.temperature),
         base_prompt=agent.base_prompt,
@@ -171,7 +281,14 @@ def create_agent_instance(
         enable_code_interpreter=enable_code_interpreter,
         enable_file_search=enable_file_search,
         vector_store_id=vector_store_id,
+        enable_github_mcp=enable_github_mcp,
+        enable_outlook_mcp=enable_outlook_mcp,
+        enable_teams_mcp=enable_teams_mcp,
+        enable_sharepoint_mcp=enable_sharepoint_mcp,
+        github_repo_url=github_repo_url,
+        conversation_id=conversation_id,
         streaming=streaming,
+        sender_info=sender_info,
     )
     
     return agent_instance
@@ -193,8 +310,22 @@ def run_agent_with_history(
     # Get chat history
     chat_history = get_chat_history(conversation_id)
     
-    # Add user message with file metadata if present
-    if file_metadata:
+    # Default prompt for image-only uploads
+    image_prompt = message if message.strip() else BasePrompts.only_img_input()
+    
+    # Add user message to DB history
+    if file_metadata and file_metadata.get("is_image"):
+        # Save text-only placeholder (no base64 in DB!)
+        placeholder = f'{message}' if message.strip() else f'[Attached image: {file_metadata["filename"]}]'
+        chat_history.add_message(HumanMessage(
+            content=placeholder,
+            additional_kwargs={"file": {
+                "filename": file_metadata["filename"],
+                "content_type": file_metadata["content_type"],
+                "is_image": True,
+            }}
+        ))
+    elif file_metadata:
         human_msg = HumanMessage(
             content=message,
             additional_kwargs={"file": file_metadata}
@@ -206,8 +337,22 @@ def run_agent_with_history(
     # Build sliding window context: [Summary] + [Last N Messages]
     context = build_agent_context(conversation_id, db)
     
+    # Inject multimodal image into live context (replaces text placeholder)
+    if file_metadata and file_metadata.get("is_image"):
+        mime = file_metadata["content_type"]
+        b64 = file_metadata["image_base64"]
+        context[-1] = HumanMessage(
+            content=[
+                {"type": "text", "text": image_prompt},
+                {
+                    "type": "image_url",
+                    "image_url": {"url": f"data:{mime};base64,{b64}"},
+                },
+            ]
+        )
+    
     # Run agent with windowed context (not full history)
-    log.info(f"[CHAT_SERVICE] Running agent with message: {message[:50]}...")
+    log.info(f"[CHAT_SERVICE] Running agent with message: {(message or '[image-only]')[:50]}...")
     result = agent_instance.invoke({"messages": context})
     
     # Extract AI response
@@ -219,6 +364,66 @@ def run_agent_with_history(
     return ai_reply
 
 
+# ── NDJSON helpers for live activity tracking ──────────────────────
+
+# Tool name → human-readable label mapping
+_TOOL_LABELS = {
+    "tavily_search_results_json": "Recherche web...",
+    "web_search": "Recherche web...",
+    "tavily_search": "Recherche web...",
+    "file_search": "Recherche dans les fichiers...",
+    "code_interpreter": "Exécution de code...",
+    "send_email": "Envoi d'email...",
+    "email_tool": "Envoi d'email...",
+    "teams_tool": "Envoi via Teams...",
+    "slack_tool": "Envoi via Slack...",
+    "github_tools": "Appel GitHub...",
+}
+
+# Internal LangChain chain names to ignore
+_INTERNAL_CHAINS = {
+    "RunnableSequence", "RunnableLambda", "ChatPromptTemplate",
+    "RunnableParallel", "ChannelWrite", "ChannelRead",
+    "RunnablePassthrough", "RunnableAssign",
+}
+
+
+def _emit(data: dict) -> str:
+    """Serialize a dict to a NDJSON line."""
+    return json.dumps(data, ensure_ascii=False) + "\n"
+
+
+def _tool_label(name: str, phase: str = "start") -> str:
+    """Get human-readable label for a tool."""
+    if phase == "start":
+        return _TOOL_LABELS.get(name, f"Exécution : {name}...")
+    # end phase — tool completed
+    base = _TOOL_LABELS.get(name, name)
+    return base.rstrip(".").rstrip(" ") if base else name
+
+
+async def stream_tool_suggestions(
+    suggestions: List[dict],
+):
+    """
+    Async generator that emits tool suggestion events as NDJSON.
+
+    The frontend will display suggestion cards with Accept/Refuse buttons.
+    No agent is run — we wait for the user's decision.
+
+    Event type:
+      {"type": "suggestion", "tool": "web_search", "reason": "..."}
+    """
+    for suggestion in suggestions:
+        yield _emit({
+            "type": "suggestion",
+            "tool": suggestion["tool"],
+            "reason": suggestion.get("reason", ""),
+            "reason_en": suggestion.get("reason_en", ""),
+        })
+    yield _emit({"type": "done"})
+
+
 async def stream_agent_response(
     agent_instance,
     conversation_id: str,
@@ -227,15 +432,35 @@ async def stream_agent_response(
     file_metadata: Optional[dict] = None,
 ):
     """
-    Async generator that streams agent response tokens.
+    Async generator that streams agent response as NDJSON events.
+
+    Event types:
+      {"type": "token", "content": "..."}           — LLM text token
+      {"type": "step", "event": "start|end", ...}   — tool/activity step
+      {"type": "done"}                               — stream complete
+      {"type": "error", "message": "..."}            — error occurred
+
     Uses sliding window context: [Summary] + [Last N Messages]
     Saves user message before streaming, AI response after.
     """
     # Get chat history
     chat_history = get_chat_history(conversation_id)
-    
-    # Add user message BEFORE streaming with file metadata if present
-    if file_metadata:
+
+    # Default prompt for image-only uploads
+    image_prompt = message if message.strip() else "Analyze this image."
+
+    # Add user message to DB history BEFORE streaming
+    if file_metadata and file_metadata.get("is_image"):
+        placeholder = f'{message}' if message.strip() else f'[Attached image: {file_metadata["filename"]}]'
+        chat_history.add_message(HumanMessage(
+            content=placeholder,
+            additional_kwargs={"file": {
+                "filename": file_metadata["filename"],
+                "content_type": file_metadata["content_type"],
+                "is_image": True,
+            }}
+        ))
+    elif file_metadata:
         human_msg = HumanMessage(
             content=message,
             additional_kwargs={"file": file_metadata}
@@ -243,43 +468,119 @@ async def stream_agent_response(
         chat_history.add_message(human_msg)
     else:
         chat_history.add_user_message(message)
-    
+
     # Build sliding window context: [Summary] + [Last N Messages]
     context = build_agent_context(conversation_id, db)
-    
-    log.info(f"[CHAT_SERVICE] Streaming agent response for message: {message[:50]}...")
+
+    # Inject multimodal image into live context (replaces text placeholder)
+    if file_metadata and file_metadata.get("is_image"):
+        mime = file_metadata["content_type"]
+        b64 = file_metadata["image_base64"]
+        context[-1] = HumanMessage(
+            content=[
+                {"type": "text", "text": image_prompt},
+                {
+                    "type": "image_url",
+                    "image_url": {"url": f"data:{mime};base64,{b64}"},
+                },
+            ]
+        )
+
+    log.info(f"[CHAT_SERVICE] Streaming agent response (NDJSON) for message: {(message or '[image-only]')[:50]}...")
 
     # Accumulate full response for DB save
     full_response = ""
-    
-    # Stream tokens using astream_events with windowed context
-    async for event in agent_instance.astream_events(
-        {"messages": context},
-        version="v2"
-    ):
-        if event["event"] == "on_chat_model_stream":
-            chunk = event["data"].get("chunk")
-            if chunk and hasattr(chunk, "content") and chunk.content:
-                # Handle both string (OpenAI) and list (Claude/Anthropic) content types
-                content = chunk.content
-                if isinstance(content, list):
-                    # Claude returns content blocks as list, extract text from each
-                    text_content = "".join(
-                        block.get("text", "") if isinstance(block, dict) else str(block)
-                        for block in content
-                    )
-                else:
-                    text_content = content
-                
-                if text_content:
-                    full_response += text_content
-                    yield text_content
-    
+    # Track tool start times for duration calculation
+    step_start_times: dict[str, float] = {}
+
+    try:
+        # Stream tokens using astream_events with windowed context
+        async for event in agent_instance.astream_events(
+            {"messages": context},
+            version="v2"
+        ):
+            kind = event["event"]
+
+            if kind == "on_chat_model_stream":
+                chunk = event["data"].get("chunk")
+                if chunk and hasattr(chunk, "content") and chunk.content:
+                    content = chunk.content
+                    if isinstance(content, list):
+                        text_content = "".join(
+                            block.get("text", "") if isinstance(block, dict) else str(block)
+                            for block in content
+                        )
+                    else:
+                        text_content = content
+
+                    if text_content:
+                        full_response += text_content
+                        yield _emit({"type": "token", "content": text_content})
+
+            elif kind == "on_tool_start":
+                run_id = str(event.get("run_id", ""))
+                tool_name = event.get("name", "unknown")
+                step_start_times[run_id] = time.time()
+                yield _emit({
+                    "type": "step",
+                    "event": "start",
+                    "id": run_id,
+                    "name": tool_name,
+                    "label": _tool_label(tool_name, "start"),
+                })
+
+            elif kind == "on_tool_end":
+                run_id = str(event.get("run_id", ""))
+                tool_name = event.get("name", "unknown")
+                started = step_start_times.pop(run_id, None)
+                duration_ms = int((time.time() - started) * 1000) if started else None
+                yield _emit({
+                    "type": "step",
+                    "event": "end",
+                    "id": run_id,
+                    "name": tool_name,
+                    "label": _tool_label(tool_name, "end"),
+                    "duration_ms": duration_ms,
+                })
+
+            elif kind == "on_retriever_start":
+                run_id = str(event.get("run_id", ""))
+                step_start_times[run_id] = time.time()
+                yield _emit({
+                    "type": "step",
+                    "event": "start",
+                    "id": run_id,
+                    "name": "retriever",
+                    "label": "Recherche dans les documents...",
+                })
+
+            elif kind == "on_retriever_end":
+                run_id = str(event.get("run_id", ""))
+                started = step_start_times.pop(run_id, None)
+                duration_ms = int((time.time() - started) * 1000) if started else None
+                docs = event.get("data", {}).get("output", [])
+                doc_count = len(docs) if isinstance(docs, list) else 0
+                yield _emit({
+                    "type": "step",
+                    "event": "end",
+                    "id": run_id,
+                    "name": "retriever",
+                    "label": f"{doc_count} document{'s' if doc_count != 1 else ''} trouvé{'s' if doc_count != 1 else ''}",
+                    "duration_ms": duration_ms,
+                })
+
+        # Signal stream completion
+        yield _emit({"type": "done"})
+
+    except Exception as e:
+        log.error(f"[CHAT_SERVICE] Streaming error: {str(e)}")
+        yield _emit({"type": "error", "message": str(e)})
+
     # Save AI response to history AFTER streaming completes
     if full_response:
         chat_history.add_ai_message(full_response)
         log.info(f"[CHAT_SERVICE] Stream complete, saved {len(full_response)} chars to history")
-        
+
         # Trigger summarization check (inline since we're already async)
         from ..services.summarizer import maybe_summarize_conversation
         try:

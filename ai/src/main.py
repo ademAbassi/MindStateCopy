@@ -1,29 +1,37 @@
 # ai/src/main.py
+from contextlib import asynccontextmanager
 from dotenv import load_dotenv
 from fastapi import FastAPI, APIRouter
 from fastapi.middleware.cors import CORSMiddleware
 
 from .agents.finance_agent_2.api.routes.chat_routes import router as finance_v2_router
+from .agents.finance_agent_2.api.routes.rag_admin_routes import router as finance_rag_router
 from .agents.recruiter.api.routes import health, cvs, job_descriptions, matches
 from .agents.bank_chat.api.routes import rag_admin_routes, chat_routes
 from .agents.legal_agent.api.routes import legal_agent_v2
 from .agents.govflow.api.router import router as govflow_router
 from .agents.govflow_langchain.api.router import router as govflow_langchain_router
+from .agents.scrapper.api.routes.tenders import router as scrapper_router
+from .agents.scrapper.api.routes.chat import router as scrapper_chat_router
+from .agents.scrapper.scheduler import start_scheduler, stop_scheduler
 from .agents.smart_docs.api.routes.documents import router as documents_router
 from .agents.qa_automation.v1.api.routes.qa_routes import router as qa_router
 from .agents.qa_automation.v2.api.routes.qa_routes import router as qa_router_v2
 from .agents.insight_agent.api.routes.insight_agent import router as insight_router
 from .agents.travel_agent.api.routes.travel import router as travel_router
 from .agents.crm_agent.api.router import router as crm_router
+from .agents.insurance_agent.api.routes.chat_routes import router as insurance_router
+
 from .clients.llm_middleware import LlmMonitorMiddleware
 from .data.db import SessionLocal
 
-from .generic_agents.api.routes import llms, files_v2, agents, chat, conversations as conv_v2, llm_gateway
+from .generic_agents.api.routes import llms, files_v2, agents, chat, conversations as conv_v2, llm_gateway, realtime, teams as agent_teams, contacts as email_contacts
 
 from .platform_core.api.routes import profile
 from .platform_core.api.routes import clients, users, workspaces
+from .platform_core.api.routes import microsoft_auth
 
-from .routes import documents, email_relay, notifications, embed, usage
+from .routes import documents, email_relay, notifications, embed, usage, registration_emails
 from .routes.introspection import KeycloakIntrospectionMiddleware
 
 from .translator.api.routes import router as translator
@@ -45,6 +53,31 @@ async def lifespan(app):
 
 
 load_dotenv()
+
+
+@asynccontextmanager
+async def lifespan(app):
+    """Start scheduler on app startup, stop on shutdown."""
+    start_scheduler()
+
+    # Check for embedding dimension mismatch
+    try:
+        from .agents.bank_chat.utils.embeddings import get_embedding_dim
+        from .clients.vector.qdrant_storage import get_collection_dim
+
+        dim_expected = get_embedding_dim()
+        dim_actual = get_collection_dim()
+        if dim_actual and dim_actual != dim_expected:
+            log.warning(
+                f"⚠️ EMBEDDING DIMENSION MISMATCH: Qdrant collection has {dim_actual}d vectors "
+                f"but current provider expects {dim_expected}d. "
+                f"Hit POST /ai/api/bank-agent/rag/reindex to re-embed all documents."
+            )
+    except Exception as e:
+        log.warning(f"Could not check embedding dimensions on startup: {e}")
+
+    yield
+    stop_scheduler()
 
 
 app = FastAPI(title="MindState AI FastAPI LLM Engine", lifespan=lifespan)
@@ -76,6 +109,7 @@ api_router.include_router(email_relay.router)
 api_router.include_router(embed.router)
 api_router.include_router(notifications.router)
 api_router.include_router(usage.router)
+api_router.include_router(registration_emails.router)
 log.info("Email Relay API initialized")
 
 
@@ -94,6 +128,9 @@ api_router.include_router(llm_gateway.router)
 api_router.include_router(files_v2.router)
 api_router.include_router(chat.router)
 api_router.include_router(conv_v2.router)
+api_router.include_router(realtime.router)
+api_router.include_router(agent_teams.router)
+api_router.include_router(email_contacts.router)
 log.info("Generic agents API initialized")
 
 
@@ -117,10 +154,11 @@ log.info("Doc Insight Agent API initialized")
 # bank chat agent
 api_router.include_router(rag_admin_routes.router)
 api_router.include_router(chat_routes.router)
-log.info("Bank Agent API initialized (v2)")
+log.info("Bank Agent API initialized")
 
 # finance bot agent v2 (with LLM agent)
 api_router.include_router(finance_v2_router)
+api_router.include_router(finance_rag_router)
 log.info("Finance Agent V2 API initialized")
 
 # gov flow agent
@@ -133,7 +171,7 @@ log.info("Gov Flow LangChain Agent API initialized")
 
 # legal agent
 api_router.include_router(legal_agent_v2.router)
-log.info("Legal Agent API initialized (v1 + v2)")
+log.info("Legal Agent API initialized")
 
 # qa automation agent (v1)
 api_router.include_router(qa_router)
@@ -151,10 +189,26 @@ log.info("Insight Agent initialized")
 api_router.include_router(travel_router)
 log.info("Travel Agent initialized")
 
+# insurance agent
+api_router.include_router(insurance_router)
+log.info("Insurance Agent initialized")
+
+# scrapper agent
+api_router.include_router(scrapper_router)
+log.info("Scrapper Job API initialized")
+api_router.include_router(scrapper_chat_router)
+log.info("Scrapper Chat Agent API initialized")
+
 # crm agent
 api_router.include_router(crm_router)
 log.info("CRM Agent initialized")
 
-
 app.include_router(api_router)
+
+# Microsoft OAuth callback — mounted at root level (/ai/auth/microsoft/callback)
+# Must be accessible without Keycloak token (Microsoft redirects here)
+api_router_public = APIRouter(prefix="/ai")
+api_router_public.include_router(microsoft_auth.router)
+app.include_router(api_router_public)
+
 app.add_middleware(LlmMonitorMiddleware, db_session_factory=SessionLocal)

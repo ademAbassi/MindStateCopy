@@ -1,47 +1,226 @@
-.dashboard-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 24px;
-  margin-bottom: 40px;
+/* ═══════════════════════════════════════════════════════
+   Admin Dashboard – Custom Styles (supplement Tailwind)
+   ═══════════════════════════════════════════════════════ */
+
+/* ── Shared input style used inside modals ── */
+.admin-input {
+  width: 100%;
+  padding: 7px 12px;
+  font-size: 13px;
+  border: 1.5px solid #e5e7eb;
+  border-radius: 10px;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  background: #fff;
+  color: #1f2937;
+  box-sizing: border-box;
 }
 
-.dashboard-card {
-  background: var(--white);
-  border-radius: 16px;
-  padding: 24px;
-  box-shadow: var(--shadow-sm);
-  border: 1px solid var(--light-gray);
-  transition: var(--transition);
+.admin-input:focus {
+  border-color: #7A1ECB;
+  box-shadow: 0 0 0 3px rgba(122, 30, 203, 0.12);
 }
 
-.dashboard-card:hover {
-  transform: translateY(-4px);
-  box-shadow: var(--shadow-md);
+.admin-input::placeholder {
+  color: #9ca3af;
 }
 
-.card-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 12px;
+/* select arrow override */
+select.admin-input {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239ca3af' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  padding-right: 32px;
 }
 
-.card-title {
-  font-weight: 700;
-  color: var(--text-primary);
+/* ── Table tweaks ── */
+.admin-table th,
+.admin-table td {
+  padding-left: 8px;
+  padding-right: 8px;
 }
 
-.card-icon {
-  font-size: 24px;
+/* ── Modal entrance animation ── */
+@keyframes modalIn {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
-.card-value {
-  font-size: 32px;
-  font-weight: 800;
-  color: var(--primary-purple);
+.animate-modal-in {
+  animation: modalIn 0.25s ease-out;
 }
 
-.card-change {
-  font-size: 14px;
-  margin-top: 6px;
+/* ── Custom dropdown entrance animation ── */
+@keyframes dropdownIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-dropdown-in {
+  animation: dropdownIn 0.15s ease-out;
+}
+
+.custom-dropdown-menu button {
+  transition: background-color 0.15s, color 0.15s;
+}
+
+/* ── Responsive action icons & card icons ── */
+.admin-action-icon {
+  width: 16px;
+  height: 16px;
+  min-width: 13px;
+  min-height: 13px;
+  flex-shrink: 0;
+}
+
+.admin-action-btn {
+  flex-shrink: 0;
+}
+
+.admin-card-icon-svg {
+  width: 26px;
+  height: 26px;
+}
+
+/* below 1180px: slightly smaller action icons */
+@media (max-width: 1180px) {
+  .admin-action-icon {
+    width: 14px;
+    height: 14px;
+  }
+
+  .admin-action-btn {
+    padding: 4px;
+  }
+
+  .admin-card-icon-svg {
+    width: 22px;
+    height: 22px;
+  }
+}
+
+/* below 1024px */
+@media (max-width: 1024px) {
+  .admin-action-icon {
+    width: 13px;
+    height: 13px;
+  }
+
+  .admin-action-btn {
+    padding: 3px;
+  }
+
+  .admin-actions {
+    gap: 0 !important;
+  }
+
+  .admin-card-icon {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+
+  .admin-card-icon-svg {
+    width: 18px;
+    height: 18px;
+  }
+}
+
+/* below 768px (tablet) */
+@media (max-width: 768px) {
+  .admin-action-icon {
+    width: 13px;
+    height: 13px;
+  }
+
+  .admin-action-btn {
+    padding: 2px;
+  }
+
+  .admin-card-icon {
+    width: 2rem;
+    height: 2rem;
+  }
+
+  .admin-card-icon-svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .admin-table th,
+  .admin-table td {
+    padding-left: 4px;
+    padding-right: 4px;
+    font-size: 12px;
+  }
+}
+
+/* below 640px (mobile) */
+@media (max-width: 640px) {
+  .admin-card-icon {
+    width: 2rem;
+    height: 2rem;
+  }
+
+  .admin-card-icon-svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .admin-table th,
+  .admin-table td {
+    padding-left: 3px;
+    padding-right: 3px;
+    font-size: 11px;
+  }
+}
+
+/* ── Stat card gradient strip on hover ── */
+.stat-card {
+  position: relative;
+  overflow: hidden;
+}
+
+/* ── Wave emoji hand ── */
+.wave-emoji {
+  display: inline-block;
+  animation: wave 1.8s ease-in-out infinite;
+  transform-origin: 70% 70%;
+}
+
+@keyframes wave {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  15% {
+    transform: rotate(14deg);
+  }
+  30% {
+    transform: rotate(-8deg);
+  }
+  40% {
+    transform: rotate(14deg);
+  }
+  50% {
+    transform: rotate(-4deg);
+  }
+  60% {
+    transform: rotate(10deg);
+  }
+  70% {
+    transform: rotate(0deg);
+  }
 }

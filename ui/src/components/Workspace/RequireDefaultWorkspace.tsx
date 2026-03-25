@@ -1,46 +1,121 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { apiClient } from "../../api/client/apiClient";
+import { getDefaultWorkspace } from "../../api/workspaces";
 import { useKeycloakUser } from "../../auth/KeycloakProvider";
+
+const LAST_USER_ID_SESSION_KEY = "mindstate:last-user-id";
+
+function getLastUserIdInTab(): string | null {
+  try {
+    return sessionStorage.getItem(LAST_USER_ID_SESSION_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function setLastUserIdInTab(currentUserId: string): void {
+  try {
+    sessionStorage.setItem(LAST_USER_ID_SESSION_KEY, currentUserId);
+  } catch {
+    // no-op if storage is unavailable
+  }
+}
 
 const RequireDefaultWorkspace: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { userId, isAuthenticated } = useKeycloakUser();
   const navigate = useNavigate();
   const location = useLocation();
 
-  const checkedRef = useRef(false);
-  const [loading, setLoading] = useState(true);
+  const checkedUserRef = useRef<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [hasDefaultWorkspace, setHasDefaultWorkspace] = useState<boolean | null>(null);
 
-  const isWorkspaceDefaultPage = location.pathname === "/workspacesDefault";
+  const normalizedPath = location.pathname.replace(/\/+$/, "") || "/";
+  const isWorkspaceDefaultPage = normalizedPath === "/workspacesDefault";
 
   useEffect(() => {
-    if (!isAuthenticated || !userId || checkedRef.current) return;
+    if (isAuthenticated && userId) return;
+    checkedUserRef.current = null;
+    setHasDefaultWorkspace(null);
+    setLoading(false);
+  }, [isAuthenticated, userId]);
 
-    checkedRef.current = true;
+  useEffect(() => {
+    if (!isAuthenticated || !userId) return;
 
-    apiClient
-      .get(`/users/${userId}`)
-      .then((res) => {
-        const hasDefaultWorkspace = !!res.data?.default_workspace_id;
+    const shouldCheck =
+      checkedUserRef.current !== userId ||
+      (hasDefaultWorkspace === false && !isWorkspaceDefaultPage);
 
-        if (!hasDefaultWorkspace && !isWorkspaceDefaultPage) {
-          navigate("/workspacesDefault", { replace: true });
-        }
+    if (!shouldCheck) return;
+
+    let isActive = true;
+    setLoading(true);
+
+    getDefaultWorkspace(userId)
+      .then((workspace) => {
+        if (!isActive) return;
+        setHasDefaultWorkspace(Boolean(workspace?.id));
+        checkedUserRef.current = userId;
       })
-      .catch(console.error)
+      .catch((err) => {
+        if (!isActive) return;
+        console.error("default workspace check failed:", err);
+        setHasDefaultWorkspace(false);
+        checkedUserRef.current = userId;
+      })
       .finally(() => {
+        if (!isActive) return;
         setLoading(false);
       });
-  }, [isAuthenticated, userId, isWorkspaceDefaultPage, navigate]);
 
-  // ✅ ALLOW the default workspace page to render ALWAYS
+    return () => {
+      isActive = false;
+    };
+  }, [isAuthenticated, userId, hasDefaultWorkspace, isWorkspaceDefaultPage]);
+
+  useEffect(() => {
+    if (!isAuthenticated || !userId || loading || hasDefaultWorkspace === null) return;
+
+    if (!hasDefaultWorkspace) {
+      setLastUserIdInTab(userId);
+      if (!isWorkspaceDefaultPage) {
+        navigate("/workspacesDefault", { replace: true });
+      }
+      return;
+    }
+
+    if (isWorkspaceDefaultPage) {
+      setLastUserIdInTab(userId);
+      navigate("/home", { replace: true });
+      return;
+    }
+
+    const previousUserId = getLastUserIdInTab();
+    const isDifferentUserInSameTab = Boolean(previousUserId && previousUserId !== userId);
+    setLastUserIdInTab(userId);
+
+    if (isDifferentUserInSameTab && normalizedPath !== "/home") {
+      navigate("/home", { replace: true });
+    }
+  }, [
+    isAuthenticated,
+    userId,
+    loading,
+    hasDefaultWorkspace,
+    isWorkspaceDefaultPage,
+    normalizedPath,
+    navigate,
+  ]);
+
+  // Always allow the setup page to render; redirect logic above will move users
+  // with an existing default workspace back to /home once the check completes.
   if (isWorkspaceDefaultPage) {
     return <>{children}</>;
   }
 
-  // ⛔ Block all other routes until check is done
-  if (!isAuthenticated || loading) {
-    return null; // or loader
+  if (!isAuthenticated || loading || hasDefaultWorkspace === null) {
+    return null;
   }
 
   return <>{children}</>;
