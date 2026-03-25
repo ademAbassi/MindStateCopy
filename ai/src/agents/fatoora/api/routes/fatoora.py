@@ -13,7 +13,7 @@ from ai.src.agents.fatoora.prompt import FATOORA_SYSTEM_PROMPT
 from ai.src.agents.fatoora.services.teif_builder import build_teif_xml
 from ai.src.agents.fatoora.services.compliance import validate_invoice
 from ai.src.agents.fatoora.services.pdf_generator import generate_invoice_pdf
-from ai.src.generic_agents.services.llm_factory import create_llm
+from ai.src.generic_agents.services.llm_factory import get_llm
 from ai.src.generic_agents.utils.logger import log
 
 router = APIRouter(prefix="/api/fatoora", tags=["Fatoora AI"])
@@ -106,7 +106,7 @@ async def fatoora_chat(req: ChatRequest):
 - Taux TVA par défaut : {settings.get('default_vat_rate', 19)}%
 """
 
-    llm = create_llm(req.model, temperature=0.3)
+    llm = get_llm(req.model, temperature=0.3)
     from langchain_core.messages import SystemMessage, HumanMessage
 
     messages = [
