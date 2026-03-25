@@ -114,9 +114,9 @@ def generate_full_report(user_query: str) -> str:
     all_potential_sources = []
     source_id_counter = 1
 
-    # 5 queries for exhaustive breadth
-    for i, query in enumerate(search_queries[:5], 1):
-        log.debug(f"[REPORT_TOOL] Searching ({i}/5): {query}")
+    # 8 queries for exhaustive breadth
+    for i, query in enumerate(search_queries[:8], 1):
+        log.debug(f"[REPORT_TOOL] Searching ({i}/8): {query}")
         try:
             result = tavily.invoke({"query": query})
             if isinstance(result, dict) and "results" in result:
@@ -124,8 +124,8 @@ def generate_full_report(user_query: str) -> str:
                     # Unique check before adding
                     if not any(s["url"] == res.get("url") for s in all_potential_sources):
                         if res.get("raw_content") and res.get("url") and res.get("title"):
-                            # Aggressive truncation (2000) to allow maximum source count in context
-                            source_content = res['raw_content'][:2000] 
+                            # Larger truncation for gpt-4.1 (bigger context window)
+                            source_content = res['raw_content'][:3000]
                             source_info = {
                                 "id": source_id_counter,
                                 "title": res["title"],
@@ -139,8 +139,8 @@ def generate_full_report(user_query: str) -> str:
         except Exception as e:
             log.warning(f"[REPORT_TOOL] Search failed for query '{query}': {e}")
 
-    # Increased total corpus to 60,000 characters for exhaustive context
-    web_corpus = "\n\n".join(raw_web_texts)[:60000]
+    # Increased total corpus to 100,000 characters for gpt-4.1's larger context
+    web_corpus = "\n\n".join(raw_web_texts)[:100000]
     if not web_corpus.strip():
         log.error(f"[REPORT_TOOL] No data found for '{market_name}'")
         return f"❌ No data found for '{market_name}'"
@@ -181,7 +181,7 @@ def generate_full_report(user_query: str) -> str:
     # 5. GENERATE ANALYSIS
     analysis_prompt = ANALYSIS_REPORT_PROMPT.format(
         user_query=user_query,
-        web_corpus=web_corpus[:8000],
+        web_corpus=web_corpus[:30000],
         extracted_data=json.dumps(extracted, indent=2)
     )
     analysis_response = tools_llm.invoke(analysis_prompt).content

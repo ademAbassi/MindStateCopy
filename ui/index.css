@@ -7,6 +7,9 @@
 /* Utilities (flex, grid, layout, spacing, display, position, etc.) */
 @import "tailwindcss/utilities";
 
+/* Dark mode overrides for the entire platform */
+@import "./src/dark-mode-overrides.css";
+
 
 /* ────────────────────────────────────────────── */
 /* Design tokens using Tailwind v4 @theme        */
@@ -50,6 +53,40 @@
             #C471ED 50%,
             #A855F7 100%
     );
+
+    /* ── Dark-mode aware tokens ── */
+    --app-bg: #FCFCFC;
+    --app-surface: #FFFFFF;
+    --app-text: #1C1C1E;
+    --app-text-secondary: #666666;
+    --app-text-muted: #999999;
+    --app-border: #F0F0F0;
+    --app-hover: #F5F5F5;
+    --app-card-bg: #FFFFFF;
+    --app-input-bg: #FFFFFF;
+    --app-scrollbar-track: #f5f5f5;
+    --app-scrollbar-thumb: #d1d5db;
+    --app-scrollbar-thumb-hover: #9ca3af;
+}
+
+[data-theme="dark"] {
+    --orange: #FF7A33;
+    --gray-light: #1a1a2e;
+    --white: #1e1e2f;
+    --black-soft: #e2e8f0;
+
+    --app-bg: #0f0f1a;
+    --app-surface: #1a1a2e;
+    --app-text: #e2e8f0;
+    --app-text-secondary: #a0aec0;
+    --app-text-muted: #718096;
+    --app-border: #2d2d44;
+    --app-hover: #252540;
+    --app-card-bg: #1e1e32;
+    --app-input-bg: #1a1a2e;
+    --app-scrollbar-track: #1a1a2e;
+    --app-scrollbar-thumb: #3d3d5c;
+    --app-scrollbar-thumb-hover: #5a5a80;
 }
 
 /* ────────────────────────────────────────────── */
@@ -62,18 +99,19 @@ body,
     min-height: 100%;
     height: auto;
     overflow-y: auto;
-    background-color: #FCFCFC;
+    background-color: var(--app-bg);
 }
 
 /* IMPORTANT: no @apply with arbitrary values here */
 body {
     margin: 0;
     overflow-x: hidden;
-    background-color: var(--gray-light);
-    color: var(--black-soft);
+    background-color: var(--app-bg);
+    color: var(--app-text);
     font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    transition: background-color 0.3s ease, color 0.3s ease;
 }
 
 /* Headings using Tailwind utilities */
@@ -125,19 +163,19 @@ input[type="file"] {
 
 /* Track */
 ::-webkit-scrollbar-track {
-    background: #f5f5f5;
+    background: var(--app-scrollbar-track);
     border-radius: 4px;
 }
 
 /* Thumb */
 ::-webkit-scrollbar-thumb {
-    background-color: #d1d5db; /* light grey */
+    background-color: var(--app-scrollbar-thumb);
     border-radius: 4px;
 }
 
 /* Hover */
 ::-webkit-scrollbar-thumb:hover {
-    background-color: #9ca3af; /* darker grey */
+    background-color: var(--app-scrollbar-thumb-hover);
 }
 
  

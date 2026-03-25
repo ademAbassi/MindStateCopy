@@ -26,13 +26,15 @@ from .agents.insurance_agent.api.routes.chat_routes import router as insurance_r
 from .clients.llm_middleware import LlmMonitorMiddleware
 from .data.db import SessionLocal
 
-from .generic_agents.api.routes import llms, files_v2, agents, chat, conversations as conv_v2, llm_gateway, realtime
+from .generic_agents.api.routes import llms, files_v2, agents, chat, conversations as conv_v2, llm_gateway, realtime, teams as agent_teams, contacts as email_contacts
 
 from .platform_core.api.routes import profile
 from .platform_core.api.routes import clients, users, workspaces
+from .platform_core.api.routes import microsoft_auth
 
-from .routes import documents, email_relay, notifications, embed, usage
+from .routes import documents, email_relay, notifications, embed, usage, registration_emails, admin_registrations
 from .routes.introspection import KeycloakIntrospectionMiddleware
+from .generic_agents.api.routes.document_download import router as document_download_router
 
 from .translator.api.routes import router as translator
 
@@ -112,6 +114,8 @@ api_router.include_router(email_relay.router)
 api_router.include_router(embed.router)
 api_router.include_router(notifications.router)
 api_router.include_router(usage.router)
+api_router.include_router(registration_emails.router)
+api_router.include_router(admin_registrations.router)
 log.info("Email Relay API initialized")
 
 
@@ -131,6 +135,9 @@ api_router.include_router(files_v2.router)
 api_router.include_router(chat.router)
 api_router.include_router(conv_v2.router)
 api_router.include_router(realtime.router)
+api_router.include_router(agent_teams.router)
+api_router.include_router(email_contacts.router)
+api_router.include_router(document_download_router)
 log.info("Generic agents API initialized")
 
 
@@ -201,4 +208,11 @@ log.info("Scrapper Chat Agent API initialized")
 
 
 app.include_router(api_router)
+
+# Microsoft OAuth callback — mounted at root level (/ai/auth/microsoft/callback)
+# Must be accessible without Keycloak token (Microsoft redirects here)
+api_router_public = APIRouter(prefix="/ai")
+api_router_public.include_router(microsoft_auth.router)
+app.include_router(api_router_public)
+
 app.add_middleware(LlmMonitorMiddleware, db_session_factory=SessionLocal)

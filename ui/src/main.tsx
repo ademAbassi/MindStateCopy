@@ -5,6 +5,7 @@ import App from "./App";
 import { KeycloakProvider } from "./auth/KeycloakProvider";
 import { initKeycloak, refreshAccessToken } from "./auth/keycloak-mobile";
 import "../index.css";
+import "./dark-mode-overrides.css";
 import "leaflet/dist/leaflet.css";
 import { Crypto } from '@peculiar/webcrypto';
 

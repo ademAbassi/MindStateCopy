@@ -14,7 +14,6 @@ load_dotenv()
 MICROSOFT_TENANT_ID = os.getenv("MICROSOFT_TENANT_ID")
 MICROSOFT_CLIENT_ID = os.getenv("MICROSOFT_CLIENT_ID")
 MICROSOFT_CLIENT_SECRET = os.getenv("MICROSOFT_CLIENT_SECRET")
-SENDER_EMAIL = os.getenv("SENDER_EMAIL")
 
 # Path to the signature template
 _TEMPLATES_DIR = Path(__file__).resolve().parent.parent / "templates"
@@ -39,9 +38,10 @@ def _inject_table_styles(html: str) -> str:
     return html
 
 
-def _build_html_body(body: str) -> str:
+def _build_html_body(body: str, sender_info: dict | None = None) -> str:
     """
     Convert markdown body to HTML and append the email signature.
+    Injects sender_info into signature placeholders if available.
     """
     # Convert markdown → HTML (tables, bold, headers, lists, hr, etc.)
     body_html = markdown.markdown(body, extensions=["tables", "nl2br"])
@@ -56,6 +56,32 @@ def _build_html_body(body: str) -> str:
     except FileNotFoundError:
         log.info("[GRAPH_MAIL] Signature template not found, sending without signature")
         signature_html = ""
+
+    # Inject dynamic user info into signature
+    if sender_info and signature_html:
+        name = f"{sender_info.get('first_name', '')} {sender_info.get('last_name', '')}".strip()
+        name = name or "MindState AI Team"
+        signature_html = signature_html.replace("{{SENDER_NAME}}", name)
+        
+        job_title = sender_info.get("job_title") or ""
+        if not job_title:
+            job_title = "MindState AI"
+        signature_html = signature_html.replace("{{SENDER_ROLE}}", job_title)
+        
+        email = sender_info.get("email")
+        signature_html = signature_html.replace("{{SENDER_EMAIL}}", email)
+        
+        phone = sender_info.get("phone")
+        if phone:
+            phone_row = f"""
+        <tr>
+          <td style="font-size: 13px; color: #333333; padding-bottom: 6px;">
+            <span style="font-weight:600;color:#555;">T&eacute;l:</span>&nbsp;&nbsp;{phone}
+          </td>
+        </tr>"""
+            signature_html = signature_html.replace("{{SENDER_PHONE_ROW}}", phone_row)
+        else:
+            signature_html = signature_html.replace("{{SENDER_PHONE_ROW}}", "")
 
     # Combine body + separator + signature
     return f"""
@@ -92,14 +118,20 @@ def get_graph_token():
     return response.json()["access_token"]
 
 
-def send_email_graph(to: str, subject: str, body: str, cc=None, bcc=None):
+def send_email_graph(to: str, subject: str, body: str, cc=None, bcc=None, sender_email: str = None, sender_info: dict | None = None):
     """
-    Send an email using Microsoft Graph as SENDER_EMAIL.
+    Send an email using Microsoft Graph.
+    Uses sender_email to determine whose mailbox to send from.
     Supports To, CC and BCC as documented in Microsoft Graph API.
 
     https://learn.microsoft.com/en-us/graph/api/resources/message
     """
-    log.info(f"[GRAPH_MAIL] Sending email to: {to}, subject: {subject[:30]}...")
+    if not sender_email:
+        error_msg = "No sender email provided — cannot send email without a resolved user email."
+        log.warning(f"[GRAPH_MAIL] {error_msg}")
+        return {"status": "error", "message": error_msg}
+
+    log.info(f"[GRAPH_MAIL] Sending email from: {sender_email}, to: {to}, subject: {subject[:30]}...")
     # Get access token
     try:
         access_token = get_graph_token()
@@ -112,7 +144,7 @@ def send_email_graph(to: str, subject: str, body: str, cc=None, bcc=None):
         log.info(f"[GRAPH_MAIL] {error_msg}")
         return {"status": "error", "message": error_msg}
 
-    url = f"https://graph.microsoft.com/v1.0/users/{SENDER_EMAIL}/sendMail"
+    url = f"https://graph.microsoft.com/v1.0/users/{sender_email}/sendMail"
 
     # Process chart JSON blocks into rendered images
     processed_body, chart_attachments = process_body_charts(body)
@@ -122,7 +154,7 @@ def send_email_graph(to: str, subject: str, body: str, cc=None, bcc=None):
         "subject": subject,
         "body": {
             "contentType": "HTML",
-            "content": _build_html_body(processed_body),
+            "content": _build_html_body(processed_body, sender_info),
         },
         "toRecipients": [
             {"emailAddress": {"address": to}}

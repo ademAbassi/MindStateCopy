@@ -1953,6 +1953,15 @@ const BankAgentChat: React.FC = () => {
     margin-right: ${showHistorySidebar ? '320px' : '0'}; /* ← CHANGÉ: de margin-left à margin-right */
 }
 
+  .bank-chat-header {
+    border-bottom: 1px solid #f0f0f0;
+  }
+
+  [data-theme="dark"] .bank-chat-header {
+    border-bottom-color: #2d2d44 !important;
+    background: #1a1a2e;
+  }
+
         /* NOUVEAU STYLE DE LA ZONE DE TEXTE GRISE */
 .bank-message-input-container {
     display: flex;
@@ -2899,6 +2908,18 @@ const BankAgentChat: React.FC = () => {
             overflow: hidden;
             animation: bank-slideDown 0.2s ease-out;
         }
+
+        [data-theme="dark"] .bank-plus-menu {
+            background: #1a1a2e !important;
+            border-color: #2d2d44 !important;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35) !important;
+        }
+
+        [data-theme="dark"] .bank-floating-plus-button svg,
+        [data-theme="dark"] .bank-floating-plus-button:hover svg,
+        [data-theme="dark"] .bank-floating-plus-button.active svg {
+            stroke: #ffffff !important;
+        }
         
         @keyframes bank-slideDown {
             from {
@@ -2926,19 +2947,36 @@ const BankAgentChat: React.FC = () => {
             font-size: 14px;
             font-weight: 500;
         }
-        
+
+        [data-theme="dark"] .bank-plus-menu-item {
+            background: #1a1a2e !important;
+            color: #e2e8f0 !important;
+        }
+
         .bank-plus-menu-item:hover {
             background: #F5F5F5;
         }
-        
+
+        [data-theme="dark"] .bank-plus-menu-item:hover {
+            background: #252540 !important;
+        }
+
         .bank-plus-menu-item:not(:last-child) {
             border-bottom: 1px solid #F0F0F0;
         }
-        
+
+        [data-theme="dark"] .bank-plus-menu-item:not(:last-child) {
+            border-bottom-color: #2d2d44 !important;
+        }
+
         .bank-plus-menu-icon {
             color: #595959;
             width: 20px;
             height: 20px;
+        }
+
+        [data-theme="dark"] .bank-plus-menu-icon {
+            color: #a0aec0 !important;
         }
             /* Styles pour centrer uniquement le premier message quand il n'y a qu'un seul message */
 .bank-messages-container:has(.bank-message-wrapper:only-child) {
@@ -3295,7 +3333,7 @@ const BankAgentChat: React.FC = () => {
                     {/* ZONE CHAT PRINCIPALE */}
                     <div className="bank-chat-area">
                         {/* HEADER du chat principal - MODIFIÉ pour retirer le bouton "Gérer les documents" */}
-                        <div className="p-6 border-b border-[#F0F0F0] flex-shrink-0">
+                        <div className="bank-chat-header p-6 border-b flex-shrink-0">
                             <div className="flex items-center justify-between">
                                 <div className="flex items-center gap-4">
                                     <div className="text-xl font-semibold text-[#262626]">

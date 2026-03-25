@@ -346,12 +346,12 @@ const WorkspacesInterface: React.FC = () => {
 
     return (
         <div 
-            className="w-full min-h-screen inline-flex flex-col justify-start items-center overflow-x-hidden"
+            className="workspace-page-root w-full min-h-screen inline-flex flex-col justify-start items-center overflow-x-hidden"
             style={{
                 padding: 24,
-                background: 'white',
+                background: 'var(--app-surface, white)',
                 borderRadius: 16,
-                outline: '1px #F0F0F0 solid',
+                outline: '1px var(--app-border, #F0F0F0) solid',
                 outlineOffset: '-1px',
                 gap: 32,
             }}
@@ -396,7 +396,7 @@ const WorkspacesInterface: React.FC = () => {
                         <div
                             key={ws.id}
                             className="
-                                flex flex-col justify-start items-start cursor-pointer
+                                workspace-card-item flex flex-col justify-start items-start cursor-pointer
                                 outline outline-1 outline-[#F0F0F0] outline-offset-[-1px]
                                 hover:outline-[#7A1ECB] transition-all duration-200
                                 rounded-xl bg-white p-4 sm:p-5 min-h-[140px]
@@ -448,7 +448,7 @@ const WorkspacesInterface: React.FC = () => {
                                     {openMenuId === ws.id && (
                                         <div 
                                             className="
-                                                absolute right-0 top-10 sm:top-12 z-50 bg-white py-1 rounded-xl
+                                                workspace-dropdown-menu absolute right-0 top-10 sm:top-12 z-50 bg-white py-1 rounded-xl
                                                 shadow-[0px_0px_20px_rgba(0,0,0,0.10)] outline outline-1 outline-[#F0F0F0]
                                                 min-w-[140px] sm:min-w-[160px]
                                             "
@@ -548,7 +548,7 @@ const WorkspacesInterface: React.FC = () => {
                 >
                     <div 
                         className="
-                            inline-flex flex-col justify-start items-start w-full max-w-[480px] sm:max-w-[520px]
+                            workspace-modal-content inline-flex flex-col justify-start items-start w-full max-w-[480px] sm:max-w-[520px]
                             p-6 sm:p-8 bg-white rounded-2xl shadow-[0px_0px_20px_rgba(0,0,0,0.10)]
                             border border-[#D9D9D9] outline outline-[0.70px] outline-[#D9D9D9] outline-offset-[-0.70px]
                             gap-6 sm:gap-8 max-h-[90vh] overflow-y-auto

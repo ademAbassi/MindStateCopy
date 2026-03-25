@@ -24,6 +24,7 @@ class UserOut(BaseModel):
     last_name: str | None = None
     email: EmailStr | None = None
     phone: str | None = None
+    job_title: str | None = None
     prompt: str | None = None
     selected_agent: str | None = None
     status: str | None = None
@@ -42,4 +43,6 @@ class AdminUpdateUser(BaseModel):
     password: str | None = None
     role: str | None = None
     default_workspace_id: str | None = None
+    job_title: str | None = None
     prefer_original_language: bool | None = None
+    costs_limit: float | None = None

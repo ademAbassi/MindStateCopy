@@ -5,14 +5,15 @@
 /* ── Shared input style used inside modals ── */
 .admin-input {
   width: 100%;
-  padding: 10px 14px;
-  font-size: 14px;
+  padding: 7px 12px;
+  font-size: 13px;
   border: 1.5px solid #e5e7eb;
   border-radius: 10px;
   outline: none;
   transition: border-color 0.2s, box-shadow 0.2s;
   background: #fff;
   color: #1f2937;
+  box-sizing: border-box;
 }
 
 .admin-input:focus {
@@ -29,8 +30,8 @@ select.admin-input {
   appearance: none;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239ca3af' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
-  background-position: right 14px center;
-  padding-right: 36px;
+  background-position: right 12px center;
+  padding-right: 32px;
 }
 
 /* ── Table tweaks ── */
@@ -137,6 +138,11 @@ select.admin-input {
   }
 }
 
+/* ── Mobile card layout: hidden by default, shown on small screens ── */
+.admin-cards-mobile {
+  display: none;
+}
+
 /* below 768px (tablet) */
 @media (max-width: 768px) {
   .admin-action-icon {
@@ -164,10 +170,28 @@ select.admin-input {
     padding-right: 4px;
     font-size: 12px;
   }
+
+  /* Table wrapper: enable horizontal scroll on tablet */
+  .admin-table-wrapper .overflow-x-auto {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Stats cards: 2 per row on tablet (handled by grid-cols-2 in Tailwind, already set) */
 }
 
-/* below 640px (mobile) */
+/* below 640px (mobile) – switch to card layout */
 @media (max-width: 640px) {
+  /* Hide the table wrapper entirely */
+  .admin-table-wrapper {
+    display: none;
+  }
+
+  /* Show card layout */
+  .admin-cards-mobile {
+    display: block;
+  }
+
   .admin-card-icon {
     width: 2rem;
     height: 2rem;
@@ -183,6 +207,34 @@ select.admin-input {
     padding-left: 3px;
     padding-right: 3px;
     font-size: 11px;
+  }
+
+  /* Mobile card styling */
+  .admin-mobile-card {
+    transition: border-color 0.2s;
+  }
+
+  .admin-mobile-card:hover {
+    border-color: #534AB7;
+  }
+
+  /* Action buttons: full width on mobile */
+  .admin-mobile-card-actions {
+    flex-direction: column;
+  }
+
+  .admin-mobile-action-btn {
+    width: 100%;
+  }
+
+  /* Stats cards: 1 per row on mobile */
+  .stat-card {
+    grid-column: span 2;
+  }
+
+  /* Search input: full width */
+  .admin-input {
+    max-width: 100% !important;
   }
 }
 

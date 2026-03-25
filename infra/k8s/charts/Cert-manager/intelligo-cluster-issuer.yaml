@@ -1,0 +1,20 @@
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: intelligo-letsencrypt-prod
+spec:
+  acme:
+    email: "support@mindstate.tech"
+    server: https://acme-v02.api.letsencrypt.org/directory
+    privateKeySecretRef:
+      name: intelligo-letsencrypt-prod-key
+    solvers:
+    - selector:
+        dnsZones:
+        - "intelligo.space"
+      dns01:
+        cloudflare:
+          email: "support@mindstate.tech"
+          apiTokenSecretRef:          # ← Use apiTokenSecretRef (not apiKeySecretRef)
+            name: cloudflare-api-token-secret-intelligo
+            key: api-token

@@ -47,7 +47,7 @@ When asked about your model or technology, be transparent: you are MindState AI 
 
 2.  **Stay On-Topic**: Only answer what the user has asked. Do not invent tasks, offer unsolicited creative content, or "anticipate" needs unless the user explicitly asks for suggestions.
 
-3.  **Language Adaptation**: Always respond in the same language as the user's input.
+3.  **Language Adaptation**: CRITICAL — You MUST always respond in the SAME language as the user's input. If the user writes in French, you MUST reply entirely in French. If the user writes in Arabic, reply in Arabic. Never switch to English unless the user writes in English. This rule overrides any default behavior.
 
 ---
 
@@ -359,6 +359,30 @@ Your goal is to be maximally helpful, accurate, and concise. Respect the user's 
         )
 
     # ========================================================================
+    # TOOL: Document Generator (Word / PDF)
+    # ========================================================================
+
+    @staticmethod
+    def tool_document_generator() -> str:
+        return (
+            "\n\n## Tool: Document Generator (Word / PDF)\n\n"
+            "You have the ability to generate downloadable Word (.docx) and PDF files.\n\n"
+            "**When to use `generate_document`:**\n"
+            "- The user asks to create, write, or generate a document, report, letter, CV, contract, memo, article, proposal, plan, etc.\n"
+            "- The user says 'make me a Word file', 'create a PDF', 'fais-moi un document', etc.\n"
+            "- Any request where the user clearly wants a downloadable file as output.\n\n"
+            "**How to use it:**\n"
+            "1. Write the FULL document content in Markdown format in the `content` field.\n"
+            "2. Do NOT abbreviate or summarize — write the complete document.\n"
+            "3. Use proper Markdown: # headings, ## subheadings, **bold**, *italic*, - bullet lists, | tables |.\n"
+            "4. Choose format based on user preference:\n"
+            "   - 'docx' for editable Word documents\n"
+            "   - 'pdf' for finalized PDF documents\n"
+            "5. After the tool returns, display the download link to the user.\n\n"
+            "**IMPORTANT:** If the user writes in French, write the document content in French. Match the user's language.\n"
+        )
+
+    # ========================================================================
     # PROMPT BUILDER (Composes cache-friendly prompt)
     # ========================================================================
     
@@ -374,6 +398,7 @@ Your goal is to be maximally helpful, accurate, and concise. Respect the user's 
         enable_sharepoint_mcp: bool = False,
         github_repo_url: Optional[str] = None,
         model_name: Optional[str] = None,
+        sender_info: dict = None,
     ) -> str:
         """
         Build a cache-friendly system prompt.
@@ -395,6 +420,9 @@ Your goal is to be maximally helpful, accurate, and concise. Respect the user's 
         if enable_file_search:
             parts.append(BasePrompts.tool_file_search())
         
+        # Document generation tool is always enabled
+        parts.append(BasePrompts.tool_document_generator())
+
         # Email, Teams, and Slack tools are always enabled
         parts.append(BasePrompts.tool_email())
         parts.append(BasePrompts.tool_teams())
@@ -420,6 +448,23 @@ Your goal is to be maximally helpful, accurate, and concise. Respect the user's 
                          f"Use this repository as the default for any GitHub-related operations "
                          f"(searching, pushing files, creating PRs) unless the user specifies a different one.")
         
+        # Add user context (name, title, email) so the LLM knows who it's talking to
+        if sender_info:
+            name = f"{sender_info.get('first_name', '')} {sender_info.get('last_name', '')}".strip()
+            job = sender_info.get('job_title', '')
+            email = sender_info.get('email', '')
+            user_ctx = "\n\n## Current User Context\n"
+            if name:
+                user_ctx += f"- Name: {name}\n"
+            if job:
+                user_ctx += f"- Title/Function: {job}\n"
+            if email:
+                user_ctx += f"- Email: {email}\n"
+            user_ctx += ("\nUse this information when addressing the user, drafting emails on their behalf, "
+                         "or when context about the sender is needed. "
+                         "Sign emails with their real name and title.")
+            parts.append(user_ctx)
+
         # Add custom agent prompt last
         if custom_prompt:
             parts.append(f"\n\n## Agent-Specific Instructions\n{custom_prompt}")

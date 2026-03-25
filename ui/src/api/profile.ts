@@ -11,6 +11,13 @@ export interface Profile {
     default_agent_id?: string;
     default_model?: string;
     prefer_original_language?: boolean;
+    connector_outlook?: boolean;
+    connector_teams?: boolean;
+    connector_sharepoint?: boolean;
+    connector_slack?: boolean;
+    connector_github?: boolean;
+    connector_google_drive?: boolean;
+    connector_gmail?: boolean;
 }
 
 // ✅ Get a profile
@@ -33,4 +40,20 @@ export async function updateProfile(userId: string, data: Profile) {
         const message = error.response?.data?.detail || error.message || "Failed to update profile";
         throw new Error(message);
     }
+}
+
+// ── Microsoft 365 OAuth ─────────────────────────────────────────
+
+export async function getMicrosoftConnectUrl(userId: string): Promise<string> {
+    const response = await apiClient.get(`/profile/${userId}/microsoft/connect`);
+    return response.data.auth_url;
+}
+
+export async function getMicrosoftStatus(userId: string): Promise<{ connected: boolean; email?: string }> {
+    const response = await apiClient.get(`/profile/${userId}/microsoft/status`);
+    return response.data;
+}
+
+export async function disconnectMicrosoft(userId: string): Promise<void> {
+    await apiClient.delete(`/profile/${userId}/microsoft/disconnect`);
 }

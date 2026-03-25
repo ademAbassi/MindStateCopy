@@ -7,7 +7,8 @@ import Recruiter from "../Specialized/Recruiter/Recruiter";
 import { FiEdit3, FiTrash2, FiSearch, FiArrowUpRight } from "react-icons/fi";
 import EditAgentModal from "./EditAgentModal";
 import { useKeycloakUser } from "../../auth/KeycloakProvider";
-import { Building2, Rocket } from "lucide-react";
+import { Bot, Building2, Rocket } from "lucide-react";
+import { STATIC_AGENTS_BASE } from "../../constants/staticAgents";
 import toast from "react-hot-toast";
 import { listWorkspaces } from "../../api/workspaces";
 
@@ -101,7 +102,8 @@ const AgentsList: React.FC = () => {
             financeSubtitle: "Maîtriser votre performance financière",
             govFlowSubtitle: "Optimiser votre conformité fiscale",
             travelSubtitle: "Planifier vos déplacements et logements",
-            scrapperSubtitle: "Veille automatisée des appels d'offres", // NOUVEAU
+            scrapperSubtitle: "Veille automatisée des appels d'offres",
+            customAgentSubtitle: "Agent IA personnalisé",
 
             // Traductions pour le formulaire
             createTitle: "Créer un agent",
@@ -173,7 +175,8 @@ const AgentsList: React.FC = () => {
             financeSubtitle: "Master your financial performance",
             govFlowSubtitle: "Optimize your tax compliance",
             travelSubtitle: "Plan your travel and accommodation",
-            scrapperSubtitle: "Automated tender monitoring", // NEW
+            scrapperSubtitle: "Automated tender monitoring",
+            customAgentSubtitle: "Custom AI Agent",
 
             // Form translations
             createTitle: "Create an agent",
@@ -246,6 +249,7 @@ const AgentsList: React.FC = () => {
             govFlowSubtitle: "Optimizar su cumplimiento fiscal",
             travelSubtitle: "Planificar sus viajes y alojamientos",
             scrapperSubtitle: "Monitoreo automatizado de licitaciones",
+            customAgentSubtitle: "Agente IA personalizado",
 
             // Traductions pour le formulaire
             createTitle: "Crear un agente",
@@ -318,6 +322,7 @@ const AgentsList: React.FC = () => {
             govFlowSubtitle: "Optimieren Sie Ihre Steuerkonformität",
             travelSubtitle: "Planen Sie Ihre Reisen und Unterkünfte",
             scrapperSubtitle: "Automatisierte Ausschreibungsüberwachung",
+            customAgentSubtitle: "Benutzerdefinierter KI-Agent",
 
             // Form translations
             createTitle: "Agent erstellen",
@@ -401,18 +406,7 @@ const AgentsList: React.FC = () => {
         "Veille et Analyse": ["scrapper"] // NOUVELLE CATÉGORIE
     };
 
-    const STATIC_AGENTS_BASE: Omit<AgentConfig, "name" | "description">[] = [
-        { id: "static-recruiter", agentKey: "recruiter", basePrompt: "", temperature: 0 },
-        { id: "static-qatester", agentKey: "qaTester", basePrompt: "", temperature: 0 },
-        { id: "static-bankchat", agentKey: "bankChat", basePrompt: "", temperature: 0 },
-        { id: "static-insurancechat", agentKey: "insuranceChat", basePrompt: "", temperature: 0 },
-        { id: "static-smartdocs", agentKey: "smartDocs", basePrompt: "", temperature: 0 },
-        { id: "static-legal", agentKey: "legal", basePrompt: "", temperature: 0 },
-        { id: "static-finance", agentKey: "finance", basePrompt: "", temperature: 0 },
-        { id: "static-govflow", agentKey: "govFlow", basePrompt: "", temperature: 0 },
-        { id: "static-travel", agentKey: "travel", basePrompt: "", temperature: 0 },
-        { id: "static-scrapper", agentKey: "scrapper", basePrompt: "", temperature: 0 }, // NOUVEAU
-    ];
+    // STATIC_AGENTS_BASE imported from ../../constants/staticAgents
 
     const translateAgent = (agent: AgentConfig): AgentConfig => {
         switch (agent.agentKey) {
@@ -732,11 +726,11 @@ const AgentsList: React.FC = () => {
 
     const getAgentConfig = (agentKey?: AgentKey) =>
         (agentKey ? AGENT_CONFIGS[agentKey] : undefined) ?? {
-            iconBgColor: "bg-gray-100",
-            iconColor: "text-gray-600",
-            buttonBg: "bg-gray-50",
-            buttonHoverBg: "hover:bg-gray-100",
-            icon: <div className="w-6 h-6" />,
+            iconBgColor: "bg-purple-100",
+            iconColor: "text-purple-600",
+            buttonBg: "bg-purple-50",
+            buttonHoverBg: "hover:bg-purple-100",
+            icon: <Bot size={24} className="text-purple-600" />,
         };
 
     const STATIC_AGENT_COMPONENTS: Record<string, JSX.Element> = {
@@ -921,7 +915,7 @@ const AgentsList: React.FC = () => {
             case "scrapper": // NOUVEAU
                 return t.scrapperSubtitle;
             default:
-                return "";
+                return t.customAgentSubtitle || "Custom AI Agent";
         }
     };
 
@@ -1258,7 +1252,7 @@ const AgentsList: React.FC = () => {
                     width: 100%;
                     max-width: 440px;
                     max-height: calc(100dvh - 4rem);
-                    background: white;
+                    background: var(--app-surface, white);
                     border-radius: 16px;
                     box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05), 0 10px 15px rgba(0, 0, 0, 0.1);
                     display: flex;
@@ -1271,14 +1265,14 @@ const AgentsList: React.FC = () => {
                     align-items: center;
                     justify-content: space-between;
                     padding: 1.25rem 1.5rem;
-                    border-bottom: 1px solid #f0f0f0;
+                    border-bottom: 1px solid var(--app-border, #f0f0f0);
                     flex-shrink: 0;
                 }
 
                 .form-title {
                     font-size: 1.125rem;
                     font-weight: 600;
-                    color: #111827;
+                    color: var(--app-text, #111827);
                     margin: 0;
                 }
 
@@ -1291,15 +1285,15 @@ const AgentsList: React.FC = () => {
                     background: transparent;
                     border: none;
                     border-radius: 6px;
-                    color: #6b7280;
+                    color: var(--app-text-secondary, #6b7280);
                     font-size: 1.125rem;
                     cursor: pointer;
                     transition: all 0.2s ease;
                 }
 
                 .close-button:hover {
-                    background: #f3f4f6;
-                    color: #111827;
+                    background: var(--app-hover, #f3f4f6);
+                    color: var(--app-text, #111827);
                 }
 
                 .form {
@@ -1327,7 +1321,7 @@ const AgentsList: React.FC = () => {
                 .form-label {
                     font-size: 0.8125rem;
                     font-weight: 500;
-                    color: #374151;
+                    color: var(--app-text, #374151);
                 }
 
                 .temperature-value {
@@ -1342,18 +1336,18 @@ const AgentsList: React.FC = () => {
                 .input {
                     width: 100%;
                     padding: 0.625rem 0.875rem;
-                    border: 1px solid #e5e7eb;
+                    border: 1px solid var(--app-border, #e5e7eb);
                     border-radius: 8px;
                     font-family: inherit;
                     font-size: 0.8125rem;
-                    color: #111827;
-                    background: white;
+                    color: var(--app-text, #111827);
+                    background: var(--app-surface, white);
                     transition: all 0.2s ease;
                     box-sizing: border-box;
                 }
 
                 .input::placeholder {
-                    color: #9ca3af;
+                    color: var(--app-text-muted, #9ca3af);
                 }
 
                 .input:focus {
@@ -1405,7 +1399,7 @@ const AgentsList: React.FC = () => {
                     width: 18px;
                     height: 18px;
                     border-radius: 50%;
-                    background: white;
+                    background: var(--app-surface, white);
                     border: 2px solid #8b5cf6;
                     cursor: pointer;
                     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
@@ -1423,7 +1417,7 @@ const AgentsList: React.FC = () => {
                     width: 18px;
                     height: 18px;
                     border-radius: 50%;
-                    background: white;
+                    background: var(--app-surface, white);
                     border: 2px solid #8b5cf6;
                     cursor: pointer;
                     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
@@ -1459,14 +1453,14 @@ const AgentsList: React.FC = () => {
                 }
 
                 .btn-cancel {
-                    background: white;
-                    color: #6b7280;
-                    border: 1px solid #e5e7eb;
+                    background: var(--app-surface, white);
+                    color: var(--app-text-secondary, #6b7280);
+                    border: 1px solid var(--app-border, #e5e7eb);
                 }
 
                 .btn-cancel:hover {
-                    background: #f9fafb;
-                    color: #111827;
+                    background: var(--app-hover, #f9fafb);
+                    color: var(--app-text, #111827);
                 }
 
                 .btn-submit {

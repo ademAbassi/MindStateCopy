@@ -1,18 +1,90 @@
 # ai/src/generic_agents/api/routes/chat.py
-from fastapi import APIRouter, BackgroundTasks, Depends, File, UploadFile, Form, HTTPException
+from datetime import datetime
+
+from fastapi import APIRouter, BackgroundTasks, Depends, File, UploadFile, Form, HTTPException, Request
 from fastapi.responses import StreamingResponse
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 from typing import Optional
 
 from ...db.models import Conversation
 from ...services import agent_service, chat_service_v2
 from ...services.summarizer import maybe_summarize_conversation
+from ...services.llm_factory import is_claude_model, is_grok_model, is_nebius_model
+from ...tools.email_tool import set_sender_context
 from ...utils.logger import log
 
 from ai.src.data.db import get_db
-from ai.src.platform_core.db.models import Agent
+from ai.src.platform_core.db.models import Agent, LlmUsage, UserModel
 from ai.src.platform_core.services import workspace_service
 from ai.src.platform_core.services.title_service import generate_conversation_title
+
+
+def _check_quota(db: Session, user_id: str):
+    """Check if user has exceeded their monthly quota. Raises 429 if exceeded."""
+    user = db.query(UserModel).filter(UserModel.id == user_id).first()
+    if not user:
+        return
+
+    costs_limit = user.costs_limit or 5.0
+    now = datetime.utcnow()
+    start_of_month = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+
+    total_cost = db.query(func.sum(LlmUsage.cost_usd)).filter(
+        LlmUsage.user_id == user_id,
+        LlmUsage.timestamp >= start_of_month
+    ).scalar() or 0.0
+
+    if total_cost >= costs_limit:
+        raise HTTPException(
+            status_code=429,
+            detail="Quota mensuel dépassé. Contactez votre administrateur pour augmenter votre limite."
+        )
+
+
+def _resolve_sender_context(request, user_id: str, db: Session):
+    """Resolve the sender email and info: JWT claims -> DB users table."""
+    email = None
+    info = {}
+
+    # 1. Try JWT claims from Keycloak introspection middleware
+    user_data = getattr(request, "state", None)
+    if user_data:
+        user_dict = getattr(user_data, "user", None)
+        if isinstance(user_dict, dict):
+            email = user_dict.get("email")
+            info["first_name"] = user_dict.get("given_name") or user_dict.get("first_name", "")
+            info["last_name"] = user_dict.get("family_name") or user_dict.get("last_name", "")
+            
+            if email:
+                log.info(f"[CHAT_ROUTES] Resolved sender email from JWT: {email}")
+
+    # 2. Query users table for fallback email and other info (role, phone)
+    try:
+        user = db.query(UserModel).filter(UserModel.id == user_id).first()
+        if user:
+            if not email and user.email:
+                email = user.email
+                log.info(f"[CHAT_ROUTES] Resolved sender email from DB: {email}")
+            
+            info["role"] = getattr(user, "role", None)
+            info["phone"] = getattr(user, "phone", None)
+            info["job_title"] = getattr(user, "job_title", None) or ""
+            if not info.get("first_name"):
+                info["first_name"] = getattr(user, "first_name", "")
+            if not info.get("last_name"):
+                info["last_name"] = getattr(user, "last_name", "")
+            if email:
+                info["email"] = email
+                info["user_id"] = user_id
+                
+    except Exception as e:
+        log.warning(f"[CHAT_ROUTES] Failed to query user info from DB: {e}")
+
+    if not email:
+        log.warning(f"[CHAT_ROUTES] Could not resolve sender email for user: {user_id}")
+
+    return email, info
 
 
 router = APIRouter(prefix="/agents", tags=["Agents Chat"])
@@ -21,6 +93,7 @@ router = APIRouter(prefix="/agents", tags=["Agents Chat"])
 @router.post("/{agent_id}/chat")
 async def start_chat(
     agent_id: str,
+    request: Request,
     user_id: str = Form(...),
     message: str = Form(""),
     model: str = Form(...),
@@ -35,6 +108,7 @@ async def start_chat(
     enable_teams_mcp: Optional[bool] = Form(False),
     enable_sharepoint_mcp: Optional[bool] = Form(False),
     streaming: Optional[bool] = Form(True),
+    skip_suggestions: Optional[bool] = Form(False),
     background_tasks: BackgroundTasks = None,
     db: Session = Depends(get_db),
 ):
@@ -50,7 +124,10 @@ async def start_chat(
     """
     try:
         log.info(f"[CHAT] Starting new conversation - Agent: {agent_id}, User: {user_id}, Streaming: {streaming}")
-        
+
+        # 0. Check quota before proceeding
+        _check_quota(db, user_id)
+
         # 1. Ensure workspace exists
         workspace_id = workspace_id if workspace_id else None
         workspace = workspace_service.ensure_workspace(db, workspace_id, user_id, message)
@@ -78,16 +155,18 @@ async def start_chat(
         db.commit()
         db.refresh(conversation)
         log.info(f"[CHAT] Created conversation: {conversation.id}")
-        
+
         # 4. Handle file upload (if provided)
         file_metadata = None
+        non_openai = is_claude_model(model) or is_grok_model(model) or is_nebius_model(model)
         if file:
             file_metadata = await chat_service_v2.handle_file_upload_to_conversation(
                 file=file,
                 conversation_id=conversation.id,
-                db=db
+                db=db,
+                using_non_openai=non_openai,
             )
-        
+
         # 5. Handle toggle sync (if workspace access enabled and files exist)
         if enable_workspace_files and conversation.openai_file_ids:
             chat_service_v2.handle_workspace_toggle_sync(
@@ -95,8 +174,27 @@ async def start_chat(
                 enable_workspace_files=enable_workspace_files,
                 db=db
             )
-        
-        # 6. Create LangChain agent
+
+        # 6. Smart Tool Suggestion — detect if disabled tools would help
+        if streaming and not skip_suggestions and message.strip():
+            suggestions = chat_service_v2.detect_tool_suggestions(
+                message=message,
+                enable_web_search=enable_web_search,
+                enable_code_interpreter=enable_code_interpreter,
+            )
+            if suggestions:
+                log.info(f"[CHAT] Tool suggestions detected: {[s['tool'] for s in suggestions]}")
+                return StreamingResponse(
+                    chat_service_v2.stream_tool_suggestions(suggestions),
+                    media_type="application/x-ndjson",
+                    headers={"X-Conversation-Id": conversation.id}
+                )
+
+        # 7. Resolve sender context (name, email, job_title)
+        sender_email, sender_info = _resolve_sender_context(request, user_id, db)
+        set_sender_context(sender_email, sender_info)
+
+        # 8. Create LangChain agent (with user context in system prompt)
         agent_instance = await chat_service_v2.create_agent_instance(
             agent=agent,
             model=model,
@@ -105,9 +203,10 @@ async def start_chat(
             enable_code_interpreter=enable_code_interpreter,
             db=db,
             streaming=streaming,
+            sender_info=sender_info,
         )
-        
-        # 7. Run agent - streaming or regular
+
+        # 9. Run agent - streaming or regular
         if streaming:
             log.info(f"[CHAT] Returning streaming response")
             return StreamingResponse(
@@ -118,7 +217,7 @@ async def start_chat(
                     db=db,
                     file_metadata=file_metadata,
                 ),
-                media_type="text/plain",
+                media_type="application/x-ndjson",
                 headers={"X-Conversation-Id": conversation.id}
             )
         else:
@@ -129,7 +228,7 @@ async def start_chat(
                 db=db,
                 file_metadata=file_metadata,
             )
-            
+
             log.info(f"[CHAT] Conversation completed successfully")
             
             # Trigger background summarization for non-streaming
@@ -153,6 +252,7 @@ async def start_chat(
 @router.post("/{agent_id}/chat/{conversation_id}")
 async def continue_chat(
     conversation_id: str,
+    request: Request,
     user_id: str = Form(...),
     message: str = Form(""),
     model: str = Form(...),
@@ -166,6 +266,7 @@ async def continue_chat(
     enable_teams_mcp: Optional[bool] = Form(False),
     enable_sharepoint_mcp: Optional[bool] = Form(False),
     streaming: Optional[bool] = Form(True),
+    skip_suggestions: Optional[bool] = Form(False),
     background_tasks: BackgroundTasks = None,
     db: Session = Depends(get_db),
 ):
@@ -189,7 +290,10 @@ async def continue_chat(
         # 2. Verify ownership
         if conversation.user_id != user_id:
             raise HTTPException(status_code=403, detail="Unauthorized access to conversation")
-        
+
+        # 3. Check quota before proceeding
+        _check_quota(db, user_id)
+
         # Update flags if changed
         conversation.enable_github_mcp = enable_github_mcp
         if github_repo_url is not None:
@@ -207,21 +311,42 @@ async def continue_chat(
         
         # 4. Handle file upload (if provided)
         file_metadata = None
+        non_openai = is_claude_model(model) or is_grok_model(model) or is_nebius_model(model)
         if file:
             file_metadata = await chat_service_v2.handle_file_upload_to_conversation(
                 file=file,
                 conversation_id=conversation.id,
-                db=db
+                db=db,
+                using_non_openai=non_openai,
             )
-        
+
         # 5. Handle toggle state change
         chat_service_v2.handle_workspace_toggle_sync(
             conversation=conversation,
             enable_workspace_files=enable_workspace_files,
             db=db
         )
-        
-        # 6. Create LangChain agent
+
+        # 6. Smart Tool Suggestion — detect if disabled tools would help
+        if streaming and not skip_suggestions and message.strip():
+            suggestions = chat_service_v2.detect_tool_suggestions(
+                message=message,
+                enable_web_search=enable_web_search,
+                enable_code_interpreter=enable_code_interpreter,
+            )
+            if suggestions:
+                log.info(f"[CHAT] Tool suggestions detected: {[s['tool'] for s in suggestions]}")
+                return StreamingResponse(
+                    chat_service_v2.stream_tool_suggestions(suggestions),
+                    media_type="application/x-ndjson",
+                    headers={"X-Conversation-Id": conversation.id}
+                )
+
+        # 7. Resolve sender context (name, email, job_title)
+        sender_email, sender_info = _resolve_sender_context(request, user_id, db)
+        set_sender_context(sender_email, sender_info)
+
+        # 8. Create LangChain agent (with user context in system prompt)
         agent_instance = await chat_service_v2.create_agent_instance(
             agent=agent,
             model=model,
@@ -230,9 +355,10 @@ async def continue_chat(
             enable_code_interpreter=enable_code_interpreter,
             db=db,
             streaming=streaming,
+            sender_info=sender_info,
         )
-        
-        # 7. Run agent - streaming or regular
+
+        # 9. Run agent - streaming or regular
         if streaming:
             log.info(f"[CHAT] Returning streaming response")
             return StreamingResponse(
@@ -243,7 +369,7 @@ async def continue_chat(
                     db=db,
                     file_metadata=file_metadata,
                 ),
-                media_type="text/plain",
+                media_type="application/x-ndjson",
                 headers={"X-Conversation-Id": conversation.id}
             )
         else:

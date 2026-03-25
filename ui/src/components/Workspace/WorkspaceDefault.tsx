@@ -186,7 +186,7 @@ const WorkspaceDefault: React.FC = () => {
           </p>
         </div>
 
-        <div className="p-6 bg-white rounded-2xl shadow-[0px_0px_20px_0px_rgba(0,0,0,0.25)] flex flex-col justify-center items-center gap-8">
+        <div className="workspace-default-card p-6 bg-white rounded-2xl shadow-[0px_0px_20px_0px_rgba(0,0,0,0.25)] flex flex-col justify-center items-center gap-8">
           <div className="flex flex-col justify-end items-start gap-8">
             <div className="w-96 flex flex-col justify-start items-start gap-4">
               <div className="self-stretch flex flex-col justify-start items-start gap-3">

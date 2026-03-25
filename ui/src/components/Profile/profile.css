@@ -16,9 +16,10 @@ body {
   background-color: #A99BC7 !important;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
   min-height: 100dvh;
+  padding-top: 60px;
 }
 
 /* Container principal */
@@ -51,16 +52,27 @@ body {
 /* Carte Workspace (gauche) */
 .workspace-card {
   flex: 1;
+  min-width: 0;
 }
 
 /* Carte Utilisateur (droite) */
 .user-card {
   flex: 2;
+  min-width: 0;
 }
 
 /* Carte Settings */
 .settings-card {
   width: calc(33.333% - 10px);
+  min-width: 0;
+  position: relative;
+  overflow: visible !important;
+}
+
+/* Connectors card */
+.connectors-card {
+  width: 100%;
+  min-width: 0;
 }
 
 /* Card Header */
@@ -124,17 +136,24 @@ body {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  min-width: 0;
 }
 
 .name-value {
   font-size: 15px;
   font-weight: 500;
   color: #000;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .email-display {
   font-size: 13px;
   color: #666;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* Field */
@@ -192,6 +211,10 @@ body {
 
 .info-col {
   flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 
 /* Models badges */
@@ -202,6 +225,7 @@ body {
   border-radius: 10px;
   padding: 8px 12px;
   border: 1px solid #eaeaea;
+  flex-wrap: wrap;
 }
 
 .badge {
@@ -224,7 +248,7 @@ body {
   border: 1px solid #eaeaea;
 }
 
-/* DROPDOWN - CORRECTION CRITIQUE */
+/* DROPDOWN */
 .dropdown {
   position: relative;
   width: 100%;
@@ -252,13 +276,14 @@ body {
 
 .dropdown-trigger svg {
   transition: transform 0.2s;
+  flex-shrink: 0;
 }
 
 .dropdown-trigger.active svg {
   transform: rotate(180deg);
 }
 
-/* Menu dropdown - visible et complet */
+/* Menu dropdown */
 .dropdown-menu {
   position: absolute;
   top: calc(100% + 5px);
@@ -276,7 +301,6 @@ body {
   min-width: 100%;
 }
 
-/* Style de la scrollbar */
 .dropdown-menu::-webkit-scrollbar {
   width: 6px;
 }
@@ -334,6 +358,12 @@ body {
   cursor: pointer;
   font-size: 13px;
   color: #333;
+  position: relative;
+}
+
+.checkbox-label .language-icon {
+  margin-left: auto;
+  flex-shrink: 0;
 }
 
 .checkbox-label input[type="checkbox"] {
@@ -447,35 +477,6 @@ body {
   font-size: 16px;
 }
 
-/* Responsive */
-@media (max-width: 900px) {
-  body {
-    align-items: flex-start;
-    padding: 20px;
-  }
-
-  .cards-row {
-    flex-direction: column;
-  }
-
-  .workspace-card, .user-card, .settings-card {
-    width: 100%;
-  }
-
-  .dropdown-menu {
-    position: fixed;
-    top: auto;
-    left: 20px;
-    right: 20px;
-    max-height: 300px;
-  }
-
-  .success-alert {
-    left: 20px;
-    right: 20px;
-    bottom: 20px;
-  }
-}
 /* Header avec icône */
 .header-with-icon {
   display: flex;
@@ -487,28 +488,6 @@ body {
   flex-shrink: 0;
 }
 
-/* Checkbox avec icône */
-.checkbox-label {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  cursor: pointer;
-  font-size: 13px;
-  color: #333;
-  position: relative;
-}
-
-.checkbox-label .language-icon {
-  margin-left: auto;
-  flex-shrink: 0;
-}
-
-.checkbox-label input[type="checkbox"] {
-  width: 16px;
-  height: 16px;
-  accent-color: #7A1ECB;
-  cursor: pointer;
-}
 /* Field label avec icône */
 .field-label.with-icon {
   display: flex;
@@ -527,12 +506,8 @@ body {
   height: 20px;
   flex-shrink: 0;
 }
-/* Pour la carte Settings - dropdown à droite détaché */
-.settings-card {
-  position: relative;
-  overflow: visible !important;
-}
 
+/* Settings card — dropdown à droite */
 .settings-card .dropdown {
   position: relative;
   overflow: visible;
@@ -540,29 +515,17 @@ body {
 
 .settings-card .dropdown-menu.right-aligned {
   position: absolute;
-  left: 100% !important;  /* Se positionne à droite de la carte */
+  left: 100% !important;
   right: auto !important;
-  top: 0;  /* Aligné avec le haut du trigger */
-  margin-left: 10px;  /* Petit espace entre la carte et le dropdown */
+  top: -10px;
+  margin-left: 15px;
   min-width: 280px;
   width: auto;
   z-index: 10000;
   white-space: nowrap;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
 }
 
-/* Pour ajuster la position verticale si besoin */
-.settings-card .dropdown-menu.right-aligned {
-  top: -10px; /* Ajuste pour aligner avec le trigger */
-}
-
-/* Version responsive */
-@media (max-width: 1200px) {
-  .settings-card .dropdown-menu.right-aligned {
-    left: auto !important;
-    right: 0 !important;
-    margin-left: 0;
-  }
-}
 /* User ID field avec bouton copier */
 .id-field {
   display: flex;
@@ -596,6 +559,7 @@ body {
   cursor: pointer;
   margin-right: 3px;
   transition: all 0.2s;
+  flex-shrink: 0;
 }
 
 .copy-btn:hover {
@@ -608,62 +572,6 @@ body {
   height: 16px;
 }
 
-/* Décalage de toutes les cartes vers le bas */
-.profile-container {
-  margin-top: 40px; /* Ajuste cette valeur pour descendre les cartes */
-  padding-top: 20px;
-}
-
-/* Pour centrer verticalement sur la page */
-body {
-  align-items: flex-start; /* Change de 'center' à 'flex-start' */
-  padding-top: 60px; /* Ajuste pour l'espace en haut */
-}
-
-/* Ajustement responsive */
-@media (max-width: 900px) {
-  body {
-    padding-top: 30px;
-  }
-
-  .profile-container {
-    margin-top: 20px;
-  }
-}
-
-/* Pour la carte Settings - dropdown à droite détaché */
-.settings-card {
-  position: relative;
-  overflow: visible !important;
-}
-
-.settings-card .dropdown {
-  position: relative;
-  overflow: visible;
-}
-
-.settings-card .dropdown-menu.right-aligned {
-  position: absolute;
-  left: 100% !important;
-  right: auto !important;
-  top: -10px;
-  margin-left: 15px;
-  min-width: 280px;
-  width: auto;
-  z-index: 10000;
-  white-space: nowrap;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
-}
-
-/* Version responsive */
-@media (max-width: 1200px) {
-  .settings-card .dropdown-menu.right-aligned {
-    left: auto !important;
-    right: 0 !important;
-    margin-left: 0;
-    top: calc(100% + 5px);
-  }
-}
 /* Radio Group */
 .radio-group {
   display: flex;
@@ -693,7 +601,8 @@ body {
 .language-icon {
   flex-shrink: 0;
 }
-/* Windows Switch Style (comme bouton wifi) */
+
+/* Windows Switch Style */
 .windows-switch-wrapper {
   display: flex;
   align-items: center;
@@ -754,14 +663,14 @@ body {
   color: #333;
   flex: 1;
 }
-/* Container pour les champs prénom/nom */
+
+/* Name fields container */
 .name-fields-container {
   display: flex;
   gap: 8px;
   flex: 1;
 }
 
-/* Style des champs de nom */
 .name-input-field {
   flex: 1;
   height: 42px;
@@ -783,11 +692,361 @@ body {
   font-size: 13px;
 }
 
-/* Responsive */
+/* ── Connectors Card ── */
+.connectors-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.connectors-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: #1a1a1a;
+  margin: 0 0 4px 0;
+}
+
+.connectors-subtitle {
+  font-size: 13px;
+  color: #888;
+  margin: 0;
+}
+
+.connectors-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.connector-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1.5px solid #eaeaea;
+  border-radius: 14px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  background: #fafafa;
+  user-select: none;
+}
+
+.connector-item:hover {
+  border-color: #ccc;
+  background: #f5f5f5;
+  transform: translateY(-1px);
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+}
+
+.connector-item.active {
+  box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+}
+
+.connector-icon-wrap {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: #f0f0f0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background 0.2s;
+}
+
+.connector-item.active .connector-icon-wrap img {
+  filter: brightness(0) invert(1);
+}
+
+.connector-label {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 500;
+  color: #333;
+  min-width: 0;
+}
+
+.connector-toggle {
+  width: 38px;
+  height: 20px;
+  border-radius: 20px;
+  background: #d4d4d4;
+  position: relative;
+  transition: background 0.2s;
+  flex-shrink: 0;
+}
+
+.connector-toggle.on {
+  background: #7A1ECB;
+}
+
+.connector-toggle-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: white;
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  transition: transform 0.2s;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+}
+
+.connector-toggle.on .connector-toggle-dot {
+  transform: translateX(18px);
+}
+
+/* ── Microsoft 365 Connect Card ── */
+.microsoft-connect-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 20px;
+  border: 2px dashed #d4d4d4;
+  border-radius: 16px;
+  background: #fafafa;
+  margin-bottom: 8px;
+  transition: all 0.2s;
+  gap: 16px;
+}
+
+.microsoft-connect-card.connected {
+  border-style: solid;
+}
+
+.ms-card-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex: 1;
+  min-width: 0;
+}
+
+.ms-card-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #1a1a1a;
+}
+
+.ms-card-desc {
+  font-size: 12px;
+  color: #888;
+  margin-top: 2px;
+}
+
+.ms-card-email {
+  font-size: 12px;
+  color: #0078D4;
+  font-weight: 500;
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ms-connect-btn {
+  background: #0078D4;
+  color: white;
+  border: none;
+  border-radius: 10px;
+  padding: 10px 24px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.2s;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.ms-connect-btn:hover {
+  background: #106EBE;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0,120,212,0.3);
+}
+
+.ms-connect-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.ms-disconnect-btn {
+  background: white;
+  color: #DC2626;
+  border: 1px solid #fecaca;
+  border-radius: 10px;
+  padding: 10px 24px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.2s;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.ms-disconnect-btn:hover {
+  background: #FEF2F2;
+  border-color: #DC2626;
+}
+
+.connector-item.needs-connection {
+  opacity: 0.6;
+  border-style: dashed;
+}
+
+.connector-item.needs-connection:hover {
+  opacity: 0.8;
+  border-color: #0078D4;
+}
+
+/* ================================================
+   RESPONSIVE — Tablette (≤ 900px)
+   ================================================ */
+@media (max-width: 900px) {
+  body {
+    padding-top: 30px;
+  }
+
+  .profile-container {
+    padding: 16px;
+    gap: 16px;
+  }
+
+  /* Première ligne : workspace + user en colonne */
+  .cards-row:first-child {
+    flex-direction: column;
+  }
+
+  .workspace-card,
+  .user-card {
+    width: 100%;
+    flex: none;
+  }
+
+  /* Settings card pleine largeur */
+  .settings-card {
+    width: 100%;
+    flex: none;
+  }
+
+  /* Settings dropdown revient en bas (plus de place à droite) */
+  .settings-card .dropdown-menu.right-aligned {
+    position: absolute;
+    left: 0 !important;
+    right: 0 !important;
+    top: calc(100% + 5px);
+    margin-left: 0;
+    min-width: 100%;
+    white-space: normal;
+  }
+
+  /* Connectors grid : 2 colonnes */
+  .connectors-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .success-alert {
+    left: 20px;
+    right: 20px;
+    bottom: 20px;
+  }
+}
+
+/* ================================================
+   RESPONSIVE — Mobile (≤ 600px)
+   ================================================ */
 @media (max-width: 600px) {
+  body {
+    padding-top: 16px;
+  }
+
+  .profile-container {
+    padding: 12px;
+    gap: 12px;
+  }
+
+  /* Toutes les rows en colonne */
+  .cards-row {
+    flex-direction: column;
+  }
+
+  .workspace-card,
+  .user-card,
+  .settings-card,
+  .connectors-card {
+    width: 100%;
+    flex: none;
+  }
+
+  .card-content {
+    padding: 16px;
+    gap: 16px;
+  }
+
+  /* Info rows (prénom/nom, email/téléphone) en colonne */
+  .info-row {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .info-col {
+    width: 100%;
+  }
+
+  /* Name fields empilés */
   .name-fields-container {
     flex-direction: column;
     gap: 8px;
   }
-}
 
+  /* Connectors grid : 1 colonne */
+  .connectors-grid {
+    grid-template-columns: 1fr;
+  }
+
+  /* Microsoft card empilée */
+  .microsoft-connect-card {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .ms-connect-btn,
+  .ms-disconnect-btn {
+    width: 100%;
+    text-align: center;
+  }
+
+  /* Save button pleine largeur */
+  .save-button-container {
+    justify-content: stretch;
+  }
+
+  .save-button {
+    width: 100%;
+    text-align: center;
+  }
+
+  /* Success alert pleine largeur */
+  .success-alert {
+    left: 12px;
+    right: 12px;
+    bottom: 16px;
+    border-radius: 16px;
+  }
+
+  /* Dropdown menu en bas toujours */
+  .dropdown-menu,
+  .settings-card .dropdown-menu.right-aligned {
+    position: absolute;
+    left: 0 !important;
+    right: 0 !important;
+    top: calc(100% + 5px);
+    margin-left: 0;
+    min-width: 100%;
+    white-space: normal;
+  }
+}
