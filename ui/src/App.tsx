@@ -433,11 +433,11 @@ const AnimatedRoutes: React.FC = () => {
             <Route
               path="/bank-agent"
               element={
-                <PlanProtectedRoute allowedPlans={["pro", "enterprise"]}>
+                <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
                 <PageTransition>
                   <BankAgentLayout />
                 </PageTransition>
-                </PlanProtectedRoute>
+                </ProtectedRoute>
               }
             >
               {/* route par défaut : /bank-agent → chat */}
