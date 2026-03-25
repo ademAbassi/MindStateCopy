@@ -299,10 +299,7 @@
     flex-shrink: 0;
 }
 
-.fatoora-stat-card.green .fatoora-stat-icon { background: #ecfdf5; }
-.fatoora-stat-card.blue .fatoora-stat-icon { background: #eff6ff; }
-.fatoora-stat-card.red .fatoora-stat-icon { background: #fef2f2; }
-.fatoora-stat-card.purple .fatoora-stat-icon { background: #f5f3ff; }
+/* stat icon colors handled by .fatoora-stat-icon.green/blue/red/purple */
 
 .fatoora-stat-content {
     display: flex;
@@ -883,8 +880,13 @@
     border-radius: 16px;
     font-size: 14px;
     line-height: 1.6;
-    white-space: pre-wrap;
     word-break: break-word;
+    overflow-wrap: break-word;
+}
+
+/* User messages keep pre-wrap, assistant uses normal for markdown rendering */
+.fatoora-msg-bubble.user {
+    white-space: pre-wrap;
 }
 
 .fatoora-msg-bubble.assistant {
@@ -1792,6 +1794,385 @@
 [data-theme="dark"] .fatoora-stat-card.red .fatoora-stat-icon { background: #3b1111; }
 [data-theme="dark"] .fatoora-stat-card.purple .fatoora-stat-icon { background: #2d1b69; }
 
+/* ── Empty Icon Wrap (Chat) ────────────────────────────── */
+
+.fatoora-empty-icon-wrap {
+    width: 80px;
+    height: 80px;
+    border-radius: 24px;
+    background: linear-gradient(135deg, #059669 0%, #10b981 50%, #34d399 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 8px 32px rgba(5, 150, 105, 0.2);
+    animation: fatooraFloat 3s ease-in-out infinite;
+}
+
+/* ── Chatbot Empty State ──────────────────────────────── */
+
+.fatoora-chatbot-empty {
+    text-align: center;
+    color: #94a3b8;
+    padding: 40px 16px;
+}
+
+.fatoora-chatbot-empty-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #059669, #10b981);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 12px;
+    color: white;
+}
+
+.fatoora-chatbot-empty-title {
+    margin: 0;
+    font-weight: 600;
+    color: #475569;
+    font-size: 14px;
+}
+
+.fatoora-chatbot-empty-sub {
+    margin: 4px 0 0;
+    font-size: 13px;
+    color: #94a3b8;
+}
+
+/* ── Small avatars/bubbles for floating chatbot ───────── */
+
+.fatoora-msg-avatar.small {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+}
+
+.fatoora-msg-bubble.small {
+    font-size: 13px;
+    padding: 10px 14px;
+    max-width: 80%;
+}
+
+/* ── Filter tab icon, doc type icon ───────────────────── */
+
+.filter-tab-icon,
+.doc-type-icon {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.filter-tab-icon svg,
+.doc-type-icon svg {
+    width: 16px;
+    height: 16px;
+}
+
+/* ── Pie Chart Legend ─────────────────────────────────── */
+
+.fatoora-pie-legend {
+    display: flex;
+    justify-content: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin-top: 4px;
+}
+
+.fatoora-pie-legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: #64748b;
+    font-weight: 500;
+}
+
+.fatoora-pie-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+/* ── Dashboard Three Column Grid ─────────────────────── */
+
+.fatoora-dashboard-grid.three-col {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 20px;
+    margin-bottom: 20px;
+}
+
+.fatoora-card.span-2 {
+    /* For explicit spanning, but default layout handles it */
+}
+
+/* ── Stat icon with SVG icons ─────────────────────────── */
+
+.fatoora-stat-icon svg {
+    width: 22px;
+    height: 22px;
+}
+
+.fatoora-stat-icon.green { background: #ecfdf5; color: #059669; }
+.fatoora-stat-icon.blue { background: #eff6ff; color: #2563eb; }
+.fatoora-stat-icon.red { background: #fef2f2; color: #dc2626; }
+.fatoora-stat-icon.purple { background: #f5f3ff; color: #7c3aed; }
+
+/* ── Report icon with SVG icons ───────────────────────── */
+
+.fatoora-report-icon svg {
+    width: 26px;
+    height: 26px;
+}
+
+.fatoora-report-icon.green { background: #ecfdf5; color: #059669; }
+.fatoora-report-icon.blue { background: #eff6ff; color: #2563eb; }
+.fatoora-report-icon.purple { background: #f5f3ff; color: #7c3aed; }
+.fatoora-report-icon.amber { background: #fffbeb; color: #d97706; }
+
+/* ── Card title SVG alignment ─────────────────────────── */
+
+.fatoora-card-title svg {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+}
+
+/* ── Report button SVG icon ───────────────────────────── */
+
+.fatoora-report-btn svg {
+    width: 14px;
+    height: 14px;
+}
+
+/* ── Action button SVG icon ───────────────────────────── */
+
+.fatoora-action-btn svg {
+    width: 16px;
+    height: 16px;
+}
+
+/* ── Icon button SVG ──────────────────────────────────── */
+
+.fatoora-icon-btn svg {
+    width: 16px;
+    height: 16px;
+    color: #64748b;
+}
+
+.fatoora-icon-btn:hover svg {
+    color: #059669;
+}
+
+/* ── Treasury indicator with SVG ──────────────────────── */
+
+.fatoora-treasury-indicator {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.fatoora-treasury-indicator.in {
+    background: #ecfdf5;
+    color: #059669;
+    box-shadow: none;
+}
+
+.fatoora-treasury-indicator.out {
+    background: #fef2f2;
+    color: #dc2626;
+    box-shadow: none;
+}
+
+.fatoora-treasury-indicator svg {
+    width: 16px;
+    height: 16px;
+}
+
+/* ── Markdown Rendering (same quality as main chat) ───── */
+
+.fatoora-md-table-wrap {
+    overflow-x: auto;
+    margin: 12px 0;
+    border-radius: 10px;
+    border: 1px solid #e2e8f0;
+}
+
+.fatoora-md-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+.fatoora-md-thead {
+    background: #f8fafc;
+}
+
+.fatoora-md-th {
+    padding: 10px 14px;
+    text-align: left;
+    font-weight: 700;
+    color: #374151;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    border-bottom: 2px solid #e2e8f0;
+}
+
+.fatoora-md-td {
+    padding: 10px 14px;
+    border-bottom: 1px solid #f1f5f9;
+    color: #475569;
+}
+
+.fatoora-md-table tr:last-child .fatoora-md-td {
+    border-bottom: none;
+}
+
+.fatoora-md-table tr:hover .fatoora-md-td {
+    background: #f8fafc;
+}
+
+.fatoora-md-code-block {
+    margin: 12px 0;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid #e2e8f0;
+}
+
+.fatoora-md-code-header {
+    background: #1e293b;
+    padding: 8px 14px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #94a3b8;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+}
+
+.fatoora-md-inline-code {
+    background: #f1f5f9;
+    padding: 2px 6px;
+    border-radius: 5px;
+    font-size: 13px;
+    color: #059669;
+    font-weight: 500;
+}
+
+.fatoora-md-link {
+    color: #059669;
+    text-decoration: none;
+    font-weight: 500;
+    border-bottom: 1px solid rgba(5, 150, 105, 0.3);
+    transition: border-color 0.15s;
+}
+
+.fatoora-md-link:hover {
+    border-bottom-color: #059669;
+}
+
+.fatoora-md-list {
+    margin: 8px 0;
+    padding-left: 20px;
+}
+
+.fatoora-md-list li {
+    margin-bottom: 4px;
+    line-height: 1.6;
+}
+
+.fatoora-md-ol {
+    list-style-type: decimal;
+}
+
+.fatoora-md-blockquote {
+    margin: 12px 0;
+    padding: 12px 16px;
+    border-left: 4px solid #10b981;
+    background: #ecfdf5;
+    border-radius: 0 8px 8px 0;
+    color: #065f46;
+    font-style: italic;
+}
+
+.fatoora-md-heading {
+    margin: 16px 0 8px;
+    color: #0f172a;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+/* ── Dark mode markdown ───────────────────────────────── */
+
+[data-theme="dark"] .fatoora-md-table-wrap {
+    border-color: #334155;
+}
+
+[data-theme="dark"] .fatoora-md-thead {
+    background: #0f172a;
+}
+
+[data-theme="dark"] .fatoora-md-th {
+    color: #e2e8f0;
+    border-color: #334155;
+}
+
+[data-theme="dark"] .fatoora-md-td {
+    border-color: #1e293b;
+    color: #cbd5e1;
+}
+
+[data-theme="dark"] .fatoora-md-table tr:hover .fatoora-md-td {
+    background: #0f172a;
+}
+
+[data-theme="dark"] .fatoora-md-inline-code {
+    background: #1e293b;
+    color: #34d399;
+}
+
+[data-theme="dark"] .fatoora-md-blockquote {
+    background: #064e3b;
+    border-left-color: #10b981;
+    color: #a7f3d0;
+}
+
+[data-theme="dark"] .fatoora-md-heading {
+    color: #f1f5f9;
+}
+
+[data-theme="dark"] .fatoora-md-link {
+    color: #34d399;
+}
+
+[data-theme="dark"] .fatoora-pie-legend-item {
+    color: #94a3b8;
+}
+
+[data-theme="dark"] .fatoora-chatbot-empty-title {
+    color: #e2e8f0;
+}
+
+[data-theme="dark"] .fatoora-chatbot-empty-sub {
+    color: #64748b;
+}
+
+/* ── Recharts tooltip dark mode ───────────────────────── */
+
+[data-theme="dark"] .recharts-default-tooltip {
+    background: #1e293b !important;
+    border-color: #334155 !important;
+    color: #e2e8f0 !important;
+}
+
 /* ── Responsive ────────────────────────────────────────── */
 
 @media (max-width: 1024px) {
@@ -1828,7 +2209,8 @@
         grid-template-columns: repeat(3, 1fr);
     }
 
-    .fatoora-dashboard-grid {
+    .fatoora-dashboard-grid,
+    .fatoora-dashboard-grid.three-col {
         grid-template-columns: 1fr;
     }
 
