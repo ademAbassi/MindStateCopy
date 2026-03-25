@@ -74,15 +74,17 @@ def list_models(request: Request):
     roles = _get_user_roles(request)
     is_admin = bool({"admin", "super_admin"} & roles)
 
-    # Admins or users without a plan (internal) get all models
+    # Admins or users without a plan (legacy/internal) get all models
     if is_admin or not plan:
         models = AVAILABLE_MODELS
-    elif plan == "starter":
-        # Starter: only MindState AI models
+    elif plan in ("starter", "pro"):
+        # Starter & Pro: only MindState AI models
         models = MINDSTATE_MODELS
-    else:
-        # Pro/Enterprise: all models
+    elif plan == "enterprise":
+        # Enterprise: all models
         models = AVAILABLE_MODELS
+    else:
+        models = MINDSTATE_MODELS
 
     # Return models with display names
     result = []

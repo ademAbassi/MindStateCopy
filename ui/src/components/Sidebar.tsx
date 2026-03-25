@@ -171,8 +171,11 @@ const Sidebar: React.FC = () => {
     // Plan-based feature access (admins/super_admins bypass all restrictions)
     // Legacy users (no plan attribute) get full access — they predate SaaS
     const userPlan = plan; // null/undefined = legacy user with full access
-    const isPro = !userPlan || userPlan === 'pro' || userPlan === 'enterprise' || canSeeAdmin;
+    const isLegacyOrAdmin = !userPlan || canSeeAdmin;
+    const isPro = isLegacyOrAdmin || userPlan === 'pro' || userPlan === 'enterprise';
     const isStarter = userPlan === 'starter' && !canSeeAdmin;
+    // Show internal features (workspaces, custom agents, agent-teams) only for admins/legacy
+    const showInternalFeatures = isLegacyOrAdmin;
 
     // CHANGEMENT : on ouvre TOUJOURS le dropdown, même en mode collapsed
     const handleProfileClick = (e: React.MouseEvent) => {
@@ -567,8 +570,8 @@ const Sidebar: React.FC = () => {
                         )}
                     </div>
 
-                    {/* Bouton Créer un agent — pro+ only */}
-                    {isPro && (
+                    {/* Bouton Créer un agent — admin/legacy only */}
+                    {showInternalFeatures && (
                     <button onClick={() => navigate("/agent")} className="create-agent-btn">
                         <Plus size={20}/>
                         <span className="create-text">{translatedText.createAgent}</span>
@@ -631,7 +634,7 @@ const Sidebar: React.FC = () => {
                             <span>{translatedText.conversations}</span>
                         </Link>
 
-                        {/* Market Analysis — pro+ only */}
+                        {/* Market Analysis / Veille Stratégique — pro+ only */}
                         {isPro && <Link to="/market-analysis"
                               className={`sidebar-link ${isActive("/market-analysis") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.marketAnalysis)} onMouseLeave={handleTooltipLeave}>
                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
@@ -654,7 +657,38 @@ const Sidebar: React.FC = () => {
                             <span>{translatedText.marketAnalysis}</span>
                         </Link>}
 
-                        {isPro && <Link to="/workspaces" className={`sidebar-link ${isActive("/workspaces") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.workspaces)} onMouseLeave={handleTooltipLeave}>
+                        {/* Pro agents: Recruiter, Bank Chat, Legal, Finance */}
+                        {isPro && <Link to="/recruiter" className={`sidebar-link ${isActive("/recruiter") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, "Recruiter")} onMouseLeave={handleTooltipLeave}>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" className="nav-icon">
+                                <path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                                <circle cx="9" cy="7" r="4" stroke="currentColor" strokeWidth="1.5"/>
+                                <path d="M22 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                            </svg>
+                            <span>Recruiter</span>
+                        </Link>}
+
+                        {isPro && <Link to="/bank-agent" className={`sidebar-link ${isActive("/bank-agent") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, "Bank Chat")} onMouseLeave={handleTooltipLeave}>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" className="nav-icon">
+                                <path d="M3 21h18M3 10h18M5 6l7-3 7 3M4 10v11M20 10v11M8 14v3M12 14v3M16 14v3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                            </svg>
+                            <span>Bank Chat</span>
+                        </Link>}
+
+                        {isPro && <Link to="/legal" className={`sidebar-link ${isActive("/legal") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, "Agent Légal")} onMouseLeave={handleTooltipLeave}>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" className="nav-icon">
+                                <path d="M12 3v18M3 12l4-4 4 4M13 8l4-4 4 4M3 12h6M13 8h8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                            </svg>
+                            <span>Agent Légal</span>
+                        </Link>}
+
+                        {isPro && <Link to="/finance" className={`sidebar-link ${isActive("/finance") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, "Agent Financier")} onMouseLeave={handleTooltipLeave}>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" className="nav-icon">
+                                <path d="M12 1v22M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                            </svg>
+                            <span>Agent Financier</span>
+                        </Link>}
+
+                        {showInternalFeatures && <Link to="/workspaces" className={`sidebar-link ${isActive("/workspaces") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.workspaces)} onMouseLeave={handleTooltipLeave}>
                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
                                  fill="none" className="nav-icon">
                                 <g clipPath="url(#clip0_82_1737)">
@@ -672,7 +706,7 @@ const Sidebar: React.FC = () => {
                             <span>{translatedText.workspaces}</span>
                         </Link>}
 
-                        {isPro && <Link to="/agents" className={`sidebar-link ${isActive("/agents") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.agents)} onMouseLeave={handleTooltipLeave}>
+                        {showInternalFeatures && <Link to="/agents" className={`sidebar-link ${isActive("/agents") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.agents)} onMouseLeave={handleTooltipLeave}>
                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
                                  fill="none" className="nav-icon">
                                 <g clipPath="url(#clip0_82_1747)">
@@ -710,7 +744,7 @@ const Sidebar: React.FC = () => {
                             <span>{translatedText.agents}</span>
                         </Link>}
 
-                        {isPro && <Link to="/agent-teams" className={`sidebar-link ${isActive("/agent-teams") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.agentTeams)} onMouseLeave={handleTooltipLeave}>
+                        {showInternalFeatures && <Link to="/agent-teams" className={`sidebar-link ${isActive("/agent-teams") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.agentTeams)} onMouseLeave={handleTooltipLeave}>
                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
                                  fill="none" className="nav-icon" stroke="currentColor" strokeWidth="1.5"
                                  strokeLinecap="round" strokeLinejoin="round">
