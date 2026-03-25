@@ -582,8 +582,8 @@ const Sidebar: React.FC = () => {
 
                     {/* Navigation */}
                     <nav className="sidebar-nav">
-                        {/* Tableau de bord – container carré avec bordure et fond blanc QUAND DÉPLIÉ */}
-                        <Link
+                        {/* Tableau de bord – Pro+ only (Starter gets only /convers + /translate) */}
+                        {isPro && <Link
                             to="/home"
                             className={`sidebar-link dashboard-link ${effectiveCollapsed ? "" : "expanded"} ${isActive("/home") ? "active" : ""}`}
                             onClick={handleMobileNavClick}
@@ -611,9 +611,9 @@ const Sidebar: React.FC = () => {
                                 </defs>
                             </svg>
                             <span>{translatedText.dashboard}</span>
-                        </Link>
+                        </Link>}
 
-                        {/* Les autres liens restent inchangés */}
+                        {/* Conversations — accessible à tous les plans */}
                         <Link to="/convers" className={`sidebar-link ${isActive("/convers") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.conversations)} onMouseLeave={handleTooltipLeave}>
                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
                                    fill="none" className="nav-icon">
