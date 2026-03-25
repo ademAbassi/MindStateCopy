@@ -19,10 +19,12 @@ body:has(.sidebar:not(.collapsed)) .layout-content-wrapper {
   margin-left: 25px;
 }
 
-/* Mobile - No sidebar margin (sidebar hidden by default) */
+/* Mobile - No sidebar margin (sidebar is now a fixed overlay) */
 @media (max-width: 768px) {
   .layout-content-wrapper {
     margin-left: 0 !important;
+    padding-top: 0;
+    width: 100%;
   }
 }
 

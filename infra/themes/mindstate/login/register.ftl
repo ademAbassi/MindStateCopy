@@ -194,20 +194,48 @@
             <div class="form-group">
               <label>Choisissez votre plan</label>
               <div class="plan-selector">
+
                 <label class="plan-option selected" id="opt-starter" onclick="selectPlan('starter')">
                   <input type="radio" name="user.attributes.plan" value="starter" checked/>
-                  <div class="plan-badge-pill">Lancement</div>
-                  <div class="plan-name">Starter</div>
-                  <div class="plan-price"><s>129 DT</s> <strong>79 DT</strong>/mois</div>
                   <div class="plan-check"></div>
+                  <div class="plan-header">
+                    <div class="plan-badge-pill">Offre lancement</div>
+                    <div class="plan-name">Starter</div>
+                  </div>
+                  <div class="plan-pricing">
+                    <span class="plan-old-price">129 DT</span>
+                    <span class="plan-current-price">79 DT</span>
+                    <span class="plan-period">/mois</span>
+                  </div>
+                  <div class="plan-savings">Économisez 50 DT/mois</div>
+                  <ul class="plan-features">
+                    <li>Chat multi-LLM</li>
+                    <li>3 agents métier</li>
+                    <li>Support e-mail</li>
+                  </ul>
                 </label>
+
                 <label class="plan-option" id="opt-pro" onclick="selectPlan('pro')">
                   <input type="radio" name="user.attributes.plan" value="pro"/>
-                  <div class="plan-badge-pill">Lancement</div>
-                  <div class="plan-name">Pro</div>
-                  <div class="plan-price"><s>349 DT</s> <strong>199 DT</strong>/mois</div>
+                  <div class="plan-popular-tag">Populaire</div>
                   <div class="plan-check"></div>
+                  <div class="plan-header">
+                    <div class="plan-badge-pill">Offre lancement</div>
+                    <div class="plan-name">Pro</div>
+                  </div>
+                  <div class="plan-pricing">
+                    <span class="plan-old-price">349 DT</span>
+                    <span class="plan-current-price">199 DT</span>
+                    <span class="plan-period">/mois</span>
+                  </div>
+                  <div class="plan-savings">Économisez 150 DT/mois</div>
+                  <ul class="plan-features">
+                    <li>Tout Starter +</li>
+                    <li>+10 agents métier</li>
+                    <li>Support prioritaire</li>
+                  </ul>
                 </label>
+
               </div>
             </div>
 
@@ -227,7 +255,7 @@
     </div>
 
     <script>
-      // Save registration data before Keycloak redirects — payment.html will pick this up
+      // Save registration data as a cookie (not localStorage — Keycloak runs on :8080, app on :80, different origins)
       document.getElementById('kc-register-form').addEventListener('submit', function() {
         var plan = (document.querySelector('input[name="user.attributes.plan"]:checked') || {}).value || 'starter';
         var data = {
@@ -238,7 +266,9 @@
           plan:       plan,
           amount:     plan === 'pro' ? '199' : '79'
         };
-        try { localStorage.setItem('intelligo_pending_reg', JSON.stringify(data)); } catch(e) {}
+        try {
+          document.cookie = 'intelligo_pending_reg=' + encodeURIComponent(JSON.stringify(data)) + ';path=/;max-age=600;SameSite=Lax;domain=.mindstate.tech';
+        } catch(e) {}
       });
 
       function selectPlan(plan) {

@@ -153,10 +153,51 @@ def build_agent_context(
     return context
 
 
+def _extract_text_from_file(file_content: bytes, filename: str) -> str:
+    """Extract text from common file types for non-OpenAI models."""
+    ext = os.path.splitext(filename)[1].lower()
+    text = ""
+    try:
+        if ext == ".txt" or ext == ".md" or ext == ".csv" or ext == ".json":
+            text = file_content.decode("utf-8", errors="replace")
+        elif ext == ".pdf":
+            import pypdf
+            import io
+            reader = pypdf.PdfReader(io.BytesIO(file_content))
+            text = "\n".join(page.extract_text() or "" for page in reader.pages)
+        elif ext == ".docx":
+            from docx import Document
+            import io
+            doc = Document(io.BytesIO(file_content))
+            text = "\n".join(p.text for p in doc.paragraphs)
+        elif ext == ".xlsx" or ext == ".xls":
+            import openpyxl
+            import io
+            wb = openpyxl.load_workbook(io.BytesIO(file_content), data_only=True)
+            parts = []
+            for ws in wb.worksheets:
+                parts.append(f"## Sheet: {ws.title}")
+                for row in ws.iter_rows(values_only=True):
+                    parts.append(" | ".join(str(c) if c is not None else "" for c in row))
+            text = "\n".join(parts)
+        else:
+            # Try as plain text
+            text = file_content.decode("utf-8", errors="replace")
+    except Exception as e:
+        log.warning(f"[CHAT_SERVICE] Text extraction failed for {filename}: {e}")
+        text = f"[Could not extract text from {filename}]"
+
+    # Limit to ~12k chars to not blow context
+    if len(text) > 12000:
+        text = text[:12000] + f"\n\n... [truncated — file has {len(text)} characters total]"
+    return text
+
+
 async def handle_file_upload_to_conversation(
     file: UploadFile,
     conversation_id: str,
-    db: Session
+    db: Session,
+    using_non_openai: bool = False,
 ) -> dict:
     """
     Handle file upload and add to conversation vector store.
@@ -165,16 +206,17 @@ async def handle_file_upload_to_conversation(
         file: Uploaded file from request
         conversation_id: ID of the conversation
         db: Database session
-        
+        using_non_openai: If True, extract text inline instead of using OpenAI vector store
+
     Returns:
         File metadata dict for attaching to user message
     """
-    log.info(f"[CHAT_SERVICE] Processing file upload: {file.filename}")
-    
+    log.info(f"[CHAT_SERVICE] Processing file upload: {file.filename} (non_openai={using_non_openai})")
+
     # Read file content
     await file.seek(0)
     file_content = await file.read()
-    
+
     # ── Image → base64 for vision (skip vector store) ──────────────
     if is_image_file(file.filename):
         ext = os.path.splitext(file.filename)[1].lower()
@@ -188,29 +230,53 @@ async def handle_file_upload_to_conversation(
             "is_image": True,
             "image_base64": b64,
         }
-    
+
+    # ── Non-OpenAI models: extract text and inject into context ────
+    if using_non_openai:
+        extracted_text = _extract_text_from_file(file_content, file.filename)
+        log.info(f"[CHAT_SERVICE] Extracted {len(extracted_text)} chars from {file.filename} for non-OpenAI model")
+
+        chat_history = get_chat_history(conversation_id)
+        system_message = SystemMessage(
+            content=(
+                f"[SYSTEM] The user uploaded file '{file.filename}'. "
+                f"Here is its content:\n\n"
+                f"```\n{extracted_text}\n```\n\n"
+                f"Use this content to answer the user's questions about the file."
+            )
+        )
+        chat_history.add_message(system_message)
+
+        return {
+            "filename": file.filename,
+            "size": len(file_content),
+            "content_type": file.content_type,
+            "extracted_text": True,
+        }
+
+    # ── OpenAI models: upload to vector store ──────────────────────
     # Upload to OpenAI
     openai_file_id = file_service.upload_file_bytes_to_openai(
         file_bytes=file_content,
         filename=file.filename
     )
-    
+
     # Add to conversation vector store
     file_service.add_file_to_conversation_vector_store(
         conversation_id=conversation_id,
         openai_file_id=openai_file_id,
         db=db
     )
-    
+
     chat_history = get_chat_history(conversation_id)
     system_message = SystemMessage(
         content=f"[SYSTEM] File '{file.filename}' has been uploaded and is now available for search. "
                 f"Use the file_search tool to answer questions about this document."
     )
     chat_history.add_message(system_message)
-    
+
     log.info(f"[CHAT_SERVICE] File uploaded and added to conversation vector store")
-    
+
     # Return file metadata for attaching to user message
     return {
         "filename": file.filename,
@@ -378,6 +444,7 @@ _TOOL_LABELS = {
     "teams_tool": "Envoi via Teams...",
     "slack_tool": "Envoi via Slack...",
     "github_tools": "Appel GitHub...",
+    "generate_document": "Génération du document...",
 }
 
 # Internal LangChain chain names to ignore
@@ -521,12 +588,30 @@ async def stream_agent_response(
                 run_id = str(event.get("run_id", ""))
                 tool_name = event.get("name", "unknown")
                 step_start_times[run_id] = time.time()
+                # Extract tool input for enriched display
+                tool_input = event.get("data", {}).get("input", {})
+                detail = ""
+                if tool_name in ("tavily_search_results_json", "web_search", "tavily_search"):
+                    query = tool_input.get("query", "") if isinstance(tool_input, dict) else str(tool_input)
+                    detail = f'"{query}"' if query else ""
+                elif tool_name == "send_email":
+                    to = tool_input.get("to", "") if isinstance(tool_input, dict) else ""
+                    subj = tool_input.get("subject", "") if isinstance(tool_input, dict) else ""
+                    detail = f"{to} — {subj}" if to else ""
+                elif tool_name == "generate_document":
+                    title = tool_input.get("title", "") if isinstance(tool_input, dict) else ""
+                    fmt = tool_input.get("format", "docx") if isinstance(tool_input, dict) else "docx"
+                    detail = f"{title} ({fmt.upper()})" if title else ""
+                elif tool_name in ("teams_tool", "slack_tool"):
+                    msg = tool_input.get("message", "")[:60] if isinstance(tool_input, dict) else ""
+                    detail = msg if msg else ""
                 yield _emit({
                     "type": "step",
                     "event": "start",
                     "id": run_id,
                     "name": tool_name,
                     "label": _tool_label(tool_name, "start"),
+                    "detail": detail,
                 })
 
             elif kind == "on_tool_end":
@@ -534,6 +619,19 @@ async def stream_agent_response(
                 tool_name = event.get("name", "unknown")
                 started = step_start_times.pop(run_id, None)
                 duration_ms = int((time.time() - started) * 1000) if started else None
+                # Extract rich output data
+                tool_output = event.get("data", {}).get("output", "")
+                output_str = str(tool_output) if tool_output else ""
+                sources = []
+                if tool_name in ("tavily_search_results_json", "web_search", "tavily_search"):
+                    # Extract URLs from web search results
+                    import re as _re
+                    url_matches = _re.findall(r'https?://[^\s\)]+', output_str)
+                    # Extract titles: "[1] Title (Site)"
+                    title_matches = _re.findall(r'\[\d+\]\s+(.+?)(?:\n|$)', output_str)
+                    for i, url in enumerate(url_matches[:6]):
+                        title = title_matches[i] if i < len(title_matches) else url
+                        sources.append({"url": url.rstrip(".,"), "title": title.strip()})
                 yield _emit({
                     "type": "step",
                     "event": "end",
@@ -541,6 +639,7 @@ async def stream_agent_response(
                     "name": tool_name,
                     "label": _tool_label(tool_name, "end"),
                     "duration_ms": duration_ms,
+                    "sources": sources if sources else None,
                 })
 
             elif kind == "on_retriever_start":

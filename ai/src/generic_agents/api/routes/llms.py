@@ -1,5 +1,5 @@
 # ai/src/generic_agents/api/routes/llms.py
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -37,11 +37,62 @@ AVAILABLE_MODELS = [
     "nvidia/Llama-3_1-Nemotron-Ultra-253B-v1",
 ]
 
-HARDCODED_FALLBACK = "gpt-4o-mini" 
+# MindState AI branded models (available on all plans)
+MINDSTATE_MODELS = [
+    "Qwen/Qwen3-235B-A22B-Thinking-2507",
+    "Qwen/Qwen3-30B-A3B-Instruct-2507",
+]
+
+# Display names for MindState AI models
+MINDSTATE_MODEL_NAMES = {
+    "Qwen/Qwen3-235B-A22B-Thinking-2507": "MindState AI Apex",
+    "Qwen/Qwen3-30B-A3B-Instruct-2507": "MindState AI Swift",
+}
+
+HARDCODED_FALLBACK = "Qwen/Qwen3-30B-A3B-Instruct-2507"
+
+def _get_user_plan(request: Request) -> str | None:
+    """Extract user plan from token introspection data."""
+    try:
+        user = request.state.user or {}
+        return user.get("plan")
+    except AttributeError:
+        return None
+
+def _get_user_roles(request: Request) -> set:
+    """Extract user roles from token introspection data."""
+    try:
+        user = request.state.user or {}
+        roles = set(user.get("realm_access", {}).get("roles", []))
+        return roles
+    except AttributeError:
+        return set()
 
 @router.get("")
-def list_models():
-    return {"models": AVAILABLE_MODELS}
+def list_models(request: Request):
+    plan = _get_user_plan(request)
+    roles = _get_user_roles(request)
+    is_admin = bool({"admin", "super_admin"} & roles)
+
+    # Admins or users without a plan (internal) get all models
+    if is_admin or not plan:
+        models = AVAILABLE_MODELS
+    elif plan == "starter":
+        # Starter: only MindState AI models
+        models = MINDSTATE_MODELS
+    else:
+        # Pro/Enterprise: all models
+        models = AVAILABLE_MODELS
+
+    # Return models with display names
+    result = []
+    for m in models:
+        entry = {"id": m, "name": MINDSTATE_MODEL_NAMES.get(m, m)}
+        if m in MINDSTATE_MODELS:
+            entry["provider"] = "mindstate"
+        result.append(entry)
+
+    return {"models": result}
 
 
 @router.get("/default")

@@ -8,6 +8,7 @@ interface KeycloakContextType {
     token: string | null;
     email: string | null;
     roles: string[];
+    plan: string | null;
 }
 
 const KeycloakContext = createContext<KeycloakContextType>({
@@ -17,6 +18,7 @@ const KeycloakContext = createContext<KeycloakContextType>({
     token: null,
     email: null,
     roles: [],
+    plan: null,
 });
 
 export const KeycloakProvider: React.FC<{ children: React.ReactNode }> = ({children}) => {
@@ -24,16 +26,19 @@ export const KeycloakProvider: React.FC<{ children: React.ReactNode }> = ({child
     const [userId, setUserId] = useState<string | null>(null);
     const [email, setEmail] = useState<string | null>(null);
     const [roles, setRoles] = useState<string[]>([]);
+    const [plan, setPlan] = useState<string | null>(null);
     const [isAuthenticated, setAuthenticated] = useState(false);
    
     useEffect(() => {
         if (!keycloak.authenticated) return;
 
         // If the user just registered, redirect to payment before accessing the app
+        // Read from cookie (Keycloak on :8080 can't write to :80 localStorage)
         try {
-            const pending = localStorage.getItem('intelligo_pending_reg');
+            const cookieMatch = document.cookie.match(/intelligo_pending_reg=([^;]+)/);
+            const pending = cookieMatch ? decodeURIComponent(cookieMatch[1]) : null;
             if (pending) {
-                localStorage.removeItem('intelligo_pending_reg');
+                document.cookie = 'intelligo_pending_reg=;path=/;max-age=0;domain=.mindstate.tech';
                 const d = JSON.parse(pending);
                 const params = new URLSearchParams({
                     plan:    d.plan    || 'starter',
@@ -64,6 +69,7 @@ export const KeycloakProvider: React.FC<{ children: React.ReactNode }> = ({child
                 setUserId(parsed.user_id || parsed.sub || null);
                 setEmail(parsed.email || null);
                 setRoles(parsed.realm_access?.roles || []);
+                setPlan(parsed.plan || null);
             });
     }, []);
 
@@ -74,7 +80,8 @@ export const KeycloakProvider: React.FC<{ children: React.ReactNode }> = ({child
             userId,
             token,
             email,
-            roles
+            roles,
+            plan
         }}>
             {children}
         </KeycloakContext.Provider>

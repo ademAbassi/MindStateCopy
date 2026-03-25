@@ -7,8 +7,12 @@ Uses Microsoft Graph via dev@mindstate.tech.
 """
 import os
 import requests
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 from pydantic import BaseModel, EmailStr
+from sqlalchemy.orm import Session
+
+from ai.src.data.db import get_db
+from ai.src.platform_core.db.models import UserModel, PendingRegistration
 
 router = APIRouter(prefix="/registration", tags=["Registration Emails"])
 
@@ -20,11 +24,33 @@ ADMIN_EMAIL             = os.getenv("ADMIN_NOTIFY_EMAIL", "billing@mindstate.tec
 
 KEYCLOAK_URL            = os.getenv("KEYCLOAK_URL", "https://auth.mindstate.tech")
 KEYCLOAK_REALM          = os.getenv("KEYCLOAK_REALM", "mindstate")
-KEYCLOAK_ADMIN_USER     = os.getenv("KEYCLOAK_ADMIN", "adminmindstate")
-KEYCLOAK_ADMIN_PASSWORD = os.getenv("KEYCLOAK_ADMIN_PASSWORD", "admin@MindState_2025..")
+KEYCLOAK_ADMIN_USER     = os.getenv("KEYCLOAK_ADMIN", "admindstate")
+KEYCLOAK_ADMIN_PASSWORD = os.getenv("KEYCLOAK_ADMIN_PASSWORD", "admin@MindState_2025")
 
 
 # ── Schema ──────────────────────────────────────────────────────────────────
+
+PLAN_CONFIG = {
+    "starter": {
+        "label": "Starter",
+        "default_amount": "79",
+        "requests_limit": 500,
+        "costs_limit": 2.0,       # USD monthly cap
+    },
+    "pro": {
+        "label": "Pro",
+        "default_amount": "199",
+        "requests_limit": 5000,
+        "costs_limit": 20.0,
+    },
+    "entreprise": {
+        "label": "Entreprise",
+        "default_amount": "0",
+        "requests_limit": 999999,  # unlimited
+        "costs_limit": 9999.0,    # unlimited
+    },
+}
+
 
 class RegistrationPayload(BaseModel):
     first_name: str
@@ -33,6 +59,7 @@ class RegistrationPayload(BaseModel):
     company: str = ""
     plan: str = "starter"
     amount: str = "79"
+    payment_method: str = ""
 
 
 # ── Keycloak Admin helpers ───────────────────────────────────────────────────
@@ -77,10 +104,10 @@ def _disable_keycloak_user(email: str) -> tuple[bool, str]:
 
         user_id = users[0]["id"]
 
-        # Disable the account
+        # Disable the account (include email — Keycloak requires it)
         patch = requests.put(
             f"{KEYCLOAK_URL}/admin/realms/{KEYCLOAK_REALM}/users/{user_id}",
-            json={"enabled": False},
+            json={"enabled": False, "email": email},
             headers=headers,
             timeout=10,
         )
@@ -134,7 +161,7 @@ def _send(to: str, subject: str, html: str) -> bool:
 # ── Email templates ──────────────────────────────────────────────────────────
 
 def _welcome_pending_html(first_name: str, plan: str, amount: str) -> str:
-    plan_label = "Pro" if plan == "pro" else "Starter"
+    plan_label = PLAN_CONFIG.get(plan, PLAN_CONFIG["starter"])["label"]
     return f"""<!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -246,9 +273,9 @@ def _welcome_pending_html(first_name: str, plan: str, amount: str) -> str:
 
 def _admin_html(first_name: str, last_name: str, email: str,
                 company: str, plan: str, amount: str, user_id: str) -> str:
-    plan_label   = "Pro" if plan == "pro" else "Starter"
+    plan_label   = PLAN_CONFIG.get(plan, PLAN_CONFIG["starter"])["label"]
     company_line = company if company else "&mdash;"
-    activate_url = f"https://ai.mindstate.tech/ai/registration/activate?user_id={user_id}&email={email}"
+    activate_url = f"https://ai.mindstate.tech/ai/registration/activate?user_id={user_id}&email={email}&plan={plan}"
 
     return f"""<!DOCTYPE html>
 <html lang="fr">
@@ -397,26 +424,52 @@ def _activation_confirmation_html(first_name: str) -> str:
 # ── Endpoints ────────────────────────────────────────────────────────────────
 
 @router.post("/notify")
-def notify_registration(data: RegistrationPayload):
+def notify_registration(data: RegistrationPayload, db: Session = Depends(get_db)):
     """
     Called from payment.html after user confirms payment intent.
     1. Disables the Keycloak account (pending payment verification)
-    2. Sends pending-confirmation email to user
-    3. Sends admin notification with one-click activation link
+    2. Saves pending registration to database
+    3. Sends pending-confirmation email to user
+    4. Sends admin notification with one-click activation link
     """
-    plan_label = "Pro" if data.plan == "pro" else "Starter"
+    plan_cfg = PLAN_CONFIG.get(data.plan, PLAN_CONFIG["starter"])
+    plan_label = plan_cfg["label"]
 
     # 1. Disable Keycloak account
     disabled, user_id = _disable_keycloak_user(data.email)
 
-    # 2. Welcome email (account pending)
+    # 2. Save pending registration
+    existing = db.query(PendingRegistration).filter(PendingRegistration.email == data.email).first()
+    if existing:
+        existing.plan = data.plan
+        existing.amount = data.amount
+        existing.company = data.company
+        existing.payment_method = data.payment_method
+        existing.keycloak_user_id = user_id
+        existing.status = "pending"
+    else:
+        reg = PendingRegistration(
+            first_name=data.first_name,
+            last_name=data.last_name,
+            email=data.email,
+            company=data.company,
+            plan=data.plan,
+            amount=data.amount,
+            payment_method=data.payment_method,
+            keycloak_user_id=user_id,
+            status="pending",
+        )
+        db.add(reg)
+    db.commit()
+
+    # 3. Welcome email (account pending)
     welcome_ok = _send(
         to      = data.email,
         subject = "⏳ Votre compte Intelligo! est en cours de validation",
         html    = _welcome_pending_html(data.first_name, data.plan, data.amount),
     )
 
-    # 3. Admin notification
+    # 4. Admin notification
     admin_ok = _send(
         to      = ADMIN_EMAIL,
         subject = f"[Intelligo!] Nouvelle inscription — {data.first_name} {data.last_name} ({plan_label})",
@@ -435,10 +488,10 @@ def notify_registration(data: RegistrationPayload):
 
 
 @router.get("/activate")
-def activate_user(user_id: str, email: str):
+def activate_user(user_id: str, email: str, plan: str = "starter", db: Session = Depends(get_db)):
     """
     One-click activation endpoint called from admin email.
-    Enables the Keycloak account and sends confirmation email to user.
+    Enables the Keycloak account, applies plan quotas, and sends confirmation email.
     """
     try:
         token = _kc_admin_token()
@@ -453,13 +506,31 @@ def activate_user(user_id: str, email: str):
         user_data  = user_resp.json()
         first_name = user_data.get("firstName") or email.split("@")[0]
 
-        # Enable the account
+        # Enable the account and set plan attribute
+        # Keycloak requires email in PUT body (user-attribute-required)
         requests.put(
             f"{KEYCLOAK_URL}/admin/realms/{KEYCLOAK_REALM}/users/{user_id}",
-            json={"enabled": True},
+            json={
+                "enabled": True,
+                "email": user_data.get("email", email),
+                "firstName": user_data.get("firstName", ""),
+                "lastName": user_data.get("lastName", ""),
+                "attributes": {
+                    **(user_data.get("attributes") or {}),
+                    "plan": [plan],
+                },
+            },
             headers=headers,
             timeout=10,
         ).raise_for_status()
+
+        # Apply plan-based quotas
+        plan_cfg = PLAN_CONFIG.get(plan, PLAN_CONFIG["starter"])
+        user = db.query(UserModel).filter(UserModel.email == email).first()
+        if user:
+            user.requests_limit = plan_cfg["requests_limit"]
+            user.costs_limit = plan_cfg["costs_limit"]
+            db.commit()
 
         # Send activation confirmation email
         _send(
@@ -468,7 +539,14 @@ def activate_user(user_id: str, email: str):
             html    = _activation_confirmation_html(first_name),
         )
 
-        return {"activated": True, "email": email, "message": "Compte activé, e-mail de confirmation envoyé."}
+        return {
+            "activated": True,
+            "email": email,
+            "plan": plan,
+            "requests_limit": plan_cfg["requests_limit"],
+            "costs_limit": plan_cfg["costs_limit"],
+            "message": f"Compte activé avec le plan {plan_cfg['label']}, e-mail de confirmation envoyé.",
+        }
 
     except Exception as e:
         return {"activated": False, "error": str(e)}

@@ -21,6 +21,7 @@ const Sidebar: React.FC = () => {
     const [apiUser, setApiUser] = useState<User | null>(null);
 
     const [isCollapsed, setIsCollapsed] = useState(true);
+    const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
     const [showProfileDropdown, setShowProfileDropdown] = useState(false);
     const [showLanguageDropdown, setShowLanguageDropdown] = useState(false);
     const [selectedLanguage, setSelectedLanguage] = useState<string>("Français");
@@ -53,8 +54,8 @@ const Sidebar: React.FC = () => {
     // profile image shown in sidebar (from backend when available)
     const [profileImage, setProfileImage] = useState<string | null>(null);
 
-    // Keycloak hook provides current user id & auth state
-    const {userId, isAuthenticated} = useKeycloakUser();
+    // Keycloak hook provides current user id, auth state & plan
+    const {userId, isAuthenticated, plan} = useKeycloakUser();
 
     // initialize keycloak tokenParsed and selected language only
     useEffect(() => {
@@ -111,10 +112,11 @@ const Sidebar: React.FC = () => {
         };
     }, [fetchUserProfile]);
 
-    // roles: prefer Keycloak token for realm roles (backend User doesn't include realm_access)
+    // roles: combine Keycloak token realm roles + backend user role
     const roles: string[] = (userProfile as any)?.realm_access?.roles || [];
-    const isAdmin = roles.includes("admin");
-    const isSuperAdmin = roles.includes("super_admin");
+    const backendRole = apiUser?.role || "";
+    const isAdmin = roles.includes("admin") || backendRole === "admin";
+    const isSuperAdmin = roles.includes("super_admin") || backendRole === "super_admin";
     const canSeeAdmin = isAdmin || isSuperAdmin;
 
     // helper: first initial — prefer backend name, fallback to keycloak tokenParsed
@@ -166,6 +168,12 @@ const Sidebar: React.FC = () => {
 
     const isActive = (path: string) => location.pathname.startsWith(path);
 
+    // Plan-based feature access (admins/super_admins bypass all restrictions)
+    // Legacy users (no plan attribute) get full access — they predate SaaS
+    const userPlan = plan; // null/undefined = legacy user with full access
+    const isPro = !userPlan || userPlan === 'pro' || userPlan === 'enterprise' || canSeeAdmin;
+    const isStarter = userPlan === 'starter' && !canSeeAdmin;
+
     // CHANGEMENT : on ouvre TOUJOURS le dropdown, même en mode collapsed
     const handleProfileClick = (e: React.MouseEvent) => {
         e.preventDefault();
@@ -178,12 +186,19 @@ const Sidebar: React.FC = () => {
     const [tooltip, setTooltip] = useState<{text: string; top: number; left: number} | null>(null);
 
     const handleTooltipEnter = (e: React.MouseEvent, text: string) => {
-        if (!isCollapsed) return;
+        if (!isCollapsed || (isMobile && mobileDrawerOpen)) return;
         const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
         setTooltip({ text, top: rect.top + rect.height / 2, left: rect.right + 12 });
     };
 
     const handleTooltipLeave = () => setTooltip(null);
+
+    // Close mobile drawer when a nav link is clicked
+    const handleMobileNavClick = () => {
+        if (isMobile && mobileDrawerOpen) {
+            setMobileDrawerOpen(false);
+        }
+    };
 
     const handleLanguageClick = (e: React.MouseEvent) => {
         e.preventDefault();
@@ -311,14 +326,35 @@ const Sidebar: React.FC = () => {
         });
     };
 
+    // On mobile, when drawer is open, treat sidebar as expanded
+    const effectiveCollapsed = isMobile ? !mobileDrawerOpen : isCollapsed;
+
     return (
         <>
+            {/* Mobile hamburger button */}
+            {isMobile && (
+                <button
+                    className="mobile-hamburger-btn"
+                    onClick={() => setMobileDrawerOpen(!mobileDrawerOpen)}
+                    aria-label="Toggle menu"
+                >
+                    {mobileDrawerOpen ? "\u2715" : "\u2630"}
+                </button>
+            )}
+
+            {/* Mobile backdrop overlay */}
+            {isMobile && mobileDrawerOpen && (
+                <div
+                    className="mobile-sidebar-backdrop"
+                    onClick={() => setMobileDrawerOpen(false)}
+                />
+            )}
 
             {/* Sidebar */}
-            <aside className={`sidebar ${isCollapsed ? "collapsed" : ""} ${isConversationRoute && !isCollapsed ? "sidebar--conversations" : ""}`}>
+            <aside className={`sidebar ${effectiveCollapsed ? "collapsed" : ""} ${isConversationRoute && !effectiveCollapsed ? "sidebar--conversations" : ""} ${isMobile && mobileDrawerOpen ? "mobile-drawer-open" : ""}`}>
                 {/* Container du logo */}
-                <div className={`sidebar-logo-container ${isCollapsed ? "collapsed" : ""}`}>
-                    {isCollapsed ? (
+                <div className={`sidebar-logo-container ${effectiveCollapsed ? "collapsed" : ""}`}>
+                    {effectiveCollapsed ? (
                         <div
                             className="rounded-2xl flex justify-center items-center cursor-pointer p-2 w-full"
                             onClick={() => window.open("https://www.mindstate.tech/", "_blank")}>
@@ -531,18 +567,21 @@ const Sidebar: React.FC = () => {
                         )}
                     </div>
 
-                    {/* Bouton Créer un agent */}
+                    {/* Bouton Créer un agent — pro+ only */}
+                    {isPro && (
                     <button onClick={() => navigate("/agent")} className="create-agent-btn">
                         <Plus size={20}/>
                         <span className="create-text">{translatedText.createAgent}</span>
                     </button>
+                    )}
 
                     {/* Navigation */}
                     <nav className="sidebar-nav">
                         {/* Tableau de bord – container carré avec bordure et fond blanc QUAND DÉPLIÉ */}
                         <Link
                             to="/home"
-                            className={`sidebar-link dashboard-link ${isCollapsed ? "" : "expanded"} ${isActive("/home") ? "active" : ""}`}
+                            className={`sidebar-link dashboard-link ${effectiveCollapsed ? "" : "expanded"} ${isActive("/home") ? "active" : ""}`}
+                            onClick={handleMobileNavClick}
                             onMouseEnter={(e) => handleTooltipEnter(e, translatedText.dashboard)}
                             onMouseLeave={handleTooltipLeave}
                         >
@@ -570,7 +609,7 @@ const Sidebar: React.FC = () => {
                         </Link>
 
                         {/* Les autres liens restent inchangés */}
-                        <Link to="/convers" className={`sidebar-link ${isActive("/convers") ? "active" : ""}`} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.conversations)} onMouseLeave={handleTooltipLeave}>
+                        <Link to="/convers" className={`sidebar-link ${isActive("/convers") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.conversations)} onMouseLeave={handleTooltipLeave}>
                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
                                    fill="none" className="nav-icon">
                                 <g clipPath="url(#clip0_766_1110)">
@@ -592,9 +631,9 @@ const Sidebar: React.FC = () => {
                             <span>{translatedText.conversations}</span>
                         </Link>
 
-                        {/* CHANGÉ : Market Analysis au lieu de Insight Agent */}
-                        <Link to="/market-analysis"
-                              className={`sidebar-link ${isActive("/market-analysis") ? "active" : ""}`} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.marketAnalysis)} onMouseLeave={handleTooltipLeave}>
+                        {/* Market Analysis — pro+ only */}
+                        {isPro && <Link to="/market-analysis"
+                              className={`sidebar-link ${isActive("/market-analysis") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.marketAnalysis)} onMouseLeave={handleTooltipLeave}>
                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
                                  fill="none" className="nav-icon">
                                 <path
@@ -613,9 +652,9 @@ const Sidebar: React.FC = () => {
                                       strokeLinejoin="round"/>
                             </svg>
                             <span>{translatedText.marketAnalysis}</span>
-                        </Link>
+                        </Link>}
 
-                        <Link to="/workspaces" className={`sidebar-link ${isActive("/workspaces") ? "active" : ""}`} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.workspaces)} onMouseLeave={handleTooltipLeave}>
+                        {isPro && <Link to="/workspaces" className={`sidebar-link ${isActive("/workspaces") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.workspaces)} onMouseLeave={handleTooltipLeave}>
                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
                                  fill="none" className="nav-icon">
                                 <g clipPath="url(#clip0_82_1737)">
@@ -631,9 +670,9 @@ const Sidebar: React.FC = () => {
                                 </defs>
                             </svg>
                             <span>{translatedText.workspaces}</span>
-                        </Link>
+                        </Link>}
 
-                        <Link to="/agents" className={`sidebar-link ${isActive("/agents") ? "active" : ""}`} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.agents)} onMouseLeave={handleTooltipLeave}>
+                        {isPro && <Link to="/agents" className={`sidebar-link ${isActive("/agents") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.agents)} onMouseLeave={handleTooltipLeave}>
                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
                                  fill="none" className="nav-icon">
                                 <g clipPath="url(#clip0_82_1747)">
@@ -669,9 +708,9 @@ const Sidebar: React.FC = () => {
                                 </defs>
                             </svg>
                             <span>{translatedText.agents}</span>
-                        </Link>
+                        </Link>}
 
-                        <Link to="/agent-teams" className={`sidebar-link ${isActive("/agent-teams") ? "active" : ""}`} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.agentTeams)} onMouseLeave={handleTooltipLeave}>
+                        {isPro && <Link to="/agent-teams" className={`sidebar-link ${isActive("/agent-teams") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.agentTeams)} onMouseLeave={handleTooltipLeave}>
                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
                                  fill="none" className="nav-icon" stroke="currentColor" strokeWidth="1.5"
                                  strokeLinecap="round" strokeLinejoin="round">
@@ -683,9 +722,9 @@ const Sidebar: React.FC = () => {
                                 <line x1="5" y1="19" x2="19" y2="19" />
                             </svg>
                             <span>{translatedText.agentTeams}</span>
-                        </Link>
+                        </Link>}
 
-                        <Link to="/translate" className={`sidebar-link ${isActive("/translate") ? "active" : ""}`} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.translator)} onMouseLeave={handleTooltipLeave}>
+                        <Link to="/translate" className={`sidebar-link ${isActive("/translate") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.translator)} onMouseLeave={handleTooltipLeave}>
                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
                                  fill="none" className="nav-icon">
                                 <g clipPath="url(#clip0_82_1757)">
@@ -716,7 +755,7 @@ const Sidebar: React.FC = () => {
                         </Link>
 
                         {canSeeAdmin && (
-                            <Link to="/admin" className={`sidebar-link ${isActive("/admin") ? "active" : ""}`} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.admin)} onMouseLeave={handleTooltipLeave}>
+                            <Link to="/admin" className={`sidebar-link ${isActive("/admin") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.admin)} onMouseLeave={handleTooltipLeave}>
                                 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
                                      fill="none" className="nav-icon">
                                     <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"
@@ -727,9 +766,21 @@ const Sidebar: React.FC = () => {
                             </Link>
                         )}
 
+                        {canSeeAdmin && (
+                            <Link to="/admin/registrations" className={`sidebar-link ${isActive("/admin/registrations") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, "Inscriptions SaaS")} onMouseLeave={handleTooltipLeave}>
+                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
+                                     fill="none" className="nav-icon">
+                                    <path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                                    <circle cx="9" cy="7" r="4" stroke="currentColor" strokeWidth="1.5"/>
+                                    <path d="M19 8v6M22 11h-6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                                </svg>
+                                <span>Inscriptions</span>
+                            </Link>
+                        )}
+
                         {isSuperAdmin && (
                             <Link to="/superadmin"
-                                  className={`sidebar-link ${isActive("/superadmin") ? "active" : ""}`} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.superAdmin)} onMouseLeave={handleTooltipLeave}>
+                                  className={`sidebar-link ${isActive("/superadmin") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.superAdmin)} onMouseLeave={handleTooltipLeave}>
                                 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
                                      fill="none" className="nav-icon">
                                     <path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5z" stroke="currentColor"
@@ -743,7 +794,7 @@ const Sidebar: React.FC = () => {
                     </nav>
 
                     {/* Resizable splitter + Conversation panel — only on conversation routes */}
-                    {isConversationRoute && !isCollapsed && (
+                    {isConversationRoute && !effectiveCollapsed && (
                         <>
                             <div
                                 className="sidebar-splitter"
@@ -777,7 +828,10 @@ const Sidebar: React.FC = () => {
                             </div>
                             <ConversationPanel
                                 onSelectConversation={() => {
-                                    if (isMobile) setIsCollapsed(true);
+                                    if (isMobile) {
+                                        setMobileDrawerOpen(false);
+                                        setIsCollapsed(true);
+                                    }
                                 }}
                             />
                         </>
@@ -793,7 +847,7 @@ const Sidebar: React.FC = () => {
                                     height="24"
                                     viewBox="0 0 24 24"
                                     fill="none"
-                                    style={{transform: isCollapsed ? 'rotate(180deg)' : 'rotate(0deg)'}}
+                                    style={{transform: effectiveCollapsed ? 'rotate(180deg)' : 'rotate(0deg)'}}
                                 >
                                     <g clipPath="url(#clip0_290_2847)">
                                         <path d="M11 7L6 12L11 17" stroke="#7A1ECB" strokeWidth="1.5"

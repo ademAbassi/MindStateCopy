@@ -41,6 +41,8 @@ export interface ActivityStep {
     name: string;
     label: string;
     duration_ms?: number;
+    detail?: string;
+    sources?: { url: string; title: string }[];
 }
 
 // Smart Tool Suggestion from NDJSON stream

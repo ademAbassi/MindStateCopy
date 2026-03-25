@@ -7,6 +7,7 @@ import deepseekIcon from "/icons/deepseek.svg";
 import nvidiaIcon from "/icons/nvidia.svg";
 import minimaxIcon from "/icons/minimax.svg";
 import moonshotIcon from "/icons/moonshot.svg";
+import mindstateIcon from "../../assets/lastfav.png";
 import teamsIcon from "/icons/teams.png";
 import githubIcon from "/icons/github.png";
 import slackIcon from "/icons/slack.png";
@@ -1050,8 +1051,15 @@ const NvidiaIcon: React.FC<{ className?: string }> = ({ className }) => (
     <img className={className} src={nvidiaIcon} alt="NVIDIA" width={18} height={18} />
 );
 
+const MindStateIcon: React.FC<{ className?: string }> = ({ className }) => (
+    <img className={className} src={mindstateIcon} alt="MindState AI" width={18} height={18} style={{ borderRadius: 4 }} />
+);
+
 const getModelIcon = (llm: LLM) => {
     const source = `${llm.provider || llm.name || llm.id || ""}`.toLowerCase();
+    if (source.includes("mindstate")) {
+        return { node: <MindStateIcon />, color: "#7C3AED" };
+    }
     if (source.includes("anthropic") || source.includes("claude")) {
         return { node: <AnthropicIcon />, color: "#F97316" };
     }
@@ -2105,7 +2113,7 @@ export default function ChatInterface({
     initialGithubRepoUrl = ""
 }: ChatInterfaceProps & { onPromptHandled?: () => void }) {
 
-    const { userId, isAuthenticated } = useKeycloakUser();
+    const { userId, isAuthenticated, token: kcToken } = useKeycloakUser();
     const [currentLanguage, setCurrentLanguage] = useState(getSelectedLanguage());
     const t = getChatTranslations(currentLanguage);
 
@@ -2244,6 +2252,8 @@ export default function ChatInterface({
         label: string;
         status: "running" | "done" | "error";
         duration_ms?: number;
+        detail?: string;
+        sources?: { url: string; title: string }[];
     }
     const [activitySteps, setActivitySteps] = useState<TrackedStep[]>([]);
     const [showActivity, setShowActivity] = useState(true);
@@ -3712,11 +3722,15 @@ export default function ChatInterface({
                 (step) => {
                     setActivitySteps(prev => {
                         if (step.event === "start") {
-                            return [...prev, { id: step.id, name: step.name, label: step.label, status: "running" as const }];
+                            return [...prev, {
+                                id: step.id, name: step.name, label: step.label,
+                                status: "running" as const, detail: step.detail,
+                            }];
                         }
-                        // event === "end" — update existing step
+                        // event === "end" — update existing step with sources
                         return prev.map(s => s.id === step.id
-                            ? { ...s, status: "done" as const, label: step.label, duration_ms: step.duration_ms }
+                            ? { ...s, status: "done" as const, label: step.label,
+                                duration_ms: step.duration_ms, sources: step.sources }
                             : s
                         );
                     });
@@ -4031,7 +4045,7 @@ export default function ChatInterface({
     return (
         <div className="chat-interface-modern">
             <div className="chat-main-modern">
-                <div className="chat-container-modern">
+                <div className={`chat-container-modern${messages.length === 0 && !isLoadingMessages ? ' chat-container-empty' : ''}`}>
                     {/* New Header Design */}
                     {/* New Header Design */}
                     {typeof headerSlot === 'boolean' && headerSlot === true ? (
@@ -4378,6 +4392,73 @@ export default function ChatInterface({
                                                                 );
                                                             }
 
+                                                            // ── Email draft card detection ──
+                                                            const emailMatch = msg.text.match(
+                                                                /(?:^|\n).*?(?:To|À|Destinataire)\s*:\s*(.+?)[\n].*?(?:Subject|Objet|Sujet)\s*:\s*"?(.+?)"?\s*[\n](?:.*?(?:Body|Corps|Contenu|Message)\s*:\s*\n?)?([\s\S]+?)(?:\n\n(?:Do you|Voulez-vous|Souhaitez-vous|Shall I|Want me)|$)/i
+                                                            );
+                                                            if (emailMatch && !showCursor) {
+                                                                const emailTo = emailMatch[1].trim();
+                                                                const emailSubject = emailMatch[2].trim();
+                                                                const emailBody = emailMatch[3].trim();
+                                                                // Extract text before the email block
+                                                                const beforeEmail = msg.text.substring(0, msg.text.indexOf(emailMatch[0])).trim();
+                                                                // Extract text after the email block (confirmation question)
+                                                                const afterIdx = msg.text.indexOf(emailMatch[0]) + emailMatch[0].length;
+                                                                const afterEmail = msg.text.substring(afterIdx).trim();
+
+                                                                return (
+                                                                    <>
+                                                                        {beforeEmail && <ReactMarkdown remarkPlugins={[remarkGfm]}>{beforeEmail}</ReactMarkdown>}
+                                                                        <div className="email-card-modern">
+                                                                            <div className="email-card-header">
+                                                                                <div className="email-card-icon">
+                                                                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                                                                        <rect x="2" y="4" width="20" height="16" rx="2"/>
+                                                                                        <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
+                                                                                    </svg>
+                                                                                </div>
+                                                                                <div className="email-card-title">Brouillon d'email</div>
+                                                                            </div>
+                                                                            <div className="email-card-fields">
+                                                                                <div className="email-card-field">
+                                                                                    <span className="email-card-label">À</span>
+                                                                                    <span className="email-card-value">{emailTo}</span>
+                                                                                </div>
+                                                                                <div className="email-card-field">
+                                                                                    <span className="email-card-label">Objet</span>
+                                                                                    <span className="email-card-value email-card-subject">{emailSubject}</span>
+                                                                                </div>
+                                                                            </div>
+                                                                            <div className="email-card-divider" />
+                                                                            <div className="email-card-body">
+                                                                                <ReactMarkdown remarkPlugins={[remarkGfm]}>{emailBody}</ReactMarkdown>
+                                                                            </div>
+                                                                        </div>
+                                                                        {afterEmail && <ReactMarkdown remarkPlugins={[remarkGfm]}>{afterEmail}</ReactMarkdown>}
+                                                                    </>
+                                                                );
+                                                            }
+
+                                                            // ── Email sent confirmation badge ──
+                                                            const emailSentMatch = msg.text.match(
+                                                                /(?:email|e-mail|mail|courriel).*?(?:envoyé|sent|delivered|transmis).*?(?:à|to)\s+(\S+@\S+)/i
+                                                            );
+                                                            if (emailSentMatch && !showCursor) {
+                                                                const sentTo = emailSentMatch[1].replace(/[.,!]*$/, '');
+                                                                return (
+                                                                    <>
+                                                                        <div className="email-sent-badge">
+                                                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                                                                                <path d="M22 2 11 13"/>
+                                                                                <path d="m22 2-7 20-4-9-9-4z"/>
+                                                                            </svg>
+                                                                            <span>Email envoyé à <strong>{sentTo}</strong></span>
+                                                                        </div>
+                                                                        <ReactMarkdown remarkPlugins={[remarkGfm]}>{msg.text}</ReactMarkdown>
+                                                                    </>
+                                                                );
+                                                            }
+
                                                             // Track paragraph index so cursor appears inside the last <p>
                                                             const paragraphCountRef = { current: 0 };
                                                             // Count paragraphs in the markdown text for cursor placement
@@ -4417,9 +4498,79 @@ export default function ChatInterface({
                                                                                     className={className} {...props}>{children}</code>
                                                                             );
                                                                         },
-                                                                        a: ({ href, children, ...props }: any) => (
-                                                                            <a href={href} target="_blank" rel="noopener noreferrer" {...props}>{children}</a>
-                                                                        ),
+                                                                        a: ({ href, children, ...props }: any) => {
+                                                                            // Detect document download links
+                                                                            if (href && href.includes('/ai/documents/download/')) {
+                                                                                const filename = href.split('/').pop() || 'document';
+                                                                                const isDocx = filename.endsWith('.docx');
+                                                                                const isPptx = filename.endsWith('.pptx');
+                                                                                const handleDocDownload = async (e: React.MouseEvent) => {
+                                                                                    e.preventDefault();
+                                                                                    try {
+                                                                                        const token = kcToken;
+                                                                                        const res = await fetch(href, {
+                                                                                            headers: token ? { Authorization: `Bearer ${token}` } : {},
+                                                                                        });
+                                                                                        if (!res.ok) throw new Error('Download failed');
+                                                                                        const blob = await res.blob();
+                                                                                        const url = URL.createObjectURL(blob);
+                                                                                        const a = document.createElement('a');
+                                                                                        a.href = url;
+                                                                                        a.download = filename;
+                                                                                        a.click();
+                                                                                        URL.revokeObjectURL(url);
+                                                                                    } catch (err) {
+                                                                                        console.error('Document download error:', err);
+                                                                                    }
+                                                                                };
+                                                                                return (
+                                                                                    <button
+                                                                                        onClick={handleDocDownload}
+                                                                                        className="doc-download-btn"
+                                                                                        style={{
+                                                                                            display: 'inline-flex',
+                                                                                            alignItems: 'center',
+                                                                                            gap: '10px',
+                                                                                            padding: '12px 20px',
+                                                                                            marginTop: '8px',
+                                                                                            border: 'none',
+                                                                                            borderRadius: '12px',
+                                                                                            background: isDocx
+                                                                                                ? 'linear-gradient(135deg, #2b5797, #3a7bd5)'
+                                                                                                : isPptx
+                                                                                                    ? 'linear-gradient(135deg, #d04423, #e8682a)'
+                                                                                                    : 'linear-gradient(135deg, #c0392b, #e74c3c)',
+                                                                                            color: '#fff',
+                                                                                            textDecoration: 'none',
+                                                                                            fontWeight: 600,
+                                                                                            fontSize: '14px',
+                                                                                            boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
+                                                                                            transition: 'transform 0.15s, box-shadow 0.15s',
+                                                                                            cursor: 'pointer',
+                                                                                        }}
+                                                                                        onMouseEnter={(e) => {
+                                                                                            (e.target as HTMLElement).style.transform = 'translateY(-1px)';
+                                                                                            (e.target as HTMLElement).style.boxShadow = '0 4px 12px rgba(0,0,0,0.25)';
+                                                                                        }}
+                                                                                        onMouseLeave={(e) => {
+                                                                                            (e.target as HTMLElement).style.transform = 'translateY(0)';
+                                                                                            (e.target as HTMLElement).style.boxShadow = '0 2px 8px rgba(0,0,0,0.15)';
+                                                                                        }}
+                                                                                    >
+                                                                                        <img src={isDocx ? '/icons/word.svg' : isPptx ? '/icons/powerpoint.svg' : '/icons/pdf.png'} alt="" style={{ width: '24px', height: '24px' }} />
+                                                                                        <span>{children}</span>
+                                                                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                                                                                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                                                                            <polyline points="7 10 12 15 17 10"/>
+                                                                                            <line x1="12" y1="15" x2="12" y2="3"/>
+                                                                                        </svg>
+                                                                                    </button>
+                                                                                );
+                                                                            }
+                                                                            return (
+                                                                                <a href={href} target="_blank" rel="noopener noreferrer" {...props}>{children}</a>
+                                                                            );
+                                                                        },
                                                                         ul: ({ node, ...props }: any) => (
                                                                             <ul className="list-modern ul-modern" {...props} />
                                                                         ),
@@ -4542,39 +4693,82 @@ export default function ChatInterface({
                                                     className="activity-toggle"
                                                     onClick={() => setShowActivity(!showActivity)}
                                                 >
-                                                    <Zap size={12} />
-                                                    <span>
-                                                        {activitySteps.length} {activitySteps.length > 1 ? "steps" : "step"}
+                                                    <Zap size={13} />
+                                                    <span className="activity-toggle-text">
+                                                        {activitySteps.filter(s => s.status === 'running').length > 0
+                                                            ? `En cours · ${activitySteps.length} action${activitySteps.length > 1 ? 's' : ''}`
+                                                            : `${activitySteps.length} action${activitySteps.length > 1 ? 's' : ''} terminée${activitySteps.length > 1 ? 's' : ''}`
+                                                        }
                                                     </span>
                                                     <ChevronDown
-                                                        size={12}
+                                                        size={13}
                                                         className={showActivity ? "rotated" : ""}
                                                     />
                                                 </button>
                                                 {showActivity && (
                                                     <div className="activity-steps">
-                                                        {activitySteps.map((step) => (
-                                                            <div
-                                                                key={step.id}
-                                                                className={`activity-step ${step.status}`}
-                                                            >
-                                                                <span className="activity-step-icon">
-                                                                    {step.status === "running" ? (
-                                                                        <Loader2 size={12} className="spinning" />
-                                                                    ) : (
-                                                                        <Check size={12} />
+                                                        {activitySteps.map((step) => {
+                                                            const toolIcons: Record<string, string> = {
+                                                                'web_search': '🌐', 'tavily_search_results_json': '🌐', 'tavily_search': '🌐',
+                                                                'send_email': '📧', 'email_tool': '📧',
+                                                                'generate_document': '📄', 'code_interpreter': '⚡',
+                                                                'file_search': '🔍', 'retriever': '📂',
+                                                                'teams_tool': '💬', 'slack_tool': '💬',
+                                                            };
+                                                            const icon = toolIcons[step.name] || '⚙️';
+                                                            const isSearch = ['web_search', 'tavily_search_results_json', 'tavily_search'].includes(step.name);
+
+                                                            return (
+                                                                <div key={step.id} className={`activity-step-rich ${step.status}`}>
+                                                                    <div className="activity-step-main">
+                                                                        <span className="activity-step-icon-rich">
+                                                                            {step.status === "running" ? (
+                                                                                <Loader2 size={14} className="spinning" />
+                                                                            ) : (
+                                                                                <span>{icon}</span>
+                                                                            )}
+                                                                        </span>
+                                                                        <div className="activity-step-content">
+                                                                            <span className="activity-step-label-rich">
+                                                                                {step.label}
+                                                                            </span>
+                                                                            {step.detail && (
+                                                                                <span className="activity-step-detail">
+                                                                                    {step.detail}
+                                                                                </span>
+                                                                            )}
+                                                                        </div>
+                                                                        {step.duration_ms != null && (
+                                                                            <span className="activity-step-duration-rich">
+                                                                                {(step.duration_ms / 1000).toFixed(1)}s
+                                                                            </span>
+                                                                        )}
+                                                                        {step.status === "running" && (
+                                                                            <span className="activity-step-pulse" />
+                                                                        )}
+                                                                    </div>
+                                                                    {/* Web search sources */}
+                                                                    {isSearch && step.sources && step.sources.length > 0 && (
+                                                                        <div className="activity-sources">
+                                                                            {step.sources.map((src, i) => {
+                                                                                let domain = '';
+                                                                                try { domain = new URL(src.url).hostname.replace('www.', ''); } catch { domain = src.url; }
+                                                                                const favicon = `https://www.google.com/s2/favicons?domain=${domain}&sz=16`;
+                                                                                return (
+                                                                                    <a key={i} href={src.url} target="_blank" rel="noopener noreferrer"
+                                                                                       className="activity-source-chip">
+                                                                                        <img src={favicon} alt="" width={14} height={14}
+                                                                                             style={{ borderRadius: '2px' }}
+                                                                                             onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+                                                                                        <span className="activity-source-domain">{domain}</span>
+                                                                                    </a>
+                                                                                );
+                                                                            })}
+                                                                        </div>
                                                                     )}
-                                                                </span>
-                                                                <span className="activity-step-label">
-                                                                    {step.label}
-                                                                </span>
-                                                                {step.duration_ms != null && (
-                                                                    <span className="activity-step-duration">
-                                                                        {(step.duration_ms / 1000).toFixed(1)}s
-                                                                    </span>
-                                                                )}
-                                                            </div>
-                                                        ))}
+                                                                </div>
+                                                            );
+                                                        })}
                                                     </div>
                                                 )}
                                             </div>

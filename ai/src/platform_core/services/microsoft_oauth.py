@@ -24,22 +24,22 @@ MICROSOFT_CLIENT_SECRET = os.getenv("MICROSOFT_CLIENT_SECRET", "")
 # Prod: https://ai.mindstate.tech/auth/microsoft/callback
 MICROSOFT_REDIRECT_URI = os.getenv(
     "MICROSOFT_REDIRECT_URI",
-    "http://localhost:8000/auth/microsoft/callback"
+    "https://ai.mindstate.tech/auth/microsoft/callback"
 )
 
 # Scopes for delegated access (user-level)
 MICROSOFT_SCOPES = [
-    "offline_access",           # Get refresh token
-    "User.Read",                # Read user profile / email
-    "Mail.Read",                # Read Outlook emails
-    "Mail.Send",                # Send emails
-    "Calendars.ReadWrite",      # Calendar access
-    "Chat.ReadWrite",           # Teams chat
-    "ChannelMessage.Send",      # Teams channel messages
-    "Team.ReadBasic.All",       # List teams
-    "Channel.ReadBasic.All",    # List channels
-    "Files.Read.All",           # SharePoint / OneDrive files
-    "Sites.Read.All",           # SharePoint sites
+    "offline_access",  # Get refresh token
+    "User.Read",  # Read user profile / email
+    "Mail.Read",  # Read Outlook emails
+    "Mail.Send",  # Send emails
+    "Calendars.ReadWrite",  # Calendar access
+    "Chat.ReadWrite",  # Teams chat
+    "ChannelMessage.Send",  # Teams channel messages
+    "Team.ReadBasic.All",  # List teams
+    "Channel.ReadBasic.All",  # List channels
+    "Files.Read.All",  # SharePoint / OneDrive files
+    "Sites.Read.All",  # SharePoint sites
 ]
 
 AUTHORIZE_URL = f"https://login.microsoftonline.com/{MICROSOFT_TENANT_ID}/oauth2/v2.0/authorize"
@@ -118,12 +118,12 @@ async def get_user_email(access_token: str) -> str:
 
 
 def save_microsoft_tokens(
-    db: Session,
-    user_id: str,
-    access_token: str,
-    refresh_token: str,
-    expires_in: int,
-    email: str,
+        db: Session,
+        user_id: str,
+        access_token: str,
+        refresh_token: str,
+        expires_in: int,
+        email: str,
 ):
     """Save Microsoft OAuth tokens to user profile."""
     profile = db.get(UserProfileModel, user_id)

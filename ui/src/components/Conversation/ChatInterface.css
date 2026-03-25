@@ -464,6 +464,169 @@
     white-space: pre-line;
 }
 
+/* ========== Email Draft Card ========== */
+
+.email-card-modern {
+    margin: 12px 0;
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+    background: #ffffff;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+    transition: box-shadow 0.2s ease;
+}
+.email-card-modern:hover {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+[data-theme="dark"] .email-card-modern {
+    background: #1e1e2e;
+    border-color: #374151;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+[data-theme="dark"] .email-card-modern:hover {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+.email-card-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 18px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: #ffffff;
+}
+.email-card-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.2);
+    flex-shrink: 0;
+}
+.email-card-title {
+    font-weight: 600;
+    font-size: 14px;
+    letter-spacing: 0.3px;
+}
+
+.email-card-fields {
+    padding: 14px 18px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.email-card-field {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+}
+.email-card-label {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: #94a3b8;
+    min-width: 42px;
+    flex-shrink: 0;
+}
+[data-theme="dark"] .email-card-label {
+    color: #64748b;
+}
+.email-card-value {
+    font-size: 14px;
+    color: #334155;
+    word-break: break-word;
+}
+[data-theme="dark"] .email-card-value {
+    color: #e2e8f0;
+}
+.email-card-subject {
+    font-weight: 600;
+    color: #1e293b;
+}
+[data-theme="dark"] .email-card-subject {
+    color: #f1f5f9;
+}
+
+.email-card-divider {
+    height: 1px;
+    background: #e2e8f0;
+    margin: 0 18px;
+}
+[data-theme="dark"] .email-card-divider {
+    background: #374151;
+}
+
+.email-card-body {
+    padding: 16px 18px;
+    font-size: 14px;
+    line-height: 1.7;
+    color: #334155;
+}
+[data-theme="dark"] .email-card-body {
+    color: #d1d5db;
+}
+.email-card-body p {
+    margin: 0 0 8px 0;
+}
+.email-card-body p:last-child {
+    margin-bottom: 0;
+}
+.email-card-body ul,
+.email-card-body ol {
+    margin: 8px 0;
+    padding-left: 20px;
+}
+.email-card-body strong {
+    color: #1e293b;
+}
+[data-theme="dark"] .email-card-body strong {
+    color: #f1f5f9;
+}
+
+@media (max-width: 480px) {
+    .email-card-modern {
+        margin: 8px 0;
+        border-radius: 10px;
+    }
+    .email-card-header {
+        padding: 10px 14px;
+    }
+    .email-card-fields {
+        padding: 10px 14px 8px;
+    }
+    .email-card-body {
+        padding: 12px 14px;
+        font-size: 13px;
+    }
+    .email-card-field {
+        flex-direction: column;
+        gap: 2px;
+    }
+}
+
+/* ── Email Sent Badge ── */
+
+.email-sent-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    margin-bottom: 10px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #059669, #10b981);
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 500;
+    box-shadow: 0 2px 6px rgba(5, 150, 105, 0.25);
+}
+.email-sent-badge strong {
+    color: #ffffff;
+    font-weight: 700;
+}
+
 /* ========== Premium Markdown Styling ========== */
 
 /* Strong / Bold */
@@ -930,6 +1093,42 @@
     ;
     pointer-events: none;
     z-index: -1;
+}
+
+/* ========== Empty State: centered input (Claude-style) ========== */
+.chat-container-empty {
+    justify-content: center;
+}
+
+.chat-container-empty .messages-wrapper-modern {
+    flex: 0 0 auto;
+    height: auto;
+    overflow: visible;
+}
+
+.chat-container-empty .messages-container-modern {
+    overflow: visible;
+    padding-bottom: 0;
+}
+
+.chat-container-empty .empty-state-modern {
+    height: auto;
+    padding: 0 3rem 24px;
+}
+
+.chat-container-empty .input-section-wrapper {
+    position: relative;
+    bottom: auto;
+    left: auto;
+    right: auto;
+    padding: 0 24px 32px;
+    max-width: 780px;
+    margin: 0 auto;
+    width: 100%;
+}
+
+.chat-container-empty .input-section-wrapper::before {
+    display: none;
 }
 
 /* ========== New Input Box ========== */
@@ -1817,6 +2016,181 @@
 
 .spinning {
     animation: spin 1s linear infinite;
+}
+
+/* ========== Rich Activity Step (WOW mode) ========== */
+.activity-timeline {
+    max-width: 420px;
+    background: linear-gradient(135deg, #faf9ff 0%, #f5f0ff 100%);
+    border: 1px solid #e4d9fc;
+    box-shadow: 0 2px 12px rgba(124, 58, 237, 0.06);
+}
+
+.activity-toggle-text {
+    flex: 1;
+    text-align: left;
+}
+
+.activity-step-rich {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.7);
+    border: 1px solid transparent;
+    animation: stepFadeIn 0.3s ease-out;
+    transition: all 0.2s ease;
+}
+
+.activity-step-rich:hover {
+    background: rgba(255, 255, 255, 0.95);
+    border-color: #e4d9fc;
+}
+
+.activity-step-rich.running {
+    background: rgba(124, 58, 237, 0.04);
+    border-color: rgba(124, 58, 237, 0.15);
+}
+
+.activity-step-rich.done {
+    opacity: 0.85;
+}
+
+.activity-step-main {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    position: relative;
+}
+
+.activity-step-icon-rich {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 6px;
+    font-size: 14px;
+    flex-shrink: 0;
+    background: linear-gradient(135deg, #f5f0ff 0%, #ede5ff 100%);
+    border: 1px solid #e4d9fc;
+}
+
+.activity-step-rich.running .activity-step-icon-rich {
+    background: linear-gradient(135deg, #ede5ff 0%, #ddd0ff 100%);
+    border-color: #c4b5fd;
+    color: #7C3AED;
+}
+
+.activity-step-rich.done .activity-step-icon-rich {
+    background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+    border-color: #a7f3d0;
+    color: #10b981;
+}
+
+.activity-step-content {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.activity-step-label-rich {
+    font-size: 12px;
+    font-weight: 600;
+    color: #374151;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.activity-step-rich.running .activity-step-label-rich {
+    color: #5b21b6;
+}
+
+.activity-step-detail {
+    font-size: 11px;
+    color: #9ca3af;
+    font-style: italic;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 280px;
+}
+
+.activity-step-detail::before {
+    content: "→ ";
+    color: #c4b5fd;
+}
+
+.activity-step-duration-rich {
+    font-size: 10px;
+    color: #a78bfa;
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+    font-weight: 500;
+    background: rgba(124, 58, 237, 0.06);
+    padding: 2px 6px;
+    border-radius: 10px;
+}
+
+/* Pulsing dot for running steps */
+.activity-step-pulse {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #7C3AED;
+    flex-shrink: 0;
+    animation: activityPulse 1.4s ease-in-out infinite;
+}
+
+@keyframes activityPulse {
+    0%, 100% { opacity: 1; transform: scale(1); box-shadow: 0 0 0 0 rgba(124, 58, 237, 0.4); }
+    50% { opacity: 0.7; transform: scale(1.3); box-shadow: 0 0 0 6px rgba(124, 58, 237, 0); }
+}
+
+/* Web search source chips */
+.activity-sources {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding-left: 34px;
+    animation: stepFadeIn 0.3s ease-out 0.1s both;
+}
+
+.activity-source-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 8px;
+    background: white;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    font-size: 11px;
+    color: #6b7280;
+    text-decoration: none;
+    transition: all 0.15s ease;
+    max-width: 180px;
+}
+
+.activity-source-chip:hover {
+    border-color: #a78bfa;
+    color: #7C3AED;
+    background: #faf5ff;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 6px rgba(124, 58, 237, 0.1);
+}
+
+.activity-source-chip img {
+    flex-shrink: 0;
+}
+
+.activity-source-domain {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 /* ========== Smart Tool Suggestion Card ========== */
