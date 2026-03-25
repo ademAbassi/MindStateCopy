@@ -31,6 +31,7 @@ class UserOut(BaseModel):
     created_at: datetime | None = None
     last_connection: datetime | None = None
     prefer_original_language: bool | None = None
+    plan: str | None = None
 
     class Config:
         orm_mode = True

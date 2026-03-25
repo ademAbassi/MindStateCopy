@@ -84,6 +84,7 @@ export interface User {
     created_at?: string;
     costs_limit?: number;
     costs?: number;
+    plan?: string;
 }
 
 export interface Client {

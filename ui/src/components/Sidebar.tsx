@@ -168,14 +168,16 @@ const Sidebar: React.FC = () => {
 
     const isActive = (path: string) => location.pathname.startsWith(path);
 
-    // Plan-based feature access (admins/super_admins bypass all restrictions)
-    // Legacy users (no plan attribute) get full access — they predate SaaS
-    const userPlan = plan; // null/undefined = legacy user with full access
-    const isLegacyOrAdmin = !userPlan || canSeeAdmin;
-    const isPro = isLegacyOrAdmin || userPlan === 'pro' || userPlan === 'enterprise';
-    const isStarter = userPlan === 'starter' && !canSeeAdmin;
-    // Show internal features (workspaces, custom agents, agent-teams) only for admins/legacy
-    const showInternalFeatures = isLegacyOrAdmin;
+    // Plan-based feature access
+    // Use Keycloak plan first, fallback to backend user plan, then default to 'starter'
+    // NEW: new users without a plan attribute default to STARTER (not legacy/full access)
+    const userPlan = plan || apiUser?.plan || 'starter';
+    // Only admins/super_admins bypass restrictions. Legacy users no longer get full access.
+    const isLegacyOrAdmin = canSeeAdmin;
+    const isPro = canSeeAdmin || userPlan === 'pro' || userPlan === 'enterprise';
+    const isStarter = !isPro;
+    // Show internal features (workspaces, custom agents, agent-teams) only for admins
+    const showInternalFeatures = canSeeAdmin;
 
     // CHANGEMENT : on ouvre TOUJOURS le dropdown, même en mode collapsed
     const handleProfileClick = (e: React.MouseEvent) => {
