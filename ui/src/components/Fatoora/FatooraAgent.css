@@ -1,0 +1,417 @@
+/* Fatoora AI — Tunisia e-invoicing agent styles */
+
+.fatoora-container {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+    background: #fafafa;
+    overflow: hidden;
+}
+
+/* Header */
+.fatoora-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 24px;
+    background: white;
+    border-bottom: 1px solid #e5e7eb;
+    flex-shrink: 0;
+}
+
+.fatoora-header-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.fatoora-logo {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #059669 0%, #10b981 50%, #34d399 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    color: white;
+    font-weight: 700;
+    box-shadow: 0 4px 12px rgba(5, 150, 105, 0.25);
+}
+
+.fatoora-header-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: #0f172a;
+    letter-spacing: -0.3px;
+}
+
+.fatoora-header-subtitle {
+    font-size: 12px;
+    color: #64748b;
+    margin-top: 1px;
+}
+
+.fatoora-beta-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 10px;
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    color: white;
+    font-size: 11px;
+    font-weight: 700;
+    border-radius: 20px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+}
+
+/* Messages area */
+.fatoora-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.fatoora-messages::-webkit-scrollbar {
+    width: 6px;
+}
+
+.fatoora-messages::-webkit-scrollbar-thumb {
+    background: #d1d5db;
+    border-radius: 3px;
+}
+
+/* Empty state */
+.fatoora-empty {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 20px;
+    padding: 2rem;
+}
+
+.fatoora-empty-icon {
+    width: 80px;
+    height: 80px;
+    border-radius: 24px;
+    background: linear-gradient(135deg, #059669 0%, #10b981 50%, #34d399 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 36px;
+    box-shadow: 0 8px 32px rgba(5, 150, 105, 0.2);
+    animation: fatooraFloat 3s ease-in-out infinite;
+}
+
+@keyframes fatooraFloat {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+}
+
+.fatoora-empty h2 {
+    font-size: 24px;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0;
+}
+
+.fatoora-empty p {
+    font-size: 15px;
+    color: #64748b;
+    max-width: 480px;
+    line-height: 1.6;
+    margin: 0;
+}
+
+.fatoora-suggestions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    max-width: 560px;
+    width: 100%;
+    margin-top: 8px;
+}
+
+.fatoora-suggestion-chip {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 16px;
+    background: white;
+    border: 1px solid #d1fae5;
+    border-radius: 14px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    text-align: left;
+    font-family: inherit;
+}
+
+.fatoora-suggestion-chip:hover {
+    border-color: #10b981;
+    background: #ecfdf5;
+    box-shadow: 0 4px 16px rgba(16, 185, 129, 0.1);
+    transform: translateY(-1px);
+}
+
+.fatoora-suggestion-icon {
+    font-size: 20px;
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #ecfdf5;
+    border-radius: 10px;
+}
+
+.fatoora-suggestion-text {
+    font-size: 13px;
+    font-weight: 500;
+    color: #374151;
+    line-height: 1.4;
+}
+
+/* Message bubbles */
+.fatoora-msg-row {
+    display: flex;
+    gap: 10px;
+    animation: fatooraMsgIn 0.3s ease;
+}
+
+@keyframes fatooraMsgIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.fatoora-msg-row.user {
+    justify-content: flex-end;
+}
+
+.fatoora-msg-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #059669, #10b981);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    color: white;
+    flex-shrink: 0;
+}
+
+.fatoora-msg-bubble {
+    max-width: 75%;
+    padding: 12px 16px;
+    border-radius: 16px;
+    font-size: 14px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.fatoora-msg-bubble.assistant {
+    background: white;
+    color: #1e293b;
+    border: 1px solid #e5e7eb;
+    border-bottom-left-radius: 4px;
+}
+
+.fatoora-msg-bubble.user {
+    background: linear-gradient(135deg, #059669, #10b981);
+    color: white;
+    border-bottom-right-radius: 4px;
+}
+
+.fatoora-msg-bubble.assistant code {
+    background: #f1f5f9;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 13px;
+}
+
+.fatoora-msg-bubble.assistant pre {
+    background: #1e293b;
+    color: #e2e8f0;
+    padding: 12px 16px;
+    border-radius: 8px;
+    overflow-x: auto;
+    margin: 8px 0;
+    font-size: 13px;
+}
+
+/* Streaming cursor */
+.fatoora-cursor {
+    display: inline-block;
+    width: 2px;
+    height: 16px;
+    background: #10b981;
+    margin-left: 2px;
+    animation: fatooraBlink 0.8s infinite;
+    vertical-align: text-bottom;
+}
+
+@keyframes fatooraBlink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0; }
+}
+
+/* Input area */
+.fatoora-input-area {
+    padding: 16px 24px 20px;
+    background: white;
+    border-top: 1px solid #e5e7eb;
+    flex-shrink: 0;
+}
+
+.fatoora-input-box {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+    max-width: 800px;
+    margin: 0 auto;
+    background: #f8fafc;
+    border: 1px solid #e5e7eb;
+    border-radius: 14px;
+    padding: 10px 14px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.fatoora-input-box:focus-within {
+    border-color: #10b981;
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.1);
+}
+
+.fatoora-textarea {
+    flex: 1;
+    border: none;
+    background: transparent;
+    resize: none;
+    font-size: 14px;
+    font-family: inherit;
+    line-height: 1.5;
+    max-height: 120px;
+    outline: none;
+    color: #1e293b;
+}
+
+.fatoora-textarea::placeholder {
+    color: #94a3b8;
+}
+
+.fatoora-send-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    border: none;
+    background: linear-gradient(135deg, #059669, #10b981);
+    color: white;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: transform 0.15s, opacity 0.15s;
+}
+
+.fatoora-send-btn:hover {
+    transform: scale(1.05);
+}
+
+.fatoora-send-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .fatoora-messages {
+        padding: 16px;
+    }
+
+    .fatoora-suggestions {
+        grid-template-columns: 1fr;
+    }
+
+    .fatoora-msg-bubble {
+        max-width: 90%;
+    }
+
+    .fatoora-header {
+        padding: 12px 16px;
+    }
+
+    .fatoora-input-area {
+        padding: 12px 16px 16px;
+    }
+}
+
+/* Dark mode */
+[data-theme="dark"] .fatoora-container {
+    background: #0f172a;
+}
+
+[data-theme="dark"] .fatoora-header {
+    background: #1e293b;
+    border-color: #334155;
+}
+
+[data-theme="dark"] .fatoora-header-title {
+    color: #f1f5f9;
+}
+
+[data-theme="dark"] .fatoora-header-subtitle {
+    color: #94a3b8;
+}
+
+[data-theme="dark"] .fatoora-empty h2 {
+    color: #f1f5f9;
+}
+
+[data-theme="dark"] .fatoora-empty p {
+    color: #94a3b8;
+}
+
+[data-theme="dark"] .fatoora-suggestion-chip {
+    background: #1e293b;
+    border-color: #334155;
+}
+
+[data-theme="dark"] .fatoora-suggestion-chip:hover {
+    background: #064e3b;
+    border-color: #10b981;
+}
+
+[data-theme="dark"] .fatoora-suggestion-text {
+    color: #e2e8f0;
+}
+
+[data-theme="dark"] .fatoora-msg-bubble.assistant {
+    background: #1e293b;
+    border-color: #334155;
+    color: #e2e8f0;
+}
+
+[data-theme="dark"] .fatoora-input-area {
+    background: #1e293b;
+    border-color: #334155;
+}
+
+[data-theme="dark"] .fatoora-input-box {
+    background: #0f172a;
+    border-color: #334155;
+}
+
+[data-theme="dark"] .fatoora-textarea {
+    color: #f1f5f9;
+}

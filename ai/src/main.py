@@ -35,6 +35,7 @@ from .routes.introspection import KeycloakIntrospectionMiddleware
 from .generic_agents.api.routes.document_download import router as document_download_router
 
 from .translator.api.routes import router as translator
+from .agents.fatoora.api.routes.fatoora import router as fatoora_router
 
 from .utils.logger import log
 
@@ -187,6 +188,10 @@ api_router.include_router(scrapper_router)
 log.info("Scrapper Job API initialized")
 api_router.include_router(scrapper_chat_router)
 log.info("Scrapper Chat Agent API initialized")
+
+# Fatoora AI — Tunisia e-invoicing agent (BETA)
+api_router.include_router(fatoora_router)
+log.info("Fatoora AI (e-invoicing) API initialized")
 
 
 app.include_router(api_router)

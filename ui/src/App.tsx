@@ -43,6 +43,7 @@ import Insurance from "./components/Specialized/InsuranceAgent/insurance";
 import InsightAgentChat from "./components/Specialized/Insight/InsightAgentChat";
 import OCRScannerPage from "./components/Specialized/OCRCardScanner";
 import ScrapperAgentInterface from "./components/Specialized/Scrapper/ScrapperAgentInterface";
+import FatooraAgent from "./components/Fatoora/FatooraAgent";
 import AgentTeamBuilder from "./components/AgentTeam/AgentTeamBuilder";
 const PageTransition: React.FC<{ children: React.ReactNode }> = ({
   children,
@@ -406,6 +407,18 @@ const AnimatedRoutes: React.FC = () => {
                 </ProtectedRoute>
               }
             />
+            {/* Fatoora AI — Tunisia e-invoicing (BETA, MindState internal only) */}
+            <Route
+              path="/fatoora"
+              element={
+                <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
+                <PageTransition>
+                  <FatooraAgent />
+                </PageTransition>
+                </ProtectedRoute>
+              }
+            />
+
             {/* Travel, Bank, Insurance: admin-only (excluded from starter & pro) */}
             <Route
               path="/travel"
