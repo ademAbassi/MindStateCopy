@@ -107,17 +107,13 @@ const PlanProtectedRoute: React.FC<{
       setAllowed(true);
       return;
     }
-    const userPlan = parsed?.plan;
-    // Legacy users (no plan attribute) get full access — they predate SaaS
-    if (!userPlan) {
-      setAllowed(true);
-      return;
-    }
+    // Default to 'starter' if no plan attribute — new users are Starter
+    const userPlan = parsed?.plan || 'starter';
     setAllowed(allowedPlans.includes(userPlan));
   }, [allowedPlans]);
 
   if (allowed === null) return null;
-  return allowed ? <>{children}</> : <Navigate to="/home" replace />;
+  return allowed ? <>{children}</> : <Navigate to="/convers" replace />;
 };
 
 // 🔁 Séparation des routes pour pouvoir utiliser useLocation
@@ -138,11 +134,7 @@ const AnimatedRoutes: React.FC = () => {
           <Routes location={location} key={location.pathname}>
             <Route
               path="/"
-              element={
-                <PageTransition>
-                  <Home />
-                </PageTransition>
-              }
+              element={<Navigate to="/convers" replace />}
             />
 
             <Route
@@ -195,9 +187,11 @@ const AnimatedRoutes: React.FC = () => {
             <Route
               path="/home"
               element={
+                <PlanProtectedRoute allowedPlans={["pro", "enterprise"]}>
                 <PageTransition>
                   <Home />
                 </PageTransition>
+                </PlanProtectedRoute>
               }
             />
 
