@@ -2,17 +2,13 @@
 """Fatoora AI — Tunisia e-invoicing agent API routes."""
 
 import json
-import os
 import uuid
 from datetime import datetime
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form
+from fastapi import APIRouter, HTTPException, UploadFile, File
 from fastapi.responses import StreamingResponse, Response
 from pydantic import BaseModel, Field
-from sqlalchemy.orm import Session
-
-from ai.src.data.db import get_db
 from ai.src.agents.fatoora.prompt import FATOORA_SYSTEM_PROMPT
 from ai.src.agents.fatoora.services.teif_builder import build_teif_xml
 from ai.src.agents.fatoora.services.compliance import validate_invoice
