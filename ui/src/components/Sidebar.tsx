@@ -122,26 +122,26 @@ const Sidebar: React.FC = () => {
 
     // helper: first initial — prefer backend name, fallback to keycloak tokenParsed
     const getInitials = () => {
-    // 1️⃣ Prefer backend user (apiUser)
-    if (apiUser?.first_name || apiUser?.last_name) {
-        const first = apiUser.first_name?.charAt(0) || "";
-        const last = apiUser.last_name?.charAt(0) || "";
+        // 1️⃣ Prefer backend user (apiUser)
+        if (apiUser?.first_name || apiUser?.last_name) {
+            const first = apiUser.first_name?.charAt(0) || "";
+            const last = apiUser.last_name?.charAt(0) || "";
+            return (first + last).toUpperCase() || "A";
+        }
+
+        // 2️⃣ Fallback to Keycloak tokenParsed
+        if (!userProfile) return "A";
+
+        const first =
+            userProfile.given_name?.charAt(0) ||
+            (userProfile as any).preferred_username?.charAt(0) ||
+            "";
+
+        const last =
+            userProfile.family_name?.charAt(0) || "";
+
         return (first + last).toUpperCase() || "A";
-    }
-
-    // 2️⃣ Fallback to Keycloak tokenParsed
-    if (!userProfile) return "A";
-
-    const first =
-        userProfile.given_name?.charAt(0) ||
-        (userProfile as any).preferred_username?.charAt(0) ||
-        "";
-
-    const last =
-        userProfile.family_name?.charAt(0) || "";
-
-    return (first + last).toUpperCase() || "A";
-};
+    };
 
 
     // helper: full name — prefer backend values, fallback to keycloak
@@ -577,10 +577,10 @@ const Sidebar: React.FC = () => {
 
                     {/* Bouton Créer un agent — admin/legacy only */}
                     {showInternalFeatures && (
-                    <button onClick={() => navigate("/agent")} className="create-agent-btn">
-                        <Plus size={20}/>
-                        <span className="create-text">{translatedText.createAgent}</span>
-                    </button>
+                        <button onClick={() => navigate("/agent")} className="create-agent-btn">
+                            <Plus size={20}/>
+                            <span className="create-text">{translatedText.createAgent}</span>
+                        </button>
                     )}
 
                     {/* Navigation */}
@@ -593,8 +593,8 @@ const Sidebar: React.FC = () => {
                             onMouseEnter={(e) => handleTooltipEnter(e, translatedText.dashboard)}
                             onMouseLeave={handleTooltipLeave}
                         >
-                               <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
-                                   fill="none" className="nav-icon dashboard-icon">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
+                                 fill="none" className="nav-icon dashboard-icon">
                                 <g clipPath="url(#clip0_766_1557)">
                                     <path d="M5 12H3L12 3L21 12H19" stroke="currentColor" strokeWidth="1.5"
                                           strokeLinecap="round" strokeLinejoin="round"/>
@@ -618,8 +618,8 @@ const Sidebar: React.FC = () => {
 
                         {/* Conversations — accessible à tous les plans */}
                         <Link to="/convers" className={`sidebar-link ${isActive("/convers") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.conversations)} onMouseLeave={handleTooltipLeave}>
-                               <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
-                                   fill="none" className="nav-icon">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
+                                 fill="none" className="nav-icon">
                                 <g clipPath="url(#clip0_766_1110)">
                                     <path d="M7 10H17" stroke="#454545" strokeWidth="1.5" strokeLinecap="round"
                                           strokeLinejoin="round"/>
@@ -652,7 +652,7 @@ const Sidebar: React.FC = () => {
 
                         {/* Market Analysis / Veille Stratégique — pro+ only */}
                         {isPro && <Link to="/market-analysis"
-                              className={`sidebar-link ${isActive("/market-analysis") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.marketAnalysis)} onMouseLeave={handleTooltipLeave}>
+                                        className={`sidebar-link ${isActive("/market-analysis") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.marketAnalysis)} onMouseLeave={handleTooltipLeave}>
                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
                                  fill="none" className="nav-icon">
                                 <path
@@ -671,37 +671,6 @@ const Sidebar: React.FC = () => {
                                       strokeLinejoin="round"/>
                             </svg>
                             <span>{translatedText.marketAnalysis}</span>
-                        </Link>}
-
-                        {/* Pro agents: Recruiter, Bank Chat, Legal, Finance */}
-                        {isPro && <Link to="/recruiter" className={`sidebar-link ${isActive("/recruiter") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, "Recruiter")} onMouseLeave={handleTooltipLeave}>
-                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" className="nav-icon">
-                                <path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                                <circle cx="9" cy="7" r="4" stroke="currentColor" strokeWidth="1.5"/>
-                                <path d="M22 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                            </svg>
-                            <span>Recruiter</span>
-                        </Link>}
-
-                        {hasFullAccess && <Link to="/bank-agent" className={`sidebar-link ${isActive("/bank-agent") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, "Bank Chat")} onMouseLeave={handleTooltipLeave}>
-                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" className="nav-icon">
-                                <path d="M3 21h18M3 10h18M5 6l7-3 7 3M4 10v11M20 10v11M8 14v3M12 14v3M16 14v3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                            </svg>
-                            <span>Bank Chat</span>
-                        </Link>}
-
-                        {isPro && <Link to="/legal" className={`sidebar-link ${isActive("/legal") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, "Agent Légal")} onMouseLeave={handleTooltipLeave}>
-                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" className="nav-icon">
-                                <path d="M12 3v18M3 12l4-4 4 4M13 8l4-4 4 4M3 12h6M13 8h8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                            </svg>
-                            <span>Agent Légal</span>
-                        </Link>}
-
-                        {isPro && <Link to="/finance" className={`sidebar-link ${isActive("/finance") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, "Agent Financier")} onMouseLeave={handleTooltipLeave}>
-                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" className="nav-icon">
-                                <path d="M12 1v22M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                            </svg>
-                            <span>Agent Financier</span>
                         </Link>}
 
                         {showInternalFeatures && <Link to="/workspaces" className={`sidebar-link ${isActive("/workspaces") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.workspaces)} onMouseLeave={handleTooltipLeave}>
@@ -904,26 +873,26 @@ const Sidebar: React.FC = () => {
                 {/* Collapse toggle — outside scrollable area so always visible */}
                 {!isMobile && (
                     <div className="sidebar-collapse-toggle" onClick={() => setIsCollapsed(!isCollapsed)}>
-                                <svg
-                                    xmlns="http://www.w3.org/2000/svg"
-                                    width="24"
-                                    height="24"
-                                    viewBox="0 0 24 24"
-                                    fill="none"
-                                    style={{transform: effectiveCollapsed ? 'rotate(180deg)' : 'rotate(0deg)'}}
-                                >
-                                    <g clipPath="url(#clip0_290_2847)">
-                                        <path d="M11 7L6 12L11 17" stroke="#7A1ECB" strokeWidth="1.5"
-                                              strokeLinecap="round" strokeLinejoin="round"/>
-                                        <path d="M17 7L12 12L17 17" stroke="#7A1ECB" strokeWidth="1.5"
-                                              strokeLinecap="round" strokeLinejoin="round"/>
-                                    </g>
-                                    <defs>
-                                        <clipPath id="clip0_290_2847">
-                                            <rect width="24" height="24" fill="white"/>
-                                        </clipPath>
-                                    </defs>
-                                </svg>
+                        <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            width="24"
+                            height="24"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            style={{transform: effectiveCollapsed ? 'rotate(180deg)' : 'rotate(0deg)'}}
+                        >
+                            <g clipPath="url(#clip0_290_2847)">
+                                <path d="M11 7L6 12L11 17" stroke="#7A1ECB" strokeWidth="1.5"
+                                      strokeLinecap="round" strokeLinejoin="round"/>
+                                <path d="M17 7L12 12L17 17" stroke="#7A1ECB" strokeWidth="1.5"
+                                      strokeLinecap="round" strokeLinejoin="round"/>
+                            </g>
+                            <defs>
+                                <clipPath id="clip0_290_2847">
+                                    <rect width="24" height="24" fill="white"/>
+                                </clipPath>
+                            </defs>
+                        </svg>
                     </div>
                 )}
 

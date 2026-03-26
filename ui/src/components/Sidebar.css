@@ -614,6 +614,14 @@
     pointer-events: none;
 }
 
+/* Masquer complètement les badges (comme BETA) */
+.sidebar.collapsed .sidebar-link span[style*="margin-left"],
+.sidebar.collapsed .sidebar-link span[style*="background"] {
+    display: none !important;
+    width: 0 !important;
+    padding: 0 !important;
+}
+
 .sidebar-link span {
     opacity: 1;
     max-width: 200px;
