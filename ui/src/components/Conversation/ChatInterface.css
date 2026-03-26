@@ -1097,7 +1097,8 @@
 
 /* ========== Empty State: centered input (Claude-style) ========== */
 .chat-container-empty {
-    justify-content: center;
+    /* Keep header pinned to the top in empty state */
+    justify-content: flex-start;
 }
 
 .chat-container-empty .messages-wrapper-modern {
