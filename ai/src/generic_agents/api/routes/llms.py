@@ -65,8 +65,13 @@ def list_models(request: Request):
     roles = _get_user_roles(request)
     is_admin = bool({"admin", "super_admin"} & roles)
 
-    # Admins or users without a plan (legacy/internal) get all models
-    if is_admin or not plan:
+    # Check if user is @mindstate.tech team
+    user = getattr(request.state, "user", {}) or {}
+    user_email = user.get("email", "")
+    is_mindstate_team = isinstance(user_email, str) and user_email.endswith("@mindstate.tech")
+
+    # Admins, @mindstate.tech team, or users without a plan (legacy/internal) get all models
+    if is_admin or is_mindstate_team or not plan:
         models = AVAILABLE_MODELS
     elif plan in ("starter", "pro"):
         # Starter & Pro: only MindState AI models
