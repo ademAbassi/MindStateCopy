@@ -27,7 +27,7 @@ jobs:
   # ──────────────────────────────────────────────
   build-and-push:
     runs-on: ubuntu-latest
-    if: github.actor == 'Aziz-bencheikh' || github.actor == 'haouas6'
+    if: github.actor == 'Aziz-bencheikh' || github.actor == 'haouas6' || github.actor == 'hgara-AI'
 
     permissions:
       contents: read
