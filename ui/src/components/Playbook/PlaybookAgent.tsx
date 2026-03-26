@@ -102,7 +102,16 @@ const defaultEdgeOptions: DefaultEdgeOptions = {
 function PlaybookAgentInner() {
     const { userId, firstName } = useKeycloakUser();
     const [activeTab, setActiveTab] = useState<TabKey>("templates");
-    const [templates, setTemplates] = useState<Template[]>([]);
+    const [templates, setTemplates] = useState<Template[]>([
+        { id: "sales-prospection", title: "Playbook Prospection B2B", category: "Sales", icon: "target", color: "#7C3AED", description: "Guide complet de prospection : ICP, canaux, scripts, séquences, KPIs" },
+        { id: "marketing-launch", title: "Go-to-Market Launch", category: "Marketing", icon: "rocket", color: "#EC4899", description: "Plan de lancement produit complet : positionnement, canaux, timeline, budget" },
+        { id: "hr-onboarding", title: "Onboarding Employé 30-60-90", category: "RH", icon: "users", color: "#10B981", description: "Programme d'intégration structuré sur 90 jours avec checklists" },
+        { id: "ops-sop", title: "Standard Operating Procedures", category: "Opérations", icon: "clipboard", color: "#F59E0B", description: "Template SOP avec processus, responsables, checklists qualité" },
+        { id: "startup-fundraise", title: "Guide Levée de Fonds", category: "Startup", icon: "trending-up", color: "#6366F1", description: "Stratégie complète de fundraising : préparation, pitch, term sheet, closing" },
+        { id: "sales-objections", title: "Gestion des Objections", category: "Sales", icon: "shield", color: "#EF4444", description: "Scripts et techniques pour gérer toutes les objections commerciales" },
+        { id: "marketing-content", title: "Stratégie Content Marketing", category: "Marketing", icon: "edit-3", color: "#8B5CF6", description: "Plan éditorial, création de contenu, distribution, mesure de performance" },
+        { id: "hr-recruitment", title: "Processus de Recrutement", category: "RH", icon: "search", color: "#14B8A6", description: "Pipeline de recrutement end-to-end : sourcing, entretiens, offre, intégration" },
+    ]);
     const [savedPlaybooks, setSavedPlaybooks] = useState<SavedPlaybook[]>([]);
     const [filterCategory, setFilterCategory] = useState<string>("all");
 
@@ -126,12 +135,12 @@ function PlaybookAgentInner() {
         [setEdges]
     );
 
-    // ── Load templates ────────────────────────────────────────
+    // ── Load templates (refresh from backend if available) ────
     useEffect(() => {
         fetch(`${API}/templates`)
             .then(r => r.json())
-            .then(d => setTemplates(d.templates || []))
-            .catch(() => { });
+            .then(d => { if (d.templates?.length) setTemplates(d.templates); })
+            .catch(() => { /* fallback to hardcoded templates */ });
     }, []);
 
     // ── Load saved playbooks ──────────────────────────────────
