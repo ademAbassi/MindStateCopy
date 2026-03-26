@@ -44,6 +44,7 @@ import InsightAgentChat from "./components/Specialized/Insight/InsightAgentChat"
 import OCRScannerPage from "./components/Specialized/OCRCardScanner";
 import ScrapperAgentInterface from "./components/Specialized/Scrapper/ScrapperAgentInterface";
 import FatooraAgent from "./components/Fatoora/FatooraAgent";
+import PlaybookAgent from "./components/Playbook/PlaybookAgent";
 import AgentTeamBuilder from "./components/AgentTeam/AgentTeamBuilder";
 const PageTransition: React.FC<{ children: React.ReactNode }> = ({
   children,
@@ -408,6 +409,18 @@ const AnimatedRoutes: React.FC = () => {
                 <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
                 <PageTransition>
                   <FatooraAgent />
+                </PageTransition>
+                </ProtectedRoute>
+              }
+            />
+
+            {/* Playbook AI — Strategic playbook generator (BETA, MindState internal only) */}
+            <Route
+              path="/playbook"
+              element={
+                <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
+                <PageTransition>
+                  <PlaybookAgent />
                 </PageTransition>
                 </ProtectedRoute>
               }
