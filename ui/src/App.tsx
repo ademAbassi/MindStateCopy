@@ -89,8 +89,10 @@ const ProtectedRoute: React.FC<{
   }
 
   const hasRequiredRole = allowedRoles.some((role) => roles.includes(role));
+  const userEmail = keycloak.tokenParsed?.email || "";
+  const isMindstateTeam = userEmail.endsWith("@mindstate.tech");
 
-  return hasRequiredRole ? <>{children}</> : <Navigate to="/home" replace />;
+  return (hasRequiredRole || isMindstateTeam) ? <>{children}</> : <Navigate to="/home" replace />;
 };
 
 // Plan-based route protection: blocks users whose plan is not in allowedPlans
@@ -103,8 +105,9 @@ const PlanProtectedRoute: React.FC<{
   useEffect(() => {
     const parsed = keycloak.tokenParsed as any;
     const roles: string[] = parsed?.realm_access?.roles || [];
-    // Admins always pass
-    if (roles.includes("admin") || roles.includes("super_admin")) {
+    // Admins and @mindstate.tech team always pass
+    const userEmail = parsed?.email || "";
+    if (roles.includes("admin") || roles.includes("super_admin") || userEmail.endsWith("@mindstate.tech")) {
       setAllowed(true);
       return;
     }

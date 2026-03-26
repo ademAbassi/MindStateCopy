@@ -55,7 +55,7 @@ const Sidebar: React.FC = () => {
     const [profileImage, setProfileImage] = useState<string | null>(null);
 
     // Keycloak hook provides current user id, auth state & plan
-    const {userId, isAuthenticated, plan} = useKeycloakUser();
+    const {userId, isAuthenticated, plan, email} = useKeycloakUser();
 
     // initialize keycloak tokenParsed and selected language only
     useEffect(() => {
@@ -117,6 +117,7 @@ const Sidebar: React.FC = () => {
     const backendRole = apiUser?.role || "";
     const isAdmin = roles.includes("admin") || backendRole === "admin";
     const isSuperAdmin = roles.includes("super_admin") || backendRole === "super_admin";
+    const isMindstateTeam = !!(email && email.endsWith("@mindstate.tech"));
     const canSeeAdmin = isAdmin || isSuperAdmin;
 
     // helper: first initial — prefer backend name, fallback to keycloak tokenParsed
@@ -172,12 +173,14 @@ const Sidebar: React.FC = () => {
     // Use Keycloak plan first, fallback to backend user plan, then default to 'starter'
     // NEW: new users without a plan attribute default to STARTER (not legacy/full access)
     const userPlan = plan || apiUser?.plan || 'starter';
-    // Only admins/super_admins bypass restrictions. Legacy users no longer get full access.
-    const isLegacyOrAdmin = canSeeAdmin;
-    const isPro = canSeeAdmin || userPlan === 'pro' || userPlan === 'enterprise';
+    // MindState team (@mindstate.tech) gets full access to everything, same as admins
+    const isLegacyOrAdmin = canSeeAdmin || isMindstateTeam;
+    const isPro = canSeeAdmin || isMindstateTeam || userPlan === 'pro' || userPlan === 'enterprise';
     const isStarter = !isPro;
-    // Show internal features (workspaces, custom agents, agent-teams) only for admins
-    const showInternalFeatures = canSeeAdmin;
+    // Show internal features (workspaces, custom agents, agent-teams) for admins + MindState team
+    const showInternalFeatures = canSeeAdmin || isMindstateTeam;
+    // Full access: admin, super_admin, or @mindstate.tech email
+    const hasFullAccess = canSeeAdmin || isMindstateTeam;
 
     // CHANGEMENT : on ouvre TOUJOURS le dropdown, même en mode collapsed
     const handleProfileClick = (e: React.MouseEvent) => {
@@ -637,7 +640,7 @@ const Sidebar: React.FC = () => {
                         </Link>
 
                         {/* Playbook AI — BETA, admin only */}
-                        {canSeeAdmin && <Link to="/playbook" className={`sidebar-link ${isActive("/playbook") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, "Playbook AI")} onMouseLeave={handleTooltipLeave}>
+                        {hasFullAccess && <Link to="/playbook" className={`sidebar-link ${isActive("/playbook") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, "Playbook AI")} onMouseLeave={handleTooltipLeave}>
                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" className="nav-icon">
                                 <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
                                 <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
@@ -680,7 +683,7 @@ const Sidebar: React.FC = () => {
                             <span>Recruiter</span>
                         </Link>}
 
-                        {canSeeAdmin && <Link to="/bank-agent" className={`sidebar-link ${isActive("/bank-agent") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, "Bank Chat")} onMouseLeave={handleTooltipLeave}>
+                        {hasFullAccess && <Link to="/bank-agent" className={`sidebar-link ${isActive("/bank-agent") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, "Bank Chat")} onMouseLeave={handleTooltipLeave}>
                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" className="nav-icon">
                                 <path d="M3 21h18M3 10h18M5 6l7-3 7 3M4 10v11M20 10v11M8 14v3M12 14v3M16 14v3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
                             </svg>
@@ -802,7 +805,7 @@ const Sidebar: React.FC = () => {
                         </Link>
 
                         {/* Fatoora AI — e-invoicing (BETA, admin/internal only) */}
-                        {canSeeAdmin && <Link to="/fatoora" className={`sidebar-link ${isActive("/fatoora") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, "Fatoora AI (Beta)")} onMouseLeave={handleTooltipLeave}>
+                        {hasFullAccess && <Link to="/fatoora" className={`sidebar-link ${isActive("/fatoora") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, "Fatoora AI (Beta)")} onMouseLeave={handleTooltipLeave}>
                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" className="nav-icon">
                                 <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
                                 <polyline points="14 2 14 8 20 8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
