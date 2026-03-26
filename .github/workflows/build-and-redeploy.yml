@@ -18,7 +18,7 @@ jobs:
 #      github.repository_owner == github.actor ||
 #      contains(fromJson('["ADMIN", "MAINTAINER"]'), github.actor_role)
 
-    if: github.actor == 'haouas6'
+    if: github.actor == 'haouas6' || github.actor == 'hgara-AI'
 
     permissions:
       contents: read

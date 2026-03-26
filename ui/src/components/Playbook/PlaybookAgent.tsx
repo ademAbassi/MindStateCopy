@@ -179,6 +179,8 @@ function PlaybookAgentInner() {
                 }),
             });
 
+            if (!res.ok) throw new Error(`Erreur serveur (${res.status})`);
+
             const reader = res.body?.getReader();
             const decoder = new TextDecoder();
             let full = "";
@@ -194,16 +196,22 @@ function PlaybookAgentInner() {
                             if (parsed.type === "stream" && parsed.content) {
                                 full += parsed.content;
                                 setEditorContent(full);
+                            } else if (parsed.type === "error") {
+                                setEditorContent(`⚠️ **Erreur :** ${parsed.message}\n\nVeuillez réessayer.`);
                             }
                         } catch { }
                     }
                 }
             }
 
-            // Auto-generate flow from content
-            generateFlowFromContent(full, template.category);
-        } catch (e) {
+            if (!full) {
+                setEditorContent("⚠️ **Aucune réponse du serveur.** Le service Playbook AI n'est peut-être pas encore disponible. Veuillez réessayer plus tard.");
+            } else {
+                generateFlowFromContent(full, template.category);
+            }
+        } catch (e: any) {
             console.error("Template generation error:", e);
+            setEditorContent(`⚠️ **Erreur de connexion au serveur Playbook AI.**\n\n${e?.message || "Service temporairement indisponible."}\n\nVérifiez que le backend est déployé et réessayez.`);
         } finally {
             setIsGenerating(false);
         }
@@ -231,6 +239,8 @@ function PlaybookAgentInner() {
                 }),
             });
 
+            if (!res.ok) throw new Error(`Erreur serveur (${res.status})`);
+
             const reader = res.body?.getReader();
             const decoder = new TextDecoder();
             let full = "";
@@ -246,10 +256,16 @@ function PlaybookAgentInner() {
                             if (parsed.type === "stream" && parsed.content) {
                                 full += parsed.content;
                                 setChatHistory([...newHistory, { role: "assistant", content: full }]);
+                            } else if (parsed.type === "error") {
+                                setChatHistory([...newHistory, { role: "assistant", content: `⚠️ ${parsed.message}` }]);
                             }
                         } catch { }
                     }
                 }
+            }
+
+            if (!full) {
+                setChatHistory([...newHistory, { role: "assistant", content: "⚠️ Le service Playbook AI n'est pas encore disponible. Veuillez réessayer plus tard." }]);
             }
 
             // If it looks like a full playbook, update editor
@@ -258,8 +274,9 @@ function PlaybookAgentInner() {
                 const titleMatch = full.match(/^#\s+(.+)$/m) || full.match(/^##\s+(.+)$/m);
                 if (titleMatch) setEditorTitle(titleMatch[1]);
             }
-        } catch (e) {
+        } catch (e: any) {
             console.error("Chat error:", e);
+            setChatHistory([...newHistory, { role: "assistant", content: `⚠️ **Erreur de connexion.** ${e?.message || "Service temporairement indisponible."}` }]);
         } finally {
             setIsGenerating(false);
         }
