@@ -30,8 +30,8 @@ async def get_quota(user_id: str, db: Session = Depends(get_db)):
         LlmUsage.timestamp >= start_of_month
     ).all()
 
-    total_cost = sum(r.cost_usd for r in records)
-    total_tokens = sum(r.input_tokens + (r.output_tokens or 0) for r in records)
+    total_cost = sum((r.cost_usd or 0) for r in records)
+    total_tokens = sum((r.input_tokens or 0) + (r.output_tokens or 0) for r in records)
 
     # 3. Breakdown by model
     by_model = {}
@@ -39,8 +39,8 @@ async def get_quota(user_id: str, db: Session = Depends(get_db)):
         if r.model not in by_model:
             by_model[r.model] = {"calls": 0, "tokens": 0, "cost_usd": 0.0, "percentage": 0.0}
         by_model[r.model]["calls"] += 1
-        by_model[r.model]["tokens"] += r.input_tokens + (r.output_tokens or 0)
-        by_model[r.model]["cost_usd"] += r.cost_usd
+        by_model[r.model]["tokens"] += (r.input_tokens or 0) + (r.output_tokens or 0)
+        by_model[r.model]["cost_usd"] += (r.cost_usd or 0)
 
     # Calculate percentage per model
     for model in by_model:
@@ -87,9 +87,9 @@ async def get_usage(
 
     usage_records = query.all()
 
-    total_input = sum(u.input_tokens for u in usage_records)
-    total_output = sum(u.output_tokens for u in usage_records)
-    total_cost = sum(u.cost_usd for u in usage_records)
+    total_input = sum((u.input_tokens or 0) for u in usage_records)
+    total_output = sum((u.output_tokens or 0) for u in usage_records)
+    total_cost = sum((u.cost_usd or 0) for u in usage_records)
 
     # Group by model for detailed breakdown
     breakdown = {}
@@ -97,8 +97,8 @@ async def get_usage(
         if u.model not in breakdown:
             breakdown[u.model] = {"calls": 0, "tokens": 0, "cost": 0.0}
         breakdown[u.model]["calls"] += 1
-        breakdown[u.model]["tokens"] += (u.input_tokens + (u.output_tokens or 0))
-        breakdown[u.model]["cost"] += u.cost_usd
+        breakdown[u.model]["tokens"] += ((u.input_tokens or 0) + (u.output_tokens or 0))
+        breakdown[u.model]["cost"] += (u.cost_usd or 0)
 
     return {
         "user_id": user_id,
@@ -149,9 +149,9 @@ async def get_all_usage(
                 "models_used": set(),
             }
         user_summary[u.user_id]["total_calls"] += 1
-        user_summary[u.user_id]["total_input_tokens"] += u.input_tokens
+        user_summary[u.user_id]["total_input_tokens"] += (u.input_tokens or 0)
         user_summary[u.user_id]["total_output_tokens"] += (u.output_tokens or 0)
-        user_summary[u.user_id]["total_cost_usd"] += u.cost_usd
+        user_summary[u.user_id]["total_cost_usd"] += (u.cost_usd or 0)
         user_summary[u.user_id]["models_used"].add(u.model)
 
     # Convert sets to lists for JSON serialization

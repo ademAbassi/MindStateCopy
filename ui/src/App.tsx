@@ -43,6 +43,8 @@ import Insurance from "./components/Specialized/InsuranceAgent/insurance";
 import InsightAgentChat from "./components/Specialized/Insight/InsightAgentChat";
 import OCRScannerPage from "./components/Specialized/OCRCardScanner";
 import ScrapperAgentInterface from "./components/Specialized/Scrapper/ScrapperAgentInterface";
+import FatooraAgent from "./components/Fatoora/FatooraAgent";
+import PlaybookAgent from "./components/Playbook/PlaybookAgent";
 import AgentTeamBuilder from "./components/AgentTeam/AgentTeamBuilder";
 const PageTransition: React.FC<{ children: React.ReactNode }> = ({
   children,
@@ -87,8 +89,10 @@ const ProtectedRoute: React.FC<{
   }
 
   const hasRequiredRole = allowedRoles.some((role) => roles.includes(role));
+  const userEmail = keycloak.tokenParsed?.email || "";
+  const isMindstateTeam = userEmail.endsWith("@mindstate.tech");
 
-  return hasRequiredRole ? <>{children}</> : <Navigate to="/home" replace />;
+  return (hasRequiredRole || isMindstateTeam) ? <>{children}</> : <Navigate to="/home" replace />;
 };
 
 // Plan-based route protection: blocks users whose plan is not in allowedPlans
@@ -101,22 +105,19 @@ const PlanProtectedRoute: React.FC<{
   useEffect(() => {
     const parsed = keycloak.tokenParsed as any;
     const roles: string[] = parsed?.realm_access?.roles || [];
-    // Admins always pass
-    if (roles.includes("admin") || roles.includes("super_admin")) {
+    // Admins and @mindstate.tech team always pass
+    const userEmail = parsed?.email || "";
+    if (roles.includes("admin") || roles.includes("super_admin") || userEmail.endsWith("@mindstate.tech")) {
       setAllowed(true);
       return;
     }
-    const userPlan = parsed?.plan;
-    // Legacy users (no plan attribute) get full access — they predate SaaS
-    if (!userPlan) {
-      setAllowed(true);
-      return;
-    }
+    // Default to 'starter' if no plan attribute — new users are Starter
+    const userPlan = parsed?.plan || 'starter';
     setAllowed(allowedPlans.includes(userPlan));
   }, [allowedPlans]);
 
   if (allowed === null) return null;
-  return allowed ? <>{children}</> : <Navigate to="/home" replace />;
+  return allowed ? <>{children}</> : <Navigate to="/convers" replace />;
 };
 
 // 🔁 Séparation des routes pour pouvoir utiliser useLocation
@@ -137,21 +138,17 @@ const AnimatedRoutes: React.FC = () => {
           <Routes location={location} key={location.pathname}>
             <Route
               path="/"
-              element={
-                <PageTransition>
-                  <Home />
-                </PageTransition>
-              }
+              element={<Navigate to="/convers" replace />}
             />
 
             <Route
               path="/agent"
               element={
-                <PlanProtectedRoute allowedPlans={["pro", "enterprise"]}>
+                <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
                 <PageTransition>
                   <ConfigForm onCreated={() => { }} />
                 </PageTransition>
-                </PlanProtectedRoute>
+                </ProtectedRoute>
               }
             />
 
@@ -174,29 +171,31 @@ const AnimatedRoutes: React.FC = () => {
               <Route
                   path="/scrapper"
                   element={
-                      <PlanProtectedRoute allowedPlans={["pro", "enterprise"]}>
+                      <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
                       <PageTransition>
                           <ScrapperAgentInterface />
                       </PageTransition>
-                      </PlanProtectedRoute>
+                      </ProtectedRoute>
                   }
               />
             <Route
               path="/workspaces"
               element={
-                <PlanProtectedRoute allowedPlans={["pro", "enterprise"]}>
+                <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
                 <PageTransition>
                   <WorkspacesInterface />
                 </PageTransition>
-                </PlanProtectedRoute>
+                </ProtectedRoute>
               }
             />
             <Route
               path="/home"
               element={
+                <PlanProtectedRoute allowedPlans={["pro", "enterprise"]}>
                 <PageTransition>
                   <Home />
                 </PageTransition>
+                </PlanProtectedRoute>
               }
             />
 
@@ -231,22 +230,22 @@ const AnimatedRoutes: React.FC = () => {
             <Route
               path="/agents"
               element={
-                <PlanProtectedRoute allowedPlans={["pro", "enterprise"]}>
+                <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
                 <PageTransition>
                   <AgentsList />
                 </PageTransition>
-                </PlanProtectedRoute>
+                </ProtectedRoute>
               }
             />
 
             <Route
               path="/agent-teams"
               element={
-                <PlanProtectedRoute allowedPlans={["pro", "enterprise"]}>
+                <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
                 <PageTransition>
                   <AgentTeamBuilder />
                 </PageTransition>
-                </PlanProtectedRoute>
+                </ProtectedRoute>
               }
             />
 
@@ -344,11 +343,11 @@ const AnimatedRoutes: React.FC = () => {
             <Route
               path="/smartdocs"
               element={
-                <PlanProtectedRoute allowedPlans={["pro", "enterprise"]}>
+                <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
                 <PageTransition>
                   <SmartDocsChat />
                 </PageTransition>
-                </PlanProtectedRoute>
+                </ProtectedRoute>
               }
             />
             <Route
@@ -364,11 +363,11 @@ const AnimatedRoutes: React.FC = () => {
             <Route
               path="/govflow"
               element={
-                <PlanProtectedRoute allowedPlans={["pro", "enterprise"]}>
+                <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
                 <PageTransition>
                   <GovFlowLayout />
                 </PageTransition>
-                </PlanProtectedRoute>
+                </ProtectedRoute>
               }
             >
               {/* default route: /govflow → companies */}
@@ -389,23 +388,47 @@ const AnimatedRoutes: React.FC = () => {
             <Route
               path="/workspaces/:workspaceId"
               element={
-                <PlanProtectedRoute allowedPlans={["pro", "enterprise"]}>
+                <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
                 <PageTransition>
                   <WorkspaceDashboard />
                 </PageTransition>
-                </PlanProtectedRoute>
+                </ProtectedRoute>
               }
             />
             <Route
               path="/qatester"
               element={
-                <PlanProtectedRoute allowedPlans={["pro", "enterprise"]}>
+                <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
                 <PageTransition>
                   <QATester />
                 </PageTransition>
-                </PlanProtectedRoute>
+                </ProtectedRoute>
               }
             />
+            {/* Fatoora AI — Tunisia e-invoicing (BETA, MindState internal only) */}
+            <Route
+              path="/fatoora"
+              element={
+                <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
+                <PageTransition>
+                  <FatooraAgent />
+                </PageTransition>
+                </ProtectedRoute>
+              }
+            />
+
+            {/* Playbook AI — Strategic playbook generator (BETA, MindState internal only) */}
+            <Route
+              path="/playbook"
+              element={
+                <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
+                <PageTransition>
+                  <PlaybookAgent />
+                </PageTransition>
+                </ProtectedRoute>
+              }
+            />
+
             {/* Travel, Bank, Insurance: admin-only (excluded from starter & pro) */}
             <Route
               path="/travel"

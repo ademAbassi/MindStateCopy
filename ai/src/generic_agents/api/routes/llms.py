@@ -10,20 +10,11 @@ from ai.src.platform_core.db.models import DefaultModelSetting, UserModel
 router = APIRouter(prefix="/llms", tags=["LLMs"])
 
 AVAILABLE_MODELS = [
-    # OpenAI Models
-    "gpt-4o-mini",
-    "gpt-4o",
-    "gpt-4.1",
-    "gpt-5-mini",
-    "gpt-5",
-    "gpt-5.1",
+    # OpenAI Models (only 5.2 & 5.4)
     "gpt-5.2",
     "gpt-5.4",
-    "gpt-5.4-pro",
-    # Anthropic Claude Models
-    "claude-sonnet-4-5",
+    # Anthropic Claude (only Opus 4.6)
     "claude-opus-4-6",
-    "claude-haiku-4-5-20251001",
     # xAI Grok Models
     "grok-4-1-fast-reasoning",
     # Nebius Token Factory Models (open-source, low cost)
@@ -74,15 +65,22 @@ def list_models(request: Request):
     roles = _get_user_roles(request)
     is_admin = bool({"admin", "super_admin"} & roles)
 
-    # Admins or users without a plan (internal) get all models
-    if is_admin or not plan:
+    # Check if user is @mindstate.tech team
+    user = getattr(request.state, "user", {}) or {}
+    user_email = user.get("email", "")
+    is_mindstate_team = isinstance(user_email, str) and user_email.endswith("@mindstate.tech")
+
+    # Admins, @mindstate.tech team, or users without a plan (legacy/internal) get all models
+    if is_admin or is_mindstate_team or not plan:
         models = AVAILABLE_MODELS
-    elif plan == "starter":
-        # Starter: only MindState AI models
+    elif plan in ("starter", "pro"):
+        # Starter & Pro: only MindState AI models
         models = MINDSTATE_MODELS
-    else:
-        # Pro/Enterprise: all models
+    elif plan == "enterprise":
+        # Enterprise: all models
         models = AVAILABLE_MODELS
+    else:
+        models = MINDSTATE_MODELS
 
     # Return models with display names
     result = []
@@ -103,7 +101,7 @@ def get_default_model(scope: str = "global", scope_id: str = "global", db: Sessi
             DefaultModelSetting.scope_id == "global",
         )
     ).scalar_one_or_none()
-    model = record.model if record else "gpt-4o-mini"
+    model = record.model if record else HARDCODED_FALLBACK
     return {"model": model, "scope": scope, "scope_id": scope_id}
 
 

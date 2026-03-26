@@ -55,7 +55,7 @@ const Sidebar: React.FC = () => {
     const [profileImage, setProfileImage] = useState<string | null>(null);
 
     // Keycloak hook provides current user id, auth state & plan
-    const {userId, isAuthenticated, plan} = useKeycloakUser();
+    const {userId, isAuthenticated, plan, email} = useKeycloakUser();
 
     // initialize keycloak tokenParsed and selected language only
     useEffect(() => {
@@ -117,30 +117,31 @@ const Sidebar: React.FC = () => {
     const backendRole = apiUser?.role || "";
     const isAdmin = roles.includes("admin") || backendRole === "admin";
     const isSuperAdmin = roles.includes("super_admin") || backendRole === "super_admin";
+    const isMindstateTeam = !!(email && email.endsWith("@mindstate.tech"));
     const canSeeAdmin = isAdmin || isSuperAdmin;
 
     // helper: first initial — prefer backend name, fallback to keycloak tokenParsed
     const getInitials = () => {
-    // 1️⃣ Prefer backend user (apiUser)
-    if (apiUser?.first_name || apiUser?.last_name) {
-        const first = apiUser.first_name?.charAt(0) || "";
-        const last = apiUser.last_name?.charAt(0) || "";
+        // 1️⃣ Prefer backend user (apiUser)
+        if (apiUser?.first_name || apiUser?.last_name) {
+            const first = apiUser.first_name?.charAt(0) || "";
+            const last = apiUser.last_name?.charAt(0) || "";
+            return (first + last).toUpperCase() || "A";
+        }
+
+        // 2️⃣ Fallback to Keycloak tokenParsed
+        if (!userProfile) return "A";
+
+        const first =
+            userProfile.given_name?.charAt(0) ||
+            (userProfile as any).preferred_username?.charAt(0) ||
+            "";
+
+        const last =
+            userProfile.family_name?.charAt(0) || "";
+
         return (first + last).toUpperCase() || "A";
-    }
-
-    // 2️⃣ Fallback to Keycloak tokenParsed
-    if (!userProfile) return "A";
-
-    const first =
-        userProfile.given_name?.charAt(0) ||
-        (userProfile as any).preferred_username?.charAt(0) ||
-        "";
-
-    const last =
-        userProfile.family_name?.charAt(0) || "";
-
-    return (first + last).toUpperCase() || "A";
-};
+    };
 
 
     // helper: full name — prefer backend values, fallback to keycloak
@@ -168,11 +169,18 @@ const Sidebar: React.FC = () => {
 
     const isActive = (path: string) => location.pathname.startsWith(path);
 
-    // Plan-based feature access (admins/super_admins bypass all restrictions)
-    // Legacy users (no plan attribute) get full access — they predate SaaS
-    const userPlan = plan; // null/undefined = legacy user with full access
-    const isPro = !userPlan || userPlan === 'pro' || userPlan === 'enterprise' || canSeeAdmin;
-    const isStarter = userPlan === 'starter' && !canSeeAdmin;
+    // Plan-based feature access
+    // Use Keycloak plan first, fallback to backend user plan, then default to 'starter'
+    // NEW: new users without a plan attribute default to STARTER (not legacy/full access)
+    const userPlan = plan || apiUser?.plan || 'starter';
+    // MindState team (@mindstate.tech) gets full access to everything, same as admins
+    const isLegacyOrAdmin = canSeeAdmin || isMindstateTeam;
+    const isPro = canSeeAdmin || isMindstateTeam || userPlan === 'pro' || userPlan === 'enterprise';
+    const isStarter = !isPro;
+    // Show internal features (workspaces, custom agents, agent-teams) for admins + MindState team
+    const showInternalFeatures = canSeeAdmin || isMindstateTeam;
+    // Full access: admin, super_admin, or @mindstate.tech email
+    const hasFullAccess = canSeeAdmin || isMindstateTeam;
 
     // CHANGEMENT : on ouvre TOUJOURS le dropdown, même en mode collapsed
     const handleProfileClick = (e: React.MouseEvent) => {
@@ -567,26 +575,26 @@ const Sidebar: React.FC = () => {
                         )}
                     </div>
 
-                    {/* Bouton Créer un agent — pro+ only */}
-                    {isPro && (
-                    <button onClick={() => navigate("/agent")} className="create-agent-btn">
-                        <Plus size={20}/>
-                        <span className="create-text">{translatedText.createAgent}</span>
-                    </button>
+                    {/* Bouton Créer un agent — admin/legacy only */}
+                    {showInternalFeatures && (
+                        <button onClick={() => navigate("/agent")} className="create-agent-btn">
+                            <Plus size={20}/>
+                            <span className="create-text">{translatedText.createAgent}</span>
+                        </button>
                     )}
 
                     {/* Navigation */}
                     <nav className="sidebar-nav">
-                        {/* Tableau de bord – container carré avec bordure et fond blanc QUAND DÉPLIÉ */}
-                        <Link
+                        {/* Tableau de bord – Pro+ only (Starter gets only /convers + /translate) */}
+                        {isPro && <Link
                             to="/home"
                             className={`sidebar-link dashboard-link ${effectiveCollapsed ? "" : "expanded"} ${isActive("/home") ? "active" : ""}`}
                             onClick={handleMobileNavClick}
                             onMouseEnter={(e) => handleTooltipEnter(e, translatedText.dashboard)}
                             onMouseLeave={handleTooltipLeave}
                         >
-                               <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
-                                   fill="none" className="nav-icon dashboard-icon">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
+                                 fill="none" className="nav-icon dashboard-icon">
                                 <g clipPath="url(#clip0_766_1557)">
                                     <path d="M5 12H3L12 3L21 12H19" stroke="currentColor" strokeWidth="1.5"
                                           strokeLinecap="round" strokeLinejoin="round"/>
@@ -606,12 +614,12 @@ const Sidebar: React.FC = () => {
                                 </defs>
                             </svg>
                             <span>{translatedText.dashboard}</span>
-                        </Link>
+                        </Link>}
 
-                        {/* Les autres liens restent inchangés */}
+                        {/* Conversations — accessible à tous les plans */}
                         <Link to="/convers" className={`sidebar-link ${isActive("/convers") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.conversations)} onMouseLeave={handleTooltipLeave}>
-                               <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
-                                   fill="none" className="nav-icon">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
+                                 fill="none" className="nav-icon">
                                 <g clipPath="url(#clip0_766_1110)">
                                     <path d="M7 10H17" stroke="#454545" strokeWidth="1.5" strokeLinecap="round"
                                           strokeLinejoin="round"/>
@@ -631,9 +639,20 @@ const Sidebar: React.FC = () => {
                             <span>{translatedText.conversations}</span>
                         </Link>
 
-                        {/* Market Analysis — pro+ only */}
+                        {/* Playbook AI — BETA, admin only */}
+                        {hasFullAccess && <Link to="/playbook" className={`sidebar-link ${isActive("/playbook") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, "Playbook AI")} onMouseLeave={handleTooltipLeave}>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" className="nav-icon">
+                                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                                <path d="M12 6h4M12 10h4M8 14h8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                            </svg>
+                            <span>Playbook AI</span>
+                            <span style={{ marginLeft: "auto", fontSize: "9px", fontWeight: 700, background: "linear-gradient(135deg, #7C3AED, #A855F7)", color: "white", padding: "2px 7px", borderRadius: "6px", letterSpacing: "0.5px" }}>BETA</span>
+                        </Link>}
+
+                        {/* Market Analysis / Veille Stratégique — pro+ only */}
                         {isPro && <Link to="/market-analysis"
-                              className={`sidebar-link ${isActive("/market-analysis") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.marketAnalysis)} onMouseLeave={handleTooltipLeave}>
+                                        className={`sidebar-link ${isActive("/market-analysis") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.marketAnalysis)} onMouseLeave={handleTooltipLeave}>
                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
                                  fill="none" className="nav-icon">
                                 <path
@@ -654,7 +673,7 @@ const Sidebar: React.FC = () => {
                             <span>{translatedText.marketAnalysis}</span>
                         </Link>}
 
-                        {isPro && <Link to="/workspaces" className={`sidebar-link ${isActive("/workspaces") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.workspaces)} onMouseLeave={handleTooltipLeave}>
+                        {showInternalFeatures && <Link to="/workspaces" className={`sidebar-link ${isActive("/workspaces") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.workspaces)} onMouseLeave={handleTooltipLeave}>
                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
                                  fill="none" className="nav-icon">
                                 <g clipPath="url(#clip0_82_1737)">
@@ -672,7 +691,7 @@ const Sidebar: React.FC = () => {
                             <span>{translatedText.workspaces}</span>
                         </Link>}
 
-                        {isPro && <Link to="/agents" className={`sidebar-link ${isActive("/agents") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.agents)} onMouseLeave={handleTooltipLeave}>
+                        {showInternalFeatures && <Link to="/agents" className={`sidebar-link ${isActive("/agents") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.agents)} onMouseLeave={handleTooltipLeave}>
                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
                                  fill="none" className="nav-icon">
                                 <g clipPath="url(#clip0_82_1747)">
@@ -710,7 +729,7 @@ const Sidebar: React.FC = () => {
                             <span>{translatedText.agents}</span>
                         </Link>}
 
-                        {isPro && <Link to="/agent-teams" className={`sidebar-link ${isActive("/agent-teams") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.agentTeams)} onMouseLeave={handleTooltipLeave}>
+                        {showInternalFeatures && <Link to="/agent-teams" className={`sidebar-link ${isActive("/agent-teams") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.agentTeams)} onMouseLeave={handleTooltipLeave}>
                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
                                  fill="none" className="nav-icon" stroke="currentColor" strokeWidth="1.5"
                                  strokeLinecap="round" strokeLinejoin="round">
@@ -753,6 +772,19 @@ const Sidebar: React.FC = () => {
                             </svg>
                             <span>{translatedText.translator}</span>
                         </Link>
+
+                        {/* Fatoora AI — e-invoicing (BETA, admin/internal only) */}
+                        {hasFullAccess && <Link to="/fatoora" className={`sidebar-link ${isActive("/fatoora") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, "Fatoora AI (Beta)")} onMouseLeave={handleTooltipLeave}>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" className="nav-icon">
+                                <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                                <polyline points="14 2 14 8 20 8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                                <line x1="16" y1="13" x2="8" y2="13" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+                                <line x1="16" y1="17" x2="8" y2="17" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+                                <polyline points="10 9 9 9 8 9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                            </svg>
+                            <span>Fatoora AI</span>
+                            {!effectiveCollapsed && <span style={{ marginLeft: 'auto', fontSize: 10, fontWeight: 700, background: 'linear-gradient(135deg, #f59e0b, #d97706)', color: 'white', padding: '2px 8px', borderRadius: 12, letterSpacing: 0.5, textTransform: 'uppercase' as const }}>Beta</span>}
+                        </Link>}
 
                         {canSeeAdmin && (
                             <Link to="/admin" className={`sidebar-link ${isActive("/admin") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.admin)} onMouseLeave={handleTooltipLeave}>
@@ -841,26 +873,26 @@ const Sidebar: React.FC = () => {
                 {/* Collapse toggle — outside scrollable area so always visible */}
                 {!isMobile && (
                     <div className="sidebar-collapse-toggle" onClick={() => setIsCollapsed(!isCollapsed)}>
-                                <svg
-                                    xmlns="http://www.w3.org/2000/svg"
-                                    width="24"
-                                    height="24"
-                                    viewBox="0 0 24 24"
-                                    fill="none"
-                                    style={{transform: effectiveCollapsed ? 'rotate(180deg)' : 'rotate(0deg)'}}
-                                >
-                                    <g clipPath="url(#clip0_290_2847)">
-                                        <path d="M11 7L6 12L11 17" stroke="#7A1ECB" strokeWidth="1.5"
-                                              strokeLinecap="round" strokeLinejoin="round"/>
-                                        <path d="M17 7L12 12L17 17" stroke="#7A1ECB" strokeWidth="1.5"
-                                              strokeLinecap="round" strokeLinejoin="round"/>
-                                    </g>
-                                    <defs>
-                                        <clipPath id="clip0_290_2847">
-                                            <rect width="24" height="24" fill="white"/>
-                                        </clipPath>
-                                    </defs>
-                                </svg>
+                        <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            width="24"
+                            height="24"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            style={{transform: effectiveCollapsed ? 'rotate(180deg)' : 'rotate(0deg)'}}
+                        >
+                            <g clipPath="url(#clip0_290_2847)">
+                                <path d="M11 7L6 12L11 17" stroke="#7A1ECB" strokeWidth="1.5"
+                                      strokeLinecap="round" strokeLinejoin="round"/>
+                                <path d="M17 7L12 12L17 17" stroke="#7A1ECB" strokeWidth="1.5"
+                                      strokeLinecap="round" strokeLinejoin="round"/>
+                            </g>
+                            <defs>
+                                <clipPath id="clip0_290_2847">
+                                    <rect width="24" height="24" fill="white"/>
+                                </clipPath>
+                            </defs>
+                        </svg>
                     </div>
                 )}
 

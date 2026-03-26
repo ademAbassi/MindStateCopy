@@ -2214,7 +2214,7 @@ export default function ChatInterface({
     const [hasUserSelectedLLM, setHasUserSelectedLLM] = useState(false);
 
     const [llms, setLlms] = useState<LLM[]>([]);
-    const [selectedLLM, setSelectedLLM] = useState<string | null>(initialModelId || "gpt-4o-mini");
+    const [selectedLLM, setSelectedLLM] = useState<string | null>(initialModelId || "Qwen/Qwen3-30B-A3B-Instruct-2507");
 
     const [messages, setMessages] = useState<Message[]>([]);
 
@@ -2800,9 +2800,9 @@ export default function ChatInterface({
         const load = async () => {
             try {
                 const res = await getUserEffectiveDefault(userId);
-                setSelectedLLM(res.model || "gpt-4o-mini");
+                setSelectedLLM(res.model || "Qwen/Qwen3-30B-A3B-Instruct-2507");
             } catch {
-                setSelectedLLM("gpt-4o-mini");
+                setSelectedLLM("Qwen/Qwen3-30B-A3B-Instruct-2507");
             }
         };
 
@@ -4045,7 +4045,7 @@ export default function ChatInterface({
     return (
         <div className="chat-interface-modern">
             <div className="chat-main-modern">
-                <div className={`chat-container-modern${messages.length === 0 && !isLoadingMessages ? ' chat-container-empty' : ''}`}>
+                <div className="chat-container-modern">
                     {/* New Header Design */}
                     {/* New Header Design */}
                     {typeof headerSlot === 'boolean' && headerSlot === true ? (

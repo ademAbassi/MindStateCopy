@@ -2535,7 +2535,7 @@ const Dashboard: React.FC = () => {
 
   useEffect(() => {
     if (!userId || selectedLLM) return;
-    getUserEffectiveDefault(userId).then((res: any) => setSelectedLLM(res.model || "gpt-4o-mini")).catch(() => setSelectedLLM("gpt-4o-mini"));
+    getUserEffectiveDefault(userId).then((res: any) => setSelectedLLM(res.model || "Qwen/Qwen3-30B-A3B-Instruct-2507")).catch(() => setSelectedLLM("Qwen/Qwen3-30B-A3B-Instruct-2507"));
   }, [userId]);
 
   const getSelectedLLMName = () => {
