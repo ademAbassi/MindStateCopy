@@ -5,6 +5,8 @@ from starlette.middleware.base import BaseHTTPMiddleware
 import requests
 import os
 import threading
+import base64
+import json
 from collections import OrderedDict
 from datetime import datetime, timezone
 
@@ -150,6 +152,24 @@ def _send_login_notification(email: str, name: str, ip: str) -> None:
         log.warning(f"[login-notif] email failed for {email}: {e}")
 
 
+def _decode_jwt_payload(token: str) -> dict:
+    """Decode JWT payload without signature verification.
+
+    Security note: token validity is checked against Keycloak userinfo endpoint
+    before these claims are trusted.
+    """
+    try:
+        parts = token.split(".")
+        if len(parts) < 2:
+            return {}
+        payload = parts[1]
+        payload += "=" * (-len(payload) % 4)
+        decoded = base64.urlsafe_b64decode(payload.encode("utf-8")).decode("utf-8")
+        return json.loads(decoded)
+    except Exception:
+        return {}
+
+
 WHITELIST = [
     "/docs",
     "/openapi.json",
@@ -230,13 +250,41 @@ class KeycloakIntrospectionMiddleware(BaseHTTPMiddleware):
                 status_code=401
             )
 
-        if resp.status_code != 200:
-            return JSONResponse(
-                {"detail": "Introspection failed"},
-                status_code=401
+        if resp.status_code == 200:
+            data = resp.json()
+        else:
+            # Fallback path for environments where client credentials drift.
+            # userinfo validates the bearer token directly without introspection client auth.
+            userinfo_url = (
+                f"{KEYCLOAK_URL}/realms/{KEYCLOAK_REALM}"
+                f"/protocol/openid-connect/userinfo"
             )
+            try:
+                userinfo_resp = requests.get(
+                    userinfo_url,
+                    headers={"Authorization": f"Bearer {token}"},
+                    timeout=5,
+                )
+            except Exception as e:
+                return JSONResponse(
+                    {"detail": f"Introspection failed and userinfo error: {str(e)}"},
+                    status_code=401,
+                )
 
-        data = resp.json()
+            if userinfo_resp.status_code != 200:
+                return JSONResponse(
+                    {"detail": "Introspection failed"},
+                    status_code=401
+                )
+
+            token_claims = _decode_jwt_payload(token)
+            userinfo_claims = userinfo_resp.json()
+            data = {**token_claims, **userinfo_claims, "active": True}
+            log.warning(
+                "Introspection failed with status=%s; used userinfo fallback for path=%s",
+                resp.status_code,
+                path,
+            )
 
         #log.info("introspection data : %s", data)
 
