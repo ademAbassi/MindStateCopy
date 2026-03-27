@@ -235,10 +235,14 @@
       "clientId": "mindstate-ui",
       "rootUrl": "https://ai.mindstate.tech",
       "redirectUris": [
-        "https://ai.mindstate.tech/*"
+        "https://ai.mindstate.tech/*",
+        "http://localhost/*",
+        "http://localhost:80/*"
       ],
       "webOrigins": [
-        "https://ai.mindstate.tech"
+        "https://ai.mindstate.tech",
+        "http://localhost",
+        "http://localhost:80"
       ],
       "enabled": true,
       "publicClient": true,
