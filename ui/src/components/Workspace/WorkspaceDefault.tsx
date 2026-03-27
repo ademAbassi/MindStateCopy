@@ -11,6 +11,8 @@ interface WorkspaceIn {
   default?: boolean;
 }
 
+const WORKSPACE_CREATE_PENDING_SESSION_KEY = "mindstate:workspace-create-pending";
+
 const WorkspaceDefault: React.FC = () => {
   const { userId, email, isAuthenticated } = useKeycloakUser();
   const navigate = useNavigate();
@@ -115,6 +117,12 @@ const WorkspaceDefault: React.FC = () => {
     setError(null);
 
     try {
+      try {
+        sessionStorage.setItem(WORKSPACE_CREATE_PENDING_SESSION_KEY, "1");
+      } catch {
+        // no-op if storage is unavailable
+      }
+
       const payload: WorkspaceIn = {
         name: form.name.trim(),
         description: form.description?.trim(),
@@ -127,6 +135,11 @@ const WorkspaceDefault: React.FC = () => {
       // Navigate to /home after successful creation
       navigate("/home", { replace: true });
     } catch (err) {
+      try {
+        sessionStorage.removeItem(WORKSPACE_CREATE_PENDING_SESSION_KEY);
+      } catch {
+        // no-op if storage is unavailable
+      }
       console.error("create workspace error:", err);
       setError(t.createError);
     } finally {
