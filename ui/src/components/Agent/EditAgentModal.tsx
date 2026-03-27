@@ -220,7 +220,7 @@ const EditAgentModal: React.FC<EditAgentModalProps> = ({ agent, onClose, onSubmi
       </div>
 
       {/* CSS pour empêcher le scroll du body */}
-      <style jsx global>{`
+      <style>{`
         body {
           overflow: hidden !important;
         }
