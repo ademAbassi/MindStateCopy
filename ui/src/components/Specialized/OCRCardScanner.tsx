@@ -2208,7 +2208,6 @@ const OCRScannerPage: React.FC = () => {
               ) : selectedBank === 'atb' ? (
                 <FormulaireATB
                   scannedData={scannedData || undefined}
-                  initialData={scannedData ? (getDataInLanguage(scannedData, "french") as any) : undefined}
                 />
               ) : selectedBank === "comar" ? (
                 <ComarOCR

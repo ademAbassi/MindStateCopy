@@ -71,21 +71,7 @@ async def lifespan(app):
 
 app = FastAPI(title="MindState AI FastAPI LLM Engine", lifespan=lifespan)
 
-origins = [
-    "http://localhost",
-    "http://localhost:80",
-    "http://127.0.0.1",
-    "http://127.0.0.1:80",
-]
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=origins,
-    allow_credentials=True, 
-    expose_headers=["Authorization", "X-Conversation-Id"],        
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
 log.info("Adding CORS middleware")
 
 app.add_middleware(KeycloakIntrospectionMiddleware)
@@ -208,3 +194,19 @@ api_router_public.include_router(microsoft_auth.router)
 app.include_router(api_router_public)
 
 app.add_middleware(LlmMonitorMiddleware, db_session_factory=SessionLocal)
+
+origins = [
+    "http://localhost",
+    "http://localhost:80",
+    "http://127.0.0.1",
+    "http://127.0.0.1:80",
+]
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=origins,
+    allow_credentials=True, 
+    expose_headers=["Authorization", "X-Conversation-Id"],        
+    allow_methods=["*"],
+    allow_headers=["*"],
+)

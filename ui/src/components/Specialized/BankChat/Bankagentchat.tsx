@@ -853,14 +853,14 @@ const BankAgentChat: React.FC = () => {
 
         const timeoutId = setTimeout(scrollToBottom, 50);
 
-        let intervalId: NodeJS.Timeout;
+        let intervalId: ReturnType<typeof setInterval> | undefined;
         if (streaming) {
             intervalId = setInterval(scrollToBottom, 300);
         }
 
         return () => {
             clearTimeout(timeoutId);
-            if (intervalId) clearInterval(intervalId);
+            if (intervalId !== undefined) clearInterval(intervalId);
         };
     }, [messages, streaming, uploading]); // Déclenché sur ces changements
 
@@ -3827,11 +3827,7 @@ const BankAgentChat: React.FC = () => {
             </div>
 
             {showOCRScanner && (
-                <OCRCardScanner
-                    isOpen={showOCRScanner}
-                    onScanComplete={handleOCRScanComplete}
-                    onClose={() => setShowOCRScanner(false)}
-                />
+                <OCRCardScanner />
             )}
 
             {/* Live Tracking Panel */}
