@@ -4,6 +4,7 @@ import { getDefaultWorkspace } from "../../api/workspaces";
 import { useKeycloakUser } from "../../auth/KeycloakProvider";
 
 const LAST_USER_ID_SESSION_KEY = "mindstate:last-user-id";
+const WORKSPACE_CREATE_PENDING_SESSION_KEY = "mindstate:workspace-create-pending";
 
 function getLastUserIdInTab(): string | null {
   try {
@@ -16,6 +17,22 @@ function getLastUserIdInTab(): string | null {
 function setLastUserIdInTab(currentUserId: string): void {
   try {
     sessionStorage.setItem(LAST_USER_ID_SESSION_KEY, currentUserId);
+  } catch {
+    // no-op if storage is unavailable
+  }
+}
+
+function isWorkspaceCreatePending(): boolean {
+  try {
+    return sessionStorage.getItem(WORKSPACE_CREATE_PENDING_SESSION_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function clearWorkspaceCreatePending(): void {
+  try {
+    sessionStorage.removeItem(WORKSPACE_CREATE_PENDING_SESSION_KEY);
   } catch {
     // no-op if storage is unavailable
   }
@@ -78,6 +95,13 @@ const RequireDefaultWorkspace: React.FC<{ children: React.ReactNode }> = ({ chil
     if (!isAuthenticated || !userId || loading || hasDefaultWorkspace === null) return;
 
     if (!hasDefaultWorkspace) {
+      if (!isWorkspaceDefaultPage && isWorkspaceCreatePending()) {
+        // A workspace was just created; force a fresh check before redirecting.
+        clearWorkspaceCreatePending();
+        checkedUserRef.current = null;
+        setHasDefaultWorkspace(null);
+        return;
+      }
       setLastUserIdInTab(userId);
       if (!isWorkspaceDefaultPage) {
         navigate("/workspacesDefault", { replace: true });
