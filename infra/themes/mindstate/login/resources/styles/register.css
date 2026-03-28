@@ -207,10 +207,71 @@
 .reg-form .form-group { margin-bottom: 14px; }
 .reg-form .form-header { margin-bottom: 28px; }
 
+/* ── 3-column layout for trial ── */
+.plan-selector.plan-selector-3 {
+    grid-template-columns: 1fr 1fr 1fr;
+}
+
+/* Trial card glow */
+.plan-option.trial-glow {
+    border-color: #10b981;
+    background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+}
+.plan-option.trial-glow:hover {
+    border-color: #059669;
+    background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);
+    box-shadow: 0 4px 16px rgba(16,185,129,0.18);
+}
+.plan-option.trial-glow.selected {
+    border-color: #059669;
+    background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);
+    box-shadow: 0 0 0 3px rgba(16,185,129,0.15), 0 4px 16px rgba(16,185,129,0.15);
+}
+.plan-option.trial-glow.selected .plan-check {
+    border-color: #059669;
+    background: #059669;
+}
+
+.trial-tag {
+    background: linear-gradient(135deg, #059669, #10b981) !important;
+}
+
+.trial-badge {
+    background: linear-gradient(135deg, #059669, #34d399) !important;
+}
+
+.trial-price {
+    color: #059669 !important;
+    font-size: 26px !important;
+}
+
+.trial-savings {
+    background: #ecfdf5 !important;
+    color: #047857 !important;
+    font-size: 9px !important;
+}
+
+.plan-option.trial-glow .plan-features li::before {
+    color: #059669;
+}
+
+.trial-countdown {
+    margin-top: 8px;
+    font-size: 10px;
+    font-weight: 700;
+    color: #dc2626;
+    text-align: center;
+    letter-spacing: 0.3px;
+}
+
 /* ── Responsive ── */
 @media (max-width: 900px) {
     .reg-main { padding: 36px 24px; }
     .reg-main .reg-form { padding: 0; }
+}
+
+@media (max-width: 600px) {
+    .plan-selector.plan-selector-3 { grid-template-columns: 1fr; gap: 16px; }
 }
 
 @media (max-width: 480px) {
