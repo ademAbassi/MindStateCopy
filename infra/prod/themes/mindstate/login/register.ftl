@@ -193,10 +193,30 @@
 
             <div class="form-group">
               <label>Choisissez votre plan</label>
-              <div class="plan-selector">
+              <div class="plan-selector plan-selector-3">
 
-                <label class="plan-option selected" id="opt-starter" onclick="selectPlan('starter')">
-                  <input type="radio" name="user.attributes.plan" value="starter" checked/>
+                <label class="plan-option trial-glow selected" id="opt-trial" onclick="selectPlan('trial')">
+                  <input type="radio" name="user.attributes.plan" value="trial" checked/>
+                  <div class="plan-popular-tag trial-tag">Offre limitée</div>
+                  <div class="plan-check"></div>
+                  <div class="plan-header">
+                    <div class="plan-badge-pill trial-badge">Essai gratuit</div>
+                    <div class="plan-name">7 jours</div>
+                  </div>
+                  <div class="plan-pricing">
+                    <span class="plan-current-price trial-price">0 DT</span>
+                  </div>
+                  <div class="plan-savings trial-savings">Sans engagement, sans paiement</div>
+                  <ul class="plan-features">
+                    <li>Chat multi-LLM</li>
+                    <li>Tous les agents métier</li>
+                    <li>Accès complet 7 jours</li>
+                  </ul>
+                  <div class="trial-countdown" id="trial-countdown"></div>
+                </label>
+
+                <label class="plan-option" id="opt-starter" onclick="selectPlan('starter')">
+                  <input type="radio" name="user.attributes.plan" value="starter"/>
                   <div class="plan-check"></div>
                   <div class="plan-header">
                     <div class="plan-badge-pill">Offre lancement</div>
@@ -258,13 +278,14 @@
       // Save registration data as a cookie (not localStorage — Keycloak runs on :8080, app on :80, different origins)
       document.getElementById('kc-register-form').addEventListener('submit', function() {
         var plan = (document.querySelector('input[name="user.attributes.plan"]:checked') || {}).value || 'starter';
+        var amounts = { pro: '199', starter: '79', trial: '0' };
         var data = {
           first_name: (document.getElementById('firstName').value || '').trim(),
           last_name:  (document.getElementById('lastName').value  || '').trim(),
           email:      (document.getElementById('email').value     || '').trim(),
           company:    (document.getElementById('company').value   || '').trim(),
           plan:       plan,
-          amount:     plan === 'pro' ? '199' : '79'
+          amount:     amounts[plan] || '79'
         };
         try {
           document.cookie = 'intelligo_pending_reg=' + encodeURIComponent(JSON.stringify(data)) + ';path=/;max-age=600;SameSite=Lax;domain=.mindstate.tech';
@@ -272,9 +293,36 @@
       });
 
       function selectPlan(plan) {
+        document.getElementById('opt-trial').classList.toggle('selected', plan === 'trial');
         document.getElementById('opt-starter').classList.toggle('selected', plan === 'starter');
         document.getElementById('opt-pro').classList.toggle('selected', plan === 'pro');
       }
+
+      // Trial offer expires March 30, 2026 at 23:59 Tunisia time (UTC+1)
+      (function() {
+        var trialExpiry = new Date('2026-03-30T23:59:00+01:00');
+        var trialCard = document.getElementById('opt-trial');
+        var countdownEl = document.getElementById('trial-countdown');
+
+        function updateCountdown() {
+          var now = new Date();
+          var diff = trialExpiry - now;
+          if (diff <= 0) {
+            // Offer expired — hide trial card and select starter
+            trialCard.style.display = 'none';
+            selectPlan('starter');
+            document.querySelector('input[name="user.attributes.plan"][value="starter"]').checked = true;
+            // Revert to 2-column layout
+            document.querySelector('.plan-selector').classList.remove('plan-selector-3');
+            return;
+          }
+          var h = Math.floor(diff / 3600000);
+          var m = Math.floor((diff % 3600000) / 60000);
+          countdownEl.textContent = 'Expire dans ' + h + 'h ' + m + 'min';
+          setTimeout(updateCountdown, 60000);
+        }
+        updateCountdown();
+      })();
 
       function toggleReg(inputId, eyeClosedId, eyeOpenId) {
         var input     = document.getElementById(inputId);
