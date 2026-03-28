@@ -269,6 +269,9 @@ const Sidebar: React.FC = () => {
                 languageHeader: "Language",
                 dashboard: "Dashboard",
                 marketAnalysis: "Market Analysis",
+                finance: "Finance",
+                recruiter: "Recruiter",
+                legal: "Legal Agent",
             },
             es: {
                 profile: "Perfil",
@@ -285,6 +288,9 @@ const Sidebar: React.FC = () => {
                 languageHeader: "Idioma",
                 dashboard: "Tablero",
                 marketAnalysis: "Análisis de Mercado",
+                finance: "Finanzas",
+                recruiter: "Reclutador",
+                legal: "Agente Legal",
             },
             de: {
                 profile: "Profil",
@@ -301,6 +307,9 @@ const Sidebar: React.FC = () => {
                 languageHeader: "Sprache",
                 dashboard: "Dashboard",
                 marketAnalysis: "Marktanalyse",
+                finance: "Finanzen",
+                recruiter: "Recruiter",
+                legal: "Rechtsagent",
             },
             fr: {
                 profile: "Profil",
@@ -317,6 +326,9 @@ const Sidebar: React.FC = () => {
                 languageHeader: "Langue",
                 dashboard: "Tableau de bord",
                 marketAnalysis: "Analyse de Marché",
+                finance: "Finance",
+                recruiter: "Recruteur",
+                legal: "Agent Juridique",
             },
         };
 
@@ -672,6 +684,43 @@ const Sidebar: React.FC = () => {
                                       strokeLinejoin="round"/>
                             </svg>
                             <span>{translatedText.marketAnalysis}</span>
+                        </Link>}
+
+                        {/* Finance — pro+ only */}
+                        {isPro && <Link to="/finance"
+                                        className={`sidebar-link ${isActive("/finance") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.finance)} onMouseLeave={handleTooltipLeave}>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
+                                 fill="none" className="nav-icon">
+                                <path d="M12 1v22" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+                                <path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                            </svg>
+                            <span>{translatedText.finance}</span>
+                        </Link>}
+
+                        {/* Recruiter — pro+ only */}
+                        {isPro && <Link to="/recruiter"
+                                        className={`sidebar-link ${isActive("/recruiter") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.recruiter)} onMouseLeave={handleTooltipLeave}>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
+                                 fill="none" className="nav-icon">
+                                <path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                                <circle cx="9" cy="7" r="4" stroke="currentColor" strokeWidth="1.5"/>
+                                <path d="M22 21v-2a4 4 0 00-3-3.87" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                                <path d="M16 3.13a4 4 0 010 7.75" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                            </svg>
+                            <span>{translatedText.recruiter}</span>
+                        </Link>}
+
+                        {/* Legal Agent — pro+ only */}
+                        {isPro && <Link to="/legal"
+                                        className={`sidebar-link ${isActive("/legal") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.legal)} onMouseLeave={handleTooltipLeave}>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
+                                 fill="none" className="nav-icon">
+                                <path d="M12 3L1 9l4 2.18v6L12 21l7-3.82v-6l2-1.09V17" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                                <path d="M12 12L1 9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+                                <path d="M12 12l11-6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+                                <path d="M12 12v9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+                            </svg>
+                            <span>{translatedText.legal}</span>
                         </Link>}
 
                         {showInternalFeatures && <Link to="/workspaces" className={`sidebar-link ${isActive("/workspaces") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.workspaces)} onMouseLeave={handleTooltipLeave}>
