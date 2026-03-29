@@ -18,6 +18,19 @@ NEBIUS_API_KEY = os.getenv("NEBIUS_API_KEY")
 
 NEBIUS_BASE_URL = "https://api.tokenfactory.nebius.com/v1/"
 
+# ── Nebius model-specific tuning ──────────────────────────────────────
+# Qwen Thinking models need lower temp + higher max_tokens for reasoning
+NEBIUS_MODEL_OVERRIDES: dict[str, dict] = {
+    "Qwen/Qwen3-235B-A22B-Thinking-2507": {   # Apex
+        "temperature": 0.6,
+        "max_tokens": 16384,
+    },
+    "Qwen/Qwen3-30B-A3B-Instruct-2507": {     # Swift
+        "temperature": 0.5,
+        "max_tokens": 8192,
+    },
+}
+
 # Model prefix mappings
 OPENAI_PREFIXES = ("gpt-",)
 ANTHROPIC_PREFIXES = ("claude-",)
@@ -84,14 +97,20 @@ def get_llm(
         )
 
     elif is_nebius_model(model):
-        log.info(f"[LLM_FACTORY] Creating Nebius Token Factory LLM: {model}")
-        return ChatOpenAI(
+        overrides = NEBIUS_MODEL_OVERRIDES.get(model, {})
+        effective_temp = overrides.get("temperature", temperature)
+        max_tokens = overrides.get("max_tokens", None)
+        log.info(f"[LLM_FACTORY] Creating Nebius LLM: {model} (temp={effective_temp}, max_tokens={max_tokens})")
+        kwargs: dict = dict(
             model=model,
             api_key=NEBIUS_API_KEY,
             base_url=NEBIUS_BASE_URL,
-            temperature=temperature,
+            temperature=effective_temp,
             streaming=streaming,
         )
+        if max_tokens:
+            kwargs["max_tokens"] = max_tokens
+        return ChatOpenAI(**kwargs)
 
     else:
         # Default to OpenAI for unknown prefixes (backward compatibility)

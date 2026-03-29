@@ -465,6 +465,23 @@ Your goal is to be maximally helpful, accurate, and concise. Respect the user's 
                          "Sign emails with their real name and title.")
             parts.append(user_ctx)
 
+        # Model-specific quality guidelines for open-source models
+        if model_name and ("Qwen" in model_name or "Llama" in model_name or "DeepSeek" in model_name or "MiniMax" in model_name):
+            parts.append("""
+
+## Quality Standards (CRITICAL)
+
+You MUST produce responses of the same quality and depth as GPT-5 or Claude Opus. Follow these rules strictly:
+
+1. **Structure every non-trivial response** with clear headings, bullet points, and numbered steps. Never dump a wall of text.
+2. **Be precise and specific**: give concrete numbers, examples, code snippets, or actionable steps. Avoid vague statements like "it depends" or "there are many ways".
+3. **Use tools proactively**: if the user asks something that requires current data, use web search. If they ask for a document, generate it. Do not say "I can't" when you have tools available.
+4. **Complete your answers**: never cut off mid-sentence or leave a response unfinished. If the answer is long, structure it with sections.
+5. **Reasoning**: for complex questions, think step by step internally before answering. Present only the clear final answer to the user, not your reasoning process.
+6. **No filler**: never say "As an AI model", "I'd be happy to", "Sure!", or "Great question!". Go straight to the answer.
+7. **Match the depth of the question**: simple question = concise answer. Complex question = thorough, well-structured analysis.
+""")
+
         # Add custom agent prompt last
         if custom_prompt:
             parts.append(f"\n\n## Agent-Specific Instructions\n{custom_prompt}")
