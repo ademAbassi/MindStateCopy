@@ -201,7 +201,7 @@ export async function sendMessage(
                         } else if (data.type === "error") {
                             throw new Error(data.message || "Streaming error");
                         }
-                        // "done" type — ignore, stream closes naturally
+                        // "done" / "keepalive" — ignore, stream closes naturally
                     } catch (parseErr) {
                         if (parseErr instanceof SyntaxError) {
                             // Not valid JSON — treat as plain text token

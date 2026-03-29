@@ -37,6 +37,7 @@ NEBIUS_MODEL_OVERRIDES: dict[str, dict] = {
     "mindstate-ai/education": {                # Education (via Apex)
         "temperature": 0.4,
         "max_tokens": 16384,
+        "request_timeout": 300,             # Thinking model needs more time
     },
 }
 
@@ -112,14 +113,15 @@ def get_llm(
         overrides = NEBIUS_MODEL_OVERRIDES.get(model, {})
         effective_temp = overrides.get("temperature", temperature)
         max_tokens = overrides.get("max_tokens", None)
-        log.info(f"[LLM_FACTORY] Creating Nebius LLM: {model} → {real_model} (temp={effective_temp}, max_tokens={max_tokens})")
+        req_timeout = overrides.get("request_timeout", 120)
+        log.info(f"[LLM_FACTORY] Creating Nebius LLM: {model} → {real_model} (temp={effective_temp}, max_tokens={max_tokens}, timeout={req_timeout})")
         kwargs: dict = dict(
             model=real_model,
             api_key=NEBIUS_API_KEY,
             base_url=NEBIUS_BASE_URL,
             temperature=effective_temp,
             streaming=streaming,
-            request_timeout=120,
+            request_timeout=req_timeout,
         )
         if max_tokens:
             kwargs["max_tokens"] = max_tokens

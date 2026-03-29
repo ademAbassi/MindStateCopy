@@ -1,4 +1,5 @@
 # ai/src/generic_agents/services/chat_service_v2.py
+import asyncio
 import base64
 import json
 import os
@@ -562,10 +563,26 @@ async def stream_agent_response(
 
     try:
         # Stream tokens using astream_events with windowed context
-        async for event in agent_instance.astream_events(
+        # Use heartbeat to prevent Cloudflare / proxy idle-timeout (≈100s)
+        HEARTBEAT_INTERVAL = 15  # seconds
+        event_aiter = agent_instance.astream_events(
             {"messages": context},
             version="v2"
-        ):
+        ).__aiter__()
+
+        while True:
+            try:
+                event = await asyncio.wait_for(
+                    event_aiter.__anext__(),
+                    timeout=HEARTBEAT_INTERVAL,
+                )
+            except asyncio.TimeoutError:
+                # No event for HEARTBEAT_INTERVAL seconds → send keepalive
+                yield _emit({"type": "keepalive"})
+                continue
+            except StopAsyncIteration:
+                break
+
             kind = event["event"]
 
             if kind == "on_chat_model_stream":
