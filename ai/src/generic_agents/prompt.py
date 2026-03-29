@@ -22,7 +22,6 @@ class BasePrompts:
     # STATIC CORE PROMPT (CACHED - Never changes)
     # ========================================================================
     
-    @staticmethod
     # MindState-branded models: hide underlying provider
     MINDSTATE_BRANDED = {
         "Qwen/Qwen3-235B-A22B-Thinking-2507": "MindState AI Apex",
