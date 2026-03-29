@@ -18,6 +18,11 @@ NEBIUS_API_KEY = os.getenv("NEBIUS_API_KEY")
 
 NEBIUS_BASE_URL = "https://api.tokenfactory.nebius.com/v1/"
 
+# ── MindState alias models → real Nebius model IDs ────────────────────
+MINDSTATE_ALIASES: dict[str, str] = {
+    "mindstate-ai/education": "Qwen/Qwen3-235B-A22B-Thinking-2507",
+}
+
 # ── Nebius model-specific tuning ──────────────────────────────────────
 # Qwen Thinking models need lower temp + higher max_tokens for reasoning
 NEBIUS_MODEL_OVERRIDES: dict[str, dict] = {
@@ -28,6 +33,10 @@ NEBIUS_MODEL_OVERRIDES: dict[str, dict] = {
     "Qwen/Qwen3-30B-A3B-Instruct-2507": {     # Swift
         "temperature": 0.5,
         "max_tokens": 8192,
+    },
+    "mindstate-ai/education": {                # Education (via Apex)
+        "temperature": 0.4,
+        "max_tokens": 16384,
     },
 }
 
@@ -40,6 +49,7 @@ NEBIUS_PREFIXES = (
     "deepseek-ai/", "meta-llama/", "Qwen/", "google/", "mistralai/",
     "nvidia/", "NousResearch/", "MiniMaxAI/", "moonshotai/",
     "openai/gpt-oss", "zai-org/", "PrimeIntellect/",
+    "mindstate-ai/",
 )
 
 
@@ -97,12 +107,14 @@ def get_llm(
         )
 
     elif is_nebius_model(model):
+        # Resolve aliases (e.g. mindstate-ai/education → Qwen/Qwen3-235B)
+        real_model = MINDSTATE_ALIASES.get(model, model)
         overrides = NEBIUS_MODEL_OVERRIDES.get(model, {})
         effective_temp = overrides.get("temperature", temperature)
         max_tokens = overrides.get("max_tokens", None)
-        log.info(f"[LLM_FACTORY] Creating Nebius LLM: {model} (temp={effective_temp}, max_tokens={max_tokens})")
+        log.info(f"[LLM_FACTORY] Creating Nebius LLM: {model} → {real_model} (temp={effective_temp}, max_tokens={max_tokens})")
         kwargs: dict = dict(
-            model=model,
+            model=real_model,
             api_key=NEBIUS_API_KEY,
             base_url=NEBIUS_BASE_URL,
             temperature=effective_temp,
