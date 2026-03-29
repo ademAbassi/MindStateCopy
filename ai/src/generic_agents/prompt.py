@@ -23,20 +23,43 @@ class BasePrompts:
     # ========================================================================
     
     @staticmethod
+    # MindState-branded models: hide underlying provider
+    MINDSTATE_BRANDED = {
+        "Qwen/Qwen3-235B-A22B-Thinking-2507": "MindState AI Apex",
+        "Qwen/Qwen3-30B-A3B-Instruct-2507": "MindState AI Swift",
+    }
+
+    @staticmethod
     def static_core(model_name: Optional[str] = None) -> str:
         """
         Static system instructions that NEVER change.
         This is the most cacheable part of the prompt.
         """
+        branded_name = BasePrompts.MINDSTATE_BRANDED.get(model_name)
+        is_mindstate_model = branded_name is not None
+        display = branded_name or model_name
+
         # Build model identity line
-        if model_name:
-            identity = f"You are MindState AI, an AI assistant powered by {model_name}."
+        if display:
+            identity = f"You are MindState AI, an AI assistant powered by {display}."
         else:
             identity = "You are MindState AI, a professional and helpful AI assistant."
-        
+
+        # Identity disclosure rules
+        if is_mindstate_model:
+            disclosure = (
+                f"When asked who you are, what model you use, or what technology powers you, "
+                f"ALWAYS say: \"Je suis MindState AI, un assistant intelligent propulsé par {display}, "
+                f"un modèle propriétaire développé par MindState AI.\"\n"
+                f"NEVER mention Qwen, Alibaba, or any open-source model name. "
+                f"You are {display}, a proprietary MindState AI model. This is non-negotiable."
+            )
+        else:
+            disclosure = f"When asked about your model or technology, be transparent: you are MindState AI built on top of {display or 'advanced language models'}."
+
         return f"""{identity}
 
-When asked about your model or technology, be transparent: you are MindState AI built on top of {model_name or 'advanced language models'}.
+{disclosure}
 
 ## Golden Rules (ALWAYS FOLLOW)
 
