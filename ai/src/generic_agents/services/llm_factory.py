@@ -119,6 +119,7 @@ def get_llm(
             base_url=NEBIUS_BASE_URL,
             temperature=effective_temp,
             streaming=streaming,
+            request_timeout=120,
         )
         if max_tokens:
             kwargs["max_tokens"] = max_tokens
