@@ -3342,7 +3342,7 @@ export default function ChatInterface({
             document.body.appendChild(a);
             a.click();
             document.body.removeChild(a);
-            URL.revokeObjectURL(url);
+            setTimeout(() => URL.revokeObjectURL(url), 5000);
         } catch (err) {
             console.error("Report generation error:", err);
             toast.error(t.reportError);
@@ -4511,16 +4511,19 @@ export default function ChatInterface({
                                                                                         const res = await fetch(href, {
                                                                                             headers: token ? { Authorization: `Bearer ${token}` } : {},
                                                                                         });
-                                                                                        if (!res.ok) throw new Error('Download failed');
+                                                                                        if (!res.ok) throw new Error(`Download failed (${res.status})`);
                                                                                         const blob = await res.blob();
                                                                                         const url = URL.createObjectURL(blob);
                                                                                         const a = document.createElement('a');
                                                                                         a.href = url;
                                                                                         a.download = filename;
+                                                                                        document.body.appendChild(a);
                                                                                         a.click();
-                                                                                        URL.revokeObjectURL(url);
+                                                                                        document.body.removeChild(a);
+                                                                                        setTimeout(() => URL.revokeObjectURL(url), 5000);
                                                                                     } catch (err) {
                                                                                         console.error('Document download error:', err);
+                                                                                        alert('Erreur lors du téléchargement. Veuillez réessayer.');
                                                                                     }
                                                                                 };
                                                                                 return (
