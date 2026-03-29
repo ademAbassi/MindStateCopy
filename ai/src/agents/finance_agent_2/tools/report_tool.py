@@ -778,7 +778,7 @@ def generate_report(
         download_url = f"{BASE_URL}/ai/api/finance-agent/v2/reports/{conversation_id}/{filename}"
 
         # Localized return message
-        header_text = f"📄 **{get_text('brand', lang)}: {report_title or get_text('default_title', lang)}**"
+        header_text = f"**{get_text('brand', lang)}: {report_title or get_text('default_title', lang)}**"
         ready_text = get_text('report_ready', lang)
         download_btn = f"[{get_text('download', lang)}]({download_url})"
         includes_text = get_text('includes', lang)
