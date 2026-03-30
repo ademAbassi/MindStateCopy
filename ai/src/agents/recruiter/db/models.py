@@ -10,6 +10,7 @@ class JobDescription(Base):
 
     id = Column(Integer, primary_key=True)
     resource_id = Column(String, unique=True, default=lambda: str(uuid.uuid4()))
+    user_id = Column(String, nullable=False, index=True)  # multi-tenant owner
     file_path = Column(String, nullable=False)
     raw_text = Column(Text, nullable=False)
     analysis_json = Column(JSON, nullable=True)
@@ -30,6 +31,7 @@ class CV(Base):
 
     id = Column(Integer, primary_key=True)
     resource_id = Column(String, unique=True, default=lambda: str(uuid.uuid4()))
+    user_id = Column(String, nullable=False, index=True)  # multi-tenant owner
     email = Column(String, nullable=True)  # Candidate email for duplicate detection
     name = Column(String, nullable=True)   # Candidate full name
     phone = Column(String, nullable=True)  # Candidate phone number
@@ -59,6 +61,7 @@ class Match(Base):
     __table_args__ = (UniqueConstraint("jd_id", "cv_id", name="uq_jd_cv_pair"),)
 
     id = Column(Integer, primary_key=True)
+    user_id = Column(String, nullable=False, index=True)  # multi-tenant owner
     jd_id = Column(Integer, ForeignKey("job_descriptions.id"), nullable=False)
     cv_id = Column(Integer, ForeignKey("cvs.id"), nullable=False)
     category_match_score = Column(Float)      # 0.0 to 1.0

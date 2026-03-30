@@ -1,5 +1,4 @@
-# ai/src/agents/recruiter/api/routes/cvs.py
-from fastapi import APIRouter, Depends, HTTPException, status, File, UploadFile, Query, Body
+from fastapi import APIRouter, Depends, HTTPException, status, File, UploadFile, Query, Body, Request
 from sqlalchemy.orm import Session
 from typing import List
 import os
@@ -11,6 +10,7 @@ from ...api.schemas.cv import CVSummary, CVDetail, CVListResponse
 from ...services.doument_service import document_service
 from ...services.matching import MatchingService
 from ...utils.logger import log
+from ...utils.auth import get_current_user_id
 
 from ai.src.data.db import get_db
 
@@ -21,10 +21,11 @@ router = APIRouter(prefix="/api/cvs", tags=["CVs"])
 # ========== Phase 1: Listing Endpoints ==========
 
 @router.get("", response_model=CVListResponse, tags=["Recruiter Agent"])
-def list_cvs(db: Session = Depends(get_db)):
+def list_cvs(request: Request, db: Session = Depends(get_db)):
     """ List all CVs with basic information """
+    user_id = get_current_user_id(request)
     try:
-        cvs = document_service.get_all_cvs(db)
+        cvs = document_service.get_all_cvs(db, user_id=user_id)
 
         # Convert to summary format with filename extraction
         cv_summaries = [CVSummary.from_orm_with_filename(cv) for cv in cvs]
@@ -44,10 +45,11 @@ def list_cvs(db: Session = Depends(get_db)):
 
 
 @router.get("/{cv_id}", response_model=CVDetail, tags=["CVs"])
-def get_cv_by_id(cv_id: int, db: Session = Depends(get_db)):
+def get_cv_by_id(cv_id: int, request: Request, db: Session = Depends(get_db)):
     """ Get complete CV details by ID """
+    user_id = get_current_user_id(request)
     try:
-        cv = document_service.get_cv(cv_id, db)
+        cv = document_service.get_cv(cv_id, db, user_id=user_id)
         
         if not cv:
             log.warning(f"CV with id={cv_id} not found")
@@ -71,10 +73,11 @@ def get_cv_by_id(cv_id: int, db: Session = Depends(get_db)):
 
 # ========== NOUVELLE ROUTE : Téléchargement de CV ==========
 @router.get("/{cv_id}/download", tags=["CVs"])
-def download_cv(cv_id: int, db: Session = Depends(get_db)):
+def download_cv(cv_id: int, request: Request, db: Session = Depends(get_db)):
     """ Download CV file by ID """
+    user_id = get_current_user_id(request)
     try:
-        cv = document_service.get_cv(cv_id, db)
+        cv = document_service.get_cv(cv_id, db, user_id=user_id)
         
         if not cv:
             log.warning(f"CV with id={cv_id} not found")
@@ -131,9 +134,10 @@ def download_cv(cv_id: int, db: Session = Depends(get_db)):
 
 # ========== Phase 2: Selection-Based Matching ==========
 @router.post("/{cv_id}/find-opportunities", response_model=CVMatchResponse, tags=["CVs"])
-def find_opportunities_for_cv(cv_id: int, db: Session = Depends(get_db)):
+def find_opportunities_for_cv(cv_id: int, request: Request, db: Session = Depends(get_db)):
     """ Endpoint #5: Find best matching opportunities for a CV """
-    cv = document_service.get_cv(cv_id, db)
+    user_id = get_current_user_id(request)
+    cv = document_service.get_cv(cv_id, db, user_id=user_id)
     if not cv:
         raise HTTPException(status_code=404, detail="CV not found")
 
@@ -144,12 +148,14 @@ def find_opportunities_for_cv(cv_id: int, db: Session = Depends(get_db)):
 # ========== Phase 3: Upload + Match ==========
 @router.post("/upload-and-match", response_model=CVMatchResponse, tags=["CVs"])
 def upload_cv_and_find_matches(
+    request: Request,
     file: UploadFile = File(...),
     top_n: int = Query(10, ge=1, le=50),
     db: Session = Depends(get_db)
 ):
     """ Upload new CV and find best matching opportunities """
-    cv = document_service.create_cv(file, db, categorize=True)
+    user_id = get_current_user_id(request)
+    cv = document_service.create_cv(file, db, user_id=user_id, categorize=True)
     if not cv.analysis_json:
         raise HTTPException(status_code=500, detail="CV categorization failed")
 
@@ -159,6 +165,7 @@ def upload_cv_and_find_matches(
 
 @router.post("/upload-multiple", response_model=dict, tags=["CVs"])
 def upload_multiple_cvs(
+    request: Request,
     files: List[UploadFile] = File(...),
     categorize: bool = True,
     db: Session = Depends(get_db),
@@ -167,6 +174,7 @@ def upload_multiple_cvs(
     Upload and process multiple PDF CVs at once.
     Each CV is stored, parsed, categorized, and saved in the DB.
     """
+    user_id = get_current_user_id(request)
     if not files or len(files) == 0:
         raise HTTPException(status_code=400, detail="No files were uploaded.")
 
@@ -175,7 +183,7 @@ def upload_multiple_cvs(
 
     for file in files:
         try:
-            cv = document_service.create_cv(file, db, categorize=categorize)
+            cv = document_service.create_cv(file, db, user_id=user_id, categorize=categorize)
             processed.append({
                 "id": cv.id,
                 "file_path": cv.file_path,
@@ -201,6 +209,7 @@ def upload_multiple_cvs(
 
 @router.post("", status_code=status.HTTP_201_CREATED, tags=["CVs"])
 def upload_cv(
+    request: Request,
     file: UploadFile = File(..., description="CV file (PDF, DOCX, TXT)"),
     categorize: bool = Query(True, description="Whether to run AI categorization"),
     db: Session = Depends(get_db)
@@ -209,8 +218,9 @@ def upload_cv(
     Upload CV without running matching process.
     Useful for batch uploads or when matching will be done later.
     """
+    user_id = get_current_user_id(request)
     try:
-        cv = document_service.create_cv(file, db, categorize=categorize)
+        cv = document_service.create_cv(file, db, user_id=user_id, categorize=categorize)
         
         log.info(f"CV uploaded successfully: id={cv.id}")
         
@@ -234,7 +244,8 @@ def upload_cv(
 
 @router.delete("/bulk", status_code=status.HTTP_200_OK, tags=["CVs"])
 def bulk_delete_cvs(
-    cv_ids: List[int] = Body(..., embed=True),  # body: {"cv_ids":[1,2,3]}
+    request: Request,
+    cv_ids: List[int] = Body(..., embed=True),
     db: Session = Depends(get_db)
 ):
     """
@@ -242,6 +253,7 @@ def bulk_delete_cvs(
     Also removes all associated match records.
     Returns a summary: deleted / not_found / failed.
     """
+    user_id = get_current_user_id(request)
     deleted: List[int] = []
     not_found: List[int] = []
     failed: List[dict] = []
@@ -251,13 +263,13 @@ def bulk_delete_cvs(
 
     for cv_id in cv_ids:
         try:
-            cv = document_service.get_cv(cv_id, db)
+            cv = document_service.get_cv(cv_id, db, user_id=user_id)
 
             if not cv:
                 not_found.append(cv_id)
                 continue
 
-            success = document_service.delete_cv(cv_id, db)
+            success = document_service.delete_cv(cv_id, db, user_id=user_id)
 
             if success:
                 deleted.append(cv_id)
@@ -283,13 +295,14 @@ def bulk_delete_cvs(
 
 
 @router.delete("/{cv_id}", status_code=status.HTTP_200_OK, tags=["CVs"])
-def delete_cv(cv_id: int, db: Session = Depends(get_db)):
+def delete_cv(cv_id: int, request: Request, db: Session = Depends(get_db)):
     """
     Delete CV and its associated file from storage.
     Also removes all associated match records.
     """
+    user_id = get_current_user_id(request)
     try:
-        cv = document_service.get_cv(cv_id, db)
+        cv = document_service.get_cv(cv_id, db, user_id=user_id)
         
         if not cv:
             log.warning(f"CV with id={cv_id} not found")
@@ -298,7 +311,7 @@ def delete_cv(cv_id: int, db: Session = Depends(get_db)):
                 detail=f"CV with id {cv_id} not found"
             )
         
-        success = document_service.delete_cv(cv_id, db)
+        success = document_service.delete_cv(cv_id, db, user_id=user_id)
         
         if success:
             log.info(f"CV deleted successfully: id={cv_id}")

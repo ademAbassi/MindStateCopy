@@ -1,5 +1,5 @@
 # ai/src/agents/recruiter/api/routes/job_descriptions.py
-from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Query, Body, BackgroundTasks
+from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Query, Body, BackgroundTasks, Request
 from sqlalchemy.orm import Session
 from typing import List
 from ...api.schemas.job_description import JobDescriptionSummary, JobDescriptionDetail, JobDescriptionListResponse
@@ -7,6 +7,7 @@ from ...api.schemas.match import JDMatchResponse
 from ...services.doument_service import document_service
 from ...services.matching import MatchingService
 from ...utils.logger import log
+from ...utils.auth import get_current_user_id
 import os
 import tempfile
 from fastapi.responses import FileResponse
@@ -19,10 +20,11 @@ router = APIRouter(prefix="/api/job-descriptions", tags=["Recruiter Agent"])
 # ========== Phase 1: Listing Endpoints ==========
 
 @router.get("", response_model=JobDescriptionListResponse, tags=["Job Descriptions"])
-def list_job_descriptions(db: Session = Depends(get_db)):
+def list_job_descriptions(request: Request, db: Session = Depends(get_db)):
     """ List all Job Descriptions with basic information """
+    user_id = get_current_user_id(request)
     try:
-        jds = document_service.get_all_jds(db)
+        jds = document_service.get_all_jds(db, user_id=user_id)
 
         # Convert to summary format with filename extraction
         jd_summaries = [JobDescriptionSummary.from_orm_with_filename(jd) for jd in jds]
@@ -42,10 +44,11 @@ def list_job_descriptions(db: Session = Depends(get_db)):
 
 
 @router.get("/{jd_id}", response_model=JobDescriptionDetail)
-def get_job_description_by_id(jd_id: int, db: Session = Depends(get_db)):
+def get_job_description_by_id(jd_id: int, request: Request, db: Session = Depends(get_db)):
     """ Get complete Job Description details by ID """
+    user_id = get_current_user_id(request)
     try:
-        jd = document_service.get_jd(jd_id, db)
+        jd = document_service.get_jd(jd_id, db, user_id=user_id)
         
         if not jd:
             log.warning(f"Job Description with id={jd_id} not found")
@@ -70,9 +73,10 @@ def get_job_description_by_id(jd_id: int, db: Session = Depends(get_db)):
 # ========== Phase 2: Selection-Based Matching ==========
 
 @router.post("/{jd_id}/find-profiles", response_model=JDMatchResponse, tags=["Job Descriptions"])
-def find_profiles_for_job_description(jd_id: int, db: Session = Depends(get_db)):
+def find_profiles_for_job_description(jd_id: int, request: Request, db: Session = Depends(get_db)):
     """ Endpoint #6: Find best matching profiles for a Job Description """
-    jd = document_service.get_jd(jd_id, db)
+    user_id = get_current_user_id(request)
+    jd = document_service.get_jd(jd_id, db, user_id=user_id)
     if not jd:
         raise HTTPException(status_code=404, detail="Job Description not found")
 
@@ -84,12 +88,14 @@ def find_profiles_for_job_description(jd_id: int, db: Session = Depends(get_db))
 
 @router.post("/upload-and-match", response_model=JDMatchResponse)
 def upload_jd_and_find_matches(
+        request: Request,
         file: UploadFile = File(..., description="Job Description file (PDF, DOCX, TXT)"),
         top_n: int = Query(10, ge=1, le=50, description="Number of top matches to return"),
         db: Session = Depends(get_db)
 ):
     """ Upload new Job Description and find matching profiles """
-    jd = document_service.create_jd(file, db, normalize=True)
+    user_id = get_current_user_id(request)
+    jd = document_service.create_jd(file, db, user_id=user_id, normalize=True)
     if not jd.analysis_json:
         raise HTTPException(status_code=500, detail="Job Description normalization failed")
 
@@ -99,12 +105,14 @@ def upload_jd_and_find_matches(
 
 @router.post("/create-and-match", response_model=JDMatchResponse, tags=["Job Descriptions"])
 def create_jd_from_text_and_match(
+        request: Request,
         raw_text: str = Body(..., embed=True, description="Job description text content", min_length=50),
         top_n: int = Query(10, ge=1, le=50, description="Number of top matches to return"),
         db: Session = Depends(get_db)
 ):
     """ Create Job Description from text and find matching profiles """
-    jd = document_service.create_jd_from_text(raw_text, db, normalize=True)
+    user_id = get_current_user_id(request)
+    jd = document_service.create_jd_from_text(raw_text, db, user_id=user_id, normalize=True)
 
     if not jd.analysis_json:
         raise HTTPException(status_code=500, detail="Job Description normalization failed")
@@ -117,6 +125,7 @@ def create_jd_from_text_and_match(
 
 @router.post("", status_code=status.HTTP_201_CREATED, tags=["Job Descriptions"])
 def upload_job_description(
+    request: Request,
     file: UploadFile = File(..., description="Job Description file (PDF, DOCX, TXT)"),
     normalize: bool = Query(True, description="Whether to run AI normalization"),
     db: Session = Depends(get_db)
@@ -125,8 +134,9 @@ def upload_job_description(
     Upload Job Description without running matching process.
     Useful for batch uploads or when matching will be done later.
     """
+    user_id = get_current_user_id(request)
     try:
-        jd = document_service.create_jd(file, db, normalize=normalize)
+        jd = document_service.create_jd(file, db, user_id=user_id, normalize=normalize)
 
         log.info(f"Job Description uploaded successfully: id={jd.id}")
 
@@ -151,6 +161,7 @@ def upload_job_description(
 
 @router.post("/create", status_code=status.HTTP_201_CREATED, tags=["Job Descriptions"])
 def create_job_description_from_text(
+    request: Request,
     raw_text: str = Body(..., embed=True, description="Job description text content", min_length=50),
     normalize: bool = Query(True, description="Whether to run AI normalization"),
     db: Session = Depends(get_db)
@@ -159,8 +170,9 @@ def create_job_description_from_text(
     Create Job Description from raw text without running matching process.
     Useful for batch creation or when matching will be done later.
     """
+    user_id = get_current_user_id(request)
     try:
-        jd = document_service.create_jd_from_text(raw_text, db, normalize=normalize)
+        jd = document_service.create_jd_from_text(raw_text, db, user_id=user_id, normalize=normalize)
 
         log.info(f"Job Description created from text successfully: id={jd.id}")
 
@@ -183,7 +195,8 @@ def create_job_description_from_text(
 
 @router.delete("/bulk", status_code=status.HTTP_200_OK, tags=["Job Descriptions"])
 def bulk_delete_job_descriptions(
-    jd_ids: List[int] = Body(..., embed=True),  # body: {"jd_ids":[1,2,3]}
+    request: Request,
+    jd_ids: List[int] = Body(..., embed=True),
     db: Session = Depends(get_db)
 ):
     """
@@ -191,6 +204,7 @@ def bulk_delete_job_descriptions(
     Also removes all associated match records.
     Returns a summary: deleted / not_found / failed.
     """
+    user_id = get_current_user_id(request)
     deleted: List[int] = []
     not_found: List[int] = []
     failed: List[dict] = []
@@ -200,13 +214,13 @@ def bulk_delete_job_descriptions(
 
     for jd_id in jd_ids:
         try:
-            jd = document_service.get_jd(jd_id, db)
+            jd = document_service.get_jd(jd_id, db, user_id=user_id)
 
             if not jd:
                 not_found.append(jd_id)
                 continue
 
-            success = document_service.delete_jd(jd_id, db)
+            success = document_service.delete_jd(jd_id, db, user_id=user_id)
 
             if success:
                 deleted.append(jd_id)
@@ -231,13 +245,14 @@ def bulk_delete_job_descriptions(
     }
 
 @router.delete("/{jd_id}", status_code=status.HTTP_200_OK, tags=["Job Descriptions"])
-def delete_job_description(jd_id: int, db: Session = Depends(get_db)):
+def delete_job_description(jd_id: int, request: Request, db: Session = Depends(get_db)):
     """
     Delete Job Description and its associated file from storage.
     Also removes all associated match records.
     """
+    user_id = get_current_user_id(request)
     try:
-        jd = document_service.get_jd(jd_id, db)
+        jd = document_service.get_jd(jd_id, db, user_id=user_id)
 
         if not jd:
             log.warning(f"Job Description with id={jd_id} not found")
@@ -246,7 +261,7 @@ def delete_job_description(jd_id: int, db: Session = Depends(get_db)):
                 detail=f"Job Description with id {jd_id} not found"
             )
 
-        success = document_service.delete_jd(jd_id, db)
+        success = document_service.delete_jd(jd_id, db, user_id=user_id)
 
         if success:
             log.info(f"Job Description deleted successfully: id={jd_id}")
@@ -272,12 +287,14 @@ def delete_job_description(jd_id: int, db: Session = Depends(get_db)):
 @router.get("/{jd_id}/download", tags=["Job Descriptions"])
 def download_job_description(
     jd_id: int,
+    request: Request,
     filename: str | None = Query(None, description="Optional filename override"),
     db: Session = Depends(get_db),
 ):
     """Download Job Description file by ID (MinIO -> temp file -> FileResponse)"""
+    user_id = get_current_user_id(request)
     try:
-        jd = document_service.get_jd(jd_id, db)
+        jd = document_service.get_jd(jd_id, db, user_id=user_id)
 
         if not jd:
             log.warning(f"Job Description with id={jd_id} not found")
