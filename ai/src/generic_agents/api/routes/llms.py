@@ -26,18 +26,22 @@ AVAILABLE_MODELS = [
     "MiniMaxAI/MiniMax-M2.5",
     "moonshotai/Kimi-K2.5",
     "nvidia/Llama-3_1-Nemotron-Ultra-253B-v1",
+    # MindState AI Education (alias → Qwen3-235B)
+    "mindstate-ai/education",
 ]
 
 # MindState AI branded models (available on all plans)
 MINDSTATE_MODELS = [
     "Qwen/Qwen3-235B-A22B-Thinking-2507",
     "Qwen/Qwen3-30B-A3B-Instruct-2507",
+    "mindstate-ai/education",
 ]
 
 # Display names for MindState AI models
 MINDSTATE_MODEL_NAMES = {
     "Qwen/Qwen3-235B-A22B-Thinking-2507": "MindState AI Apex",
     "Qwen/Qwen3-30B-A3B-Instruct-2507": "MindState AI Swift",
+    "mindstate-ai/education": "MindState AI Education",
 }
 
 HARDCODED_FALLBACK = "Qwen/Qwen3-30B-A3B-Instruct-2507"

@@ -14,6 +14,7 @@ from .agents.govflow_langchain.api.router import router as govflow_langchain_rou
 from .agents.scrapper.api.routes.tenders import router as scrapper_router
 from .agents.scrapper.api.routes.chat import router as scrapper_chat_router
 from .agents.scrapper.scheduler import start_scheduler, stop_scheduler
+from .routes.trial_scheduler import start_trial_scheduler, stop_trial_scheduler
 from .agents.smart_docs.api.routes.documents import router as documents_router
 from .agents.qa_automation.v1.api.routes.qa_routes import router as qa_router
 from .agents.qa_automation.v2.api.routes.qa_routes import router as qa_router_v2
@@ -48,6 +49,7 @@ load_dotenv()
 async def lifespan(app):
     """Start scheduler on app startup, stop on shutdown."""
     start_scheduler()
+    start_trial_scheduler()
 
     # Check for embedding dimension mismatch
     try:
@@ -66,6 +68,7 @@ async def lifespan(app):
         log.warning(f"Could not check embedding dimensions on startup: {e}")
 
     yield
+    stop_trial_scheduler()
     stop_scheduler()
 
 

@@ -274,12 +274,10 @@ def _generate_document(title: str, content: str, format: str = "docx", language:
 
         # Return a special marker the frontend can parse
         download_url = f"/ai/documents/download/{filename}"
-        icons = {"docx": "📄", "pdf": "📕"}
-        icon = icons.get(extension, "📄")
         return (
             f"Document créé avec succès !\n\n"
-            f"{icon} **{title}** ({extension.upper()})\n\n"
-            f"[📥 Télécharger le document]({download_url})"
+            f"**{title}** ({extension.upper()})\n\n"
+            f"[Télécharger le document]({download_url})"
         )
     except Exception as e:
         log.error(f"[DOC_GENERATOR] Error creating {extension}: {e}")

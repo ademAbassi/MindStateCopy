@@ -46,6 +46,7 @@ import ScrapperAgentInterface from "./components/Specialized/Scrapper/ScrapperAg
 import FatooraAgent from "./components/Fatoora/FatooraAgent";
 import PlaybookAgent from "./components/Playbook/PlaybookAgent";
 import AgentTeamBuilder from "./components/AgentTeam/AgentTeamBuilder";
+import ComingSoon from "./components/ComingSoon";
 const PageTransition: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
@@ -112,8 +113,10 @@ const PlanProtectedRoute: React.FC<{
       return;
     }
     // Default to 'starter' if no plan attribute — new users are Starter
+    // Trial users get same access as pro (except playbook/fatoora handled separately)
     const userPlan = parsed?.plan || 'starter';
-    setAllowed(allowedPlans.includes(userPlan));
+    const effectivePlan = userPlan === 'trial' ? 'pro' : userPlan;
+    setAllowed(allowedPlans.includes(effectivePlan));
   }, [allowedPlans]);
 
   if (allowed === null) return null;
@@ -405,6 +408,16 @@ const AnimatedRoutes: React.FC = () => {
                 </ProtectedRoute>
               }
             />
+            {/* Coming Soon page — shown to trial users for locked features */}
+            <Route
+              path="/coming-soon"
+              element={
+                <PageTransition>
+                  <ComingSoon />
+                </PageTransition>
+              }
+            />
+
             {/* Fatoora AI — Tunisia e-invoicing (BETA, MindState internal only) */}
             <Route
               path="/fatoora"
