@@ -1,18 +1,31 @@
-import React, { useMemo, useState, useEffect } from "react";
+import React, { useMemo, useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { BreadcrumbIcon, AddAgentIcon, AddDocumentIcon, ThreeDotsIcon } from "./WorkspaceDetail";
 import { Workspace } from "../../types";
 import { IconPencil, IconTrash, IconX } from "@tabler/icons-react";
 import { updateWorkspace, deleteWorkspace, WorkspaceIn } from "../../api/workspaces";
+import { getAgentsByUser } from "../../api/agents";
 import { useKeycloakUser } from "../../auth/KeycloakProvider";
 import DeleteWorkspaceModal from "./Deleteworkspacemodal";
+import toast from "react-hot-toast";
+
+interface Agent {
+    id: string;
+    name: string;
+    description: string;
+    basePrompt: string;
+    temperature: number;
+    clientId: string;
+    workspaceId: string;
+}
 
 interface WorkspaceHeaderProps {
     workspace: Workspace | null;
     loadingWs: boolean;
     onNavigate: (path: string) => void;
     onTitleClick?: () => void;
-    onAddAgent: () => void;
+    onAddAgent: () => void;  // Pour créer un agent
+    onSelectAgent?: (agentId: string, agentName: string) => void;  // Pour sélectionner un agent
     onAddDocument: () => void;
     onFileChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
     uploading: boolean;
@@ -21,24 +34,33 @@ interface WorkspaceHeaderProps {
 }
 
 export default function WorkspaceHeader({
-    workspace,
-    loadingWs,
-    onNavigate,
-    onTitleClick,
-    onAddAgent,
-    onAddDocument,
-    onFileChange,
-    uploading,
-    fileInputRef,
-    onWorkspaceUpdated
-}: WorkspaceHeaderProps) {
-    const { userId } = useKeycloakUser();
+                                            workspace,
+                                            loadingWs,
+                                            onNavigate,
+                                            onTitleClick,
+                                            onAddAgent,
+                                            onSelectAgent,
+                                            onAddDocument,
+                                            onFileChange,
+                                            uploading,
+                                            fileInputRef,
+                                            onWorkspaceUpdated
+                                        }: WorkspaceHeaderProps) {
+    const { userId, isAuthenticated } = useKeycloakUser();
     const [openMenuId, setOpenMenuId] = useState<string | null>(null);
     const [deleteModalOpen, setDeleteModalOpen] = useState(false);
     const [editModalOpen, setEditModalOpen] = useState(false);
     const [form, setForm] = useState({ name: "", description: "" });
     const [error, setError] = useState<string | null>(null);
     const [updating, setUpdating] = useState(false);
+
+    const [agents, setAgents] = useState<Agent[]>([]);
+    const [loadingAgents, setLoadingAgents] = useState(false);
+
+    const [showAgentMenu, setShowAgentMenu] = useState(false);
+    const agentMenuButtonRef = useRef<HTMLButtonElement>(null);
+    const agentMenuPopoverRef = useRef<HTMLDivElement>(null);
+
     const [currentLanguage, setCurrentLanguage] = useState(() => {
         return localStorage.getItem("selectedLanguage") || "Français";
     });
@@ -63,6 +85,10 @@ export default function WorkspaceHeader({
             cancel: "Annuler",
             updating: "Modification...",
             updateAction: "Modifier l'espace",
+            agentsTab: "Agents",
+            createAgent: "Créer un agent",
+            noAgents: "Aucun agent",
+            loadingAgents: "Chargement des agents...",
         },
         English: {
             workspaces: "Workspaces",
@@ -83,6 +109,10 @@ export default function WorkspaceHeader({
             cancel: "Cancel",
             updating: "Updating...",
             updateAction: "Edit workspace",
+            agentsTab: "Agents",
+            createAgent: "Create agent",
+            noAgents: "No agents",
+            loadingAgents: "Loading agents...",
         },
         Espagnol: {
             workspaces: "Espacios de trabajo",
@@ -103,6 +133,10 @@ export default function WorkspaceHeader({
             cancel: "Cancelar",
             updating: "Actualizando...",
             updateAction: "Editar espacio",
+            agentsTab: "Agentes",
+            createAgent: "Crear agente",
+            noAgents: "No hay agentes",
+            loadingAgents: "Cargando agentes...",
         },
         Deutsch: {
             workspaces: "Arbeitsbereiche",
@@ -123,6 +157,10 @@ export default function WorkspaceHeader({
             cancel: "Abbrechen",
             updating: "Wird aktualisiert...",
             updateAction: "Arbeitsbereich bearbeiten",
+            agentsTab: "Agenten",
+            createAgent: "Agent erstellen",
+            noAgents: "Keine Agenten",
+            loadingAgents: "Agenten werden geladen...",
         },
     };
 
@@ -130,6 +168,27 @@ export default function WorkspaceHeader({
         () => translations[currentLanguage as keyof typeof translations] || translations.Français,
         [currentLanguage]
     );
+
+    // Charger les agents du workspace
+    useEffect(() => {
+        if (!isAuthenticated || !userId || !workspace?.id) return;
+
+        setLoadingAgents(true);
+        getAgentsByUser(userId, workspace.id)
+            .then((response) => {
+                // Normaliser la réponse (peut être un tableau ou un objet avec agents)
+                const agentsList = Array.isArray(response)
+                    ? response
+                    : (response?.agents || response?.data || []);
+                setAgents(agentsList);
+            })
+            .catch((err) => {
+                console.error("Erreur chargement agents:", err);
+            })
+            .finally(() => {
+                setLoadingAgents(false);
+            });
+    }, [isAuthenticated, userId, workspace?.id]);
 
     // Close menu when clicking outside
     useEffect(() => {
@@ -139,6 +198,28 @@ export default function WorkspaceHeader({
             return () => document.removeEventListener("click", handleClickOutside);
         }
     }, [openMenuId]);
+
+    // Close agent menu when clicking outside
+    useEffect(() => {
+        const handleClickOutside = (event: MouseEvent) => {
+            if (
+                agentMenuPopoverRef.current &&
+                !agentMenuPopoverRef.current.contains(event.target as Node) &&
+                agentMenuButtonRef.current &&
+                !agentMenuButtonRef.current.contains(event.target as Node)
+            ) {
+                setShowAgentMenu(false);
+            }
+        };
+
+        if (showAgentMenu) {
+            document.addEventListener('mousedown', handleClickOutside);
+        }
+
+        return () => {
+            document.removeEventListener('mousedown', handleClickOutside);
+        };
+    }, [showAgentMenu]);
 
     useEffect(() => {
         const handleStorageChange = () => {
@@ -217,12 +298,11 @@ export default function WorkspaceHeader({
 
             const updated = await updateWorkspace(workspace.id, payload);
 
-            // Mettre à jour le workspace dans le parent si la fonction est fournie
             if (onWorkspaceUpdated) {
                 onWorkspaceUpdated(updated);
             }
 
-            setEditModalOpen(false); // Toujours fermer le modal
+            setEditModalOpen(false);
         } catch (err: any) {
             setError(err.message || t.updateError);
         } finally {
@@ -235,7 +315,6 @@ export default function WorkspaceHeader({
 
         try {
             await deleteWorkspace(workspace.id);
-            // Navigate back to workspaces list after deletion
             onNavigate("/workspaces");
         } catch (err: any) {
             alert(err.message);
@@ -246,7 +325,6 @@ export default function WorkspaceHeader({
     const handleCloseEditModal = () => {
         setEditModalOpen(false);
         setError(null);
-        // Reset form to current workspace values
         if (workspace) {
             setForm({
                 name: workspace.name,
@@ -259,15 +337,46 @@ export default function WorkspaceHeader({
         setDeleteModalOpen(false);
     };
 
+    const handleAgentButtonClick = (e: React.MouseEvent) => {
+        e.stopPropagation();
+        setShowAgentMenu(!showAgentMenu);
+        // Recharger les agents si le menu s'ouvre et qu'il n'y en a pas
+        if (!showAgentMenu && agents.length === 0 && !loadingAgents && workspace?.id && userId) {
+            setLoadingAgents(true);
+            getAgentsByUser(userId, workspace.id)
+                .then((response) => {
+                    const agentsList = Array.isArray(response)
+                        ? response
+                        : (response?.agents || response?.data || []);
+                    setAgents(agentsList);
+                })
+                .catch(console.error)
+                .finally(() => setLoadingAgents(false));
+        }
+    };
+
+    const handleSelectAgent = (agent: Agent) => {
+        if (onSelectAgent) {
+            onSelectAgent(agent.id, agent.name);
+        }
+        setShowAgentMenu(false);
+        toast.success(`${agent.name} sélectionné`);
+    };
+
+    const handleCreateAgent = () => {
+        onAddAgent();
+        setShowAgentMenu(false);
+    };
+
     return (
         <>
-            <div 
-                style={{ 
-                    display: "flex", 
-                    justifyContent: "space-between", 
-                    alignItems: "center", 
-                    width: "100%", // Prend toute la largeur
-                    padding: 24, 
+            <div
+                style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    width: "100%",
+                    padding: 24,
                     border: "0.5px solid var(--app-border, #D9D9D9)",
                     background: "var(--app-surface, white)",
                     borderRadius: 16,
@@ -288,27 +397,121 @@ export default function WorkspaceHeader({
                     </div>
                 </div>
                 <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-                    <button
-                        onClick={onAddAgent}
-                        style={{
-                            display: "flex",
-                            padding: "12px 20px",
-                            justifyContent: "center",
-                            alignItems: "center",
-                            gap: 8,
-                            borderRadius: 32,
-                            background: "#7C3AED",
-                            border: "none",
-                            color: "#FFF",
-                            fontSize: 16,
-                            fontWeight: 600,
-                            cursor: "pointer",
-                        }}
-                        className="hover:bg-purple-800 transition-colors"
-                    >
-                        <AddAgentIcon />
-                        {t.addAgent}
-                    </button>
+                    {/* Bouton Ajouter un agent avec dropdown */}
+                    <div className="relative">
+                        <button
+                            ref={agentMenuButtonRef}
+                            onClick={handleAgentButtonClick}
+                            style={{
+                                display: "flex",
+                                padding: "12px 20px",
+                                justifyContent: "center",
+                                alignItems: "center",
+                                gap: 8,
+                                borderRadius: 32,
+                                background: "#7C3AED",
+                                border: "none",
+                                color: "#FFF",
+                                fontSize: 16,
+                                fontWeight: 600,
+                                cursor: "pointer",
+                            }}
+                            className="hover:bg-purple-800 transition-colors"
+                        >
+                            <AddAgentIcon />
+                            {t.addAgent}
+                        </button>
+
+                        {/* Dropdown Menu pour les agents */}
+                        {showAgentMenu && agentMenuButtonRef.current && createPortal(
+                            <>
+                                <div
+                                    className="fixed inset-0 z-40"
+                                    onClick={() => setShowAgentMenu(false)}
+                                    style={{ zIndex: 9998 }}
+                                />
+                                <div
+                                    ref={agentMenuPopoverRef}
+                                    className="fixed z-50 bg-white rounded-2xl shadow-[0px_4px_12px_0px_rgba(0,0,0,0.10)] outline outline-[0.70px] outline-offset-[-0.70px] outline-zinc-300 overflow-hidden"
+                                    style={{
+                                        width: "280px",
+                                        top: agentMenuButtonRef.current.getBoundingClientRect().bottom + 8,
+                                        left: agentMenuButtonRef.current.getBoundingClientRect().right - 280,
+                                        zIndex: 9999,
+                                    }}
+                                >
+                                    <div className="flex flex-col p-2 gap-1">
+                                        {/* Liste des agents existants */}
+                                        {loadingAgents ? (
+                                            <div className="px-3 py-4 text-center text-zinc-400 text-sm">
+                                                {t.loadingAgents}
+                                            </div>
+                                        ) : agents.length > 0 ? (
+                                            <>
+                                                <div className="px-3 py-2 text-xs font-medium text-zinc-400 uppercase tracking-wider">
+                                                    {t.agentsTab}
+                                                </div>
+                                                {agents.map((agent) => (
+                                                    <div
+                                                        key={agent.id}
+                                                        onClick={() => handleSelectAgent(agent)}
+                                                        className="p-3 rounded-lg hover:bg-purple-50 cursor-pointer transition-colors flex items-center gap-3 group"
+                                                    >
+                                                        <div className="w-8 h-8 bg-purple-100 rounded-full flex items-center justify-center flex-shrink-0">
+                                                            <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                                                                <path d="M10.333 8.66667C9.71433 8.66667 9.121 8.912 8.683 9.35C8.245 9.788 8 10.3813 8 11V11.6667C8 12.2853 8.245 12.8787 8.683 13.3167C9.121 13.7547 9.71433 14 10.333 14C10.9517 14 11.545 13.7547 11.983 13.3167C12.421 12.8787 12.6667 12.2853 12.6667 11.6667V10.4667" stroke="#7C3AED" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/>
+                                                                <path d="M5.66667 8.66667C6.28533 8.66667 6.87867 8.912 7.31667 9.35C7.75467 9.788 8 10.3813 8 11V11.6667C8 12.2853 7.75467 12.8787 7.31667 13.3167C6.87867 13.7547 6.28533 14 5.66667 14C5.048 14 4.45467 13.7547 4.01667 13.3167C3.57867 12.8787 3.33333 12.2853 3.33333 11.6667V10.4667" stroke="#7C3AED" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/>
+                                                                <path d="M11.6667 10.6667C12.2853 10.6667 12.8787 10.4213 13.3167 9.98333C13.7547 9.54533 14 8.952 14 8.33333C14 7.71467 13.7547 7.12133 13.3167 6.68333C12.8787 6.24533 12.2853 6 11.6667 6H11.3333" stroke="#7C3AED" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/>
+                                                                <path d="M12.6667 6.2V4.33333C12.6667 3.71467 12.4213 3.12133 11.9833 2.68333C11.5453 2.24533 10.952 2 10.3333 2C9.71467 2 9.12133 2.24533 8.68333 2.68333C8.24533 3.12133 8 3.71467 8 4.33333" stroke="#7C3AED" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/>
+                                                                <path d="M4.33333 10.6667C3.71467 10.6667 3.12133 10.4213 2.68333 9.98333C2.24533 9.54533 2 8.952 2 8.33333C2 7.71467 2.24533 7.12133 2.68333 6.68333C3.12133 6.24533 3.71467 6 4.33333 6H4.66667" stroke="#7C3AED" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/>
+                                                                <path d="M3.33333 6.2V4.33333C3.33333 3.71467 3.57867 3.12133 4.01667 2.68333C4.45467 2.24533 5.048 2 5.66667 2C6.28533 2 6.87867 2.24533 7.31667 2.68333C7.75467 3.12133 8 3.71467 8 4.33333V11" stroke="#7C3AED" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/>
+                                                            </svg>
+                                                        </div>
+                                                        <div className="flex-1 min-w-0">
+                                                            <div className="text-zinc-700 text-sm font-medium truncate">{agent.name}</div>
+                                                            <div className="text-zinc-400 text-xs truncate">{agent.description || "Aucune description"}</div>
+                                                        </div>
+                                                    </div>
+                                                ))}
+                                                <div className="h-px bg-zinc-100 my-1" />
+                                            </>
+                                        ) : (
+                                            <div className="p-3 rounded-lg flex items-center gap-3">
+                                                <div className="w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center flex-shrink-0">
+                                                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                                                        <circle cx="8" cy="8" r="6" stroke="#9CA3AF" strokeWidth="1.2"/>
+                                                        <path d="M8 5V8L10 10" stroke="#9CA3AF" strokeWidth="1.2" strokeLinecap="round"/>
+                                                    </svg>
+                                                </div>
+                                                <div className="flex-1">
+                                                    <div className="text-zinc-500 text-sm font-medium">{t.noAgents}</div>
+                                                    <div className="text-zinc-400 text-xs">Créez votre premier agent</div>
+                                                </div>
+                                            </div>
+                                        )}
+                                        {/* Option Créer un agent */}
+                                        <div
+                                            onClick={handleCreateAgent}
+                                            className="p-3 rounded-lg hover:bg-purple-50 cursor-pointer transition-colors flex items-center gap-3 group"
+                                        >
+                                            <div className="w-8 h-8 bg-purple-100 rounded-full flex items-center justify-center flex-shrink-0">
+                                                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                                                    <path d="M8 3.33337V12.6667" stroke="#7C3AED" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                                                    <path d="M3.33301 8H12.6663" stroke="#7C3AED" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                                                </svg>
+                                            </div>
+                                            <div className="flex-1">
+                                                <div className="text-purple-700 text-sm font-medium">{t.createAgent}</div>
+                                                <div className="text-zinc-400 text-xs">Créez un nouvel agent IA</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </>,
+                            document.body
+                        )}
+                    </div>
+
                     <button
                         onClick={onAddDocument}
                         disabled={uploading}
@@ -339,7 +542,7 @@ export default function WorkspaceHeader({
                         onChange={onFileChange}
                         key="file-input-main"
                     />
-                    
+
                     {/* Trois points HORIZONTAUX avec menu */}
                     <div className="relative">
                         <button
@@ -364,7 +567,7 @@ export default function WorkspaceHeader({
 
                         {/* Dropdown Menu */}
                         {openMenuId === "header" && (
-                            <div 
+                            <div
                                 className="workspace-header-dropdown absolute right-0 top-10 z-50 bg-white py-1"
                                 style={{
                                     borderRadius: 12,
@@ -408,14 +611,14 @@ export default function WorkspaceHeader({
                 </div>
             </div>
 
-            {/* Edit Modal */}
+            {/* Edit Modal (reste identique) */}
             {editModalOpen && workspace && createPortal(
-                <div 
+                <div
                     className="fixed inset-0 z-[9999] flex items-center justify-center p-4"
                     style={{ background: 'rgba(0, 0, 0, 0.40)' }}
                     onClick={handleCloseEditModal}
                 >
-                    <div 
+                    <div
                         className="inline-flex flex-col justify-start items-start"
                         style={{
                             width: 480,
@@ -432,12 +635,11 @@ export default function WorkspaceHeader({
                         }}
                         onClick={(e) => e.stopPropagation()}
                     >
-                        {/* Modal Header */}
-                        <div 
+                        <div
                             className="self-stretch inline-flex justify-start items-center flex-wrap content-center"
                             style={{ gap: 16 }}
                         >
-                            <div 
+                            <div
                                 className="flex-1"
                                 style={{
                                     color: 'var(--app-text, #262626)',
@@ -454,7 +656,7 @@ export default function WorkspaceHeader({
                                 style={{ width: 24, height: 24 }}
                                 onClick={handleCloseEditModal}
                             >
-                                <IconX 
+                                <IconX
                                     className="w-6 h-6"
                                     style={{ color: '#BFBFBF' }}
                                     stroke={1.5}
@@ -462,18 +664,17 @@ export default function WorkspaceHeader({
                             </button>
                         </div>
 
-                        <form 
+                        <form
                             className="self-stretch flex flex-col justify-start items-start"
                             style={{ gap: 16 }}
                             onSubmit={handleUpdateWorkspace}
                         >
-                            {/* Name Input */}
-                            <div 
+                            <div
                                 className="self-stretch flex flex-col justify-start items-start"
                                 style={{ gap: 12 }}
                             >
                                 <div className="self-stretch">
-                                    <span 
+                                    <span
                                         style={{
                                             color: 'var(--app-text-secondary, #595959)',
                                             fontSize: 14,
@@ -484,7 +685,7 @@ export default function WorkspaceHeader({
                                     >
                                         {t.nameLabel}{" "}
                                     </span>
-                                    <span 
+                                    <span
                                         style={{
                                             color: '#D93C2E',
                                             fontSize: 14,
@@ -496,7 +697,7 @@ export default function WorkspaceHeader({
                                         *
                                     </span>
                                 </div>
-                                <div 
+                                <div
                                     className="self-stretch inline-flex justify-start items-center"
                                     style={{
                                         height: 44,
@@ -528,12 +729,11 @@ export default function WorkspaceHeader({
                                 </div>
                             </div>
 
-                            {/* Description Input */}
-                            <div 
+                            <div
                                 className="self-stretch flex flex-col justify-start items-start"
                                 style={{ gap: 12 }}
                             >
-                                <div 
+                                <div
                                     className="self-stretch"
                                     style={{
                                         color: 'var(--app-text-secondary, #595959)',
@@ -545,7 +745,7 @@ export default function WorkspaceHeader({
                                 >
                                     {t.descriptionLabel}
                                 </div>
-                                <div 
+                                <div
                                     className="self-stretch inline-flex justify-start items-start"
                                     style={{
                                         height: 120,
@@ -576,7 +776,7 @@ export default function WorkspaceHeader({
                             </div>
 
                             {error && (
-                                <p 
+                                <p
                                     style={{
                                         color: '#D93C2E',
                                         fontSize: 14,
@@ -587,8 +787,7 @@ export default function WorkspaceHeader({
                                 </p>
                             )}
 
-                            {/* Actions */}
-                            <div 
+                            <div
                                 className="self-stretch inline-flex justify-end items-center"
                                 style={{ gap: 12 }}
                             >
@@ -608,7 +807,7 @@ export default function WorkspaceHeader({
                                     }}
                                     onClick={handleCloseEditModal}
                                 >
-                                    <span 
+                                    <span
                                         style={{
                                             color: 'var(--app-text-secondary, #595959)',
                                             fontSize: 16,
@@ -634,7 +833,7 @@ export default function WorkspaceHeader({
                                     }}
                                     disabled={updating || !form.name.trim()}
                                 >
-                                    <span 
+                                    <span
                                         style={{
                                             color: 'white',
                                             fontSize: 16,
