@@ -9,7 +9,7 @@ spec:
     kind: Deployment
     name: ai
   minReplicas: 1
-  maxReplicas: 5
+  maxReplicas: 8
   metrics:
   - type: Resource
     resource:
@@ -23,3 +23,12 @@ spec:
       target:
         type: AverageValue
         averageValue: 3Gi
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 60
+      policies:
+      - type: Pods
+        value: 2
+        periodSeconds: 15
+    scaleDown:
+      stabilizationWindowSeconds: 300

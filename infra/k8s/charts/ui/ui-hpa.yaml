@@ -9,7 +9,7 @@ spec:
     kind: Deployment
     name: ui
   minReplicas: 1
-  maxReplicas: 5
+  maxReplicas: 8
   metrics:
   - type: Resource
     resource:
@@ -22,4 +22,13 @@ spec:
       name: memory
       target:
         type: AverageValue
-        averageValue: 1500Mi
+        averageValue: 500Mi
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 60
+      policies:
+      - type: Pods
+        value: 2
+        periodSeconds: 15
+    scaleDown:
+      stabilizationWindowSeconds: 300
