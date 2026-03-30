@@ -218,15 +218,18 @@
     position: fixed;
     top: 0;
     right: 0;
-    width: 420px;
+    width: 400px;
     max-width: 90vw;
-    height: 100vh;
+    height:100vh;
     background: #fff;
+    border-radius: 16px 0 0 16px;
+    border-left: 1px solid #F0F0F0;
     box-shadow: -4px 0 24px rgba(0, 0, 0, 0.12);
     z-index: 1000;
     display: flex;
     flex-direction: column;
     animation: bank-slide-in 0.3s ease;
+    overflow: hidden;
 }
 
 @keyframes bank-slide-in {
@@ -507,4 +510,40 @@
 }
 .bank-live-tracking {
     margin-right: 45px; 
+}
+.bank-live-tracking {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    background: white;
+    border: 1px solid #F0F0F0;
+    border-radius: 16px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    font-size: 14px;
+    font-weight: 500;
+    color: #262626;
+    height: 40px;
+    margin-right: 45px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+.bank-live-tracking:hover {
+    background: #F5F5F5;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.bank-live-tracking-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #22c55e;
+    animation: bank-pulse-live 1.5s infinite;
+    flex-shrink: 0;
+}
+
+.bank-live-tracking-label {
+    white-space: nowrap;
 }
