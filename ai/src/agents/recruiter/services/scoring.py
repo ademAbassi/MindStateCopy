@@ -13,15 +13,15 @@ class Scoring:
         self.db = db
         self.llm = llm_service
 
-    def score_cv_against_opportunities(self, cv_analysis: dict, cv_category: str, opportunities: list[dict], cv_id: int):
+    def score_cv_against_opportunities(self, cv_analysis: dict, cv_category: str, opportunities: list[dict], cv_id: int, user_id: str):
         """
         Run 4-axis matching between a CV and multiple opportunities.
         Persist each result in the Match table.
         """
         log.info(f"Scoring {len(opportunities)} opportunities for CV id={cv_id}...")
 
-        # Delete old matches for this CV
-        deleted_count = self.db.query(Match).filter(Match.cv_id == cv_id).delete()
+        # Delete old matches for this CV scoped to this user only
+        deleted_count = self.db.query(Match).filter(Match.cv_id == cv_id, Match.user_id == user_id).delete()
         if deleted_count > 0:
             log.info(f"Deleted {deleted_count} existing matches for CV {cv_id}")
 
@@ -35,6 +35,7 @@ class Scoring:
             score = Match(
                 jd_id=jd_id,
                 cv_id=cv_id,
+                user_id=user_id,
                 category_match_score=m.get("matching_categorie"),
                 matching_competences_principales=m.get("matching_competences_principales"),
                 matching_competences_peripheriques=m.get("matching_competences_périphériques"),
@@ -63,15 +64,15 @@ class Scoring:
             return None
 
 
-    def score_opportunity_against_profiles(self, opportunity_analysis: dict, opportunity_category: str, profiles: list[dict], jd_id: int):
+    def score_opportunity_against_profiles(self, opportunity_analysis: dict, opportunity_category: str, profiles: list[dict], jd_id: int, user_id: str):
         """
         Run 4-axis matching between a Job Description and multiple CV profiles.
         Persist each result in the Match table
         """
         log.info(f"Scoring {len(profiles)} profiles for JD id={jd_id}...")
 
-        # Delete existing matches for this JD
-        deleted_count = self.db.query(Match).filter(Match.jd_id == jd_id).delete()
+        # Delete existing matches for this JD scoped to this user only
+        deleted_count = self.db.query(Match).filter(Match.jd_id == jd_id, Match.user_id == user_id).delete()
         if deleted_count > 0:
             log.info(f"Deleted {deleted_count} existing matches for JD {jd_id}")
 
@@ -89,6 +90,7 @@ class Scoring:
             score = Match(
                 jd_id=jd_id,
                 cv_id=cv_id,
+                user_id=user_id,
                 category_match_score=m.get("matching_categorie"),
                 matching_competences_principales=m.get("matching_competences_principales"),
                 matching_competences_peripheriques=m.get("matching_competences_périphériques"),

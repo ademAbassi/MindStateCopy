@@ -20,11 +20,14 @@ class MatchingService:
         """Reusable logic to find opportunities for a given CV (existing or newly uploaded)."""
 
         cv_analysis = cv.analysis_json
+        user_id = cv.user_id
+
         jds = self.db.query(JobDescription).filter(
-            JobDescription.category_global == cv.category_global
+            JobDescription.category_global == cv.category_global,
+            JobDescription.user_id == user_id
         ).all()
 
-        log.info(f"Found {len(jds)} JDs for category {cv.category_global}")
+        log.info(f"Found {len(jds)} JDs for category {cv.category_global} and user {user_id}")
 
         if not jds:
             return CVMatchResponse(
@@ -58,7 +61,8 @@ class MatchingService:
             cv_analysis=cv_analysis,
             cv_category=cv.category_specific,
             opportunities=opportunities,
-            cv_id=cv.id
+            cv_id=cv.id,
+            user_id=user_id
         )
 
         # Build response
@@ -97,11 +101,14 @@ class MatchingService:
         """Reusable logic to find profiles for a given Job Description (existing or newly uploaded)."""
 
         jd_analysis = jd.analysis_json
+        user_id = jd.user_id
+
         cvs = self.db.query(CV).filter(
-            CV.category_global == jd.category_global
+            CV.category_global == jd.category_global,
+            CV.user_id == user_id
         ).all()
 
-        log.info(f"Found {len(cvs)} CVs for category {jd.category_global}")
+        log.info(f"Found {len(cvs)} CVs for category {jd.category_global} and user {user_id}")
 
         if not cvs:
             return JDMatchResponse(
@@ -142,7 +149,8 @@ class MatchingService:
             opportunity_analysis=jd_analysis,
             opportunity_category=jd.category_specific,
             profiles=profiles,
-            jd_id=jd.id
+            jd_id=jd.id,
+            user_id=user_id
         )
 
         # Build response
