@@ -18,7 +18,7 @@ class DocumentService:
     """Handle document operations for CVs and Job Descriptions."""
 
     @staticmethod
-    def create_cv(file, db: Session, categorize: bool = True) -> CV:
+    def create_cv(file, db: Session, user_id: str, categorize: bool = True) -> CV:
         """ Create a CV record: save file, extract text, optionally categorize, store in DB """
         try:
             # Save to MinIO
@@ -39,7 +39,7 @@ class DocumentService:
                 os.remove(tmp_path)
 
             # Create DB record
-            cv = CV(file_path=object_name, raw_text=raw_text)
+            cv = CV(file_path=object_name, raw_text=raw_text, user_id=user_id)
             db.add(cv)
             db.commit()
             db.refresh(cv)
@@ -83,7 +83,7 @@ class DocumentService:
             raise Exception(f"Failed to create CV: {e}")
 
     @staticmethod
-    def create_jd(file, db: Session, normalize: bool = True) -> JobDescription:
+    def create_jd(file, db: Session, user_id: str, normalize: bool = True) -> JobDescription:
         """ Create a Job Description record: save file, extract text, optionally normalize, store in DB """
         try:
             # Save to MinIO
@@ -103,7 +103,7 @@ class DocumentService:
             if os.path.exists(tmp_path):
                 os.remove(tmp_path)
 
-            jd = JobDescription(file_path=object_name, raw_text=raw_text)
+            jd = JobDescription(file_path=object_name, raw_text=raw_text, user_id=user_id)
             db.add(jd)
             db.commit()
             db.refresh(jd)
@@ -138,7 +138,7 @@ class DocumentService:
             raise Exception(f"Failed to create Job Description: {e}")
 
     @staticmethod
-    def create_jd_from_text(raw_text: str, db: Session, normalize: bool = True) -> JobDescription:
+    def create_jd_from_text(raw_text: str, db: Session, user_id: str, normalize: bool = True) -> JobDescription:
         """ Create a Job Description directly from text (no file upload needed) """
         try:
             resource_id = str(uuid.uuid4())
@@ -150,7 +150,8 @@ class DocumentService:
             jd = JobDescription(
                 resource_id=resource_id,
                 file_path=file_path,
-                raw_text=raw_text
+                raw_text=raw_text,
+                user_id=user_id
             )
             db.add(jd)
             db.commit()
@@ -186,48 +187,48 @@ class DocumentService:
             raise Exception(f"Failed to create Job Description from text: {e}")
 
     @staticmethod
-    def get_cv(cv_id, db) -> Optional[CV]:
-        """ Get CV by ID """
-        cv = db.query(CV).filter(CV.id == cv_id).first()
+    def get_cv(cv_id, db, user_id: str) -> Optional[CV]:
+        """ Get CV by ID scoped to the requesting user """
+        cv = db.query(CV).filter(CV.id == cv_id, CV.user_id == user_id).first()
         if cv:
             log.info(f"CV retrieved: {cv_id}")
         else:
-            log.warning(f"CV not found: {cv_id}")
+            log.warning(f"CV not found or not owned by user: {cv_id}")
         return cv
 
     @staticmethod
-    def get_jd(jd_id, db) -> Optional[JobDescription]:
-        """ Get Job Description by ID"""
-        jd = db.query(JobDescription).filter(JobDescription.id == jd_id).first()
+    def get_jd(jd_id, db, user_id: str) -> Optional[JobDescription]:
+        """ Get Job Description by ID scoped to the requesting user """
+        jd = db.query(JobDescription).filter(JobDescription.id == jd_id, JobDescription.user_id == user_id).first()
         if jd:
             log.info(f"Job Description retrieved: {jd_id}")
         else:
-            log.warning(f"Job Description not found: {jd_id}")
+            log.warning(f"Job Description not found or not owned by user: {jd_id}")
         return jd
 
     @staticmethod
-    def get_all_cvs(db: Session, limit: Optional[int] = None) -> list[type[CV]]:
-        """ Get all CVs """
-        query = db.query(CV).order_by(CV.created_at.desc())
+    def get_all_cvs(db: Session, user_id: str, limit: Optional[int] = None) -> list[type[CV]]:
+        """ Get all CVs scoped to the requesting user """
+        query = db.query(CV).filter(CV.user_id == user_id).order_by(CV.created_at.desc())
         if limit:
             query = query.limit(limit)
         cvs = query.all()
-        log.info(f"Retrieved {len(cvs)} CVs")
+        log.info(f"Retrieved {len(cvs)} CVs for user {user_id}")
         return cvs
 
     @staticmethod
-    def get_all_jds(db: Session, limit: Optional[int] = None) ->list[type[JobDescription]]:
-        """ Get all Job Descriptions """
-        query = db.query(JobDescription).order_by(JobDescription.created_at.desc())
+    def get_all_jds(db: Session, user_id: str, limit: Optional[int] = None) -> list[type[JobDescription]]:
+        """ Get all Job Descriptions scoped to the requesting user """
+        query = db.query(JobDescription).filter(JobDescription.user_id == user_id).order_by(JobDescription.created_at.desc())
         if limit:
             query = query.limit(limit)
         jds = query.all()
-        log.info(f"Retrieved {len(jds)} Job Descriptions")
+        log.info(f"Retrieved {len(jds)} Job Descriptions for user {user_id}")
         return jds
 
-    def delete_cv(self, cv_id: int, db: Session) -> bool:
-        """ Delete CV and its file from MinIO """
-        cv = self.get_cv(cv_id, db)
+    def delete_cv(self, cv_id: int, db: Session, user_id: str) -> bool:
+        """ Delete CV and its file from MinIO — only if owned by user """
+        cv = self.get_cv(cv_id, db, user_id)
         if not cv:
             return False
 
@@ -243,9 +244,9 @@ class DocumentService:
             log.error(f"Failed to delete CV: {e}")
             raise Exception(f"Failed to delete CV: {e}")
 
-    def delete_jd(self, jd_id: int, db: Session) -> bool:
-        """ Delete Job Description and its file from MinIO """
-        jd = self.get_jd(jd_id, db)
+    def delete_jd(self, jd_id: int, db: Session, user_id: str) -> bool:
+        """ Delete Job Description and its file from MinIO — only if owned by user """
+        jd = self.get_jd(jd_id, db, user_id)
         if not jd:
             return False
 
