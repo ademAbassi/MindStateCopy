@@ -175,7 +175,8 @@ const Sidebar: React.FC = () => {
     const userPlan = plan || apiUser?.plan || 'starter';
     // MindState team (@mindstate.tech) gets full access to everything, same as admins
     const isLegacyOrAdmin = canSeeAdmin || isMindstateTeam;
-    const isPro = canSeeAdmin || isMindstateTeam || userPlan === 'pro' || userPlan === 'enterprise';
+    const isTrial = userPlan === 'trial';
+    const isPro = canSeeAdmin || isMindstateTeam || isTrial || userPlan === 'pro' || userPlan === 'enterprise';
     const isStarter = !isPro;
     // Show internal features (workspaces, custom agents, agent-teams) for admins + MindState team
     const showInternalFeatures = canSeeAdmin || isMindstateTeam;
@@ -639,15 +640,15 @@ const Sidebar: React.FC = () => {
                             <span>{translatedText.conversations}</span>
                         </Link>
 
-                        {/* Playbook AI — BETA, admin only */}
-                        {hasFullAccess && <Link to="/playbook" className={`sidebar-link ${isActive("/playbook") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, "Playbook AI")} onMouseLeave={handleTooltipLeave}>
+                        {/* Playbook AI — admin only, trial sees Coming Soon */}
+                        {(hasFullAccess || isTrial) && <Link to={isTrial ? "/coming-soon" : "/playbook"} className={`sidebar-link ${isActive("/playbook") || isActive("/coming-soon") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, "Playbook AI")} onMouseLeave={handleTooltipLeave}>
                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" className="nav-icon">
                                 <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
                                 <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
                                 <path d="M12 6h4M12 10h4M8 14h8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
                             </svg>
                             <span>Playbook AI</span>
-                            <span style={{ marginLeft: "auto", fontSize: "9px", fontWeight: 700, background: "linear-gradient(135deg, #7C3AED, #A855F7)", color: "white", padding: "2px 7px", borderRadius: "6px", letterSpacing: "0.5px" }}>BETA</span>
+                            <span style={{ marginLeft: "auto", fontSize: "9px", fontWeight: 700, background: "linear-gradient(135deg, #7C3AED, #A855F7)", color: "white", padding: "2px 7px", borderRadius: "6px", letterSpacing: "0.5px" }}>{isTrial ? "SOON" : "BETA"}</span>
                         </Link>}
 
                         {/* Market Analysis / Veille Stratégique — pro+ only */}
@@ -773,8 +774,8 @@ const Sidebar: React.FC = () => {
                             <span>{translatedText.translator}</span>
                         </Link>
 
-                        {/* Fatoora AI — e-invoicing (BETA, admin/internal only) */}
-                        {hasFullAccess && <Link to="/fatoora" className={`sidebar-link ${isActive("/fatoora") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, "Fatoora AI (Beta)")} onMouseLeave={handleTooltipLeave}>
+                        {/* Fatoora AI — e-invoicing (BETA, admin/internal only, trial sees Coming Soon) */}
+                        {(hasFullAccess || isTrial) && <Link to={isTrial ? "/coming-soon" : "/fatoora"} className={`sidebar-link ${isActive("/fatoora") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, "Fatoora AI")} onMouseLeave={handleTooltipLeave}>
                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" className="nav-icon">
                                 <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
                                 <polyline points="14 2 14 8 20 8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
@@ -783,7 +784,7 @@ const Sidebar: React.FC = () => {
                                 <polyline points="10 9 9 9 8 9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
                             </svg>
                             <span>Fatoora AI</span>
-                            {!effectiveCollapsed && <span style={{ marginLeft: 'auto', fontSize: 10, fontWeight: 700, background: 'linear-gradient(135deg, #f59e0b, #d97706)', color: 'white', padding: '2px 8px', borderRadius: 12, letterSpacing: 0.5, textTransform: 'uppercase' as const }}>Beta</span>}
+                            {!effectiveCollapsed && <span style={{ marginLeft: 'auto', fontSize: 10, fontWeight: 700, background: isTrial ? 'linear-gradient(135deg, #7C3AED, #A855F7)' : 'linear-gradient(135deg, #f59e0b, #d97706)', color: 'white', padding: '2px 8px', borderRadius: 12, letterSpacing: 0.5, textTransform: 'uppercase' as const }}>{isTrial ? "Soon" : "Beta"}</span>}
                         </Link>}
 
                         {canSeeAdmin && (

@@ -34,27 +34,47 @@ export const KeycloakProvider: React.FC<{ children: React.ReactNode }> = ({child
 
         // If the user just registered, redirect to payment before accessing the app
         // Read from cookie (Keycloak on :8080 can't write to :80 localStorage)
+        let trialNotifyPromise: Promise<any> | null = null;
         try {
             const cookieMatch = document.cookie.match(/intelligo_pending_reg=([^;]+)/);
             const pending = cookieMatch ? decodeURIComponent(cookieMatch[1]) : null;
             if (pending) {
                 document.cookie = 'intelligo_pending_reg=;path=/;max-age=0;domain=.mindstate.tech';
                 const d = JSON.parse(pending);
-                const params = new URLSearchParams({
-                    plan:    d.plan    || 'starter',
-                    amount:  d.amount  || '79',
-                    email:   d.email   || '',
-                    name:    `${d.first_name} ${d.last_name}`.trim(),
-                    company: d.company || '',
-                });
-                window.location.href = `/payment.html?${params.toString()}`;
-                return;
+
+                // Trial plan: skip payment page, notify backend directly (sets trial_expires), then proceed
+                if (d.plan === 'trial') {
+                    trialNotifyPromise = fetch('/ai/registration/notify', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            first_name: d.first_name || '',
+                            last_name: d.last_name || '',
+                            email: d.email || '',
+                            company: d.company || '',
+                            plan: 'trial',
+                            amount: '0',
+                            payment_method: 'trial',
+                        }),
+                    }).catch((err) => console.warn("[trial] notify error:", err));
+                    // Don't redirect to payment — let the app load normally
+                } else {
+                    const params = new URLSearchParams({
+                        plan:    d.plan    || 'starter',
+                        amount:  d.amount  || '79',
+                        email:   d.email   || '',
+                        name:    `${d.first_name} ${d.last_name}`.trim(),
+                        company: d.company || '',
+                    });
+                    window.location.href = `/payment.html?${params.toString()}`;
+                    return;
+                }
             }
         } catch (_) {}
 
-        // Perform onboarding first, then update state so other components
-        // (like RequireDefaultWorkspace) wait for user creation in DB.
-        apiClient.post("/users/onboard")
+        // Wait for trial notification to complete (if any) before onboarding,
+        // so trial_expires is set in Keycloak before the user enters the app.
+        const doOnboard = () => apiClient.post("/users/onboard")
             .then(() => {
                 console.log("User onboarded successfully");
             })
@@ -71,6 +91,12 @@ export const KeycloakProvider: React.FC<{ children: React.ReactNode }> = ({child
                 setRoles(parsed.realm_access?.roles || []);
                 setPlan(parsed.plan || null);
             });
+
+        if (trialNotifyPromise) {
+            trialNotifyPromise.then(doOnboard);
+        } else {
+            doOnboard();
+        }
     }, []);
 
     return (

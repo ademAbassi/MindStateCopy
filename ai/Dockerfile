@@ -64,7 +64,7 @@ COPY ./Pipfile.lock /app
 
 RUN pip install --upgrade pip setuptools wheel
 RUN pip install --no-cache-dir pipenv
-RUN PIPENV_PIPFILE=/app/Pipfile pipenv install --deploy --system
+RUN PIPENV_PIPFILE=/app/Pipfile pipenv install --system
 
 # -----------------------------
 # Playwright browser for Scrapling
