@@ -1,10 +1,11 @@
 # ai/src/agents/recruiter/api/routes/matches.py
-from fastapi import APIRouter, Depends, HTTPException, status, Query
+from fastapi import APIRouter, Depends, HTTPException, status, Query, Request
 from sqlalchemy.orm import Session
 from typing import Optional, List
 
 from ...db.models import Match, CV, JobDescription
 from ...utils.logger import log
+from ...utils.auth import get_current_user_id
 
 from ai.src.data.db import get_db
 
@@ -16,6 +17,7 @@ router = APIRouter(prefix="/api/matches", tags=["Recruiter Agent"])
 
 @router.get("", response_model=List[dict], tags=["Matches"])
 def list_matches(
+    request: Request,
     cv_id: Optional[int] = Query(None, description="Filter by CV ID"),
     jd_id: Optional[int] = Query(None, description="Filter by Job Description ID"),
     min_score: Optional[float] = Query(None, ge=0.0, le=1.0, description="Minimum global score"),
@@ -27,11 +29,13 @@ def list_matches(
     List all matches with optional filters.
     Returns match history with CV and JD information.
     """
+    user_id = get_current_user_id(request)
     try:
-        # Build query
+        # Build query — always scoped to the calling user
         query = db.query(Match).join(CV, Match.cv_id == CV.id).join(JobDescription, Match.jd_id == JobDescription.id)
+        query = query.filter(Match.user_id == user_id)
         
-        # Apply filters
+        # Apply optional filters
         if cv_id is not None:
             query = query.filter(Match.cv_id == cv_id)
         
@@ -47,7 +51,7 @@ def list_matches(
         # Order by score descending and limit
         matches = query.order_by(Match.score_global.desc()).limit(limit).all()
         
-        log.info(f"Retrieved {len(matches)} matches")
+        log.info(f"Retrieved {len(matches)} matches for user {user_id}")
         
         # Format response
         result = []
@@ -84,13 +88,14 @@ def list_matches(
 
 
 @router.get("/{match_id}", response_model=dict, tags=["Matches"])
-def get_match_by_id(match_id: int, db: Session = Depends(get_db)):
+def get_match_by_id(match_id: int, request: Request, db: Session = Depends(get_db)):
     """
     Get detailed match information by match ID.
     Includes full scoring breakdown with calculation equations.
     """
+    user_id = get_current_user_id(request)
     try:
-        match = db.query(Match).filter(Match.id == match_id).first()
+        match = db.query(Match).filter(Match.id == match_id, Match.user_id == user_id).first()
         
         if not match:
             log.warning(f"Match with id={match_id} not found")
