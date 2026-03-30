@@ -26,7 +26,10 @@ import {
     Filter,
     ChevronLeft,
     ChevronRight,
-    MessageSquare
+    MessageSquare,
+    Briefcase,
+    MapPin,
+    FileText
 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -380,7 +383,6 @@ const ScrapperAgentInterface: React.FC = () => {
             setMessages(prev => [...prev,
                 { role: "assistant", content: `✅ ${result?.message || "Scraping lancé !"}` }
             ]);
-            // Recharger les données du dashboard
             loadDashboardData();
         } catch (error: any) {
             const errorMessage = error?.message || "Service indisponible";
@@ -404,7 +406,6 @@ const ScrapperAgentInterface: React.FC = () => {
             setMessages(prev => [...prev,
                 { role: "assistant", content: `✅ ${result?.message || "Normalisation terminée !"}` }
             ]);
-            // Recharger les données du dashboard
             loadDashboardData();
         } catch (error: any) {
             const errorMessage = error?.message || "Service indisponible";
@@ -417,7 +418,7 @@ const ScrapperAgentInterface: React.FC = () => {
         }
     };
 
-    // Charger les détails d'un appel d'offres - GET /tenders/{id}
+    // Charger les détails d'un appel d'offres
     const loadTenderDetails = async (id: number) => {
         if (!userId) return;
 
@@ -440,7 +441,6 @@ const ScrapperAgentInterface: React.FC = () => {
         setLoadingTenders(true);
 
         try {
-            // 1. GET /tenders - Charger les appels d'offres
             console.log("📋 Chargement des appels d'offres...");
             const params: any = {
                 limit: 100,
@@ -454,14 +454,11 @@ const ScrapperAgentInterface: React.FC = () => {
             const response = await scrapperAgentService.getTenders(params);
             console.log("✅ Appels d'offres reçus:", response);
 
-            // La réponse a la structure { tenders: [...], total, page, page_size }
             if (response && typeof response === 'object') {
                 if (Array.isArray(response)) {
-                    // Si c'est un tableau direct
                     setTenders(response);
                     setTendersTotal(response.length);
 
-                    // Extraire les valeurs uniques pour les filtres
                     const sectors = [...new Set(response.map(t => t.sector).filter(Boolean))];
                     const regions = [...new Set(response.map(t => t.region).filter(Boolean))];
                     const categories = [...new Set(response.map(t => t.category).filter(Boolean))];
@@ -470,7 +467,6 @@ const ScrapperAgentInterface: React.FC = () => {
                     setAvailableRegions(regions);
                     setAvailableCategories(categories);
 
-                    // Créer des stats basées sur les données
                     const bySector: Record<string, number> = {};
                     const byRegion: Record<string, number> = {};
                     const byCategory: Record<string, number> = {};
@@ -491,12 +487,10 @@ const ScrapperAgentInterface: React.FC = () => {
                     });
 
                 } else if ('tenders' in response && Array.isArray(response.tenders)) {
-                    // Structure avec { tenders: [...] }
                     const tendersData = response.tenders;
                     setTenders(tendersData);
                     setTendersTotal(response.total || tendersData.length);
 
-                    // Extraire les valeurs uniques pour les filtres
                     const sectors = [...new Set(tendersData.map(t => t.sector).filter(Boolean))];
                     const regions = [...new Set(tendersData.map(t => t.region).filter(Boolean))];
                     const categories = [...new Set(tendersData.map(t => t.category).filter(Boolean))];
@@ -505,7 +499,6 @@ const ScrapperAgentInterface: React.FC = () => {
                     setAvailableRegions(regions);
                     setAvailableCategories(categories);
 
-                    // Créer des stats basées sur les données
                     const bySector: Record<string, number> = {};
                     const byRegion: Record<string, number> = {};
                     const byCategory: Record<string, number> = {};
@@ -528,8 +521,6 @@ const ScrapperAgentInterface: React.FC = () => {
             }
             setLoadingTenders(false);
 
-            // 2. GET /scheduler/status - Charger le statut du scheduler
-            console.log("⏰ Chargement du statut scheduler...");
             try {
                 const schedulerData = await scrapperAgentService.getSchedulerStatus();
                 console.log("✅ Statut scheduler reçu:", schedulerData);
@@ -584,7 +575,6 @@ const ScrapperAgentInterface: React.FC = () => {
 
         setLoadingScheduler(true);
         try {
-            // POST /scheduler/toggle
             const status = await scrapperAgentService.toggleScheduler();
             const normalizedStatus = normalizeSchedulerStatus(status, !isSchedulerRunning);
             setSchedulerStatus(normalizedStatus);
@@ -609,7 +599,7 @@ const ScrapperAgentInterface: React.FC = () => {
         messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
     }, [messages, loading]);
 
-    // Fonction pour générer un graphique circulaire (camembert) - AVEC HOVER
+    // Fonction pour générer un graphique circulaire (camembert)
     const PieChart = ({ data, total, colors, title, onSegmentClick }: {
         data: [string, number][];
         total: number;
@@ -629,7 +619,6 @@ const ScrapperAgentInterface: React.FC = () => {
                 <h4 className="pie-chart-title">{title}</h4>
                 <div style={{ position: 'relative', width: size, height: size, margin: '0 auto' }}>
                     <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-                        {/* Tous les segments */}
                         {data.map(([name, value], index) => {
                             const percentage = value / total;
                             const angle = percentage * 360;
@@ -679,14 +668,12 @@ const ScrapperAgentInterface: React.FC = () => {
                             return segment;
                         })}
 
-                        {/* Petit cercle blanc au centre */}
                         <circle cx={center} cy={center} r="35" fill="white" stroke="#e5e7eb" strokeWidth="1" />
                         <text x={center} y={center + 5} textAnchor="middle" fontSize="16" fontWeight="600" fill="#1f2937">
                             {total}
                         </text>
                     </svg>
 
-                    {/* Info-bulle au survol */}
                     {hoveredSegment && (
                         <div style={{
                             position: 'absolute',
@@ -709,10 +696,11 @@ const ScrapperAgentInterface: React.FC = () => {
                         </div>
                     )}
                 </div>
-                {/* Plus de légende en dessous */}
             </div>
         );
     };
+
+    const isSchedulerRunning = schedulerStatus?.is_running ?? false;
 
     // Rendu du Dashboard
     const renderDashboard = () => {
@@ -751,9 +739,6 @@ const ScrapperAgentInterface: React.FC = () => {
                     </button>
                 </div>
 
-                {/* Filtres */}
-
-
                 {/* Statistiques générales */}
                 {stats && (
                     <div className="scrapper-stats-cards">
@@ -783,7 +768,7 @@ const ScrapperAgentInterface: React.FC = () => {
                     </div>
                 )}
 
-                {/* Graphiques circulaires côte à côte - SANS LÉGENDE MAIS AVEC HOVER */}
+                {/* Graphiques circulaires côte à côte */}
                 <div className="pie-charts-row">
                     {stats && stats.by_sector && Object.keys(stats.by_sector).length > 0 && (
                         <div className="pie-chart-card">
@@ -877,11 +862,11 @@ const ScrapperAgentInterface: React.FC = () => {
                     </>
                 )}
 
-                {/* Liste des appels d'offres avec navigation */}
+                {/* Liste des appels d'offres avec NOUVEAU DESIGN MODERNE */}
                 <div className="scrapper-dashboard-section">
                     <h3>
-                        <Database size={18} color="#2563eb" />
-                        Appels d'offres ({tendersTotal})
+                        <FileText size={18} color="#2563eb" />
+                        Derniers appels d'offres ({tendersTotal})
                     </h3>
 
                     {loadingTenders ? (
@@ -889,72 +874,82 @@ const ScrapperAgentInterface: React.FC = () => {
                             <Loader2 className="scrapper-spinner-glyph" />
                             <span>Chargement des offres...</span>
                         </div>
+                    ) : tenders.length === 0 ? (
+                        <div className="scrapper-empty-message">
+                            Aucun appel d'offres trouvé. Lancez un scraping pour commencer.
+                        </div>
                     ) : (
                         <>
-                            <div className="scrapper-tenders-table" style={{ overflowX: 'auto' }}>
-                                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
-                                    <thead>
-                                    <tr style={{ backgroundColor: '#f2f2f2', borderBottom: '2px solid #ddd' }}>
-                                        <th style={{ padding: '10px', textAlign: 'left', fontWeight: 'bold' }}>N° A.O</th>
-                                        <th style={{ padding: '10px', textAlign: 'left', fontWeight: 'bold' }}>Acheteur</th>
-                                        <th style={{ padding: '10px', textAlign: 'left', fontWeight: 'bold' }}>Date Publication</th>
-                                        <th style={{ padding: '10px', textAlign: 'left', fontWeight: 'bold' }}>Objet</th>
-                                        <th style={{ padding: '10px', textAlign: 'left', fontWeight: 'bold' }}>Deadline</th>
-                                        <th style={{ padding: '10px', textAlign: 'left', fontWeight: 'bold' }}>Catégorie</th>
-                                        <th style={{ padding: '10px', textAlign: 'left', fontWeight: 'bold' }}>Secteur</th>
-                                        <th style={{ padding: '10px', textAlign: 'left', fontWeight: 'bold' }}>Région</th>
-                                        <th style={{ padding: '10px', textAlign: 'left', fontWeight: 'bold' }}>Actions</th>
-                                    </tr>
-                                    </thead>
-                                    <tbody>
-                                    {currentTenders.map(tender => (
-                                        <tr key={tender.id} style={{ borderBottom: '1px solid #eee' }}>
-                                            <td style={{ padding: '10px' }}>{tender.tender_number}</td>
-                                            <td style={{ padding: '10px' }}>{tender.buyer}</td>
-                                            <td style={{ padding: '10px' }}>{formatDate(tender.publication_date)}</td>
-                                            <td style={{ padding: '10px', maxWidth: '300px' }}>
-                                                <div style={{
-                                                    whiteSpace: 'nowrap',
-                                                    overflow: 'hidden',
-                                                    textOverflow: 'ellipsis'
-                                                }}>
-                                                    {tender.subject}
+                            {/* Nouvelle grille de cartes modernes */}
+                            <div className="modern-tenders-grid">
+                                {currentTenders.map(tender => {
+                                    const isExpired = new Date(tender.submission_deadline) < new Date();
+                                    const isUrgent = !isExpired && new Date(tender.submission_deadline) < new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+
+                                    return (
+                                        <div
+                                            key={tender.id}
+                                            className="modern-tender-card"
+                                            onClick={() => loadTenderDetails(tender.id)}
+                                        >
+                                            <div className="modern-tender-header">
+                                                <div className="modern-tender-number">
+                                                    {tender.tender_number}
                                                 </div>
-                                            </td>
-                                            <td style={{ padding: '10px' }}>{formatDate(tender.submission_deadline)}</td>
-                                            <td style={{ padding: '10px' }}>{tender.category}</td>
-                                            <td style={{ padding: '10px' }}>{tender.sector}</td>
-                                            <td style={{ padding: '10px' }}>{tender.region}</td>
-                                            <td style={{ padding: '10px' }}>
-                                                <button
-                                                    onClick={() => loadTenderDetails(tender.id)}
-                                                    disabled={loadingTenderDetails}
-                                                    style={{
-                                                        padding: '4px 8px',
-                                                        background: '#2563eb',
-                                                        color: 'white',
-                                                        border: 'none',
-                                                        borderRadius: '4px',
-                                                        fontSize: '12px',
-                                                        cursor: 'pointer'
-                                                    }}
-                                                >
-                                                    Détails
+                                                <div className="modern-tender-badge">
+                                                    {isExpired ? (
+                                                        <span className="badge-expired">Expiré</span>
+                                                    ) : isUrgent ? (
+                                                        <span className="badge-urgent">Urgent</span>
+                                                    ) : (
+                                                        <span className="badge-active">Actif</span>
+                                                    )}
+                                                </div>
+                                            </div>
+
+                                            <h4 className="modern-tender-title">
+                                                {tender.subject}
+                                            </h4>
+
+                                            <div className="modern-tender-details">
+                                                <div className="modern-tender-detail">
+                                                    <Building2 size={14} />
+                                                    <span>{tender.buyer}</span>
+                                                </div>
+                                                <div className="modern-tender-detail">
+                                                    <Calendar size={14} />
+                                                    <span>Publié: {formatDate(tender.publication_date)}</span>
+                                                </div>
+                                                <div className="modern-tender-detail">
+                                                    <Clock size={14} />
+                                                    <span>Deadline: {formatDate(tender.submission_deadline)}</span>
+                                                </div>
+                                                <div className="modern-tender-detail">
+                                                    <Tag size={14} />
+                                                    <span>{tender.category}</span>
+                                                </div>
+                                                <div className="modern-tender-detail">
+                                                    <Briefcase size={14} />
+                                                    <span>{tender.sector}</span>
+                                                </div>
+                                                <div className="modern-tender-detail">
+                                                    <MapPin size={14} />
+                                                    <span>{tender.region}</span>
+                                                </div>
+                                            </div>
+
+                                            <div className="modern-tender-footer">
+                                                <button className="modern-tender-btn">
+                                                    Voir les détails
+                                                    <ChevronRight size={14} />
                                                 </button>
-                                            </td>
-                                        </tr>
-                                    ))}
-                                    </tbody>
-                                </table>
+                                            </div>
+                                        </div>
+                                    );
+                                })}
                             </div>
 
-                            {tenders.length === 0 && (
-                                <div className="scrapper-empty-message">
-                                    Aucun appel d'offres trouvé. Lancez un scraping pour commencer.
-                                </div>
-                            )}
-
-                            {/* Navigation Précédent/Suivant */}
+                            {/* Pagination - gardée comme avant */}
                             {totalPages > 1 && (
                                 <div style={{
                                     display: 'flex',
@@ -1021,8 +1016,6 @@ const ScrapperAgentInterface: React.FC = () => {
             </div>
         );
     };
-
-    const isSchedulerRunning = schedulerStatus?.is_running ?? false;
 
     return (
         <div className="scrapper-root-frame">
