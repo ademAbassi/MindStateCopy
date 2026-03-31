@@ -933,8 +933,7 @@ const ToolsMenuPopover: React.FC<{
                 }}
             >
               <div className="p-3 bg-white rounded-2xl shadow-[0px_4px_12px_0px_rgba(0,0,0,0.10)] outline outline-[0.70px] outline-offset-[-0.70px] outline-zinc-300 inline-flex flex-col justify-start items-start gap-3">
-                <div className="self-stretch flex flex-col justify-start items-start gap-1">
-                  <div
+                <div className="self-stretch flex flex-col justify-start items-start gap-1" style={{ maxHeight: "calc(4 * 52px + 3 * 4px)", overflowY: "auto", scrollbarWidth: "thin", scrollbarColor: "#E4E4E7 transparent" }}>                  <div
                       onClick={handleUploadClick}
                       className="w-full p-2 rounded-lg flex items-center gap-3 cursor-pointer transition-colors hover:bg-neutral-50"
                   >
@@ -1192,8 +1191,7 @@ const ModelSelectPopover: React.FC<{
                         left: buttonPosition.left,
                       }}
                   >
-                    <div className="self-stretch flex flex-col justify-start items-start gap-1">
-                      {loading ? (
+                    <div className="self-stretch flex flex-col justify-start items-start gap-1 model-list-scroll" style={{ maxHeight: "calc(4 * 52px + 3 * 4px)", overflowY: "auto", scrollbarWidth: "thin", scrollbarColor: "#E4E4E7 transparent" }}>                      {loading ? (
                           <div className="w-full p-4 text-center text-neutral-500">{t.modelsLoading}</div>
                       ) : llms.length === 0 ? (
                           <div className="w-full p-4 text-center text-neutral-500">{t.modelsNone}</div>
@@ -3710,6 +3708,16 @@ const WorkspaceDetail = forwardRef(function WorkspaceDetail(
      0%, 100% { opacity: 1; }
      50% { opacity: 0.3; }
    }
+   .model-list-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+.model-list-scroll::-webkit-scrollbar-thumb {
+  background: #E4E4E7;
+  border-radius: 4px;
+}
+.model-list-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
 `}</style>
         </div>
       </div>
