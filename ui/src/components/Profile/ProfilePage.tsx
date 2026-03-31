@@ -566,6 +566,82 @@ export default function ProfilePage() {
                             <span className="windows-switch-label">{t.preferOriginalLanguageLabel}</span>
                         </div>
 
+                        {/* Language avec dropdown */}
+                        <div className="field">
+                            <div className="field-label">{t.languageLabel}</div>
+                            <div className="dropdown" ref={languageDropdownRef}>
+                                <div
+                                    className="dropdown-trigger"
+                                    onClick={() => setIsLanguageDropdownOpen(!isLanguageDropdownOpen)}
+                                >
+                                    <span>{selectedLanguage}</span>
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                                        <path d="M7 10L12 15L17 10" stroke="#8c8c8c" strokeWidth="2" strokeLinecap="round"/>
+                                    </svg>
+                                </div>
+                                {isLanguageDropdownOpen && (
+                                    <div className="dropdown-menu right-aligned">
+                                        {languageOptions.map(lang => (
+                                            <div
+                                                key={lang.value}
+                                                className={`dropdown-item ${locale === lang.value ? 'selected' : ''}`}
+                                                onClick={() => handleLanguageSelect(lang.value, lang.label)}
+                                            >
+                                                {locale === lang.value && (
+                                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" className="check-icon">
+                                                        <path d="M20 6L9 17L4 12" stroke="#7A1ECB" strokeWidth="2" strokeLinecap="round"/>
+                                                    </svg>
+                                                )}
+                                                {lang.label}
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+
+                        {/* Espace de travail par défaut - avec icône à côté */}
+                        <div className="field">
+                            <div className="field-label with-icon">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <path d="M20 21C20 19.6044 20 18.9067 19.8278 18.3389C19.44 17.0605 18.4395 16.06 17.1611 15.6722C16.5933 15.5 15.8956 15.5 14.5 15.5H9.5C8.10444 15.5 7.40665 15.5 6.83886 15.6722C5.56045 16.06 4.56004 17.0605 4.17224 18.3389C4 18.9067 4 19.6044 4 21M16.5 7.5C16.5 9.98528 14.4853 12 12 12C9.51472 12 7.5 9.98528 7.5 7.5C7.5 5.01472 9.51472 3 12 3C14.4853 3 16.5 5.01472 16.5 7.5Z" stroke="black" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                                </svg>
+                                {t.defaultWorkspaceLabel}
+                            </div>
+                            <div className="dropdown" ref={workspaceDropdownRef}>
+                                <div
+                                    className="dropdown-trigger"
+                                    onClick={() => setIsWorkspaceDropdownOpen(!isWorkspaceDropdownOpen)}
+                                >
+                                    <span>{getSelectedWorkspaceLabel()}</span>
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                                        <path d="M7 10L12 15L17 10" stroke="#8c8c8c" strokeWidth="2" strokeLinecap="round"/>
+                                    </svg>
+                                </div>
+                                {isWorkspaceDropdownOpen && (
+                                    <div className="dropdown-menu right-aligned">
+                                        {workspaces.workspaces.map(ws => (
+                                            <div
+                                                key={ws.id}
+                                                className={`dropdown-item ${defaultWorkspaceId === ws.id ? 'selected' : ''}`}
+                                                onClick={() => {
+                                                    setDefaultWorkspaceId(ws.id);
+                                                    setIsWorkspaceDropdownOpen(false);
+                                                }}
+                                            >
+                                                {defaultWorkspaceId === ws.id && (
+                                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" className="check-icon">
+                                                        <path d="M20 6L9 17L4 12" stroke="#7A1ECB" strokeWidth="2" strokeLinecap="round"/>
+                                                    </svg>
+                                                )}
+                                                {ws.name || ws.id}
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+
                         {/* Log Out */}
                         <div
                             className="logout-item"
@@ -688,89 +764,6 @@ export default function ProfilePage() {
                             <button className="save-button" onClick={handleSave} disabled={isSaving}>
                                 {isSaving ? t.saving : t.saveChanges}
                             </button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            {/* Deuxième ligne avec Settings Card */}
-            <div className="cards-row">
-                <div className="card settings-card">
-                    <div className="card-content">
-                        {/* Language avec dropdown */}
-                        <div className="field">
-                            <div className="field-label">{t.languageLabel}</div>
-                            <div className="dropdown" ref={languageDropdownRef}>
-                                <div
-                                    className="dropdown-trigger"
-                                    onClick={() => setIsLanguageDropdownOpen(!isLanguageDropdownOpen)}
-                                >
-                                    <span>{selectedLanguage}</span>
-                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                                        <path d="M7 10L12 15L17 10" stroke="#8c8c8c" strokeWidth="2" strokeLinecap="round"/>
-                                    </svg>
-                                </div>
-                                {isLanguageDropdownOpen && (
-                                    <div className="dropdown-menu right-aligned">
-                                        {languageOptions.map(lang => (
-                                            <div
-                                                key={lang.value}
-                                                className={`dropdown-item ${locale === lang.value ? 'selected' : ''}`}
-                                                onClick={() => handleLanguageSelect(lang.value, lang.label)}
-                                            >
-                                                {locale === lang.value && (
-                                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" className="check-icon">
-                                                        <path d="M20 6L9 17L4 12" stroke="#7A1ECB" strokeWidth="2" strokeLinecap="round"/>
-                                                    </svg>
-                                                )}
-                                                {lang.label}
-                                            </div>
-                                        ))}
-                                    </div>
-                                )}
-                            </div>
-                        </div>
-
-                        {/* Espace de travail par défaut - avec icône à côté */}
-                        <div className="field">
-                            <div className="field-label with-icon">
-                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                    <path d="M20 21C20 19.6044 20 18.9067 19.8278 18.3389C19.44 17.0605 18.4395 16.06 17.1611 15.6722C16.5933 15.5 15.8956 15.5 14.5 15.5H9.5C8.10444 15.5 7.40665 15.5 6.83886 15.6722C5.56045 16.06 4.56004 17.0605 4.17224 18.3389C4 18.9067 4 19.6044 4 21M16.5 7.5C16.5 9.98528 14.4853 12 12 12C9.51472 12 7.5 9.98528 7.5 7.5C7.5 5.01472 9.51472 3 12 3C14.4853 3 16.5 5.01472 16.5 7.5Z" stroke="black" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                                </svg>
-                                {t.defaultWorkspaceLabel}
-                            </div>
-                            <div className="dropdown" ref={workspaceDropdownRef}>
-                                <div
-                                    className="dropdown-trigger"
-                                    onClick={() => setIsWorkspaceDropdownOpen(!isWorkspaceDropdownOpen)}
-                                >
-                                    <span>{getSelectedWorkspaceLabel()}</span>
-                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                                        <path d="M7 10L12 15L17 10" stroke="#8c8c8c" strokeWidth="2" strokeLinecap="round"/>
-                                    </svg>
-                                </div>
-                                {isWorkspaceDropdownOpen && (
-                                    <div className="dropdown-menu right-aligned">
-                                        {workspaces.workspaces.map(ws => (
-                                            <div
-                                                key={ws.id}
-                                                className={`dropdown-item ${defaultWorkspaceId === ws.id ? 'selected' : ''}`}
-                                                onClick={() => {
-                                                    setDefaultWorkspaceId(ws.id);
-                                                    setIsWorkspaceDropdownOpen(false);
-                                                }}
-                                            >
-                                                {defaultWorkspaceId === ws.id && (
-                                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" className="check-icon">
-                                                        <path d="M20 6L9 17L4 12" stroke="#7A1ECB" strokeWidth="2" strokeLinecap="round"/>
-                                                    </svg>
-                                                )}
-                                                {ws.name || ws.id}
-                                            </div>
-                                        ))}
-                                    </div>
-                                )}
-                            </div>
                         </div>
                     </div>
                 </div>
