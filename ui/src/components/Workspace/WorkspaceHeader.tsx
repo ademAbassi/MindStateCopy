@@ -404,15 +404,15 @@ export default function WorkspaceHeader({
                             onClick={handleAgentButtonClick}
                             style={{
                                 display: "flex",
-                                padding: "12px 20px",
+                                padding: "10px 16px",
                                 justifyContent: "center",
                                 alignItems: "center",
-                                gap: 8,
+                                gap: 6,
                                 borderRadius: 32,
                                 background: "#7C3AED",
                                 border: "none",
                                 color: "#FFF",
-                                fontSize: 16,
+                                fontSize: 15,
                                 fontWeight: 600,
                                 cursor: "pointer",
                             }}
@@ -517,15 +517,15 @@ export default function WorkspaceHeader({
                         disabled={uploading}
                         style={{
                             display: "flex",
-                            padding: "12px 20px",
+                            padding: "10px 16px",
                             justifyContent: "center",
                             alignItems: "center",
-                            gap: 8,
+                            gap: 6,
                             borderRadius: 32,
                             background: "var(--app-hover, #FAFAFA)",
                             border: "1px solid var(--app-border, #D9D9D9)",
                             color: "var(--app-text, #454545)",
-                            fontSize: 16,
+                            fontSize: 15,
                             fontWeight: 600,
                             cursor: "pointer",
                             opacity: uploading ? 0.6 : 1,

@@ -144,7 +144,7 @@ export default function WorkspaceDashboard() {
     return (
         <div style={{width: "100%", minHeight: "100dvh"}}>
             {view === "dashboard" ? (
-                <>
+                <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
                     <WorkspaceHeader
                         workspace={workspace}
                         loadingWs={loadingWs}
@@ -158,7 +158,7 @@ export default function WorkspaceDashboard() {
                         fileInputRef={fileInputRef}
                     />
                     <WorkspaceDetail ref={workspaceDetailRef} onStartChat={handleStartChat}/>
-                </>
+                </div>
             ) : (
                 <ChatInterface
                     key={chatContext.conversationId || "new-chat"} // Added key to force remount when conversation changes
