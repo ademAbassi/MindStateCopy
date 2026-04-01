@@ -657,3 +657,109 @@
         min-height: 400px;
     }
 }
+/* ── Bouton collapse/expand de la sidebar des teams (même taille que Sidebar principal) ── */
+.sidebar-collapse-btn {
+    display: flex;
+    padding: 8px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+    border: 1px solid #F0F0F0;
+    background: #FFF;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    align-self: flex-end;
+    flex-shrink: 0;
+    margin-top: 4px;
+    width: 40px;
+    height: 40px;
+}
+
+.team-builder-sidebar.collapsed .sidebar-collapse-btn {
+    align-self: center;
+    width: 40px;
+    height: 40px;
+}
+
+.sidebar-collapse-btn:hover {
+    background: #F9FAFB;
+    border-color: #7C3AED;
+}
+
+.sidebar-collapse-btn svg {
+    width: 24px;
+    height: 24px;
+    transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+[data-theme="dark"] .sidebar-collapse-btn {
+    background: #1a1a2e;
+    border-color: #2d2d44;
+}
+
+[data-theme="dark"] .sidebar-collapse-btn:hover {
+    background: #252540;
+    border-color: #a78bfa;
+}
+
+/* ── Adaptation du bouton "Nouvelle Team" en mode collapsed ── */
+.team-builder-new-btn.collapsed {
+    width: 48px;
+    height: 48px;
+    padding: 12px;
+    justify-content: center;
+    align-items: center;
+    gap: 0;
+    margin: 0 auto;
+}
+
+.team-builder-new-btn.collapsed svg {
+    width: 20px;
+    height: 20px;
+}
+
+/* ── Sidebar collapsed state ── */
+.team-builder-sidebar.collapsed {
+    width: 80px;
+    min-width: 80px;
+}
+
+.team-builder-sidebar.collapsed .team-builder-sidebar-header {
+    padding: 16px 8px;
+    align-items: center;
+}
+
+.team-builder-sidebar.collapsed .team-builder-sidebar-title span {
+    display: none;
+}
+
+.team-builder-sidebar.collapsed .team-builder-sidebar-title svg {
+    margin: 0 auto;
+}
+
+.team-builder-sidebar.collapsed .team-builder-team-item {
+    justify-content: center;
+    padding: 8px;
+    width: 48px;
+    height: 48px;
+    margin: 0 auto;
+}
+
+.team-builder-sidebar.collapsed .team-item-icon {
+    margin: 0 auto;
+}
+
+.team-builder-sidebar.collapsed .team-item-info {
+    display: none;
+}
+
+.team-builder-sidebar.collapsed .team-builder-team-list {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+}
+
+.team-builder-sidebar.collapsed .team-builder-empty {
+    display: none;
+}

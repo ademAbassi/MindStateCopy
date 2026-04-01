@@ -152,6 +152,8 @@ const AgentTeamBuilderInner: React.FC = () => {
     const [showCreateModal, setShowCreateModal] = useState(false);
     const [newTeamName, setNewTeamName] = useState("");
     const [newTeamDesc, setNewTeamDesc] = useState("");
+    const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+    const [tooltip, setTooltip] = useState<{text: string; top: number; left: number} | null>(null);
 
     // React Flow state
     const [nodes, setNodes, onNodesChange] = useNodesState([]);
@@ -347,26 +349,37 @@ const AgentTeamBuilderInner: React.FC = () => {
         );
     }, [customAgents, agentSearch]);
 
+    // Tooltip handlers
+    const handleTooltipEnter = (e: React.MouseEvent, text: string) => {
+        if (!sidebarCollapsed) return;
+        const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+        setTooltip({ text, top: rect.top + rect.height / 2, left: rect.right + 12 });
+    };
+
+    const handleTooltipLeave = () => setTooltip(null);
+
     return (
         <div className="team-builder">
             {/* LEFT: Team list */}
-            <div className="team-builder-sidebar">
+            <div className={`team-builder-sidebar ${sidebarCollapsed ? "collapsed" : ""}`}>
                 <div className="team-builder-sidebar-header">
                     <div className="team-builder-sidebar-title">
                         <Network size={20} />
-                        <span>{t.title}</span>
+                        {!sidebarCollapsed && <span>{t.title}</span>}
                     </div>
                     <button
-                        className="team-builder-new-btn"
+                        className={`team-builder-new-btn ${sidebarCollapsed ? "collapsed" : ""}`}
                         onClick={() => setShowCreateModal(true)}
+                        onMouseEnter={(e) => handleTooltipEnter(e, t.newTeam)}
+                        onMouseLeave={handleTooltipLeave}
                     >
                         <Plus size={16} />
-                        <span>{t.newTeam}</span>
+                        {!sidebarCollapsed && <span>{t.newTeam}</span>}
                     </button>
                 </div>
 
                 <div className="team-builder-team-list">
-                    {teams.length === 0 && (
+                    {teams.length === 0 && !sidebarCollapsed && (
                         <div className="team-builder-empty">{t.noTeams}</div>
                     )}
                     {teams.map((team) => (
@@ -374,20 +387,39 @@ const AgentTeamBuilderInner: React.FC = () => {
                             key={team.id}
                             className={`team-builder-team-item ${selectedTeamId === team.id ? "active" : ""}`}
                             onClick={() => setSelectedTeamId(team.id)}
+                            onMouseEnter={(e) => handleTooltipEnter(e, team.name)}
+                            onMouseLeave={handleTooltipLeave}
                         >
                             <div className="team-item-icon">
                                 <Network size={16} />
                             </div>
-                            <div className="team-item-info">
-                                <div className="team-item-name">{team.name}</div>
-                                {team.member_count !== undefined && (
-                                    <div className="team-item-count">
-                                        {team.member_count} agent{team.member_count !== 1 ? "s" : ""}
-                                    </div>
-                                )}
-                            </div>
+                            {!sidebarCollapsed && (
+                                <div className="team-item-info">
+                                    <div className="team-item-name">{team.name}</div>
+                                    {team.member_count !== undefined && (
+                                        <div className="team-item-count">
+                                            {team.member_count} agent{team.member_count !== 1 ? "s" : ""}
+                                        </div>
+                                    )}
+                                </div>
+                            )}
                         </div>
                     ))}
+                </div>
+
+                {/* Bouton collapse/expand de la sidebar */}
+                <div className="sidebar-collapse-btn" onClick={() => setSidebarCollapsed(!sidebarCollapsed)}>
+                    <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="20"
+                        height="20"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        style={{ transform: sidebarCollapsed ? 'rotate(180deg)' : 'rotate(0deg)' }}
+                    >
+                        <path d="M11 7L6 12L11 17" stroke="#7C3AED" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                        <path d="M17 7L12 12L17 17" stroke="#7C3AED" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                    </svg>
                 </div>
             </div>
 
@@ -502,6 +534,29 @@ const AgentTeamBuilderInner: React.FC = () => {
                     <div className="team-builder-drag-hint">{t.dragHint}</div>
                 )}
             </div>
+
+            {/* Tooltip pour mode collapsed */}
+            {tooltip && (
+                <div style={{
+                    position: 'fixed',
+                    top: tooltip.top,
+                    left: tooltip.left,
+                    transform: 'translateY(-50%)',
+                    background: '#fff',
+                    color: '#7C3AED',
+                    fontSize: '13px',
+                    fontWeight: 500,
+                    padding: '6px 12px',
+                    borderRadius: '8px',
+                    border: '1px solid #F0F0F0',
+                    boxShadow: '0px 4px 12px rgba(0, 0, 0, 0.08)',
+                    whiteSpace: 'nowrap' as const,
+                    zIndex: 9999,
+                    pointerEvents: 'none' as const,
+                }}>
+                    {tooltip.text}
+                </div>
+            )}
 
             {/* Create Modal */}
             {showCreateModal && (
