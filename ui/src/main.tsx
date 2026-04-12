@@ -21,10 +21,25 @@ keycloak
     console.log("🔑 KC authenticated:", authenticated);
     console.log("🔑 KC token:", keycloak.token?.slice(0, 20));
 
-    // 🚀 OPTIONAL: refresh token every minute
+    // Refresh token proactively — every 30s, refresh if expiring within 120s.
+    // Also handles browser tab waking from background (setInterval may be throttled).
     setInterval(() => {
-      keycloak.updateToken(30);
-    }, 60000);
+      keycloak
+        .updateToken(120)
+        .catch(() => {
+          console.warn("Token refresh failed — redirecting to login");
+          keycloak.login();
+        });
+    }, 30000);
+
+    // Refresh token immediately when tab becomes visible again
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && keycloak.authenticated) {
+        keycloak
+          .updateToken(120)
+          .catch(() => keycloak.login());
+      }
+    });
 
     // 🚀 NOW render React
     ReactDOM.createRoot(document.getElementById("root") as HTMLElement)

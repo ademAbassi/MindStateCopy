@@ -237,24 +237,38 @@ class KeycloakIntrospectionMiddleware(BaseHTTPMiddleware):
             f"/protocol/openid-connect/token/introspect"
         )
 
-        try:
-            resp = requests.post(
-                introspect_url,
-                data={"token": token},
-                auth=(INTROSPECT_ID, INTROSPECT_SECRET),
-                timeout=5
-            )
-        except Exception as e:
+        # ── Token introspection with retry ──────────────────────────────
+        resp = None
+        for _attempt in range(2):
+            try:
+                resp = requests.post(
+                    introspect_url,
+                    data={"token": token},
+                    auth=(INTROSPECT_ID, INTROSPECT_SECRET),
+                    timeout=5,
+                )
+                break
+            except Exception as e:
+                log.error(
+                    "[AUTH] Introspection request failed (attempt %d): %s — url=%s",
+                    _attempt + 1, e, introspect_url,
+                )
+
+        if resp is None:
+            log.error("[AUTH] Introspection unreachable after retries for path=%s", path)
             return JSONResponse(
-                {"detail": f"Introspection error: {str(e)}"},
-                status_code=401
+                {"detail": "Keycloak introspection unreachable"},
+                status_code=503,
             )
 
         if resp.status_code == 200:
             data = resp.json()
         else:
-            # Fallback path for environments where client credentials drift.
-            # userinfo validates the bearer token directly without introspection client auth.
+            log.warning(
+                "[AUTH] Introspection returned status=%s for path=%s, trying userinfo fallback",
+                resp.status_code, path,
+            )
+            # Fallback: userinfo validates the bearer token directly
             userinfo_url = (
                 f"{KEYCLOAK_URL}/realms/{KEYCLOAK_REALM}"
                 f"/protocol/openid-connect/userinfo"
@@ -266,32 +280,42 @@ class KeycloakIntrospectionMiddleware(BaseHTTPMiddleware):
                     timeout=5,
                 )
             except Exception as e:
+                log.error("[AUTH] Userinfo also failed: %s", e)
                 return JSONResponse(
                     {"detail": f"Introspection failed and userinfo error: {str(e)}"},
-                    status_code=401,
+                    status_code=503,
                 )
 
             if userinfo_resp.status_code != 200:
+                log.warning(
+                    "[AUTH] Userinfo returned status=%s for path=%s",
+                    userinfo_resp.status_code, path,
+                )
                 return JSONResponse(
                     {"detail": "Introspection failed"},
-                    status_code=401
+                    status_code=401,
                 )
 
             token_claims = _decode_jwt_payload(token)
             userinfo_claims = userinfo_resp.json()
             data = {**token_claims, **userinfo_claims, "active": True}
             log.warning(
-                "Introspection failed with status=%s; used userinfo fallback for path=%s",
-                resp.status_code,
-                path,
+                "[AUTH] Used userinfo fallback for path=%s (introspect status=%s)",
+                path, resp.status_code,
             )
 
-        #log.info("introspection data : %s", data)
-
         if not data.get("active"):
+            token_claims = _decode_jwt_payload(token)
+            log.warning(
+                "[AUTH] Token inactive for user=%s email=%s path=%s — exp=%s",
+                token_claims.get("sub", "?"),
+                token_claims.get("email", "?"),
+                path,
+                token_claims.get("exp", "?"),
+            )
             return JSONResponse(
                 {"detail": "Token inactive"},
-                status_code=401
+                status_code=401,
             )
 
         # =========================

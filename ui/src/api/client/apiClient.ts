@@ -7,11 +7,15 @@ export const apiClient = axios.create({
   baseURL: import.meta.env.VITE_AI_URL,
 });
 
-// Automatically attach Keycloak token to ALL requests
-apiClient.interceptors.request.use((config) => {
-  console.log("🚀 Axios Request →", config.url);
-  console.log("🚀 token →", keycloak.token);
-  if (keycloak.authenticated && keycloak.token) {
+// Automatically refresh & attach Keycloak token to ALL requests
+apiClient.interceptors.request.use(async (config) => {
+  if (keycloak.authenticated) {
+    try {
+      await keycloak.updateToken(60);
+    } catch {
+      keycloak.login();
+      return Promise.reject(new Error("Token refresh failed"));
+    }
     config.headers = config.headers || {};
     config.headers.Authorization = `Bearer ${keycloak.token}`;
   }
