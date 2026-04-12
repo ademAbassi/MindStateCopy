@@ -10,6 +10,7 @@ import {getUser} from "../api/users";
 import {useKeycloakUser} from "../auth/KeycloakProvider";
 import {User} from "../types";
 import {useThemeContext} from "../hooks/ThemeContext";
+import {useDesignModeContext} from "../hooks/DesignModeContext";
 import ConversationPanel from "./Sidebar/ConversationPanel";
 import {useConversationSidebar} from "../contexts/ConversationSidebarContext";
 
@@ -26,6 +27,7 @@ const Sidebar: React.FC = () => {
     const [showLanguageDropdown, setShowLanguageDropdown] = useState(false);
     const [selectedLanguage, setSelectedLanguage] = useState<string>("Français");
     const { theme, toggleTheme } = useThemeContext();
+    const { designMode, toggleDesignMode } = useDesignModeContext();
 
     const { isConversationRoute } = useConversationSidebar();
 
@@ -260,7 +262,7 @@ const Sidebar: React.FC = () => {
                 logout: "Logout",
                 conversations: "Conversations",
                 workspaces: "Workspaces",
-                agents: "Agents",
+                agents: "Catalogue",
                 agentTeams: "Agent Teams",
                 translator: "AI Translator",
                 admin: "Admin",
@@ -276,7 +278,7 @@ const Sidebar: React.FC = () => {
                 logout: "Cerrar sesión",
                 conversations: "Conversaciones",
                 workspaces: "Espacios de trabajo",
-                agents: "Agentes",
+                agents: "Catálogo",
                 agentTeams: "Teams de Agentes",
                 translator: "Traductor IA",
                 admin: "Admin",
@@ -292,7 +294,7 @@ const Sidebar: React.FC = () => {
                 logout: "Abmelden",
                 conversations: "Konversationen",
                 workspaces: "Arbeitsbereiche",
-                agents: "Agenten",
+                agents: "Katalog",
                 agentTeams: "Agenten-Teams",
                 translator: "KI-Übersetzer",
                 admin: "Admin",
@@ -308,7 +310,7 @@ const Sidebar: React.FC = () => {
                 logout: "Déconnexion",
                 conversations: "Conversations",
                 workspaces: "Espaces de travail",
-                agents: "Agents",
+                agents: "Catalogue",
                 agentTeams: "Teams d'Agents",
                 translator: "Traducteur IA",
                 admin: "Admin",
@@ -521,6 +523,37 @@ const Sidebar: React.FC = () => {
                                             </div>
                                         </div>
 
+                                        {/* Design Mode Toggle — Nouveau design v2 */}
+                                        <div className="dropdown-item" onClick={toggleDesignMode} style={{ justifyContent: 'space-between' }}>
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                                                    <rect x="3" y="3" width="18" height="18" rx="2"/>
+                                                    <path d="M3 9h18"/>
+                                                    <path d="M9 21V9"/>
+                                                </svg>
+                                                <span style={{ fontSize: 13 }}>
+                                                    {designMode === 'new' ? 'Design Classique' : 'Nouveau Design'}
+                                                </span>
+                                                {designMode === 'new' && (
+                                                    <span style={{ fontSize: 9, fontWeight: 700, background: 'linear-gradient(135deg, #7C3AED, #A855F7)', color: 'white', padding: '1px 6px', borderRadius: 6, letterSpacing: 0.5, textTransform: 'uppercase' as const }}>ACTIF</span>
+                                                )}
+                                            </div>
+                                            <div style={{
+                                                width: 40, height: 22, borderRadius: 11,
+                                                background: designMode === 'new' ? '#8B5CF6' : '#d1d5db',
+                                                position: 'relative', transition: 'background 0.3s ease',
+                                                flexShrink: 0
+                                            }}>
+                                                <div style={{
+                                                    width: 18, height: 18, borderRadius: '50%',
+                                                    background: '#fff', position: 'absolute', top: 2,
+                                                    left: designMode === 'new' ? 20 : 2,
+                                                    transition: 'left 0.3s ease',
+                                                    boxShadow: '0 1px 3px rgba(0,0,0,0.2)'
+                                                }}/>
+                                            </div>
+                                        </div>
+
                                         <div className="dropdown-item logout-item" onClick={handleLogout}>
                                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"
                                                  viewBox="0 0 24 24" fill="none">
@@ -692,7 +725,8 @@ const Sidebar: React.FC = () => {
                             <span>{translatedText.workspaces}</span>
                         </Link>}
 
-                        {showInternalFeatures && <Link to="/agents" className={`sidebar-link ${isActive("/agents") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.agents)} onMouseLeave={handleTooltipLeave}>
+                        {/* Catalogue Agents — visible pour tous les plans Pro+ */}
+                        {isPro && <Link to="/agents" className={`sidebar-link ${isActive("/agents") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.agents)} onMouseLeave={handleTooltipLeave}>
                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
                                  fill="none" className="nav-icon">
                                 <g clipPath="url(#clip0_82_1747)">

@@ -8,6 +8,7 @@ import {
 } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { ThemeProvider } from "./hooks/ThemeContext";
+import { DesignModeProvider } from "./hooks/DesignModeContext";
 import WorkspaceDashboard from "./components/Workspace/WorkspaceDashboard";
 import ConfigForm from "./components/Agent/ConfigForm";
 import WorkspacesInterface from "./components/Workspace/WorkspaceInterface";
@@ -503,13 +504,15 @@ const AnimatedRoutes: React.FC = () => {
 
 function App() {
   return (
-    <ThemeProvider>
-      <Router>
-        <RequireDefaultWorkspace>
-          <AnimatedRoutes />
-        </RequireDefaultWorkspace>
-      </Router>
-    </ThemeProvider>
+    <DesignModeProvider>
+      <ThemeProvider>
+        <Router>
+          <RequireDefaultWorkspace>
+            <AnimatedRoutes />
+          </RequireDefaultWorkspace>
+        </Router>
+      </ThemeProvider>
+    </DesignModeProvider>
   );
 }
 

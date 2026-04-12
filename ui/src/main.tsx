@@ -6,6 +6,7 @@ import keycloak from "./auth/keycloak";
 import { KeycloakProvider } from "./auth/KeycloakProvider";
 import "../index.css";
 import "./dark-mode-overrides.css";
+import "./styles/design-mode-new.css";
 import "leaflet/dist/leaflet.css";
 
 
