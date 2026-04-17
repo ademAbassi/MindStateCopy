@@ -1,121 +1,129 @@
 /**
- * MindState — New Design v2
- * Activé quand html[data-design-mode="new"]
+ * MindState — New Design v2 — Dust-inspired
  *
- * Sélecteurs chirurgicaux : uniquement les classes réelles de l'app.
- * Zéro wildcard [class*="..."] sauf cas justifié.
- * !important utilisé uniquement pour écraser dark-mode-overrides.css.
+ * Direction : dark sidebar + main content light/blanc, ultra clean, B2B premium
+ * Références : dust.tt, Linear, Vercel dashboard
+ *
+ * Activé quand html[data-design-mode="new"]
  */
 
 /* ============================================================
-   1. VARIABLES GLOBALES (sur html seulement, pas sur *)
+   1. VARIABLES
    ============================================================ */
 html[data-design-mode="new"] {
-    --nd-bg-root:        #09090B;
-    --nd-bg-surface:     #0E0E14;
-    --nd-bg-elevated:    #141420;
-    --nd-bg-card:        #16161F;
-    --nd-bg-hover:       rgba(139, 92, 246, 0.07);
-    --nd-bg-active:      rgba(139, 92, 246, 0.14);
-    --nd-bg-input:       #1A1A26;
+    /* Sidebar */
+    --nd-sidebar-bg:       #111118;
+    --nd-sidebar-border:   #222230;
+    --nd-sidebar-hover:    rgba(255,255,255,0.06);
+    --nd-sidebar-active:   rgba(139, 92, 246, 0.15);
+    --nd-sidebar-text:     #9898B0;
+    --nd-sidebar-text-active: #E0E0F0;
 
-    --nd-border:         #252533;
-    --nd-border-light:   #32324A;
-    --nd-border-focus:   #8B5CF6;
+    /* Main content — light */
+    --nd-main-bg:          #FFFFFF;
+    --nd-main-bg-subtle:   #F7F7F8;
+    --nd-surface:          #FFFFFF;
+    --nd-surface-hover:    #F4F4F6;
 
-    --nd-accent:         #8B5CF6;
-    --nd-accent-light:   #A78BFA;
-    --nd-accent-dark:    #7C3AED;
-    --nd-accent-glow:    rgba(139, 92, 246, 0.30);
-    --nd-gradient:       linear-gradient(135deg, #8B5CF6 0%, #7C3AED 100%);
-    --nd-gradient-hover: linear-gradient(135deg, #9D6EF8 0%, #8B5CF6 100%);
+    /* Borders */
+    --nd-border:           #E5E5EA;
+    --nd-border-strong:    #D1D1D8;
 
-    --nd-text-primary:   #F0F0F5;
-    --nd-text-secondary: #9898B0;
-    --nd-text-muted:     #5E5E78;
-    --nd-text-link:      #A78BFA;
+    /* Accent violet */
+    --nd-accent:           #7C3AED;
+    --nd-accent-light:     #8B5CF6;
+    --nd-accent-soft:      #EDE9FE;
+    --nd-accent-glow:      rgba(124, 58, 237, 0.18);
+    --nd-gradient:         linear-gradient(135deg, #7C3AED 0%, #6D28D9 100%);
+    --nd-gradient-hover:   linear-gradient(135deg, #8B5CF6 0%, #7C3AED 100%);
 
-    --nd-success:        #10B981;
-    --nd-warning:        #F59E0B;
-    --nd-error:          #EF4444;
+    /* Text */
+    --nd-text-primary:     #111118;
+    --nd-text-secondary:   #52525B;
+    --nd-text-muted:       #A1A1AA;
+    --nd-text-placeholder: #C4C4CC;
 
-    --nd-shadow-sm:  0 1px 3px rgba(0,0,0,0.4);
-    --nd-shadow-md:  0 4px 12px rgba(0,0,0,0.5);
-    --nd-shadow-lg:  0 8px 24px rgba(0,0,0,0.6);
-    --nd-shadow-xl:  0 20px 40px rgba(0,0,0,0.7);
+    /* Status */
+    --nd-success:          #059669;
+    --nd-warning:          #D97706;
+    --nd-error:            #DC2626;
 
+    /* Shadows — très subtiles */
+    --nd-shadow-xs:  0 1px 2px rgba(0,0,0,0.04);
+    --nd-shadow-sm:  0 1px 4px rgba(0,0,0,0.06), 0 0 0 1px rgba(0,0,0,0.04);
+    --nd-shadow-md:  0 4px 16px rgba(0,0,0,0.08), 0 0 0 1px rgba(0,0,0,0.04);
+    --nd-shadow-lg:  0 8px 32px rgba(0,0,0,0.12), 0 0 0 1px rgba(0,0,0,0.04);
+
+    /* Radius */
     --nd-radius-sm:  6px;
     --nd-radius-md:  10px;
     --nd-radius-lg:  14px;
     --nd-radius-xl:  18px;
 
-    --nd-ease:       cubic-bezier(0.4, 0, 0.2, 1);
-    --nd-fast:       150ms;
-    --nd-base:       200ms;
-    --nd-slow:       300ms;
+    /* Transitions */
+    --nd-ease:   cubic-bezier(0.4, 0, 0.2, 1);
+    --nd-fast:   150ms;
+    --nd-base:   200ms;
 }
 
 /* ============================================================
-   2. BASE — BODY & LAYOUT
+   2. BASE
    ============================================================ */
 html[data-design-mode="new"] body {
-    background-color: var(--nd-bg-root) !important;
+    background: var(--nd-main-bg) !important;
     color: var(--nd-text-primary) !important;
 }
 
 html[data-design-mode="new"] .layout-content-wrapper {
-    background: var(--nd-bg-root) !important;
+    background: var(--nd-main-bg) !important;
 }
 
 html[data-design-mode="new"] main {
-    background: var(--nd-bg-root) !important;
+    background: var(--nd-main-bg) !important;
 }
 
 /* ============================================================
-   3. SIDEBAR PRINCIPALE
+   3. SIDEBAR — DARK
    ============================================================ */
 html[data-design-mode="new"] .sidebar {
-    background: var(--nd-bg-surface) !important;
-    border: 1px solid var(--nd-border) !important;
+    background: var(--nd-sidebar-bg) !important;
+    border: 1px solid var(--nd-sidebar-border) !important;
     border-radius: 16px !important;
+    box-shadow: none !important;
 }
 
 /* Logo */
-html[data-design-mode="new"] .sidebar-logo-container {
-    border-color: transparent !important;
-    background: transparent !important;
-}
-
 html[data-design-mode="new"] .intelligo-logo-name {
-    color: var(--nd-text-primary) !important;
+    color: #EDEDF5 !important;
 }
 
 html[data-design-mode="new"] .intelligo-logo-dot {
-    color: var(--nd-accent) !important;
+    color: #8B5CF6 !important;
 }
 
 html[data-design-mode="new"] .intelligo-logo-by {
-    color: var(--nd-text-muted) !important;
+    color: #6666808 !important;
+    color: rgba(160,160,190,0.6) !important;
 }
 
-/* Profile container */
+/* Profile */
 html[data-design-mode="new"] .user-profile-container {
-    background: var(--nd-bg-elevated) !important;
-    border-color: var(--nd-border) !important;
+    background: rgba(255,255,255,0.05) !important;
+    border-color: var(--nd-sidebar-border) !important;
     transition: all var(--nd-base) var(--nd-ease) !important;
 }
 
 html[data-design-mode="new"] .user-profile-container:hover {
-    background: var(--nd-bg-hover) !important;
-    border-color: var(--nd-accent) !important;
+    background: var(--nd-sidebar-hover) !important;
+    border-color: rgba(139,92,246,0.4) !important;
 }
 
 html[data-design-mode="new"] .user-name {
-    color: var(--nd-text-primary) !important;
+    color: #EDEDF5 !important;
 }
 
 html[data-design-mode="new"] .user-role {
-    color: var(--nd-text-muted) !important;
+    color: var(--nd-sidebar-text) !important;
 }
 
 html[data-design-mode="new"] .user-avatar {
@@ -123,52 +131,40 @@ html[data-design-mode="new"] .user-avatar {
     box-shadow: 0 0 0 2px rgba(139,92,246,0.3) !important;
 }
 
-/* ============================================================
-   4. SIDEBAR — NAV LINKS
-   ============================================================ */
-html[data-design-mode="new"] .sidebar-nav {
-    gap: 2px !important;
-}
-
+/* Nav links */
 html[data-design-mode="new"] .sidebar-link {
-    color: var(--nd-text-secondary) !important;
+    color: var(--nd-sidebar-text) !important;
     border-radius: var(--nd-radius-md) !important;
-    transition: all var(--nd-base) var(--nd-ease) !important;
-    position: relative !important;
+    transition: all var(--nd-fast) var(--nd-ease) !important;
 }
 
 html[data-design-mode="new"] .sidebar-link:hover {
-    background: var(--nd-bg-hover) !important;
-    color: var(--nd-text-primary) !important;
+    background: var(--nd-sidebar-hover) !important;
+    color: #EDEDF5 !important;
 }
 
 html[data-design-mode="new"] .sidebar-link.active {
-    background: var(--nd-bg-active) !important;
-    color: var(--nd-accent-light) !important;
-    border-left: 2px solid var(--nd-accent) !important;
-}
-
-html[data-design-mode="new"] .sidebar-link.active .nav-icon {
-    color: var(--nd-accent-light) !important;
-    stroke: var(--nd-accent-light) !important;
+    background: var(--nd-sidebar-active) !important;
+    color: #C4B5FD !important;
+    border-left: 2px solid #8B5CF6 !important;
 }
 
 html[data-design-mode="new"] .sidebar-link svg path,
 html[data-design-mode="new"] .sidebar-link svg line,
 html[data-design-mode="new"] .sidebar-link svg circle,
-html[data-design-mode="new"] .sidebar-link svg polyline {
+html[data-design-mode="new"] .sidebar-link svg polyline,
+html[data-design-mode="new"] .sidebar-link svg rect {
     stroke: currentColor !important;
 }
 
-/* Dashboard link expanded */
 html[data-design-mode="new"] .dashboard-link.expanded {
-    background: var(--nd-bg-active) !important;
-    border-color: var(--nd-border-light) !important;
-    color: var(--nd-accent-light) !important;
-    box-shadow: var(--nd-shadow-sm) !important;
+    background: var(--nd-sidebar-active) !important;
+    border-color: rgba(139,92,246,0.3) !important;
+    color: #C4B5FD !important;
+    box-shadow: none !important;
 }
 
-/* Create agent button */
+/* Create agent btn */
 html[data-design-mode="new"] .create-agent-btn {
     background: var(--nd-gradient) !important;
     border: none !important;
@@ -190,114 +186,74 @@ html[data-design-mode="new"] .create-text {
 
 /* Collapse toggle */
 html[data-design-mode="new"] .sidebar-collapse-toggle {
-    background: var(--nd-bg-elevated) !important;
-    border: 1px solid var(--nd-border) !important;
+    background: rgba(255,255,255,0.05) !important;
+    border: 1px solid var(--nd-sidebar-border) !important;
     border-radius: var(--nd-radius-md) !important;
-    transition: all var(--nd-base) var(--nd-ease) !important;
 }
 
 html[data-design-mode="new"] .sidebar-collapse-toggle:hover {
-    background: var(--nd-bg-hover) !important;
-    border-color: var(--nd-accent) !important;
-}
-
-/* Splitter */
-html[data-design-mode="new"] .sidebar-splitter {
-    background: var(--nd-border) !important;
-}
-
-html[data-design-mode="new"] .sidebar-splitter:hover,
-html[data-design-mode="new"] .sidebar-splitter__handle {
-    background: var(--nd-accent) !important;
+    background: var(--nd-sidebar-hover) !important;
+    border-color: rgba(139,92,246,0.4) !important;
 }
 
 /* ============================================================
-   5. PROFILE DROPDOWN
+   4. PROFILE DROPDOWN — Dark (flottant sur la sidebar)
    ============================================================ */
-html[data-design-mode="new"] .profile-dropdown {
-    background: transparent !important;
-}
-
 html[data-design-mode="new"] .profile-dropdown-container {
-    background: var(--nd-bg-elevated) !important;
-    border: 1px solid var(--nd-border) !important;
+    background: #1A1A26 !important;
+    border: 1px solid #2D2D3D !important;
     border-radius: var(--nd-radius-lg) !important;
-    box-shadow: var(--nd-shadow-xl) !important;
-    backdrop-filter: blur(20px) !important;
-}
-
-html[data-design-mode="new"] .dropdown-content {
-    background: transparent !important;
+    box-shadow: 0 16px 48px rgba(0,0,0,0.4) !important;
 }
 
 html[data-design-mode="new"] .dropdown-item {
-    color: var(--nd-text-secondary) !important;
+    color: #9898B0 !important;
     border-radius: var(--nd-radius-sm) !important;
     transition: all var(--nd-fast) var(--nd-ease) !important;
 }
 
 html[data-design-mode="new"] .dropdown-item:hover {
-    background: var(--nd-bg-hover) !important;
-    color: var(--nd-text-primary) !important;
-}
-
-html[data-design-mode="new"] .dropdown-item svg path,
-html[data-design-mode="new"] .dropdown-item svg g path {
-    stroke: var(--nd-text-secondary) !important;
-}
-
-html[data-design-mode="new"] .dropdown-item:hover svg path,
-html[data-design-mode="new"] .dropdown-item:hover svg g path {
-    stroke: var(--nd-text-primary) !important;
-}
-
-html[data-design-mode="new"] .dropdown-item.logout-item svg path {
-    stroke: var(--nd-error) !important;
-}
-
-html[data-design-mode="new"] .dropdown-header {
-    color: var(--nd-text-muted) !important;
-    border-bottom-color: var(--nd-border) !important;
+    background: rgba(255,255,255,0.06) !important;
+    color: #EDEDF5 !important;
 }
 
 html[data-design-mode="new"] .dropdown-item.selected {
-    background: var(--nd-bg-active) !important;
-    color: var(--nd-accent-light) !important;
+    background: rgba(139,92,246,0.15) !important;
+    color: #C4B5FD !important;
 }
 
-/* Language dropdown */
+html[data-design-mode="new"] .dropdown-header {
+    color: rgba(160,160,190,0.5) !important;
+    border-bottom-color: #2D2D3D !important;
+}
+
 html[data-design-mode="new"] .language-dropdown {
-    background: var(--nd-bg-elevated) !important;
-    border: 1px solid var(--nd-border) !important;
+    background: #1A1A26 !important;
+    border: 1px solid #2D2D3D !important;
     border-radius: var(--nd-radius-lg) !important;
-    box-shadow: var(--nd-shadow-xl) !important;
+    box-shadow: 0 16px 48px rgba(0,0,0,0.4) !important;
 }
 
 /* ============================================================
-   6. CONVERSATION PANEL (dans la sidebar)
+   5. CONVERSATION PANEL (dans sidebar)
    ============================================================ */
-html[data-design-mode="new"] .conversation-panel {
-    background: transparent !important;
-}
-
 html[data-design-mode="new"] .conversation-panel__search {
-    background: var(--nd-bg-input) !important;
-    border: 1px solid var(--nd-border) !important;
+    background: rgba(255,255,255,0.07) !important;
+    border: 1px solid var(--nd-sidebar-border) !important;
     border-radius: var(--nd-radius-md) !important;
 }
 
 html[data-design-mode="new"] .conversation-panel__search:focus-within {
-    border-color: var(--nd-accent) !important;
-    box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.12) !important;
+    border-color: rgba(139,92,246,0.5) !important;
 }
 
 html[data-design-mode="new"] .conversation-panel__search-input {
     background: transparent !important;
-    color: var(--nd-text-primary) !important;
+    color: #EDEDF5 !important;
 }
 
 html[data-design-mode="new"] .conversation-panel__search-input::placeholder {
-    color: var(--nd-text-muted) !important;
+    color: rgba(160,160,190,0.5) !important;
 }
 
 html[data-design-mode="new"] .conversation-panel__new-btn {
@@ -306,7 +262,6 @@ html[data-design-mode="new"] .conversation-panel__new-btn {
     color: #fff !important;
     border-radius: var(--nd-radius-md) !important;
     box-shadow: 0 2px 8px var(--nd-accent-glow) !important;
-    transition: all var(--nd-base) var(--nd-ease) !important;
 }
 
 html[data-design-mode="new"] .conversation-panel__new-btn:hover {
@@ -314,69 +269,59 @@ html[data-design-mode="new"] .conversation-panel__new-btn:hover {
     transform: translateY(-1px) !important;
 }
 
-html[data-design-mode="new"] .conversation-panel__group-header {
-    color: var(--nd-text-muted) !important;
-}
-
 html[data-design-mode="new"] .conversation-panel__group-title {
-    color: var(--nd-text-muted) !important;
-}
-
-html[data-design-mode="new"] .conversation-panel__group-toggle path {
-    stroke: var(--nd-text-muted) !important;
-}
-
-/* Conversation items */
-html[data-design-mode="new"] .conversation-panel__list {
-    background: transparent !important;
+    color: rgba(160,160,190,0.5) !important;
+    text-transform: uppercase !important;
+    font-size: 11px !important;
+    letter-spacing: 0.6px !important;
 }
 
 /* ============================================================
-   7. CONVERSATION HISTORY SIDEBAR
+   6. CONVERSATION HISTORY SIDEBAR
    ============================================================ */
 html[data-design-mode="new"] .conversation-history__sidebar {
-    background: var(--nd-bg-surface) !important;
-    border-right: 1px solid var(--nd-border) !important;
+    background: var(--nd-sidebar-bg) !important;
+    border-right: 1px solid var(--nd-sidebar-border) !important;
 }
 
 html[data-design-mode="new"] .conversation-history__sidebar-header {
-    background: var(--nd-bg-surface) !important;
-    border-bottom: 1px solid var(--nd-border) !important;
+    background: var(--nd-sidebar-bg) !important;
+    border-bottom: 1px solid var(--nd-sidebar-border) !important;
 }
 
 html[data-design-mode="new"] .conversation-history__sidebar-title {
-    color: var(--nd-text-primary) !important;
+    color: #EDEDF5 !important;
 }
 
 html[data-design-mode="new"] .conversation-history__sidebar-collapse-btn,
 html[data-design-mode="new"] .conversation-history__sidebar-expand-btn {
-    color: var(--nd-text-muted) !important;
+    color: var(--nd-sidebar-text) !important;
     border-radius: var(--nd-radius-sm) !important;
 }
 
 html[data-design-mode="new"] .conversation-history__sidebar-collapse-btn:hover,
 html[data-design-mode="new"] .conversation-history__sidebar-expand-btn:hover {
-    background: var(--nd-bg-hover) !important;
-    color: var(--nd-text-primary) !important;
+    background: var(--nd-sidebar-hover) !important;
+    color: #EDEDF5 !important;
 }
 
 html[data-design-mode="new"] .conversation-history__search-box {
-    background: var(--nd-bg-input) !important;
-    border: 1px solid var(--nd-border) !important;
+    background: rgba(255,255,255,0.07) !important;
+    border: 1px solid var(--nd-sidebar-border) !important;
     border-radius: var(--nd-radius-md) !important;
 }
 
 html[data-design-mode="new"] .conversation-history__search-box:focus-within {
-    border-color: var(--nd-accent) !important;
+    border-color: rgba(139,92,246,0.5) !important;
 }
 
 html[data-design-mode="new"] .conversation-history__search-input {
     background: transparent !important;
-    color: var(--nd-text-primary) !important;
+    color: #EDEDF5 !important;
 }
 
 html[data-design-mode="new"] .conversation-history__search-input::placeholder {
-    color: var(--nd-text-muted) !important;
+    color: rgba(160,160,190,0.5) !important;
 }
 
 html[data-design-mode="new"] .conversation-history__new-conversation-btn {
@@ -390,24 +335,19 @@ html[data-design-mode="new"] .conversation-history__new-conversation-btn {
 
 html[data-design-mode="new"] .conversation-history__new-conversation-btn:hover {
     background: var(--nd-gradient-hover) !important;
-    box-shadow: 0 4px 16px var(--nd-accent-glow) !important;
     transform: translateY(-1px) !important;
 }
 
-html[data-design-mode="new"] .conversation-history__group-header {
-    border-radius: var(--nd-radius-sm) !important;
-    transition: background var(--nd-fast) var(--nd-ease) !important;
-}
-
-html[data-design-mode="new"] .conversation-history__group-header:hover {
-    background: var(--nd-bg-hover) !important;
-}
-
 html[data-design-mode="new"] .conversation-history__group-title {
-    color: var(--nd-text-muted) !important;
+    color: rgba(160,160,190,0.5) !important;
     text-transform: uppercase !important;
     font-size: 11px !important;
     letter-spacing: 0.6px !important;
+}
+
+html[data-design-mode="new"] .conversation-history__group-header:hover {
+    background: var(--nd-sidebar-hover) !important;
+    border-radius: var(--nd-radius-sm) !important;
 }
 
 html[data-design-mode="new"] .conversation-history__item {
@@ -416,49 +356,42 @@ html[data-design-mode="new"] .conversation-history__item {
 }
 
 html[data-design-mode="new"] .conversation-history__item:hover {
-    background: var(--nd-bg-hover) !important;
+    background: var(--nd-sidebar-hover) !important;
 }
 
 html[data-design-mode="new"] .conversation-history__item.active {
-    background: var(--nd-bg-active) !important;
-    border-left: 2px solid var(--nd-accent) !important;
+    background: var(--nd-sidebar-active) !important;
+    border-left: 2px solid #8B5CF6 !important;
 }
 
 html[data-design-mode="new"] .conversation-history__item-title {
-    color: var(--nd-text-primary) !important;
+    color: #EDEDF5 !important;
 }
 
 html[data-design-mode="new"] .conversation-history__item-time {
-    color: var(--nd-text-muted) !important;
-}
-
-html[data-design-mode="new"] .conversation-history__item-indicator {
-    background: var(--nd-accent) !important;
+    color: rgba(160,160,190,0.5) !important;
 }
 
 html[data-design-mode="new"] .conversation-history__item-menu-btn:hover {
-    background: var(--nd-bg-hover) !important;
-    color: var(--nd-text-primary) !important;
+    background: var(--nd-sidebar-hover) !important;
 }
 
-/* Context menu */
 html[data-design-mode="new"] .history-menu {
-    background: var(--nd-bg-elevated) !important;
-    border: 1px solid var(--nd-border) !important;
+    background: #1A1A26 !important;
+    border: 1px solid #2D2D3D !important;
     border-radius: var(--nd-radius-md) !important;
-    box-shadow: var(--nd-shadow-lg) !important;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.4) !important;
 }
 
 html[data-design-mode="new"] .menu-delete-btn {
-    color: var(--nd-error) !important;
+    color: #F87171 !important;
     border-radius: var(--nd-radius-sm) !important;
 }
 
 html[data-design-mode="new"] .menu-delete-btn:hover {
-    background: rgba(239, 68, 68, 0.1) !important;
+    background: rgba(239,68,68,0.1) !important;
 }
 
-/* Scrollbar dans conversation history */
 html[data-design-mode="new"] .conversation-history__scroll::-webkit-scrollbar {
     width: 4px !important;
 }
@@ -468,54 +401,52 @@ html[data-design-mode="new"] .conversation-history__scroll::-webkit-scrollbar-tr
 }
 
 html[data-design-mode="new"] .conversation-history__scroll::-webkit-scrollbar-thumb {
-    background: rgba(139, 92, 246, 0.3) !important;
+    background: rgba(139,92,246,0.25) !important;
     border-radius: 4px !important;
 }
 
 html[data-design-mode="new"] .conversation-history__scroll::-webkit-scrollbar-thumb:hover {
-    background: rgba(139, 92, 246, 0.6) !important;
+    background: rgba(139,92,246,0.5) !important;
 }
 
 /* Sidebar tabs */
 html[data-design-mode="new"] .sidebar-tabs {
-    background: var(--nd-bg-surface) !important;
-    border-bottom: 1px solid var(--nd-border) !important;
+    background: var(--nd-sidebar-bg) !important;
+    border-bottom: 1px solid var(--nd-sidebar-border) !important;
 }
 
 html[data-design-mode="new"] .sidebar-tab-btn {
-    color: var(--nd-text-muted) !important;
+    color: var(--nd-sidebar-text) !important;
     border-radius: var(--nd-radius-sm) !important;
-    transition: all var(--nd-fast) var(--nd-ease) !important;
 }
 
 html[data-design-mode="new"] .sidebar-tab-btn:hover {
-    color: var(--nd-text-primary) !important;
-    background: var(--nd-bg-hover) !important;
+    color: #EDEDF5 !important;
+    background: var(--nd-sidebar-hover) !important;
 }
 
 html[data-design-mode="new"] .sidebar-tab-btn.active {
-    color: var(--nd-accent-light) !important;
-    border-bottom: 2px solid var(--nd-accent) !important;
+    color: #C4B5FD !important;
+    border-bottom: 2px solid #8B5CF6 !important;
 }
 
 /* ============================================================
-   8. CHAT INTERFACE — ZONE PRINCIPALE
+   7. CHAT HEADER — LIGHT
    ============================================================ */
 html[data-design-mode="new"] .chat-interface-modern {
-    background: var(--nd-bg-root) !important;
+    background: var(--nd-main-bg) !important;
 }
 
 html[data-design-mode="new"] .chat-main-modern {
-    background: var(--nd-bg-root) !important;
+    background: var(--nd-main-bg) !important;
 }
 
 html[data-design-mode="new"] .chat-container-modern {
-    background: var(--nd-bg-root) !important;
+    background: var(--nd-main-bg) !important;
 }
 
-/* Chat header */
 html[data-design-mode="new"] .chat-header-new {
-    background: var(--nd-bg-surface) !important;
+    background: var(--nd-surface) !important;
     border-bottom: 1px solid var(--nd-border) !important;
 }
 
@@ -523,39 +454,33 @@ html[data-design-mode="new"] .header-conversation-subject {
     color: var(--nd-text-primary) !important;
 }
 
-html[data-design-mode="new"] .header-left svg path,
-html[data-design-mode="new"] .header-right svg path {
-    stroke: var(--nd-text-secondary) !important;
-}
-
 /* LLM Selector */
 html[data-design-mode="new"] .llm-selector-btn {
-    background: var(--nd-bg-elevated) !important;
-    border: 1px solid var(--nd-border) !important;
+    background: var(--nd-accent-soft) !important;
+    border: 1px solid transparent !important;
     border-radius: 20px !important;
     transition: all var(--nd-base) var(--nd-ease) !important;
 }
 
 html[data-design-mode="new"] .llm-selector-btn:hover {
-    background: var(--nd-bg-hover) !important;
-    border-color: var(--nd-accent) !important;
+    background: #DDD6FE !important;
 }
 
 html[data-design-mode="new"] .llm-selector-btn.active {
-    background: var(--nd-bg-active) !important;
-    border-color: var(--nd-accent) !important;
+    background: #DDD6FE !important;
     box-shadow: 0 0 0 1px var(--nd-accent) !important;
 }
 
 html[data-design-mode="new"] .llm-selected-name {
-    color: var(--nd-text-primary) !important;
+    color: var(--nd-accent) !important;
+    font-weight: 500 !important;
 }
 
 html[data-design-mode="new"] .llm-dropdown {
-    background: var(--nd-bg-elevated) !important;
+    background: var(--nd-surface) !important;
     border: 1px solid var(--nd-border) !important;
     border-radius: var(--nd-radius-lg) !important;
-    box-shadow: var(--nd-shadow-xl) !important;
+    box-shadow: var(--nd-shadow-lg) !important;
 }
 
 html[data-design-mode="new"] .llm-dropdown-item {
@@ -564,12 +489,12 @@ html[data-design-mode="new"] .llm-dropdown-item {
 }
 
 html[data-design-mode="new"] .llm-dropdown-item:hover {
-    background: var(--nd-bg-hover) !important;
-    color: var(--nd-accent-light) !important;
+    background: var(--nd-accent-soft) !important;
+    color: var(--nd-accent) !important;
 }
 
 html[data-design-mode="new"] .llm-dropdown-item.selected {
-    background: var(--nd-bg-active) !important;
+    background: var(--nd-main-bg-subtle) !important;
     color: var(--nd-text-primary) !important;
 }
 
@@ -577,12 +502,12 @@ html[data-design-mode="new"] .llm-dropdown-item.disabled {
     color: var(--nd-text-muted) !important;
 }
 
-/* Header menu (3 dots) */
+/* Header menu */
 html[data-design-mode="new"] .header-menu-dropdown {
-    background: var(--nd-bg-elevated) !important;
+    background: var(--nd-surface) !important;
     border: 1px solid var(--nd-border) !important;
     border-radius: var(--nd-radius-lg) !important;
-    box-shadow: var(--nd-shadow-xl) !important;
+    box-shadow: var(--nd-shadow-lg) !important;
 }
 
 html[data-design-mode="new"] .header-menu-item {
@@ -591,7 +516,7 @@ html[data-design-mode="new"] .header-menu-item {
 }
 
 html[data-design-mode="new"] .header-menu-item:hover {
-    background: var(--nd-bg-hover) !important;
+    background: var(--nd-surface-hover) !important;
     color: var(--nd-text-primary) !important;
 }
 
@@ -600,18 +525,18 @@ html[data-design-mode="new"] .header-menu-item.delete {
 }
 
 html[data-design-mode="new"] .header-menu-item.delete:hover {
-    background: rgba(239, 68, 68, 0.1) !important;
+    background: #FEF2F2 !important;
 }
 
 /* ============================================================
-   9. CHAT — MESSAGES
+   8. MESSAGES — LIGHT
    ============================================================ */
 html[data-design-mode="new"] .messages-wrapper-modern {
-    background: var(--nd-bg-root) !important;
+    background: var(--nd-main-bg) !important;
 }
 
 html[data-design-mode="new"] .messages-container-modern {
-    background: var(--nd-bg-root) !important;
+    background: var(--nd-main-bg) !important;
 }
 
 html[data-design-mode="new"] .messages-container-modern::-webkit-scrollbar {
@@ -623,24 +548,20 @@ html[data-design-mode="new"] .messages-container-modern::-webkit-scrollbar-track
 }
 
 html[data-design-mode="new"] .messages-container-modern::-webkit-scrollbar-thumb {
-    background: rgba(139, 92, 246, 0.3) !important;
+    background: rgba(124,58,237,0.2) !important;
     border-radius: 4px !important;
 }
 
 html[data-design-mode="new"] .messages-container-modern::-webkit-scrollbar-thumb:hover {
-    background: rgba(139, 92, 246, 0.6) !important;
+    background: rgba(124,58,237,0.4) !important;
 }
 
-/* Message assistant */
+/* Message text */
 html[data-design-mode="new"] .message-text-modern {
     color: var(--nd-text-primary) !important;
 }
 
-html[data-design-mode="new"] .message-assistant-modern .message-text-modern {
-    color: var(--nd-text-primary) !important;
-}
-
-/* User bubble */
+/* User bubble — violet gradient */
 html[data-design-mode="new"] .user-msg-bubble {
     background: var(--nd-gradient) !important;
     color: #fff !important;
@@ -662,25 +583,25 @@ html[data-design-mode="new"] .empty-subtitle-modern {
 }
 
 /* ============================================================
-   10. CHAT — INPUT AREA
+   9. INPUT — LIGHT, CLEAN
    ============================================================ */
 html[data-design-mode="new"] .input-section {
-    background: var(--nd-bg-root) !important;
+    background: var(--nd-main-bg) !important;
 }
 
 html[data-design-mode="new"] .input-wrapper {
-    background: var(--nd-bg-input) !important;
+    background: var(--nd-surface) !important;
     border: 1px solid var(--nd-border) !important;
     border-radius: var(--nd-radius-xl) !important;
-    box-shadow: var(--nd-shadow-md) !important;
+    box-shadow: var(--nd-shadow-sm) !important;
     transition: border-color var(--nd-base) var(--nd-ease),
                 box-shadow var(--nd-base) var(--nd-ease) !important;
 }
 
 html[data-design-mode="new"] .input-wrapper:focus-within {
-    border-color: var(--nd-accent) !important;
-    box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.15),
-                var(--nd-shadow-md) !important;
+    border-color: var(--nd-accent-light) !important;
+    box-shadow: 0 0 0 3px rgba(124,58,237,0.1),
+                var(--nd-shadow-sm) !important;
 }
 
 html[data-design-mode="new"] .message-input {
@@ -689,7 +610,7 @@ html[data-design-mode="new"] .message-input {
 }
 
 html[data-design-mode="new"] .message-input::placeholder {
-    color: var(--nd-text-muted) !important;
+    color: var(--nd-text-placeholder) !important;
 }
 
 html[data-design-mode="new"] .input-container {
@@ -697,49 +618,32 @@ html[data-design-mode="new"] .input-container {
 }
 
 /* Agent selector */
-html[data-design-mode="new"] .agent-selector-wrapper {
-    background: transparent !important;
-}
-
 html[data-design-mode="new"] .agent-label {
     color: var(--nd-text-muted) !important;
 }
 
 html[data-design-mode="new"] .agent-select {
-    background: var(--nd-bg-elevated) !important;
+    background: var(--nd-main-bg-subtle) !important;
     border: 1px solid var(--nd-border) !important;
     color: var(--nd-text-primary) !important;
     border-radius: var(--nd-radius-md) !important;
 }
 
-html[data-design-mode="new"] .agent-select:hover {
-    border-color: var(--nd-border-light) !important;
-}
-
 html[data-design-mode="new"] .agent-select:focus {
-    border-color: var(--nd-accent) !important;
-    box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.12) !important;
+    border-color: var(--nd-accent-light) !important;
+    box-shadow: 0 0 0 3px rgba(124,58,237,0.1) !important;
     outline: none !important;
 }
 
 html[data-design-mode="new"] .selected-agent-chip {
-    background: var(--nd-bg-active) !important;
-    border: 1px solid var(--nd-border-light) !important;
+    background: var(--nd-accent-soft) !important;
+    border: 1px solid #DDD6FE !important;
     border-radius: 20px !important;
-    color: var(--nd-accent-light) !important;
+    color: var(--nd-accent) !important;
 }
 
 html[data-design-mode="new"] .agent-name-chip {
-    color: var(--nd-accent-light) !important;
-}
-
-html[data-design-mode="new"] .agent-remove-btn {
-    color: var(--nd-text-muted) !important;
-    transition: color var(--nd-fast) !important;
-}
-
-html[data-design-mode="new"] .agent-remove-btn:hover {
-    color: var(--nd-error) !important;
+    color: var(--nd-accent) !important;
 }
 
 /* Action buttons */
@@ -750,8 +654,8 @@ html[data-design-mode="new"] .icon-button {
 }
 
 html[data-design-mode="new"] .icon-button:hover {
-    background: var(--nd-bg-hover) !important;
-    color: var(--nd-text-primary) !important;
+    background: var(--nd-surface-hover) !important;
+    color: var(--nd-text-secondary) !important;
 }
 
 html[data-design-mode="new"] .send-button {
@@ -769,34 +673,34 @@ html[data-design-mode="new"] .send-button:hover:not(:disabled) {
 }
 
 html[data-design-mode="new"] .send-button:disabled {
-    background: var(--nd-bg-elevated) !important;
+    background: var(--nd-main-bg-subtle) !important;
     box-shadow: none !important;
-    opacity: 0.4 !important;
+    opacity: 0.5 !important;
 }
 
 /* Error banner */
 html[data-design-mode="new"] .error-banner {
-    background: rgba(239, 68, 68, 0.1) !important;
-    border: 1px solid rgba(239, 68, 68, 0.3) !important;
-    color: #FCA5A5 !important;
+    background: #FEF2F2 !important;
+    border: 1px solid #FECACA !important;
+    color: var(--nd-error) !important;
     border-radius: var(--nd-radius-md) !important;
 }
 
 /* ============================================================
-   11. MODALS
+   10. MODALS
    ============================================================ */
 html[data-design-mode="new"] .modal-backdrop,
 html[data-design-mode="new"] .agent-modal-overlay {
-    background: rgba(0, 0, 0, 0.7) !important;
-    backdrop-filter: blur(6px) !important;
+    background: rgba(0,0,0,0.4) !important;
+    backdrop-filter: blur(4px) !important;
 }
 
 html[data-design-mode="new"] .modal-content,
 html[data-design-mode="new"] .agent-modal-box {
-    background: var(--nd-bg-elevated) !important;
+    background: var(--nd-surface) !important;
     border: 1px solid var(--nd-border) !important;
     border-radius: var(--nd-radius-xl) !important;
-    box-shadow: var(--nd-shadow-xl) !important;
+    box-shadow: var(--nd-shadow-lg) !important;
     color: var(--nd-text-primary) !important;
 }
 
@@ -809,16 +713,15 @@ html[data-design-mode="new"] .modal-content p {
 }
 
 html[data-design-mode="new"] .modal-btn.cancel {
-    background: var(--nd-bg-hover) !important;
+    background: var(--nd-main-bg-subtle) !important;
     border: 1px solid var(--nd-border) !important;
     color: var(--nd-text-primary) !important;
     border-radius: var(--nd-radius-md) !important;
-    transition: all var(--nd-fast) !important;
 }
 
 html[data-design-mode="new"] .modal-btn.cancel:hover {
-    background: var(--nd-bg-active) !important;
-    border-color: var(--nd-accent) !important;
+    background: var(--nd-surface-hover) !important;
+    border-color: var(--nd-border-strong) !important;
 }
 
 html[data-design-mode="new"] .modal-btn.delete {
@@ -826,42 +729,34 @@ html[data-design-mode="new"] .modal-btn.delete {
     border: none !important;
     color: #fff !important;
     border-radius: var(--nd-radius-md) !important;
-    transition: all var(--nd-fast) !important;
 }
 
 html[data-design-mode="new"] .modal-btn.delete:hover {
     background: linear-gradient(135deg, #EF4444, #DC2626) !important;
-    box-shadow: 0 4px 12px rgba(239,68,68,0.35) !important;
+    box-shadow: 0 4px 12px rgba(220,38,38,0.3) !important;
 }
 
 /* ============================================================
-   12. PROFILE PAGE — CARDS & FORMS
+   11. PROFILE PAGE
    ============================================================ */
 html[data-design-mode="new"] .profile-container {
-    background: var(--nd-bg-root) !important;
+    background: var(--nd-main-bg-subtle) !important;
 }
 
-html[data-design-mode="new"] .card {
-    background: var(--nd-bg-card) !important;
-    border: 1px solid var(--nd-border) !important;
-    border-radius: var(--nd-radius-xl) !important;
-    box-shadow: var(--nd-shadow-sm) !important;
-    transition: border-color var(--nd-base) var(--nd-ease),
-                box-shadow var(--nd-base) var(--nd-ease) !important;
-}
-
-html[data-design-mode="new"] .card:hover {
-    border-color: var(--nd-border-light) !important;
-    box-shadow: var(--nd-shadow-md) !important;
-}
-
+html[data-design-mode="new"] .card,
 html[data-design-mode="new"] .workspace-card,
 html[data-design-mode="new"] .user-card,
 html[data-design-mode="new"] .settings-card,
 html[data-design-mode="new"] .connectors-card {
-    background: var(--nd-bg-card) !important;
+    background: var(--nd-surface) !important;
     border: 1px solid var(--nd-border) !important;
     border-radius: var(--nd-radius-xl) !important;
+    box-shadow: var(--nd-shadow-xs) !important;
+    transition: box-shadow var(--nd-base) var(--nd-ease) !important;
+}
+
+html[data-design-mode="new"] .card:hover {
+    box-shadow: var(--nd-shadow-sm) !important;
 }
 
 html[data-design-mode="new"] .card-header {
@@ -870,10 +765,6 @@ html[data-design-mode="new"] .card-header {
 
 html[data-design-mode="new"] .card-header h2 {
     color: var(--nd-text-primary) !important;
-}
-
-html[data-design-mode="new"] .card-content {
-    background: transparent !important;
 }
 
 html[data-design-mode="new"] .name-value,
@@ -885,34 +776,26 @@ html[data-design-mode="new"] .field-label {
     color: var(--nd-text-muted) !important;
 }
 
-html[data-design-mode="new"] .field-input {
-    background: var(--nd-bg-input) !important;
+html[data-design-mode="new"] .field-input,
+html[data-design-mode="new"] .name-input-field {
+    background: var(--nd-main-bg-subtle) !important;
     border: 1px solid var(--nd-border) !important;
     color: var(--nd-text-primary) !important;
     border-radius: var(--nd-radius-md) !important;
     transition: border-color var(--nd-base), box-shadow var(--nd-base) !important;
 }
 
-html[data-design-mode="new"] .field-input:focus {
-    border-color: var(--nd-accent) !important;
-    box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.12) !important;
-    outline: none !important;
-}
-
-html[data-design-mode="new"] .field-input::placeholder {
-    color: var(--nd-text-muted) !important;
-}
-
-html[data-design-mode="new"] .name-input-field {
-    background: var(--nd-bg-input) !important;
-    border: 1px solid var(--nd-border) !important;
-    color: var(--nd-text-primary) !important;
-    border-radius: var(--nd-radius-md) !important;
-}
-
+html[data-design-mode="new"] .field-input:focus,
 html[data-design-mode="new"] .name-input-field:focus {
-    border-color: var(--nd-accent) !important;
+    border-color: var(--nd-accent-light) !important;
+    box-shadow: 0 0 0 3px rgba(124,58,237,0.1) !important;
     outline: none !important;
+    background: var(--nd-surface) !important;
+}
+
+html[data-design-mode="new"] .field-input::placeholder,
+html[data-design-mode="new"] .name-input-field::placeholder {
+    color: var(--nd-text-placeholder) !important;
 }
 
 html[data-design-mode="new"] .save-button {
@@ -930,29 +813,24 @@ html[data-design-mode="new"] .save-button:hover {
     transform: translateY(-1px) !important;
 }
 
-/* Profile dropdown (settings) */
-html[data-design-mode="new"] .dropdown {
-    background: transparent !important;
-}
-
+/* Dropdown settings */
 html[data-design-mode="new"] .dropdown-trigger {
-    background: var(--nd-bg-input) !important;
+    background: var(--nd-main-bg-subtle) !important;
     border: 1px solid var(--nd-border) !important;
     color: var(--nd-text-primary) !important;
     border-radius: var(--nd-radius-md) !important;
-    transition: border-color var(--nd-fast) !important;
 }
 
 html[data-design-mode="new"] .dropdown-trigger:hover,
 html[data-design-mode="new"] .dropdown-trigger.active {
-    border-color: var(--nd-accent) !important;
+    border-color: var(--nd-accent-light) !important;
 }
 
 html[data-design-mode="new"] .dropdown-menu {
-    background: var(--nd-bg-elevated) !important;
+    background: var(--nd-surface) !important;
     border: 1px solid var(--nd-border) !important;
     border-radius: var(--nd-radius-lg) !important;
-    box-shadow: var(--nd-shadow-xl) !important;
+    box-shadow: var(--nd-shadow-lg) !important;
 }
 
 html[data-design-mode="new"] .dropdown-menu .dropdown-item {
@@ -961,302 +839,118 @@ html[data-design-mode="new"] .dropdown-menu .dropdown-item {
 }
 
 html[data-design-mode="new"] .dropdown-menu .dropdown-item:hover {
-    background: var(--nd-bg-hover) !important;
+    background: var(--nd-surface-hover) !important;
     color: var(--nd-text-primary) !important;
 }
 
 html[data-design-mode="new"] .dropdown-menu .dropdown-item.selected {
-    background: var(--nd-bg-active) !important;
-    color: var(--nd-accent-light) !important;
+    background: var(--nd-accent-soft) !important;
+    color: var(--nd-accent) !important;
 }
 
 /* Connectors */
-html[data-design-mode="new"] .connectors-grid {
-    background: transparent !important;
-}
-
 html[data-design-mode="new"] .connector-item {
-    background: var(--nd-bg-elevated) !important;
+    background: var(--nd-surface) !important;
     border: 1px solid var(--nd-border) !important;
     border-radius: var(--nd-radius-md) !important;
     transition: all var(--nd-base) var(--nd-ease) !important;
 }
 
 html[data-design-mode="new"] .connector-item:hover {
-    border-color: var(--nd-border-light) !important;
+    border-color: var(--nd-border-strong) !important;
+    box-shadow: var(--nd-shadow-xs) !important;
 }
 
 html[data-design-mode="new"] .connector-item.active {
-    border-color: var(--nd-accent) !important;
-    background: var(--nd-bg-active) !important;
-}
-
-html[data-design-mode="new"] .connector-label {
-    color: var(--nd-text-primary) !important;
+    border-color: var(--nd-accent-light) !important;
+    background: var(--nd-accent-soft) !important;
 }
 
 html[data-design-mode="new"] .connector-toggle {
-    background: var(--nd-border-light) !important;
-    transition: background var(--nd-base) !important;
+    background: var(--nd-border-strong) !important;
 }
 
 html[data-design-mode="new"] .connector-toggle.on {
     background: var(--nd-accent) !important;
 }
 
-/* Success alert */
 html[data-design-mode="new"] .success-alert {
-    background: rgba(16, 185, 129, 0.1) !important;
-    border: 1px solid rgba(16, 185, 129, 0.3) !important;
-    color: #6EE7B7 !important;
+    background: #ECFDF5 !important;
+    border: 1px solid #A7F3D0 !important;
+    color: var(--nd-success) !important;
     border-radius: var(--nd-radius-md) !important;
 }
 
 /* ============================================================
-   13. AGENT CATALOGUE (AgentsList)
+   12. TABLES & INPUTS GÉNÉRIQUES
    ============================================================ */
-
-/* Container principal du catalogue */
-html[data-design-mode="new"] .w-full.p-4.sm\:p-6.bg-white.rounded-2xl,
-html[data-design-mode="new"] .w-full.p-4.bg-white.rounded-2xl,
-html[data-design-mode="new"] .w-full.p-6.bg-white.rounded-2xl {
-    background: var(--nd-bg-card) !important;
-    border: 1px solid var(--nd-border) !important;
-    outline: none !important;
-}
-
-/* Agent cards */
-html[data-design-mode="new"] .agent-card {
-    background: var(--nd-bg-elevated) !important;
-    border: 1px solid var(--nd-border) !important;
-    border-radius: var(--nd-radius-xl) !important;
-    transition: all var(--nd-base) var(--nd-ease) !important;
-}
-
-html[data-design-mode="new"] .agent-card:hover {
-    border-color: var(--nd-accent) !important;
-    box-shadow: 0 4px 20px var(--nd-accent-glow) !important;
-    transform: translateY(-3px) !important;
-}
-
-html[data-design-mode="new"] .agent-card2 {
-    background: var(--nd-bg-elevated) !important;
-    border: 1px solid var(--nd-border) !important;
-    border-radius: var(--nd-radius-xl) !important;
-}
-
-/* ============================================================
-   14. HOME / DASHBOARD
-   ============================================================ */
-html[data-design-mode="new"] .am-card {
-    background: var(--nd-bg-card) !important;
-    border: 1px solid var(--nd-border) !important;
-    border-radius: var(--nd-radius-xl) !important;
-    color: var(--nd-text-primary) !important;
-    transition: all var(--nd-base) var(--nd-ease) !important;
-}
-
-html[data-design-mode="new"] .am-card:hover {
-    border-color: var(--nd-border-light) !important;
-    box-shadow: var(--nd-shadow-md) !important;
-}
-
-html[data-design-mode="new"] .am-badge {
-    background: var(--nd-bg-active) !important;
-    color: var(--nd-accent-light) !important;
-    border: 1px solid rgba(139, 92, 246, 0.3) !important;
-    border-radius: var(--nd-radius-sm) !important;
-}
-
-/* ============================================================
-   15. TABLES
-   ============================================================ */
-html[data-design-mode="new"] .admin-table {
-    border-collapse: collapse !important;
-}
-
-html[data-design-mode="new"] .admin-table th {
-    background: rgba(139, 92, 246, 0.06) !important;
-    color: var(--nd-text-primary) !important;
-    border-bottom: 1px solid var(--nd-border) !important;
-    font-weight: 700 !important;
-}
-
-html[data-design-mode="new"] .admin-table td {
-    color: var(--nd-text-secondary) !important;
-    border-bottom: 1px solid var(--nd-border) !important;
-}
-
-html[data-design-mode="new"] .admin-table tbody tr:hover {
-    background: var(--nd-bg-hover) !important;
-}
-
-html[data-design-mode="new"] .am-table {
-    border-collapse: collapse !important;
-}
-
 html[data-design-mode="new"] .am-tableWrap {
-    background: var(--nd-bg-card) !important;
+    background: var(--nd-surface) !important;
     border: 1px solid var(--nd-border) !important;
     border-radius: var(--nd-radius-xl) !important;
 }
 
-html[data-design-mode="new"] .am-table thead th {
-    background: rgba(139, 92, 246, 0.06) !important;
+html[data-design-mode="new"] .am-table thead th,
+html[data-design-mode="new"] .admin-table th {
+    background: var(--nd-main-bg-subtle) !important;
+    color: var(--nd-text-secondary) !important;
+    border-bottom: 1px solid var(--nd-border) !important;
+    font-weight: 600 !important;
+}
+
+html[data-design-mode="new"] .am-table tbody td,
+html[data-design-mode="new"] .admin-table td {
     color: var(--nd-text-primary) !important;
     border-bottom: 1px solid var(--nd-border) !important;
 }
 
-html[data-design-mode="new"] .am-table tbody td {
-    color: var(--nd-text-secondary) !important;
-    border-bottom: 1px solid var(--nd-border) !important;
+html[data-design-mode="new"] .am-table tbody tr:hover,
+html[data-design-mode="new"] .admin-table tbody tr:hover {
+    background: var(--nd-main-bg-subtle) !important;
 }
 
-html[data-design-mode="new"] .am-table tbody tr:hover {
-    background: var(--nd-bg-hover) !important;
-}
-
-/* ============================================================
-   16. INPUTS GÉNÉRIQUES (am-input, admin-input)
-   ============================================================ */
 html[data-design-mode="new"] .am-input,
 html[data-design-mode="new"] .admin-input,
 html[data-design-mode="new"] .atb-input {
-    background: var(--nd-bg-input) !important;
+    background: var(--nd-main-bg-subtle) !important;
     border: 1px solid var(--nd-border) !important;
     color: var(--nd-text-primary) !important;
     border-radius: var(--nd-radius-md) !important;
-    transition: border-color var(--nd-base), box-shadow var(--nd-base) !important;
 }
 
 html[data-design-mode="new"] .am-input:focus,
 html[data-design-mode="new"] .admin-input:focus,
 html[data-design-mode="new"] .atb-input:focus {
-    border-color: var(--nd-accent) !important;
-    box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.12) !important;
+    border-color: var(--nd-accent-light) !important;
+    box-shadow: 0 0 0 3px rgba(124,58,237,0.1) !important;
     outline: none !important;
 }
 
 html[data-design-mode="new"] .am-input::placeholder,
 html[data-design-mode="new"] .admin-input::placeholder,
 html[data-design-mode="new"] .atb-input::placeholder {
-    color: var(--nd-text-muted) !important;
-}
-
-html[data-design-mode="new"] .atb-inputDisabled {
-    background: var(--nd-bg-elevated) !important;
-    opacity: 0.5 !important;
-}
-
-html[data-design-mode="new"] .atb-select {
-    background: var(--nd-bg-input) !important;
-    border: 1px solid var(--nd-border) !important;
-    color: var(--nd-text-primary) !important;
-    border-radius: var(--nd-radius-md) !important;
+    color: var(--nd-text-placeholder) !important;
 }
 
 /* ============================================================
-   17. QUOTA INDICATOR
+   13. AGENT CARDS
    ============================================================ */
-html[data-design-mode="new"] .quota-details-popover {
-    background: var(--nd-bg-elevated) !important;
+html[data-design-mode="new"] .agent-card {
+    background: var(--nd-surface) !important;
     border: 1px solid var(--nd-border) !important;
     border-radius: var(--nd-radius-xl) !important;
-    box-shadow: var(--nd-shadow-xl) !important;
-    color: var(--nd-text-primary) !important;
+    box-shadow: var(--nd-shadow-xs) !important;
+    transition: all var(--nd-base) var(--nd-ease) !important;
 }
 
-html[data-design-mode="new"] .quota-details-header {
-    border-bottom: 1px solid var(--nd-border) !important;
-}
-
-html[data-design-mode="new"] .quota-details-title {
-    color: var(--nd-text-primary) !important;
-}
-
-html[data-design-mode="new"] .quota-details-pct {
-    color: var(--nd-accent-light) !important;
-}
-
-html[data-design-mode="new"] .quota-stat-label {
-    color: var(--nd-text-muted) !important;
-}
-
-html[data-design-mode="new"] .quota-stat-value {
-    color: var(--nd-text-primary) !important;
-}
-
-html[data-design-mode="new"] .quota-progress-fill {
-    background: var(--nd-gradient) !important;
-}
-
-html[data-design-mode="new"] .quota-circle-btn {
-    border-radius: 50% !important;
-    transition: all var(--nd-fast) var(--nd-ease) !important;
-}
-
-html[data-design-mode="new"] .quota-circle-btn:hover {
-    background: var(--nd-bg-hover) !important;
+html[data-design-mode="new"] .agent-card:hover {
+    border-color: var(--nd-accent-light) !important;
+    box-shadow: var(--nd-shadow-md), 0 0 0 1px rgba(124,58,237,0.15) !important;
+    transform: translateY(-2px) !important;
 }
 
 /* ============================================================
-   18. EMAIL CARD (dans les messages)
-   ============================================================ */
-html[data-design-mode="new"] .email-card-modern {
-    background: var(--nd-bg-card) !important;
-    border: 1px solid var(--nd-border) !important;
-    border-radius: var(--nd-radius-lg) !important;
-}
-
-html[data-design-mode="new"] .email-card-modern:hover {
-    box-shadow: 0 4px 20px rgba(0,0,0,0.4) !important;
-}
-
-html[data-design-mode="new"] .email-card-label {
-    color: var(--nd-text-muted) !important;
-}
-
-html[data-design-mode="new"] .email-card-value {
-    color: var(--nd-text-primary) !important;
-}
-
-html[data-design-mode="new"] .email-card-subject {
-    color: var(--nd-text-primary) !important;
-}
-
-html[data-design-mode="new"] .email-card-divider {
-    background: var(--nd-border) !important;
-}
-
-html[data-design-mode="new"] .email-card-body {
-    color: var(--nd-text-secondary) !important;
-}
-
-/* ============================================================
-   19. CODE BLOCKS (dans les messages markdown)
-   ============================================================ */
-html[data-design-mode="new"] .code-block-language-badge {
-    background: var(--nd-bg-active) !important;
-    color: var(--nd-accent-light) !important;
-    border: 1px solid rgba(139, 92, 246, 0.3) !important;
-    border-radius: var(--nd-radius-sm) !important;
-}
-
-html[data-design-mode="new"] pre,
-html[data-design-mode="new"] code {
-    background: var(--nd-bg-elevated) !important;
-    border: 1px solid var(--nd-border) !important;
-    border-radius: var(--nd-radius-md) !important;
-    color: #C4B5FD !important;
-}
-
-html[data-design-mode="new"] pre code {
-    background: transparent !important;
-    border: none !important;
-}
-
-/* ============================================================
-   20. SCROLLBAR GLOBALE
+   14. SCROLLBAR GLOBALE
    ============================================================ */
 html[data-design-mode="new"] ::-webkit-scrollbar {
     width: 6px !important;
@@ -1268,39 +962,30 @@ html[data-design-mode="new"] ::-webkit-scrollbar-track {
 }
 
 html[data-design-mode="new"] ::-webkit-scrollbar-thumb {
-    background: rgba(139, 92, 246, 0.25) !important;
+    background: rgba(124,58,237,0.15) !important;
     border-radius: 4px !important;
-    transition: background var(--nd-base) !important;
 }
 
 html[data-design-mode="new"] ::-webkit-scrollbar-thumb:hover {
-    background: rgba(139, 92, 246, 0.55) !important;
+    background: rgba(124,58,237,0.35) !important;
 }
 
 /* ============================================================
-   21. ANIMATIONS
+   15. ANIMATIONS
    ============================================================ */
 @keyframes nd-fadeIn {
-    from { opacity: 0; transform: translateY(6px); }
+    from { opacity: 0; transform: translateY(4px); }
     to   { opacity: 1; transform: translateY(0); }
 }
 
-@keyframes nd-slideIn {
-    from { opacity: 0; transform: translateX(-8px); }
-    to   { opacity: 1; transform: translateX(0); }
-}
-
-html[data-design-mode="new"] .profile-dropdown-container {
-    animation: nd-fadeIn var(--nd-base) var(--nd-ease) !important;
-}
-
+html[data-design-mode="new"] .profile-dropdown-container,
 html[data-design-mode="new"] .llm-dropdown,
 html[data-design-mode="new"] .header-menu-dropdown {
     animation: nd-fadeIn var(--nd-fast) var(--nd-ease) !important;
 }
 
 /* ============================================================
-   22. MOBILE RESPONSIVE
+   16. RESPONSIVE
    ============================================================ */
 @media (max-width: 768px) {
     html[data-design-mode="new"] .sidebar {
