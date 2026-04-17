@@ -1,0 +1,59 @@
+name: Enable ArgoCD apiKey capability (one-shot)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  patch-argocd:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Install kubectl
+        uses: azure/setup-kubectl@v4
+
+      - name: Deploy kubeconfig
+        run: |
+          mkdir -p $HOME/.kube
+          echo "${{ secrets.HETZNER_KUBECONFIG }}" > $HOME/.kube/config
+          chmod 600 $HOME/.kube/config
+
+      - name: Enable apiKey capability on admin account
+        run: |
+          kubectl -n argocd patch configmap argocd-cm \
+            --type merge \
+            -p '{"data":{"accounts.admin":"apiKey,login"}}'
+          echo "✅ apiKey capability enabled on admin account"
+
+      - name: Generate ArgoCD token
+        run: |
+          # Wait for ArgoCD to reload config
+          sleep 5
+
+          # Get ArgoCD admin password from secret
+          ARGOCD_PASSWORD=$(kubectl -n argocd get secret argocd-initial-admin-secret \
+            -o jsonpath="{.data.password}" | base64 -d 2>/dev/null || \
+            kubectl -n argocd get secret argocd-secret \
+            -o jsonpath="{.data.admin\.password}" | base64 -d)
+
+          echo "Logging into ArgoCD..."
+          TOKEN=$(curl -s -X POST \
+            https://argocd.mindstate.tech/api/v1/session \
+            -H "Content-Type: application/json" \
+            -d "{\"username\":\"admin\",\"password\":\"$ARGOCD_PASSWORD\"}" \
+            | python3 -c "import sys,json; print(json.load(sys.stdin)['token'])")
+
+          echo "✅ ArgoCD session token obtained"
+          echo "Now generating API key..."
+
+          API_KEY=$(curl -s -X POST \
+            https://argocd.mindstate.tech/api/v1/account/admin/token \
+            -H "Authorization: Bearer $TOKEN" \
+            -H "Content-Type: application/json" \
+            -d '{}' \
+            | python3 -c "import sys,json; print(json.load(sys.stdin)['token'])")
+
+          echo ""
+          echo "=============================="
+          echo "ARGOCD_TOKEN (copie cette valeur dans GitHub Secrets) :"
+          echo "$API_KEY"
+          echo "=============================="

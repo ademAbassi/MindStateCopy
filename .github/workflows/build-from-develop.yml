@@ -1,6 +1,9 @@
 name: Build back+front develop
 
 on:
+  push:
+    branches:
+      - develop
   workflow_dispatch:
 
 permissions:
@@ -56,3 +59,26 @@ jobs:
           tags: ghcr.io/mindstateai/ai:latest
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+  deploy:
+    needs: build-and-push
+    runs-on: ubuntu-latest
+
+    if: github.actor == 'haouas6' || github.actor == 'hgara-AI'
+
+    steps:
+      - name: Trigger ArgoCD sync
+        run: |
+          STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
+            -X POST \
+            -H "Authorization: Bearer ${{ secrets.ARGOCD_TOKEN }}" \
+            -H "Content-Type: application/json" \
+            "https://argocd.mindstate.tech/api/v1/applications/mindstate-cluster/sync" \
+            -d '{"revision":"HEAD","prune":false,"dryRun":false,"force":true}')
+          echo "ArgoCD response: $STATUS"
+          if echo "$STATUS" | grep -qE "^2"; then
+            echo "✅ ArgoCD sync triggered successfully"
+          else
+            echo "❌ ArgoCD sync failed (HTTP $STATUS) — check ARGOCD_TOKEN secret"
+            exit 1
+          fi
