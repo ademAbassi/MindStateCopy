@@ -234,11 +234,11 @@ const AnimatedRoutes: React.FC = () => {
             <Route
               path="/agents"
               element={
-                <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
+                <PlanProtectedRoute allowedPlans={["pro", "enterprise"]}>
                 <PageTransition>
                   <AgentsList />
                 </PageTransition>
-                </ProtectedRoute>
+                </PlanProtectedRoute>
               }
             />
 
