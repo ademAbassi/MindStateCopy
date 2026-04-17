@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   packages: write
 
 jobs:
@@ -16,13 +16,20 @@ jobs:
 
     if: github.actor == 'haouas6' || github.actor == 'hgara-AI'
 
+    outputs:
+      image_tag: ${{ steps.set-tag.outputs.tag }}
+
     permissions:
-      contents: read
+      contents: write
       packages: write
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Set image tag (short SHA)
+        id: set-tag
+        run: echo "tag=sha-$(echo ${{ github.sha }} | cut -c1-7)" >> $GITHUB_OUTPUT
 
       - name: Login to GHCR
         uses: docker/login-action@v3
@@ -40,7 +47,9 @@ jobs:
           context: ./ui
           file: ./ui/Dockerfile
           push: true
-          tags: ghcr.io/mindstateai/ui:latest
+          tags: |
+            ghcr.io/mindstateai/ui:latest
+            ghcr.io/mindstateai/ui:${{ steps.set-tag.outputs.tag }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
           build-args: |
@@ -56,9 +65,28 @@ jobs:
           context: .
           file: ./ai/Dockerfile
           push: true
-          tags: ghcr.io/mindstateai/ai:latest
+          tags: |
+            ghcr.io/mindstateai/ai:latest
+            ghcr.io/mindstateai/ai:${{ steps.set-tag.outputs.tag }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      - name: Update image tags in Helm values
+        run: |
+          TAG=${{ steps.set-tag.outputs.tag }}
+          sed -i "s/^  tag: .*/  tag: $TAG/" infra/k8s/charts/ui/values.yaml
+          sed -i "s/^  tag: .*/  tag: $TAG/" infra/k8s/charts/ai/values.yaml
+          echo "✅ Updated image tags to $TAG"
+
+      - name: Commit and push manifest changes
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add infra/k8s/charts/ui/values.yaml infra/k8s/charts/ai/values.yaml
+          git diff --staged --quiet && echo "No manifest changes" && exit 0
+          git commit -m "chore(deploy): update image tags to ${{ steps.set-tag.outputs.tag }} [skip ci]"
+          git push origin develop
+          echo "✅ Manifest pushed — ArgoCD will auto-detect and deploy"
 
   deploy:
     needs: build-and-push
@@ -73,7 +101,6 @@ jobs:
         run: |
           echo "🔐 Logging into ArgoCD..."
 
-          # Write payload to file to avoid shell escaping issues with special chars
           cat > /tmp/argocd-login.json << EOF
           {"username":"admin","password":"${ARGOCD_PASSWORD}"}
           EOF
@@ -83,13 +110,11 @@ jobs:
             -H "Content-Type: application/json" \
             -d @/tmp/argocd-login.json)
 
-          echo "Login response: $(echo $SESSION | cut -c1-80)..."
-
           TOKEN=$(echo "$SESSION" | grep -o '"token":"[^"]*"' | cut -d'"' -f4)
 
           if [ -z "$TOKEN" ]; then
-            echo "❌ Failed to get ArgoCD session token — check ARGOCD_PASSWORD secret"
-            echo "Full response: $SESSION"
+            echo "❌ Failed to get ArgoCD session token"
+            echo "Response: $SESSION"
             exit 1
           fi
 
@@ -99,11 +124,11 @@ jobs:
             -H "Authorization: Bearer $TOKEN" \
             -H "Content-Type: application/json" \
             "https://argocd.mindstate.tech/api/v1/applications/mindstate-cluster/sync" \
-            -d '{"revision":"HEAD","prune":false,"dryRun":false,"force":true}')
+            -d '{"revision":"HEAD","prune":false,"dryRun":false,"force":false}')
 
           echo "ArgoCD sync response: HTTP $STATUS"
           if echo "$STATUS" | grep -qE "^2"; then
-            echo "✅ ArgoCD sync triggered — deployment in progress!"
+            echo "✅ ArgoCD sync triggered — new pods deploying!"
           else
             echo "❌ ArgoCD sync failed (HTTP $STATUS)"
             exit 1
