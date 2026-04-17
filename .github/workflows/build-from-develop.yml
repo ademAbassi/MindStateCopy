@@ -68,17 +68,28 @@ jobs:
 
     steps:
       - name: Trigger ArgoCD sync via REST API
+        env:
+          ARGOCD_PASSWORD: ${{ secrets.ARGOCD_PASSWORD }}
         run: |
           echo "🔐 Logging into ArgoCD..."
-          SESSION=$(curl -sf -X POST \
+
+          # Write payload to file to avoid shell escaping issues with special chars
+          cat > /tmp/argocd-login.json << EOF
+          {"username":"admin","password":"${ARGOCD_PASSWORD}"}
+          EOF
+
+          SESSION=$(curl -s -X POST \
             https://argocd.mindstate.tech/api/v1/session \
             -H "Content-Type: application/json" \
-            -d "{\"username\":\"admin\",\"password\":\"${{ secrets.ARGOCD_PASSWORD }}\"}")
+            -d @/tmp/argocd-login.json)
 
-          TOKEN=$(echo "$SESSION" | python3 -c "import sys,json; print(json.load(sys.stdin)['token'])")
+          echo "Login response: $(echo $SESSION | cut -c1-80)..."
+
+          TOKEN=$(echo "$SESSION" | grep -o '"token":"[^"]*"' | cut -d'"' -f4)
 
           if [ -z "$TOKEN" ]; then
             echo "❌ Failed to get ArgoCD session token — check ARGOCD_PASSWORD secret"
+            echo "Full response: $SESSION"
             exit 1
           fi
 
