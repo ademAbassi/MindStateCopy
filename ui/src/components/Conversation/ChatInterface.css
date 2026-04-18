@@ -3321,3 +3321,72 @@
     background: #3d3d5c;
     color: #c4b5fd;
 }
+
+/* ============================================================
+   DÉCOR D'ARRIÈRE-PLAN — Conversation (inspiré MindState site)
+   ============================================================ */
+
+/* Zone messages : fond avec orbe magenta bas-gauche */
+.messages-wrapper-modern {
+    background:
+        radial-gradient(ellipse 700px 500px at -8% 108%, rgba(196, 58, 146, 0.055) 0%, transparent 70%),
+        white;
+}
+
+/* Watermark du mark MindState — centré à droite, très discret */
+.messages-wrapper-modern::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    right: -60px;
+    transform: translateY(-50%);
+    width: 420px;
+    height: 420px;
+    background: url('/MSAI.svg') no-repeat center / contain;
+    opacity: 0.045;
+    pointer-events: none;
+    z-index: 0;
+}
+
+/* Orbe orange — coin haut-droit */
+.messages-wrapper-modern::after {
+    content: '';
+    position: absolute;
+    top: -180px;
+    right: -180px;
+    width: 560px;
+    height: 560px;
+    background: radial-gradient(circle, rgba(245, 130, 46, 0.075) 0%, transparent 65%);
+    pointer-events: none;
+    z-index: 0;
+    border-radius: 50%;
+}
+
+/* Les messages passent au-dessus du décor */
+.messages-container-modern {
+    position: relative;
+    z-index: 1;
+}
+
+/* ---- Dark mode ---- */
+[data-theme="dark"] .messages-wrapper-modern {
+    background:
+        radial-gradient(ellipse 700px 500px at -8% 108%, rgba(196, 58, 146, 0.08) 0%, transparent 70%),
+        #0f0f1a;
+}
+
+[data-theme="dark"] .messages-wrapper-modern::before {
+    opacity: 0.07;
+    filter: invert(1) brightness(1.2);
+}
+
+[data-theme="dark"] .messages-wrapper-modern::after {
+    background: radial-gradient(circle, rgba(245, 130, 46, 0.09) 0%, transparent 65%);
+}
+
+/* ---- Chat vide : décor visible aussi ---- */
+.chat-container-empty .messages-wrapper-modern,
+.chat-container-empty .messages-wrapper-modern::before,
+.chat-container-empty .messages-wrapper-modern::after {
+    display: block;
+}
