@@ -1703,7 +1703,7 @@ const BankAgentChat: React.FC = () => {
         }
 
         .bank-sidebar-collapse-btn:hover {
-            color: #7A1ECB;
+            color: #C43A92;
             transform: scale(1.1);
         }
 

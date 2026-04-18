@@ -542,7 +542,7 @@ export default function ProfilePage() {
                                             >
                                                 {defaultModel === model.id && (
                                                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" className="check-icon">
-                                                        <path d="M20 6L9 17L4 12" stroke="#7A1ECB" strokeWidth="2" strokeLinecap="round"/>
+                                                        <path d="M20 6L9 17L4 12" stroke="#C43A92" strokeWidth="2" strokeLinecap="round"/>
                                                     </svg>
                                                 )}
                                                 {model.name}
@@ -589,7 +589,7 @@ export default function ProfilePage() {
                                             >
                                                 {locale === lang.value && (
                                                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" className="check-icon">
-                                                        <path d="M20 6L9 17L4 12" stroke="#7A1ECB" strokeWidth="2" strokeLinecap="round"/>
+                                                        <path d="M20 6L9 17L4 12" stroke="#C43A92" strokeWidth="2" strokeLinecap="round"/>
                                                     </svg>
                                                 )}
                                                 {lang.label}
@@ -631,7 +631,7 @@ export default function ProfilePage() {
                                             >
                                                 {defaultWorkspaceId === ws.id && (
                                                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" className="check-icon">
-                                                        <path d="M20 6L9 17L4 12" stroke="#7A1ECB" strokeWidth="2" strokeLinecap="round"/>
+                                                        <path d="M20 6L9 17L4 12" stroke="#C43A92" strokeWidth="2" strokeLinecap="round"/>
                                                     </svg>
                                                 )}
                                                 {ws.name || ws.id}

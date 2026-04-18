@@ -465,7 +465,7 @@
 }
 
 .conversation-history__sidebar-collapse-btn:hover {
-    color: #7A1ECB;
+    color: #C43A92;
     transform: scale(1.1);
 }
 
@@ -551,7 +551,7 @@
 /* New Conversation Button */
 .conversation-history__new-conversation-btn {
     padding: 12px 16px;
-    background: #7A1ECB;
+    background: #C43A92;
     border: none;
     border-radius: 16px;
     display: flex;

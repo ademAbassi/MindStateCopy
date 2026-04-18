@@ -113,7 +113,7 @@ function PlaybookAgentInner() {
         { id: "ops-sop", title: "Standard Operating Procedures", category: "Opérations", icon: "clipboard", color: "#F59E0B", description: "Template SOP avec processus, responsables, checklists qualité" },
         { id: "startup-fundraise", title: "Guide Levée de Fonds", category: "Startup", icon: "trending-up", color: "#6366F1", description: "Stratégie complète de fundraising : préparation, pitch, term sheet, closing" },
         { id: "sales-objections", title: "Gestion des Objections", category: "Sales", icon: "shield", color: "#EF4444", description: "Scripts et techniques pour gérer toutes les objections commerciales" },
-        { id: "marketing-content", title: "Stratégie Content Marketing", category: "Marketing", icon: "edit-3", color: "#8B5CF6", description: "Plan éditorial, création de contenu, distribution, mesure de performance" },
+        { id: "marketing-content", title: "Stratégie Content Marketing", category: "Marketing", icon: "edit-3", color: "#EF4D7A", description: "Plan éditorial, création de contenu, distribution, mesure de performance" },
         { id: "hr-recruitment", title: "Processus de Recrutement", category: "RH", icon: "search", color: "#14B8A6", description: "Pipeline de recrutement end-to-end : sourcing, entretiens, offre, intégration" },
     ]);
     const [savedPlaybooks, setSavedPlaybooks] = useState<SavedPlaybook[]>([]);

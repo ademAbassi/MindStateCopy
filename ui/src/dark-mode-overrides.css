@@ -1071,7 +1071,7 @@
 }
 
 [data-theme="dark"] .h2-modern::after {
-    background: linear-gradient(to right, #7C3AED, #a78bfa);
+    background: linear-gradient(to right, #7C3AED, #F5822E);
 }
 
 /* ========== Premium Dark Mode — Inline Code ========== */
@@ -1085,7 +1085,7 @@
 /* ========== Premium Dark Mode — Blockquote ========== */
 [data-theme="dark"] .blockquote-modern {
     background: linear-gradient(135deg, #1a1a2e 0%, #1e1b30 100%);
-    border-left-color: #a78bfa;
+    border-left-color: #F5822E;
     color: #c4b5fd;
 }
 
@@ -1096,10 +1096,10 @@
 
 /* ========== Premium Dark Mode — Lists ========== */
 [data-theme="dark"] .ul-modern > .list-item-modern::before {
-    background: #a78bfa;
+    background: #F5822E;
 }
 [data-theme="dark"] .message-assistant-modern .message-text-modern li::marker {
-    color: #a78bfa;
+    color: #F5822E;
 }
 
 /* ========== Premium Dark Mode — Tables ========== */
@@ -1162,7 +1162,7 @@
 }
 
 [data-theme="dark"] .streaming-cursor {
-    background: #a78bfa;
+    background: #F5822E;
 }
 
 [data-theme="dark"] .user-msg-bubble {
@@ -1642,7 +1642,7 @@
 
 [data-theme="dark"] .form-input:focus,
 [data-theme="dark"] .form-textarea:focus {
-    border-color: #7B61FF !important;
+    border-color: #F5822E !important;
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -2590,7 +2590,7 @@
     --color-text-secondary: #a0aec0;
     --color-text-light: #718096;
     --color-border-light: #2d2d44;
-    --gradient-primary: linear-gradient(135deg, #9B4DE3, #7A1ECB);
+    --gradient-primary: linear-gradient(135deg, #9B4DE3, #C43A92);
 }
 
 /* ── TopNav ── */
@@ -2836,7 +2836,7 @@
 [data-theme="dark"] .mcv-wrapper textarea::placeholder { color: #718096 !important; }
 
 [data-theme="dark"] .analyze-btn,
-[data-theme="dark"] .mcv-analyze-btn { background: linear-gradient(135deg, #9B4DE3, #7A1ECB) !important; color: #fff !important; }
+[data-theme="dark"] .mcv-analyze-btn { background: linear-gradient(135deg, #9B4DE3, #C43A92) !important; color: #fff !important; }
 
 [data-theme="dark"] .slider-group label,
 [data-theme="dark"] .mcv-slider-stack label { color: #a0aec0 !important; }
@@ -3037,7 +3037,7 @@
   color: #718096 !important;
 }
 [data-theme="dark"] .admin-dashboard-root input:focus {
-  border-color: #7A1ECB !important;
+  border-color: #C43A92 !important;
   box-shadow: 0 0 0 3px rgba(122, 30, 203, 0.25) !important;
 }
 
@@ -3051,7 +3051,7 @@
   color: #718096 !important;
 }
 [data-theme="dark"] .admin-input:focus {
-  border-color: #7A1ECB !important;
+  border-color: #C43A92 !important;
   box-shadow: 0 0 0 3px rgba(122, 30, 203, 0.25) !important;
 }
 
@@ -3314,14 +3314,14 @@
   color: #718096 !important;
 }
 [data-theme="dark"] .superadmin-root form input[type="text"]:focus {
-  border-color: #7B61FF !important;
+  border-color: #F5822E !important;
 }
 
 /* Modal select */
 [data-theme="dark"] .superadmin-root select {
   background: #1a1a2e !important;
   color: #a0aec0 !important;
-  border-color: #7B61FF !important;
+  border-color: #F5822E !important;
 }
 [data-theme="dark"] .superadmin-root select option {
   background: #1a1a2e !important;
@@ -3368,7 +3368,7 @@
   border-color: #2d2d44 !important;
 }
 [data-theme="dark"] .workspace-card:hover {
-  border-color: #a78bfa !important;
+  border-color: #F5822E !important;
 }
 [data-theme="dark"] .create-workspace-box {
   background: #1e1e32 !important;
@@ -3396,7 +3396,7 @@
   outline-color: #2d2d44 !important;
 }
 [data-theme="dark"] .workspace-card-item:hover {
-  outline-color: #7A1ECB !important;
+  outline-color: #C43A92 !important;
 }
 
 /* Workspace card icon bg */

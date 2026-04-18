@@ -509,7 +509,7 @@ const Sidebar: React.FC = () => {
                                             </div>
                                             <div style={{
                                                 width: 40, height: 22, borderRadius: 11,
-                                                background: theme === 'dark' ? '#8B5CF6' : '#d1d5db',
+                                                background: theme === 'dark' ? '#EF4D7A' : '#d1d5db',
                                                 position: 'relative', transition: 'background 0.3s ease',
                                                 flexShrink: 0
                                             }}>
@@ -540,7 +540,7 @@ const Sidebar: React.FC = () => {
                                             </div>
                                             <div style={{
                                                 width: 40, height: 22, borderRadius: 11,
-                                                background: designMode === 'new' ? '#8B5CF6' : '#d1d5db',
+                                                background: designMode === 'new' ? '#EF4D7A' : '#d1d5db',
                                                 position: 'relative', transition: 'background 0.3s ease',
                                                 flexShrink: 0
                                             }}>
@@ -594,7 +594,7 @@ const Sidebar: React.FC = () => {
                                                         <div className="selected-indicator">
                                                             <svg xmlns="http://www.w3.org/2000/svg" width="16"
                                                                  height="16" viewBox="0 0 24 24" fill="none">
-                                                                <path d="M20 6L9 17L4 12" stroke="#7A1ECB"
+                                                                <path d="M20 6L9 17L4 12" stroke="#C43A92"
                                                                       strokeWidth="2" strokeLinecap="round"
                                                                       strokeLinejoin="round"/>
                                                             </svg>
@@ -915,9 +915,9 @@ const Sidebar: React.FC = () => {
                             style={{transform: effectiveCollapsed ? 'rotate(180deg)' : 'rotate(0deg)'}}
                         >
                             <g clipPath="url(#clip0_290_2847)">
-                                <path d="M11 7L6 12L11 17" stroke="#7A1ECB" strokeWidth="1.5"
+                                <path d="M11 7L6 12L11 17" stroke="#C43A92" strokeWidth="1.5"
                                       strokeLinecap="round" strokeLinejoin="round"/>
-                                <path d="M17 7L12 12L17 17" stroke="#7A1ECB" strokeWidth="1.5"
+                                <path d="M17 7L12 12L17 17" stroke="#C43A92" strokeWidth="1.5"
                                       strokeLinecap="round" strokeLinejoin="round"/>
                             </g>
                             <defs>
@@ -937,7 +937,7 @@ const Sidebar: React.FC = () => {
                         left: tooltip.left,
                         transform: 'translateY(-50%)',
                         background: '#fff',
-                        color: '#7A1ECB',
+                        color: '#C43A92',
                         fontSize: '13px',
                         fontWeight: 500,
                         padding: '6px 12px',

@@ -544,17 +544,17 @@ const MicrophoneIcon: React.FC = () => (
 
 const WebSearchIcon: React.FC<{ active?: boolean }> = ({ active }) => (
   <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-    <circle cx="10" cy="10" r="7.5" stroke={active ? "#7A1ECB" : "#595959"} strokeWidth="1.5" />
-    <path d="M2.5 10H17.5" stroke={active ? "#7A1ECB" : "#595959"} strokeWidth="1.5" />
-    <path d="M10 2.5C11.93 4.63 13.04 7.25 13.17 10C13.04 12.75 11.93 15.37 10 17.5C8.07 15.37 6.96 12.75 6.83 10C6.96 7.25 8.07 4.63 10 2.5Z" stroke={active ? "#7A1ECB" : "#595959"} strokeWidth="1.5" />
+    <circle cx="10" cy="10" r="7.5" stroke={active ? "#C43A92" : "#595959"} strokeWidth="1.5" />
+    <path d="M2.5 10H17.5" stroke={active ? "#C43A92" : "#595959"} strokeWidth="1.5" />
+    <path d="M10 2.5C11.93 4.63 13.04 7.25 13.17 10C13.04 12.75 11.93 15.37 10 17.5C8.07 15.37 6.96 12.75 6.83 10C6.96 7.25 8.07 4.63 10 2.5Z" stroke={active ? "#C43A92" : "#595959"} strokeWidth="1.5" />
   </svg>
 );
 
 const CodeIntegratorIcon: React.FC<{ active?: boolean }> = ({ active }) => (
   <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-    <rect x="2.5" y="6.67" width="3.33" height="6.67" rx="0.5" stroke={active ? "#7A1ECB" : "#595959"} strokeWidth="1.5" />
-    <rect x="14.17" y="6.67" width="3.33" height="6.67" rx="0.5" stroke={active ? "#7A1ECB" : "#595959"} strokeWidth="1.5" />
-    <rect x="8.33" y="3.33" width="3.33" height="13.33" rx="0.5" stroke={active ? "#7A1ECB" : "#595959"} strokeWidth="1.5" />
+    <rect x="2.5" y="6.67" width="3.33" height="6.67" rx="0.5" stroke={active ? "#C43A92" : "#595959"} strokeWidth="1.5" />
+    <rect x="14.17" y="6.67" width="3.33" height="6.67" rx="0.5" stroke={active ? "#C43A92" : "#595959"} strokeWidth="1.5" />
+    <rect x="8.33" y="3.33" width="3.33" height="13.33" rx="0.5" stroke={active ? "#C43A92" : "#595959"} strokeWidth="1.5" />
   </svg>
 );
 
@@ -800,7 +800,7 @@ const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
                         name="temperature"
                         value={agent.temperature}
                         onChange={handleChange}
-                        style={{ width: "100%", accentColor: "#7A1ECB", cursor: "pointer" }}
+                        style={{ width: "100%", accentColor: "#C43A92", cursor: "pointer" }}
                     />
                 </div>
 
@@ -822,7 +822,7 @@ const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
                         disabled={isSubmitting}
                         style={{
                             flex: 1, padding: "0.75rem", borderRadius: "8px", border: "none",
-                            background: agent.name && agent.basePrompt && agent.workspaceId ? '#7A1ECB' : '#9C49E4',
+                            background: agent.name && agent.basePrompt && agent.workspaceId ? '#C43A92' : '#9C49E4',
                             color: "white", fontSize: "0.875rem", fontWeight: 500, cursor: isSubmitting ? "not-allowed" : "pointer",
                             opacity: isSubmitting ? 0.7 : 1
                         }}
@@ -1047,7 +1047,7 @@ const IntegrationsModal: React.FC<IntegrationsModalProps> = ({ isOpen, onClose, 
                   transition: "all 0.2s",
                 }}
                 onMouseEnter={e => {
-                  e.currentTarget.style.borderColor = "#7A1ECB";
+                  e.currentTarget.style.borderColor = "#C43A92";
                   e.currentTarget.style.boxShadow = "0 4px 12px rgba(122,30,203,0.15)";
                   e.currentTarget.style.transform = "translateY(-2px)";
                 }}
@@ -2843,11 +2843,11 @@ const Dashboard: React.FC = () => {
           {/* Selected agent chip above input */}
           {selectedAgent && (
             <div style={{ padding: "8px 12px", borderBottom: "1px solid #E5E5E5", display: "flex", alignItems: "center", gap: 8 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "4px 10px", background: "#F5EDFF", border: "1px solid #E0C0FF", borderRadius: 8, fontSize: 13, color: "#7A1ECB" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "4px 10px", background: "#F5EDFF", border: "1px solid #E0C0FF", borderRadius: 8, fontSize: 13, color: "#C43A92" }}>
                 <span>@{selectedAgent.name}</span>
                 <button
                   onClick={() => setSelectedAgent(null)}
-                  style={{ border: "none", background: "transparent", cursor: "pointer", padding: 0, display: "flex", alignItems: "center", color: "#7A1ECB" }}
+                  style={{ border: "none", background: "transparent", cursor: "pointer", padding: 0, display: "flex", alignItems: "center", color: "#C43A92" }}
                   aria-label="Remove agent"
                 >
                   <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
@@ -2949,7 +2949,7 @@ const Dashboard: React.FC = () => {
                       onMouseEnter={e => (e.currentTarget.style.background = "var(--app-hover, #F5F5F5)")}
                       onMouseLeave={e => (e.currentTarget.style.background = "transparent")}
                     >
-                      <div style={{ width: 8, height: 8, borderRadius: "50%", background: "#7A1ECB" }} />
+                      <div style={{ width: 8, height: 8, borderRadius: "50%", background: "#C43A92" }} />
                       <div style={{ flex: 1 }}>
                         <div style={{ fontSize: 13, fontWeight: 500, color: "var(--app-text, #262626)" }}>{agent.name}</div>
                         {agent.description && (
@@ -3031,7 +3031,7 @@ const Dashboard: React.FC = () => {
                           <span style={{ flex: 1 }}>{llm.name || llm.id}</span>
                           {llm.id === selectedLLM && (
                             <svg width="16" height="16" viewBox="0 0 20 20" fill="none">
-                              <path d="M4 10l4.5 4.5L16 7" stroke="#7A1ECB" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                              <path d="M4 10l4.5 4.5L16 7" stroke="#C43A92" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                             </svg>
                           )}
                         </div>
@@ -3065,7 +3065,7 @@ const Dashboard: React.FC = () => {
                 }}
                 onMouseEnter={e => {
                   e.currentTarget.style.background = "var(--app-hover, #F5F5F5)";
-                  e.currentTarget.style.color = "#7A1ECB";
+                  e.currentTarget.style.color = "#C43A92";
                 }}
                 onMouseLeave={e => {
                   e.currentTarget.style.background = "transparent";
@@ -3077,19 +3077,19 @@ const Dashboard: React.FC = () => {
 
               {/* Active tool chips */}
               {webSearchEnabled && (
-                <div className="active-tool-chip" onClick={() => setWebSearchEnabled(false)} style={{ display: "flex", alignItems: "center", gap: 4, padding: "4px 8px", background: "#F5EDFF", border: "1px solid #E0C0FF", borderRadius: 8, fontSize: 12, color: "#7A1ECB", cursor: "pointer" }}>
+                <div className="active-tool-chip" onClick={() => setWebSearchEnabled(false)} style={{ display: "flex", alignItems: "center", gap: 4, padding: "4px 8px", background: "#F5EDFF", border: "1px solid #E0C0FF", borderRadius: 8, fontSize: 12, color: "#C43A92", cursor: "pointer" }}>
                   <WebSearchIcon active /><span>{t.webSearchMenu}</span>
                   <span style={{ marginLeft: 2, fontSize: 10 }}>✕</span>
                 </div>
               )}
               {codeIntegratorEnabled && (
-                <div className="active-tool-chip" onClick={() => setCodeIntegratorEnabled(false)} style={{ display: "flex", alignItems: "center", gap: 4, padding: "4px 8px", background: "#F5EDFF", border: "1px solid #E0C0FF", borderRadius: 8, fontSize: 12, color: "#7A1ECB", cursor: "pointer" }}>
+                <div className="active-tool-chip" onClick={() => setCodeIntegratorEnabled(false)} style={{ display: "flex", alignItems: "center", gap: 4, padding: "4px 8px", background: "#F5EDFF", border: "1px solid #E0C0FF", borderRadius: 8, fontSize: 12, color: "#C43A92", cursor: "pointer" }}>
                   <CodeIntegratorIcon active /><span>{t.codeInterpreterMenu}</span>
                   <span style={{ marginLeft: 2, fontSize: 10 }}>✕</span>
                 </div>
               )}
               {enableWorkspaceFiles && (
-                <div className="active-tool-chip" onClick={() => setEnableWorkspaceFiles(false)} style={{ display: "flex", alignItems: "center", gap: 4, padding: "4px 8px", background: "#F5EDFF", border: "1px solid #E0C0FF", borderRadius: 8, fontSize: 12, color: "#7A1ECB", cursor: "pointer" }}>
+                <div className="active-tool-chip" onClick={() => setEnableWorkspaceFiles(false)} style={{ display: "flex", alignItems: "center", gap: 4, padding: "4px 8px", background: "#F5EDFF", border: "1px solid #E0C0FF", borderRadius: 8, fontSize: 12, color: "#C43A92", cursor: "pointer" }}>
                   <WorkspaceFilesIcon active /><span>{t.workspaceFilesMenu}</span>
                   <span style={{ marginLeft: 2, fontSize: 10 }}>✕</span>
                 </div>
@@ -3195,7 +3195,7 @@ const Dashboard: React.FC = () => {
                   onClick={confirmSpeechText}
                   style={{
                     padding: "8px 16px",
-                    background: "#7A1ECB",
+                    background: "#C43A92",
                     border: "none",
                     borderRadius: 10,
                     fontSize: 13,
@@ -3220,7 +3220,7 @@ const Dashboard: React.FC = () => {
             onClick={() => { setInput(qa.label); inputRef.current?.focus(); }}
             className="home-quick-action-btn"
             style={{ display: "flex", alignItems: "center", gap: 6, padding: "8px 14px", background: "var(--app-hover, #FAFAFA)", border: "1px solid var(--app-border, #E8E8E8)", borderRadius: 20, fontSize: 13, color: "var(--app-text-secondary, #595959)", cursor: "pointer", fontWeight: 500, transition: "all 0.15s ease", whiteSpace: "nowrap" }}
-            onMouseEnter={e => { e.currentTarget.style.borderColor = "#7A1ECB"; e.currentTarget.style.color = "#7A1ECB"; }}
+            onMouseEnter={e => { e.currentTarget.style.borderColor = "#C43A92"; e.currentTarget.style.color = "#C43A92"; }}
             onMouseLeave={e => { e.currentTarget.style.borderColor = "var(--app-border, #E8E8E8)"; e.currentTarget.style.color = "var(--app-text-secondary, #595959)"; }}
           >
             <span>{qa.icon}</span><span>{qa.label}</span>
@@ -3258,7 +3258,7 @@ const Dashboard: React.FC = () => {
       <div className="home-agents" style={{ marginBottom: 48 }}>
         <div className="home-section-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
           <h2 className="home-section-title" style={{ fontSize: 18, fontWeight: 600, color: "var(--app-text, #262626)", margin: 0 }}>{t.agentsTitle}</h2>
-          <button onClick={() => navigate("/agents")} style={{ background: "none", border: "none", color: "#7A1ECB", fontSize: 14, fontWeight: 600, cursor: "pointer" }}>{t.seeAll}</button>
+          <button onClick={() => navigate("/agents")} style={{ background: "none", border: "none", color: "#C43A92", fontSize: 14, fontWeight: 600, cursor: "pointer" }}>{t.seeAll}</button>
         </div>
         <div className="home-agents-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 16 }}>
           {/* Create Agent */}
@@ -3304,7 +3304,7 @@ const Dashboard: React.FC = () => {
               opacity: 0,
               transition: "opacity 0.3s ease",
             }} className="create-card-arrow">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7A1ECB" strokeWidth="2">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C43A92" strokeWidth="2">
                 <path d="M7 17L17 7M17 7H7M17 7V17" strokeLinecap="round" strokeLinejoin="round"/>
               </svg>
             </div>
@@ -3401,8 +3401,8 @@ const Dashboard: React.FC = () => {
               <svg width="40" height="40" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <rect width="40" height="40" rx="20" fill="#F5F5F5" />
                 <g clipPath="url(#agent_bank_arrow_clip)">
-                  <path d="M25 15L15 25" stroke="#7A1ECB" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                  <path d="M16 15H25V24" stroke="#7A1ECB" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                  <path d="M25 15L15 25" stroke="#C43A92" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                  <path d="M16 15H25V24" stroke="#C43A92" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                 </g>
                 <defs>
                   <clipPath id="agent_bank_arrow_clip">
@@ -3441,8 +3441,8 @@ const Dashboard: React.FC = () => {
               <svg width="40" height="40" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <rect width="40" height="40" rx="20" fill="#F5F5F5" />
                 <g clipPath="url(#agent_recruiter_arrow_clip)">
-                  <path d="M25 15L15 25" stroke="#7A1ECB" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                  <path d="M16 15H25V24" stroke="#7A1ECB" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                  <path d="M25 15L15 25" stroke="#C43A92" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                  <path d="M16 15H25V24" stroke="#C43A92" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                 </g>
                 <defs>
                   <clipPath id="agent_recruiter_arrow_clip">
@@ -3454,8 +3454,8 @@ const Dashboard: React.FC = () => {
             <div>
               <div style={{ width: 40, height: 40, background: "#F3E8FF", borderRadius: 20, display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 10 }}>
                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 38 38" fill="none">
-                  <circle cx="19" cy="15" r="4" stroke="#7A1ECB" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-                  <path d="M9.5 33.25v-3.17c0-1.68.67-3.29 1.86-4.48 1.18-1.18 2.79-1.85 4.47-1.85h6.34c1.68 0 3.29.67 4.47 1.85 1.19 1.19 1.86 2.8 1.86 4.48v3.17" stroke="#7A1ECB" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+                  <circle cx="19" cy="15" r="4" stroke="#C43A92" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+                  <path d="M9.5 33.25v-3.17c0-1.68.67-3.29 1.86-4.48 1.18-1.18 2.79-1.85 4.47-1.85h6.34c1.68 0 3.29.67 4.47 1.85 1.19 1.19 1.86 2.8 1.86 4.48v3.17" stroke="#C43A92" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
               </div>
               <div style={{ fontWeight: 600, fontSize: 14, color: "var(--app-text, #1A1A1A)", marginBottom: 6, lineHeight: 1.3 }}>{t.recruiterAgent}</div>
@@ -3475,8 +3475,8 @@ const Dashboard: React.FC = () => {
               <svg width="40" height="40" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <rect width="40" height="40" rx="20" fill="#F5F5F5" />
                 <g clipPath="url(#agent_market_arrow_clip)">
-                  <path d="M25 15L15 25" stroke="#7A1ECB" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                  <path d="M16 15H25V24" stroke="#7A1ECB" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                  <path d="M25 15L15 25" stroke="#C43A92" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                  <path d="M16 15H25V24" stroke="#C43A92" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                 </g>
                 <defs>
                   <clipPath id="agent_market_arrow_clip">
@@ -3510,7 +3510,7 @@ const Dashboard: React.FC = () => {
       <div>
         <div className="home-section-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
           <h2 className="home-section-title" style={{ fontSize: 18, fontWeight: 600, color: "var(--app-text, #262626)", margin: 0 }}>{t.conversationsTitle}</h2>
-          <button onClick={() => navigate("/convers")} style={{ background: "none", border: "none", color: "#7A1ECB", fontSize: 14, fontWeight: 600, cursor: "pointer" }}>{t.seeAllConversations}</button>
+          <button onClick={() => navigate("/convers")} style={{ background: "none", border: "none", color: "#C43A92", fontSize: 14, fontWeight: 600, cursor: "pointer" }}>{t.seeAllConversations}</button>
         </div>
         {conversations.length === 0 ? (
           <p style={{ color: "#8C8C8C", fontSize: 14 }}>{t.noConversations}</p>
@@ -3528,8 +3528,8 @@ const Dashboard: React.FC = () => {
                 {/* Icon */}
                 <svg width="36" height="36" viewBox="0 0 40 40" fill="none">
                   <rect width="40" height="40" rx="20" fill="#F5EDFF" />
-                  <path d="M15 18H25M17 22H22" stroke="#7A1ECB" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                  <path d="M20 11c5.52 0 9 3.5 9 9 0 5.52-3.48 9-9 9-1.8 0-3.5-.5-4.9-1.4l-4.1 1.4 1.4-4.1C11.5 23.5 11 21.8 11 20c0-5.5 3.5-9 9-9z" stroke="#7A1ECB" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                  <path d="M15 18H25M17 22H22" stroke="#C43A92" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                  <path d="M20 11c5.52 0 9 3.5 9 9 0 5.52-3.48 9-9 9-1.8 0-3.5-.5-4.9-1.4l-4.1 1.4 1.4-4.1C11.5 23.5 11 21.8 11 20c0-5.5 3.5-9 9-9z" stroke="#C43A92" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
                 {/* Title */}
                 <div style={{ fontSize: 13, fontWeight: 600, color: "var(--app-text, #262626)", lineHeight: 1.4, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" } as React.CSSProperties}>

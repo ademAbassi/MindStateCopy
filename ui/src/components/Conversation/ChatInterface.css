@@ -1,9 +1,9 @@
 /* Modern Chat Interface Styles */
 
 :root {
-    --gradient-pink-purple: linear-gradient(135deg, #8B5CF6 0%, #A855F7 100%);
+    --gradient-pink-purple: linear-gradient(135deg, #EF4D7A 0%, #A855F7 100%);
     --gradient-pink-purple-hover: linear-gradient(135deg, #7C3AED 0%, #9333EA 100%);
-    --primary-purple: #7A1ECB;
+    --primary-purple: #C43A92;
     --secondary-violet: #9C49E4;
     --bg-purple-light: #F5EDFF;
     --input-safe-area: clamp(200px, 24vh, 280px);
@@ -182,7 +182,7 @@
 
 .llm-dropdown-item:hover {
     background: #F5EDFF;
-    color: #7A1ECB;
+    color: #C43A92;
 }
 
 .llm-dropdown-item.selected {
@@ -656,7 +656,7 @@
     display: block;
     width: 40px;
     height: 3px;
-    background: linear-gradient(to right, #7C3AED, #a78bfa);
+    background: linear-gradient(to right, #7C3AED, #F5822E);
     border-radius: 2px;
     margin-top: 6px;
 }
@@ -762,7 +762,7 @@
     list-style-type: circle !important;
 }
 .message-text-modern .ul-modern .ul-modern > .list-item-modern::marker {
-    color: #a78bfa;
+    color: #F5822E;
     font-weight: normal;
 }
 /* Third level */
@@ -1322,7 +1322,7 @@
     font-size: 14px;
     font-family: 'Inter', sans-serif;
     font-weight: 500;
-    color: #7A1ECB;
+    color: #C43A92;
     line-height: 1;
 }
 
@@ -1341,7 +1341,7 @@
     padding: 0;
     margin-left: 2px;
     cursor: pointer;
-    color: #7A1ECB;
+    color: #C43A92;
     opacity: 0.6;
     transition: opacity 0.15s ease;
 }
@@ -1394,7 +1394,7 @@
 }
 
 .plus-btn.active {
-    background: #7A1ECB;
+    background: #C43A92;
 }
 
 .integrations-btn {
@@ -1409,7 +1409,7 @@
     border: none;
     cursor: pointer;
     transition: all 0.2s ease;
-    color: #7A1ECB;
+    color: #C43A92;
 }
 
 .integrations-btn:hover {
@@ -1494,7 +1494,7 @@
 }
 
 .plus-menu-item.active span {
-    color: #7A1ECB;
+    color: #C43A92;
 }
 
 /* Microphone Button New */
@@ -1623,7 +1623,7 @@
     width: 40px;
     height: 40px;
     padding: 8px;
-    background: #7A1ECB;
+    background: #C43A92;
     border-radius: 1000px;
     border: none;
     cursor: pointer;
@@ -1638,7 +1638,7 @@
 .send-btn-new:disabled {
     opacity: 0.5;
     cursor: not-allowed;
-    background: #7A1ECB;
+    background: #C43A92;
 }
 
 .spinner-new {
@@ -2128,7 +2128,7 @@
 
 .activity-step-duration-rich {
     font-size: 10px;
-    color: #a78bfa;
+    color: #F5822E;
     font-variant-numeric: tabular-nums;
     flex-shrink: 0;
     font-weight: 500;
@@ -2177,7 +2177,7 @@
 }
 
 .activity-source-chip:hover {
-    border-color: #a78bfa;
+    border-color: #F5822E;
     color: #7C3AED;
     background: #faf5ff;
     transform: translateY(-1px);
@@ -2503,7 +2503,7 @@
     background: rgba(255, 255, 255, 0.9);
     border: 1px solid rgba(139, 92, 246, 0.2);
     border-radius: 8px;
-    color: #8B5CF6;
+    color: #EF4D7A;
     cursor: pointer;
     transition: all 0.2s ease;
     font-size: 0.9rem;
@@ -2512,7 +2512,7 @@
 }
 
 .copy-code-btn:hover {
-    background: linear-gradient(135deg, #8B5CF6, #A855F7);
+    background: linear-gradient(135deg, #EF4D7A, #A855F7);
     color: white;
     transform: scale(1.05);
     box-shadow: 0 4px 8px rgba(139, 92, 246, 0.3);
@@ -3052,12 +3052,12 @@
 
 .model-dropdown-item:hover {
     background: #F5EDFF;
-    color: #7A1ECB;
+    color: #C43A92;
 }
 
 .model-dropdown-item.selected {
     background: #F5EDFF;
-    color: #7A1ECB;
+    color: #C43A92;
 }
 
 .model-dropdown-item.disabled {
@@ -3140,11 +3140,11 @@
 
 /* Hover effect */
 .model-text-display:hover .model-star-icon:not(.active) path {
-    stroke: #7A1ECB;
+    stroke: #C43A92;
 }
 
 .model-text-display:hover .model-name-plain:not(.active) {
-    color: #7A1ECB;
+    color: #C43A92;
 }
 
 /*design dhbaba*/
@@ -3282,7 +3282,7 @@
     gap: 6px;
     font-size: 12px;
     font-weight: 600;
-    color: #a78bfa;
+    color: #F5822E;
     text-transform: uppercase;
     letter-spacing: 0.05em;
 }

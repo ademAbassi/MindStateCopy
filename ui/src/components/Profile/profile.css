@@ -194,7 +194,7 @@ body {
 
 .field-input:focus {
   outline: none;
-  border-color: #7A1ECB;
+  border-color: #C43A92;
 }
 
 .field-input::placeholder {
@@ -271,7 +271,7 @@ body {
 }
 
 .dropdown-trigger:hover {
-  border-color: #7A1ECB;
+  border-color: #C43A92;
 }
 
 .dropdown-trigger svg {
@@ -339,7 +339,7 @@ body {
 }
 
 .dropdown-item.selected {
-  color: #7A1ECB;
+  color: #C43A92;
   font-weight: 500;
   background: #f5f0ff;
 }
@@ -369,7 +369,7 @@ body {
 .checkbox-label input[type="checkbox"] {
   width: 16px;
   height: 16px;
-  accent-color: #7A1ECB;
+  accent-color: #C43A92;
   cursor: pointer;
 }
 
@@ -400,7 +400,7 @@ body {
 }
 
 .save-button {
-  background: #7A1ECB;
+  background: #C43A92;
   color: white;
   border: none;
   border-radius: 40px;
@@ -564,7 +564,7 @@ body {
 
 .copy-btn:hover {
   background: #f5f0ff;
-  border-color: #7A1ECB;
+  border-color: #C43A92;
 }
 
 .copy-btn svg {
@@ -593,7 +593,7 @@ body {
 .radio-label input[type="radio"] {
   width: 16px;
   height: 16px;
-  accent-color: #7A1ECB;
+  accent-color: #C43A92;
   cursor: pointer;
   margin: 0;
 }
@@ -651,7 +651,7 @@ body {
 }
 
 .windows-switch input:checked + .windows-switch-slider {
-  background-color: #7A1ECB;
+  background-color: #C43A92;
 }
 
 .windows-switch input:checked + .windows-switch-slider:before {
@@ -684,7 +684,7 @@ body {
 
 .name-input-field:focus {
   outline: none;
-  border-color: #7A1ECB;
+  border-color: #C43A92;
 }
 
 .name-input-field::placeholder {
@@ -778,7 +778,7 @@ body {
 }
 
 .connector-toggle.on {
-  background: #7A1ECB;
+  background: #C43A92;
 }
 
 .connector-toggle-dot {

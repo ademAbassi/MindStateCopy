@@ -208,7 +208,7 @@ const EditAgentModal: React.FC<EditAgentModalProps> = ({ agent, onClose, onSubmi
                 className="flex-1 px-4 py-3 rounded-2xl flex justify-center items-center text-white text-base font-semibold font-['Inter'] disabled:opacity-50 transition-all duration-200"
                 style={{
                   borderRadius: "16px",
-                  backgroundColor: "#7A1ECB",
+                  backgroundColor: "#C43A92",
                   opacity: (formData.name.trim() && formData.basePrompt.trim()) ? 1 : 0.5
                 }}
               >

@@ -1133,7 +1133,7 @@ interface ChatInterfaceProps {
 /*charting libs */
 // Chart colors matching the gradient theme
 // Chart colors matching the gradient theme
-const CHART_COLORS = ['#E73C7E', '#C471ED', '#A855F7', '#8B5CF6', '#7C3AED', '#6366F1'];
+const CHART_COLORS = ['#E73C7E', '#C471ED', '#A855F7', '#EF4D7A', '#7C3AED', '#6366F1'];
 
 // Function to detect if text contains chart data
 // Function to detect if text contains chart data - UPDATED to handle multiple charts
@@ -2028,22 +2028,22 @@ const AddFilesIcon: React.FC = () => (
 // Web Search Icon
 const WebSearchIcon: React.FC<{ active?: boolean }> = ({ active }) => (
     <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-        <circle cx="10" cy="10" r="7.5" stroke={active ? "#7A1ECB" : "#595959"} strokeWidth="1.5" />
-        <path d="M2.5 10H17.5" stroke={active ? "#7A1ECB" : "#595959"} strokeWidth="1.5" />
+        <circle cx="10" cy="10" r="7.5" stroke={active ? "#C43A92" : "#595959"} strokeWidth="1.5" />
+        <path d="M2.5 10H17.5" stroke={active ? "#C43A92" : "#595959"} strokeWidth="1.5" />
         <path
             d="M10 2.5C11.93 4.63 13.04 7.25 13.17 10C13.04 12.75 11.93 15.37 10 17.5C8.07 15.37 6.96 12.75 6.83 10C6.96 7.25 8.07 4.63 10 2.5Z"
-            stroke={active ? "#7A1ECB" : "#595959"} strokeWidth="1.5" />
+            stroke={active ? "#C43A92" : "#595959"} strokeWidth="1.5" />
     </svg>
 );
 
 // Code Integrator Icon
 const CodeIntegratorIcon: React.FC<{ active?: boolean }> = ({ active }) => (
     <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-        <rect x="2.5" y="6.67" width="3.33" height="6.67" rx="0.5" stroke={active ? "#7A1ECB" : "#595959"}
+        <rect x="2.5" y="6.67" width="3.33" height="6.67" rx="0.5" stroke={active ? "#C43A92" : "#595959"}
             strokeWidth="1.5" />
-        <rect x="14.17" y="6.67" width="3.33" height="6.67" rx="0.5" stroke={active ? "#7A1ECB" : "#595959"}
+        <rect x="14.17" y="6.67" width="3.33" height="6.67" rx="0.5" stroke={active ? "#C43A92" : "#595959"}
             strokeWidth="1.5" />
-        <rect x="8.33" y="3.33" width="3.33" height="13.33" rx="0.5" stroke={active ? "#7A1ECB" : "#595959"}
+        <rect x="8.33" y="3.33" width="3.33" height="13.33" rx="0.5" stroke={active ? "#C43A92" : "#595959"}
             strokeWidth="1.5" />
     </svg>
 );
@@ -5211,9 +5211,9 @@ export default function ChatInterface({
                                     {enableWorkspaceFiles && (
                                         <div className="active-tool-chip" onClick={() => setEnableWorkspaceFiles(false)}>
                                             <svg width="16" height="16" viewBox="0 0 20 20" fill="none">
-                                                <path d="M2.5 5.83301V14.1663C2.5 14.6087 2.67559 15.0329 2.98816 15.3455C3.30072 15.6581 3.72464 15.8337 4.16667 15.8337H15.8333C16.2754 15.8337 16.6993 15.6581 17.0118 15.3455C17.3244 15.0329 17.5 14.6087 17.5 14.1663V5.83301C17.5 5.39098 17.3244 4.96706 17.0118 4.65449C16.6993 4.34193 16.2754 4.16634 15.8333 4.16634H4.16667C3.72464 4.16634 3.30072 4.34193 2.98816 4.65449C2.67559 4.96706 2.5 5.39098 2.5 5.83301Z" stroke="#7A1ECB" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                                                <path d="M13.3337 8.33301H6.66699" stroke="#7A1ECB" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                                                <path d="M13.3337 11.667H6.66699" stroke="#7A1ECB" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                                                <path d="M2.5 5.83301V14.1663C2.5 14.6087 2.67559 15.0329 2.98816 15.3455C3.30072 15.6581 3.72464 15.8337 4.16667 15.8337H15.8333C16.2754 15.8337 16.6993 15.6581 17.0118 15.3455C17.3244 15.0329 17.5 14.6087 17.5 14.1663V5.83301C17.5 5.39098 17.3244 4.96706 17.0118 4.65449C16.6993 4.34193 16.2754 4.16634 15.8333 4.16634H4.16667C3.72464 4.16634 3.30072 4.34193 2.98816 4.65449C2.67559 4.96706 2.5 5.39098 2.5 5.83301Z" stroke="#C43A92" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                                                <path d="M13.3337 8.33301H6.66699" stroke="#C43A92" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                                                <path d="M13.3337 11.667H6.66699" stroke="#C43A92" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                                             </svg>
                                             <span>{t.workspaceFilesMenu}</span>
                                             <button type="button" className="active-tool-remove"><FaTimes size={10} /></button>

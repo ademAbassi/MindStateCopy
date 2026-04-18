@@ -1044,7 +1044,7 @@ const AgentsList: React.FC = () => {
                             onClick={() => handleAgentClick(agent)}
                         >
                             <div className="absolute top-3 right-3 w-8 h-8 bg-[#F5F5F5] rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                                <FiArrowUpRight className="text-[#7A1ECB]" size={18} />
+                                <FiArrowUpRight className="text-[#C43A92]" size={18} />
                             </div>
 
                             <div className="w-full h-full px-4 py-4 flex flex-col justify-between flex-grow">
@@ -1226,7 +1226,7 @@ const AgentsList: React.FC = () => {
                                         disabled={isSubmitting}
                                         style={{
                                             backgroundColor: agent.name && agent.basePrompt && agent.workspaceId
-                                                ? '#7A1ECB'  // Primary-violet quand tous les champs sont remplis
+                                                ? '#C43A92'  // Primary-violet quand tous les champs sont remplis
                                                 : '#9C49E4'   // Violet plus clair quand il manque des champs
                                         }}
                                     >

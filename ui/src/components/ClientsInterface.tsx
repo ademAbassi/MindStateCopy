@@ -927,7 +927,7 @@ const ClientsInterface: React.FC = () => {
                   placeholder={t.namePlaceholder}
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  className="h-[44px] w-full rounded-[16px] border border-[#D7D7DB] bg-transparent px-4 text-[15px] font-medium text-[#262626] outline-none transition placeholder:font-normal placeholder:text-[#A1A1A7] focus:border-[#7B61FF]"
+                  className="h-[44px] w-full rounded-[16px] border border-[#D7D7DB] bg-transparent px-4 text-[15px] font-medium text-[#262626] outline-none transition placeholder:font-normal placeholder:text-[#A1A1A7] focus:border-[#F5822E]"
                 />
               </div>
 
@@ -951,7 +951,7 @@ const ClientsInterface: React.FC = () => {
                     onChange={(e) =>
                       setForm({ ...form, prompt: e.target.value })
                     }
-                    className="h-[44px] flex-1 rounded-[16px] border border-[#D7D7DB] bg-transparent px-4 text-[15px] font-medium text-[#262626] outline-none transition placeholder:font-normal placeholder:text-[#A1A1A7] focus:border-[#7B61FF]"
+                    className="h-[44px] flex-1 rounded-[16px] border border-[#D7D7DB] bg-transparent px-4 text-[15px] font-medium text-[#262626] outline-none transition placeholder:font-normal placeholder:text-[#A1A1A7] focus:border-[#F5822E]"
                   />
                 </div>
               </div>
@@ -971,7 +971,7 @@ const ClientsInterface: React.FC = () => {
                       })
                     }
                     disabled={loadingWorkspaces}
-                    className="h-[54px] w-full appearance-none rounded-[16px] border-[2px] border-[#7B61FF] bg-white px-4 pr-12 text-[15px] font-normal text-[#636369] outline-none transition focus:border-[#6D4CFF] disabled:cursor-not-allowed disabled:opacity-70"
+                    className="h-[54px] w-full appearance-none rounded-[16px] border-[2px] border-[#F5822E] bg-white px-4 pr-12 text-[15px] font-normal text-[#636369] outline-none transition focus:border-[#EF4D7A] disabled:cursor-not-allowed disabled:opacity-70"
                   >
                     <option value="">
                       {loadingWorkspaces
@@ -989,7 +989,7 @@ const ClientsInterface: React.FC = () => {
                       </option>
                     )}
                   </select>
-                  <ChevronDown className="pointer-events-none absolute right-5 top-1/2 h-5 w-5 -translate-y-1/2 text-[#7B61FF]" />
+                  <ChevronDown className="pointer-events-none absolute right-5 top-1/2 h-5 w-5 -translate-y-1/2 text-[#F5822E]" />
                 </div>
               </div>
 

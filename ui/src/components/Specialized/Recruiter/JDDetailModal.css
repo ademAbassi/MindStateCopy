@@ -138,7 +138,7 @@
 .jddm-chip-purple{
   background: #F5EDFF;
   border-color: #F5EDFF;
-  color: #7A1ECB;
+  color: #C43A92;
   font-weight: 600;
 }
 
@@ -249,7 +249,7 @@
   height: 32px;
   border-radius: 999px;
   border: none;
-  background: #7A1ECB;
+  background: #C43A92;
   color: #fff;
   cursor: pointer;
   display: grid;

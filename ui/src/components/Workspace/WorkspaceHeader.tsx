@@ -827,7 +827,7 @@ export default function WorkspaceHeader({
                                         paddingRight: 16,
                                         paddingTop: 12,
                                         paddingBottom: 12,
-                                        background: '#7A1ECB',
+                                        background: '#C43A92',
                                         borderRadius: 12,
                                         gap: 8,
                                     }}

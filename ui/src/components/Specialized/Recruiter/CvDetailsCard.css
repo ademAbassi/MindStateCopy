@@ -146,7 +146,7 @@
 .cvdetails-chip-purple{
     background: #F5EDFF;
     border-color: #F5EDFF;
-    color: #7A1ECB;
+    color: #C43A92;
     font-weight: 600;
 }
 
@@ -236,7 +236,7 @@
     height: 32px;
     border-radius: 999px;
     border: none;
-    background: #7A1ECB;
+    background: #C43A92;
     color: #fff;
     cursor: pointer;
     display: grid;
@@ -263,7 +263,7 @@
 }
 
 .cvdetails-tab.active{
-    color: #7A1ECB;
+    color: #C43A92;
     font-weight: 600;
 }
 
@@ -274,7 +274,7 @@
     right: 0;
     bottom: -1px;
     height: 2px;
-    background: #7A1ECB;
+    background: #C43A92;
     border-radius: 2px;
 }
 
