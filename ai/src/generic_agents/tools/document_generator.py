@@ -249,18 +249,26 @@ def _markdown_to_pdf(title: str, content: str, filepath: str):
             table_rows = []
             while i < len(lines) and lines[i].strip().startswith("|"):
                 row_line = lines[i].strip()
-                # Skip separator line (|---|---|)
-                if re.match(r"^\|[\s\-:]+\|$", row_line):
+                # Skip separator line (|---|---| or |:---|---:|)
+                if re.match(r"^\|[\s\-:|]+\|$", row_line):
                     i += 1
                     continue
                 cells = [c.strip() for c in row_line.split("|")[1:-1]]
+                # Double check it's not a separator line that escaped the regex
+                if all(re.match(r"^[\s\-:]+$", c) for c in cells if c):
+                    i += 1
+                    continue
                 table_rows.append(cells)
                 i += 1
 
             if table_rows:
-                # Determine column widths
+                # Determine column widths (first column slightly wider for labels)
                 n_cols = max(len(r) for r in table_rows) if table_rows else 1
-                col_w = (A4[0] - 5 * cm) / max(n_cols, 1)
+                available_width = A4[0] - 5 * cm
+                if n_cols > 1:
+                    col_widths = [available_width * 0.35] + [available_width * 0.65 / (n_cols - 1)] * (n_cols - 1)
+                else:
+                    col_widths = [available_width]
 
                 # Build table data with Paragraphs
                 t_data = []
@@ -270,7 +278,7 @@ def _markdown_to_pdf(title: str, content: str, filepath: str):
                     t_data.append([Paragraph(c, styles["DocTableCell"]) for c in row])
 
                 # Create table with styling
-                t = Table(t_data, colWidths=[col_w] * n_cols)
+                t = Table(t_data, colWidths=col_widths)
                 t_style = [
                     ("BACKGROUND", (0, 0), (-1, 0), HexColor("#7c3aed")),
                     ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
