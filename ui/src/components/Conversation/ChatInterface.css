@@ -414,14 +414,14 @@
 
 .user-msg-bubble {
     display: inline-block;
-    max-width: 80%;
-    padding: 8px 14px;
-    background: #f0f0f0;
-    border-radius: 18px 18px 4px 18px;
-    color: #1a1a1a;
-    font-size: 14px;
+    max-width: 75%;
+    padding: 12px 18px;
+    background: #F4F4F4;
+    border-radius: 20px;
+    color: #0D0D0D;
+    font-size: 15px;
     font-weight: 400;
-    line-height: 1.5;
+    line-height: 1.55;
     word-wrap: break-word;
     overflow-wrap: break-word;
     white-space: normal;
@@ -3356,14 +3356,14 @@
 
 /* Les messages passent au-dessus du décor */
 .messages-wrapper-modern,
-.messages-container-modern,
-.chat-header-new {
+.messages-container-modern {
     position: relative;
     z-index: 1;
 }
-/* L'input reste absolute — juste z-index relevé au-dessus du décor */
-.input-section-wrapper {
-    z-index: 5;
+/* Header au-dessus des messages pour que le dropdown LLM soit cliquable */
+.chat-header-new {
+    position: relative;
+    z-index: 10;
 }
 
 /* ---- Dark mode ---- */

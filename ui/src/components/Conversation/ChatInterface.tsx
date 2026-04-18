@@ -1079,7 +1079,7 @@ const getModelIcon = (llm: LLM) => {
         return { node: <img src={minimaxIcon} alt="MiniMax" width={18} height={18} />, color: "#EC4899" };
     }
     if (source.includes("moonshot") || source.includes("kimi")) {
-        return { node: <img src="/mark-clean.svg" alt="MindState Reasoner" width={18} height={18} />, color: "#C43A92" };
+        return { node: <MindStateIcon />, color: "#C43A92" };
     }
     if (source.includes("google") || source.includes("gemini")) {
         return { node: <GoogleIcon />, color: "#2563EB" };
