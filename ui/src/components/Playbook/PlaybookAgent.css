@@ -34,7 +34,7 @@
     width: 40px;
     height: 40px;
     border-radius: 12px;
-    background: linear-gradient(135deg, #7C3AED, #A855F7);
+    background: linear-gradient(135deg, #F5822E, #EF4D7A);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -98,13 +98,13 @@
 
 .pb-nav-item.active {
     background: #EDE9FE;
-    color: #7C3AED;
+    color: #F5822E;
     font-weight: 600;
 }
 
 .pb-nav-badge {
     margin-left: auto;
-    background: #7C3AED;
+    background: #F5822E;
     color: white;
     font-size: 11px;
     font-weight: 600;
@@ -171,7 +171,7 @@
 .pb-chat-msg th { background: #F3F4F6; font-weight: 600; }
 
 .pb-chat-user {
-    background: #7C3AED;
+    background: #F5822E;
     color: white;
     align-self: flex-end;
     border-bottom-right-radius: 4px;
@@ -203,7 +203,7 @@
 }
 
 .pb-sidebar-chat-input input:focus {
-    border-color: #7C3AED;
+    border-color: #F5822E;
     background: white;
 }
 
@@ -212,7 +212,7 @@
     height: 36px;
     border: none;
     border-radius: 10px;
-    background: #7C3AED;
+    background: #F5822E;
     color: white;
     cursor: pointer;
     display: flex;
@@ -222,7 +222,7 @@
     flex-shrink: 0;
 }
 
-.pb-send-btn:hover { background: #6D28D9; }
+.pb-send-btn:hover { background: #C43A92; }
 .pb-send-btn:disabled { background: #D1D5DB; cursor: not-allowed; }
 .pb-send-btn svg { width: 16px; height: 16px; }
 
@@ -269,7 +269,7 @@
     align-items: center;
     gap: 8px;
     padding: 10px 20px;
-    background: #7C3AED;
+    background: #F5822E;
     color: white;
     border: none;
     border-radius: 10px;
@@ -280,7 +280,7 @@
     white-space: nowrap;
 }
 
-.pb-action-btn:hover { background: #6D28D9; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(124, 58, 237, 0.3); }
+.pb-action-btn:hover { background: #C43A92; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(124, 58, 237, 0.3); }
 .pb-action-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
 .pb-action-btn svg { width: 16px; height: 16px; }
 
@@ -300,7 +300,7 @@
     white-space: nowrap;
 }
 
-.pb-btn-secondary:hover { border-color: #7C3AED; color: #7C3AED; }
+.pb-btn-secondary:hover { border-color: #F5822E; color: #F5822E; }
 .pb-btn-secondary:disabled { opacity: 0.5; cursor: not-allowed; }
 
 .pb-btn-danger {
@@ -350,8 +350,8 @@
     transition: all 0.15s;
 }
 
-.pb-filter-tab:hover { border-color: #7C3AED; color: #7C3AED; }
-.pb-filter-tab.active { background: #7C3AED; color: white; border-color: transparent; }
+.pb-filter-tab:hover { border-color: #F5822E; color: #F5822E; }
+.pb-filter-tab.active { background: #F5822E; color: white; border-color: transparent; }
 
 /* ── Templates grid ──────────────────────────────────────────── */
 .pb-templates-grid {
@@ -378,7 +378,7 @@
     left: 0;
     right: 0;
     height: 3px;
-    background: var(--card-color, #7C3AED);
+    background: var(--card-color, #F5822E);
     opacity: 0;
     transition: opacity 0.2s;
 }
@@ -440,7 +440,7 @@
     gap: 6px;
     font-size: 13px;
     font-weight: 600;
-    color: #7C3AED;
+    color: #F5822E;
     transition: gap 0.2s;
 }
 
@@ -490,14 +490,14 @@
 }
 
 .pb-editor-preview h1 { font-size: 24px; font-weight: 700; color: #1E1B4B; margin: 24px 0 12px; }
-.pb-editor-preview h2 { font-size: 20px; font-weight: 700; color: #7C3AED; margin: 28px 0 12px; padding-bottom: 8px; border-bottom: 2px solid #EDE9FE; }
+.pb-editor-preview h2 { font-size: 20px; font-weight: 700; color: #F5822E; margin: 28px 0 12px; padding-bottom: 8px; border-bottom: 2px solid #EDE9FE; }
 .pb-editor-preview h3 { font-size: 16px; font-weight: 600; color: #1E1B4B; margin: 20px 0 8px; }
 .pb-editor-preview h4 { font-size: 14px; font-weight: 600; color: #374151; margin: 16px 0 6px; }
 .pb-editor-preview p { margin: 0 0 12px; }
 .pb-editor-preview ul, .pb-editor-preview ol { margin: 8px 0; padding-left: 24px; }
 .pb-editor-preview li { margin-bottom: 6px; }
 .pb-editor-preview strong { color: #1E1B4B; }
-.pb-editor-preview blockquote { border-left: 4px solid #7C3AED; background: #F5F3FF; padding: 12px 16px; margin: 12px 0; border-radius: 0 8px 8px 0; }
+.pb-editor-preview blockquote { border-left: 4px solid #F5822E; background: #F5F3FF; padding: 12px 16px; margin: 12px 0; border-radius: 0 8px 8px 0; }
 .pb-editor-preview code { background: #F3F4F6; padding: 2px 6px; border-radius: 4px; font-size: 13px; }
 .pb-editor-preview pre { background: #1E1B4B; color: #E5E7EB; padding: 16px; border-radius: 10px; overflow-x: auto; margin: 12px 0; }
 .pb-editor-preview pre code { background: transparent; color: inherit; padding: 0; }
@@ -518,7 +518,7 @@
 }
 
 .pb-md-th {
-    background: #7C3AED;
+    background: #F5822E;
     color: white;
     font-weight: 600;
     padding: 10px 14px;
@@ -539,7 +539,7 @@
     position: sticky;
     top: 0;
     z-index: 10;
-    background: linear-gradient(135deg, #7C3AED, #A855F7);
+    background: linear-gradient(135deg, #F5822E, #EF4D7A);
     color: white;
     font-size: 12px;
     font-weight: 600;
@@ -651,7 +651,7 @@
 .pb-handle {
     width: 10px !important;
     height: 10px !important;
-    background: #7C3AED !important;
+    background: #F5822E !important;
     border: 2px solid white !important;
 }
 
@@ -750,7 +750,7 @@
 .dark .pb-sidebar-chat-input input { background: #27272A; border-color: #3F3F46; color: #E5E7EB; }
 
 [data-theme="dark"] .pb-sidebar-chat-input input:focus,
-.dark .pb-sidebar-chat-input input:focus { border-color: #7C3AED; background: #18181B; }
+.dark .pb-sidebar-chat-input input:focus { border-color: #F5822E; background: #18181B; }
 
 [data-theme="dark"] .pb-chat-assistant,
 .dark .pb-chat-assistant { background: #27272A; color: #E5E7EB; }
@@ -765,7 +765,7 @@
 .dark .pb-filter-tab { background: #18181B; border-color: #3F3F46; color: #9CA3AF; }
 
 [data-theme="dark"] .pb-filter-tab:hover,
-.dark .pb-filter-tab:hover { border-color: #7C3AED; color: #A78BFA; }
+.dark .pb-filter-tab:hover { border-color: #F5822E; color: #A78BFA; }
 
 [data-theme="dark"] .pb-template-card,
 .dark .pb-template-card { background: #18181B; border-color: #27272A; }
@@ -818,7 +818,7 @@
 .dark .pb-btn-secondary { background: #18181B; border-color: #3F3F46; color: #D1D5DB; }
 
 [data-theme="dark"] .pb-btn-secondary:hover,
-.dark .pb-btn-secondary:hover { border-color: #7C3AED; color: #A78BFA; }
+.dark .pb-btn-secondary:hover { border-color: #F5822E; color: #A78BFA; }
 
 [data-theme="dark"] .pb-flow-container,
 .dark .pb-flow-container { background: #18181B; border-color: #27272A; }

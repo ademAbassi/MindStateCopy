@@ -1053,14 +1053,14 @@ const AdminDashboard: React.FC = () => {
                                                     <button
                                                         onClick={() => handleViewUser(user.id)}
                                                         title={t.viewDetails}
-                                                        className="admin-action-btn p-1.5 rounded-lg hover:bg-purple-50 transition"
+                                                        className="admin-action-btn p-1.5 rounded-lg hover:bg-[#FFF7F0] transition"
                                                     >
                                                         <Eye className="admin-action-icon" style={{ color: PURPLE }} />
                                                     </button>
                                                     <button
                                                         onClick={() => handleEditUser(user.id)}
                                                         title={t.editUser}
-                                                        className="admin-action-btn p-1.5 rounded-lg hover:bg-purple-50 transition"
+                                                        className="admin-action-btn p-1.5 rounded-lg hover:bg-[#FFF7F0] transition"
                                                     >
                                                         <FaUserEdit className="admin-action-icon" style={{ color: PURPLE }} />
                                                     </button>

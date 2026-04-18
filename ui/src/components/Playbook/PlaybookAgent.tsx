@@ -66,7 +66,7 @@ const IconMap: Record<string, React.ReactNode> = {
 
 // ── Category colors ───────────────────────────────────────────
 const CATEGORY_COLORS: Record<string, string> = {
-    Sales: "#7C3AED",
+    Sales: "#C43A92",
     Marketing: "#EC4899",
     RH: "#10B981",
     "Opérations": "#F59E0B",
@@ -94,8 +94,8 @@ const nodeTypes: NodeTypes = { stepNode: StepNode as any };
 
 const defaultEdgeOptions: DefaultEdgeOptions = {
     animated: true,
-    style: { stroke: "#7C3AED", strokeWidth: 2 },
-    markerEnd: { type: MarkerType.ArrowClosed, color: "#7C3AED", width: 20, height: 20 },
+    style: { stroke: "#C43A92", strokeWidth: 2 },
+    markerEnd: { type: MarkerType.ArrowClosed, color: "#C43A92", width: 20, height: 20 },
 };
 
 // ── Main component ────────────────────────────────────────────
@@ -107,7 +107,7 @@ function PlaybookAgentInner() {
     });
     const [activeTab, setActiveTab] = useState<TabKey>("templates");
     const [templates, setTemplates] = useState<Template[]>([
-        { id: "sales-prospection", title: "Blueprint Prospection B2B", category: "Sales", icon: "target", color: "#7C3AED", description: "Guide complet de prospection : ICP, canaux, scripts, séquences, KPIs" },
+        { id: "sales-prospection", title: "Blueprint Prospection B2B", category: "Sales", icon: "target", color: "#C43A92", description: "Guide complet de prospection : ICP, canaux, scripts, séquences, KPIs" },
         { id: "marketing-launch", title: "Go-to-Market Launch", category: "Marketing", icon: "rocket", color: "#EC4899", description: "Plan de lancement produit complet : positionnement, canaux, timeline, budget" },
         { id: "hr-onboarding", title: "Onboarding Employé 30-60-90", category: "RH", icon: "users", color: "#10B981", description: "Programme d'intégration structuré sur 90 jours avec checklists" },
         { id: "ops-sop", title: "Standard Operating Procedures", category: "Opérations", icon: "clipboard", color: "#F59E0B", description: "Template SOP avec processus, responsables, checklists qualité" },
@@ -289,7 +289,7 @@ function PlaybookAgentInner() {
 
     // ── Generate flow diagram from playbook content ───────────
     const generateFlowFromContent = (content: string, category: string) => {
-        const color = CATEGORY_COLORS[category] || "#7C3AED";
+        const color = CATEGORY_COLORS[category] || "#C43A92";
         const stepRegex = /^#{2,3}\s*(?:Étape|Step|Phase)?\s*\d*[.:)\-]?\s*(.+)$/gm;
         const matches: string[] = [];
         let m;
@@ -506,7 +506,7 @@ function PlaybookAgentInner() {
                         <div className="pb-filter-tabs">
                             {categories.map(cat => (
                                 <button key={cat} className={`pb-filter-tab ${filterCategory === cat ? "active" : ""}`} onClick={() => setFilterCategory(cat)}
-                                    style={filterCategory === cat && cat !== "all" ? { background: CATEGORY_COLORS[cat] || "#7C3AED", color: "white" } : {}}>
+                                    style={filterCategory === cat && cat !== "all" ? { background: CATEGORY_COLORS[cat] || "#C43A92", color: "white" } : {}}>
                                     {cat === "all" ? "Tous" : cat}
                                 </button>
                             ))}
@@ -637,7 +637,7 @@ function PlaybookAgentInner() {
                                     <Controls className="pb-controls" />
                                     <MiniMap
                                         className="pb-minimap"
-                                        nodeColor={() => "#7C3AED"}
+                                        nodeColor={() => "#C43A92"}
                                         maskColor="rgba(124, 58, 237, 0.05)"
                                     />
                                     <Background variant={BackgroundVariant.Dots} gap={20} size={1} color="#E5E7EB" />
@@ -671,7 +671,7 @@ function PlaybookAgentInner() {
                                 {savedPlaybooks.map(pb => (
                                     <div key={pb.id} className="pb-library-card">
                                         <div className="pb-library-card-header">
-                                            <span className="pb-library-category" style={{ color: CATEGORY_COLORS[pb.category] || "#7C3AED" }}>{pb.category}</span>
+                                            <span className="pb-library-category" style={{ color: CATEGORY_COLORS[pb.category] || "#C43A92" }}>{pb.category}</span>
                                             <span className="pb-library-date">{new Date(pb.created_at).toLocaleDateString("fr-FR")}</span>
                                         </div>
                                         <h3 className="pb-library-title">{pb.title}</h3>

@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TEIF xmlns="http://www.tunisie-trade.net/teif" 
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.tunisie-trade.net/teif teif.xsd">
+  <!-- En-tête de la facture -->
+  <Header>
+    <InvoiceNumber>FCT/2025/001</InvoiceNumber>
+    <IssueDate>2025-04-05</IssueDate>
+    <InvoiceType>INVOICE</InvoiceType>
+    <Currency>TND</Currency>
+    <DocumentStatus>VALID</DocumentStatus>
+  </Header>
+
+  <!-- Émetteur (vendeur) -->
+  <Seller>
+    <LegalName>MIND</LegalName>
+    <Address>MIND</Address>
+    <TaxId>MIND/2029/3092</TaxId>
+    <Phone></Phone>
+    <Email></Email>
+    <BankAccount></BankAccount>
+    <BankRIB></BankRIB>
+  </Seller>
+
+  <!-- Client (acheteur) -->
+  <Buyer>
+    <LegalName>Société ABC</LegalName>
+    <Address>Adresse du client</Address>
+    <TaxId>1234567/A/M/000</TaxId>
+    <Phone></Phone>
+    <Email></Email>
+  </Buyer>
+
+  <!-- Lignes de facturation -->
+  <Lines>
+    <Line>
+      <LineNumber>1</LineNumber>
+      <Description>Licence logiciel - 3 unités</Description>
+      <Quantity>3</Quantity>
+      <UnitPriceHT>200.00</UnitPriceHT>
+      <TaxRate>19.00</TaxRate>
+      <TaxAmount>114.00</TaxAmount>
+      <LineTotalHT>600.00</LineTotalHT>
+      <LineTotalTTC>714.00</LineTotalTTC>
+    </Line>
+  </Lines>
+
+  <!-- Totaux -->
+  <Totals>
+    <TotalAmountHT>600.00</TotalAmountHT>
+    <TotalTaxAmount>114.00</TotalTaxAmount>
+    <TotalAmountTTC>714.00</TotalAmountTTC>
+    <StampDuty>1.00</StampDuty>
+    <NetAmount>715.00</NetAmount>
+  </Totals>
+
+  <!-- Conditions de paiement -->
+  <PaymentTerms>Paiement à 30 jours</PaymentTerms>
+
+  <!-- Signature électronique (à remplir par le système) -->
+  <Signature>
+    <SignatureValue>...</SignatureValue>
+    <SigningTime>2025-04-05T10:00:00Z</SigningTime>
+    <CertificateId>...</CertificateId>
+  </Signature>
+</TEIF>

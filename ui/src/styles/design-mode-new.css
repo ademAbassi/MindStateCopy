@@ -36,13 +36,13 @@ html[data-design-mode="new"] {
     --nd-text-placeholder: #B4B4BB;
 
     /* Dust violet */
-    --nd-accent:           #7C3AED;
-    --nd-accent-hover:     #6D28D9;
+    --nd-accent:           #F5822E;
+    --nd-accent-hover:     #C43A92;
     --nd-accent-soft:      #F5F3FF;
     --nd-accent-soft-2:    #EDE9FE;
     --nd-accent-border:    #DDD6FE;
     --nd-accent-ring:      rgba(124, 58, 237, 0.18);
-    --nd-accent-grad:      linear-gradient(135deg, #7C3AED 0%, #5B21B6 100%);
+    --nd-accent-grad:      linear-gradient(135deg, #F5822E 0%, #5B21B6 100%);
 
     /* Bulles */
     --nd-user-bubble:      #F4F4F4;
@@ -131,7 +131,7 @@ html[data-design-mode="new"] .intelligo-logo-name {
 }
 html[data-design-mode="new"] .intelligo-logo-dot {
     color: var(--nd-accent) !important;
-    text-shadow: 0 0 12px rgba(124, 58, 237, 0.4) !important;
+    text-shadow: 0 0 12px rgba(245, 130, 46, 0.4) !important;
 }
 html[data-design-mode="new"] .intelligo-logo-by {
     color: var(--nd-sb-text-muted) !important;

@@ -182,7 +182,7 @@ export default function AgentInlineForm({ onCreated }: { onCreated: (id: string)
         <div className="p-10 w-full max-w-lg mx-auto">
             <h2
                 className="text-3xl font-bold text-center mb-6
-                bg-[linear-gradient(135deg,#FF8B66_0%,#FF6B9D_25%,#E73C7E_50%,#C471ED_75%,#A855F7_100%)]
+                bg-[linear-gradient(135deg,#FF8B66_0%,#FF6B9D_25%,#E73C7E_50%,#C471ED_75%,#EF4D7A_100%)]
                 bg-clip-text text-transparent"
             >
                 {t.title}
@@ -287,7 +287,7 @@ export default function AgentInlineForm({ onCreated }: { onCreated: (id: string)
                     text-align: center;
                     font-weight: 900;
                     font-size: 22px;
-                    background: linear-gradient(135deg, #ff66cfff 0%, #FF6B9D 25%, #E73C7E 50%, #C471ED 75%, #A855F7 100%);
+                    background: linear-gradient(135deg, #ff66cfff 0%, #FF6B9D 25%, #E73C7E 50%, #C471ED 75%, #EF4D7A 100%);
                     background-clip: text;
                     -webkit-background-clip: text;
                     -webkit-text-fill-color: transparent;
@@ -321,7 +321,7 @@ export default function AgentInlineForm({ onCreated }: { onCreated: (id: string)
 
                 .input:focus {
                     outline: none;
-                    border: 1px solid #A855F7;
+                    border: 1px solid #EF4D7A;
                 }
 
                 .slider-container {
@@ -347,7 +347,7 @@ export default function AgentInlineForm({ onCreated }: { onCreated: (id: string)
                     width: 100%;
                     height: 5px;
                     border-radius: 6px;
-                    background: linear-gradient(45deg, #ff66cfff, #A855F7);
+                    background: linear-gradient(45deg, #ff66cfff, #EF4D7A);
                     outline: none;
                     appearance: none;
                 }
@@ -358,7 +358,7 @@ export default function AgentInlineForm({ onCreated }: { onCreated: (id: string)
                     width: 18px;
                     border-radius: 50%;
                     background: white;
-                    border: 2px solid #A855F7;
+                    border: 2px solid #EF4D7A;
                     cursor: pointer;
                     box-shadow: 0 2px 4px rgba(168, 85, 247, 0.3);
                 }
@@ -393,7 +393,7 @@ export default function AgentInlineForm({ onCreated }: { onCreated: (id: string)
                 }
 
                 .create-button {
-                    background: linear-gradient(135deg, #ff66cfff, #A855F7);
+                    background: linear-gradient(135deg, #ff66cfff, #EF4D7A);
                     color: white;
                 }
 
@@ -414,7 +414,7 @@ export default function AgentInlineForm({ onCreated }: { onCreated: (id: string)
                 }
 
                 .footer-link {
-                    color: #A855F7;
+                    color: #EF4D7A;
                     font-weight: 600;
                     cursor: pointer;
                 }

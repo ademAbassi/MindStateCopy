@@ -471,12 +471,12 @@ const AgentsList: React.FC = () => {
         buttonHoverBg: string;
     }> = {
         recruiter: {
-            iconBgColor: "bg-purple-100",
-            iconColor: "text-purple-700",
-            buttonBg: "bg-purple-50",
-            buttonHoverBg: "hover:bg-purple-100",
+            iconBgColor: "bg-[#FFF0F5]",
+            iconColor: "text-[#C43A92]",
+            buttonBg: "bg-[#FFF7F0]",
+            buttonHoverBg: "hover:bg-[#FFF0F5]",
             icon: (
-                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 38 38" fill="none" className="text-purple-700">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 38 38" fill="none" className="text-[#C43A92]">
                     <g clipPath="url(#clip0_1434_3353)">
                         <path
                             d="M12.6667 11.0833C12.6667 12.763 13.3339 14.3739 14.5216 15.5617C15.7094 16.7494 17.3203 17.4167 19 17.4167C20.6797 17.4167 22.2906 16.7494 23.4783 15.5617C24.6661 14.3739 25.3333 12.763 25.3333 11.0833C25.3333 9.40363 24.6661 7.79272 23.4783 6.60499C22.2906 5.41726 20.6797 4.75 19 4.75C17.3203 4.75 15.7094 5.41726 14.5216 6.60499C13.3339 7.79272 12.6667 9.40363 12.6667 11.0833Z"
@@ -719,18 +719,18 @@ const AgentsList: React.FC = () => {
     const CREATE_AGENT_CONFIG = {
         iconBgColor: "bg-[#822FD2]",
         iconColor: "text-white",
-        buttonBg: "bg-purple-50",
-        buttonHoverBg: "hover:bg-purple-100",
+        buttonBg: "bg-[#FFF7F0]",
+        buttonHoverBg: "hover:bg-[#FFF0F5]",
         icon: <Rocket size={24} className="text-white" />
     };
 
     const getAgentConfig = (agentKey?: AgentKey) =>
         (agentKey ? AGENT_CONFIGS[agentKey] : undefined) ?? {
-            iconBgColor: "bg-purple-100",
-            iconColor: "text-purple-600",
-            buttonBg: "bg-purple-50",
-            buttonHoverBg: "hover:bg-purple-100",
-            icon: <Bot size={24} className="text-purple-600" />,
+            iconBgColor: "bg-[#FFF0F5]",
+            iconColor: "text-[#EF4D7A]",
+            buttonBg: "bg-[#FFF7F0]",
+            buttonHoverBg: "hover:bg-[#FFF0F5]",
+            icon: <Bot size={24} className="text-[#EF4D7A]" />,
         };
 
     const STATIC_AGENT_COMPONENTS: Record<string, JSX.Element> = {
@@ -1227,7 +1227,7 @@ const AgentsList: React.FC = () => {
                                         style={{
                                             backgroundColor: agent.name && agent.basePrompt && agent.workspaceId
                                                 ? '#C43A92'  // Primary-violet quand tous les champs sont remplis
-                                                : '#9C49E4'   // Violet plus clair quand il manque des champs
+                                                : '#EF4D7A'   // Violet plus clair quand il manque des champs
                                         }}
                                     >
                                         {isSubmitting ? t.submitting : t.submit}

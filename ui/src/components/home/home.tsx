@@ -508,7 +508,7 @@ const MindStateIcon: React.FC = () => (
 
 const getModelIcon = (llm: LLM): { node: React.ReactNode; color: string } => {
   const source = `${llm.provider || llm.name || llm.id || ""}`.toLowerCase();
-  if (source.includes("mindstate")) return { node: <MindStateIcon />, color: "#7C3AED" };
+  if (source.includes("mindstate")) return { node: <MindStateIcon />, color: "#C43A92" };
   if (source.includes("anthropic") || source.includes("claude")) return { node: <AnthropicIcon />, color: "#F97316" };
   if (source.includes("grok") || source.includes("xai")) return { node: <GrokIconComp />, color: "#111827" };
   if (source.includes("google") || source.includes("gemini")) return { node: <GoogleIcon />, color: "#2563EB" };
@@ -560,9 +560,9 @@ const CodeIntegratorIcon: React.FC<{ active?: boolean }> = ({ active }) => (
 
 const WorkspaceFilesIcon: React.FC<{ active?: boolean }> = ({ active }) => (
   <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-    <path d="M2.5 5.83V14.17C2.5 14.61 2.68 15.03 2.99 15.34C3.3 15.66 3.72 15.83 4.17 15.83H15.83C16.28 15.83 16.7 15.66 17.01 15.34C17.32 15.03 17.5 14.61 17.5 14.17V5.83C17.5 5.39 17.32 4.97 17.01 4.66C16.7 4.35 16.28 4.17 15.83 4.17H4.17C3.72 4.17 3.3 4.35 2.99 4.66C2.68 4.97 2.5 5.39 2.5 5.83Z" stroke={active ? "#7C3AED" : "#595959"} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-    <path d="M13.33 8.33H6.67" stroke={active ? "#7C3AED" : "#595959"} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-    <path d="M13.33 11.67H6.67" stroke={active ? "#7C3AED" : "#595959"} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M2.5 5.83V14.17C2.5 14.61 2.68 15.03 2.99 15.34C3.3 15.66 3.72 15.83 4.17 15.83H15.83C16.28 15.83 16.7 15.66 17.01 15.34C17.32 15.03 17.5 14.61 17.5 14.17V5.83C17.5 5.39 17.32 4.97 17.01 4.66C16.7 4.35 16.28 4.17 15.83 4.17H4.17C3.72 4.17 3.3 4.35 2.99 4.66C2.68 4.97 2.5 5.39 2.5 5.83Z" stroke={active ? "#C43A92" : "#595959"} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M13.33 8.33H6.67" stroke={active ? "#C43A92" : "#595959"} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M13.33 11.67H6.67" stroke={active ? "#C43A92" : "#595959"} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 );
 
@@ -822,7 +822,7 @@ const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
                         disabled={isSubmitting}
                         style={{
                             flex: 1, padding: "0.75rem", borderRadius: "8px", border: "none",
-                            background: agent.name && agent.basePrompt && agent.workspaceId ? '#C43A92' : '#9C49E4',
+                            background: agent.name && agent.basePrompt && agent.workspaceId ? '#C43A92' : '#EF4D7A',
                             color: "white", fontSize: "0.875rem", fontWeight: 500, cursor: isSubmitting ? "not-allowed" : "pointer",
                             opacity: isSubmitting ? 0.7 : 1
                         }}
@@ -1205,8 +1205,8 @@ const GitHubModal: React.FC<GitHubModalProps> = ({
               padding: '12px 16px',
               fontSize: '14px',
               fontWeight: '500',
-              color: activeTab === 'analyze' ? '#7C3AED' : '#6B7280',
-              borderBottom: activeTab === 'analyze' ? '2px solid #7C3AED' : '2px solid transparent',
+              color: activeTab === 'analyze' ? '#C43A92' : '#6B7280',
+              borderBottom: activeTab === 'analyze' ? '2px solid #C43A92' : '2px solid transparent',
               background: 'none',
               borderTop: 'none',
               borderLeft: 'none',
@@ -1223,8 +1223,8 @@ const GitHubModal: React.FC<GitHubModalProps> = ({
               padding: '12px 16px',
               fontSize: '14px',
               fontWeight: '500',
-              color: activeTab === 'pr' ? '#7C3AED' : '#6B7280',
-              borderBottom: activeTab === 'pr' ? '2px solid #7C3AED' : '2px solid transparent',
+              color: activeTab === 'pr' ? '#C43A92' : '#6B7280',
+              borderBottom: activeTab === 'pr' ? '2px solid #C43A92' : '2px solid transparent',
               background: 'none',
               borderTop: 'none',
               borderLeft: 'none',
@@ -1241,8 +1241,8 @@ const GitHubModal: React.FC<GitHubModalProps> = ({
               padding: '12px 16px',
               fontSize: '14px',
               fontWeight: '500',
-              color: activeTab === 'mcp' ? '#7C3AED' : '#6B7280',
-              borderBottom: activeTab === 'mcp' ? '2px solid #7C3AED' : '2px solid transparent',
+              color: activeTab === 'mcp' ? '#C43A92' : '#6B7280',
+              borderBottom: activeTab === 'mcp' ? '2px solid #C43A92' : '2px solid transparent',
               background: 'none',
               borderTop: 'none',
               borderLeft: 'none',
@@ -1326,7 +1326,7 @@ const GitHubModal: React.FC<GitHubModalProps> = ({
                     padding: '10px 20px',
                     border: 'none',
                     borderRadius: '8px',
-                    backgroundColor: !repoUrl.trim() ? '#D1D5DB' : '#7C3AED',
+                    backgroundColor: !repoUrl.trim() ? '#D1D5DB' : '#C43A92',
                     color: 'white',
                     fontSize: '14px',
                     fontWeight: '500',
@@ -1376,7 +1376,7 @@ const GitHubModal: React.FC<GitHubModalProps> = ({
                 <div style={{
                   width: '40px',
                   height: '20px',
-                  backgroundColor: enableMcp ? '#7C3AED' : '#D1D5DB',
+                  backgroundColor: enableMcp ? '#C43A92' : '#D1D5DB',
                   borderRadius: '20px',
                   position: 'relative',
                   transition: 'background-color 0.2s',
@@ -1506,7 +1506,7 @@ const GitHubModal: React.FC<GitHubModalProps> = ({
                     padding: '10px 20px',
                     border: 'none',
                     borderRadius: '8px',
-                    backgroundColor: (!repoUrl.trim() || !prTitle.trim() || !prHead.trim()) ? '#D1D5DB' : '#7C3AED',
+                    backgroundColor: (!repoUrl.trim() || !prTitle.trim() || !prHead.trim()) ? '#D1D5DB' : '#C43A92',
                     color: 'white',
                     fontSize: '14px',
                     fontWeight: '500',
@@ -2158,8 +2158,8 @@ List the files and provide a summary of the contents.`;
               padding: '10px 16px',
               backgroundColor: 'transparent',
               border: 'none',
-              borderBottom: activeTab === 'analyze' ? '2px solid #7C3AED' : 'none',
-              color: activeTab === 'analyze' ? '#7C3AED' : '#6B7280',
+              borderBottom: activeTab === 'analyze' ? '2px solid #C43A92' : 'none',
+              color: activeTab === 'analyze' ? '#C43A92' : '#6B7280',
               fontWeight: activeTab === 'analyze' ? '600' : '500',
               fontSize: '14px',
               cursor: 'pointer',
@@ -2173,8 +2173,8 @@ List the files and provide a summary of the contents.`;
               padding: '10px 16px',
               backgroundColor: 'transparent',
               border: 'none',
-              borderBottom: activeTab === 'mcp' ? '2px solid #7C3AED' : 'none',
-              color: activeTab === 'mcp' ? '#7C3AED' : '#6B7280',
+              borderBottom: activeTab === 'mcp' ? '2px solid #C43A92' : 'none',
+              color: activeTab === 'mcp' ? '#C43A92' : '#6B7280',
               fontWeight: activeTab === 'mcp' ? '600' : '500',
               fontSize: '14px',
               cursor: 'pointer',
@@ -2220,7 +2220,7 @@ List the files and provide a summary of the contents.`;
                   padding: '10px 20px',
                   border: 'none',
                   borderRadius: '8px',
-                  backgroundColor: !folderUrl.trim() ? '#D1D5DB' : '#7C3AED',
+                  backgroundColor: !folderUrl.trim() ? '#D1D5DB' : '#C43A92',
                   color: 'white',
                   fontSize: '14px',
                   fontWeight: '500',
@@ -2235,7 +2235,7 @@ List the files and provide a summary of the contents.`;
         ) : (
           <div>
             <div style={{ padding: '16px', backgroundColor: '#F3EDFF', borderRadius: '12px', marginBottom: '24px', border: '1px solid #E9D5FF' }}>
-              <p style={{ margin: 0, fontSize: '13px', color: '#7C3AED', lineHeight: '1.6', fontWeight: '500' }}>
+              <p style={{ margin: 0, fontSize: '13px', color: '#C43A92', lineHeight: '1.6', fontWeight: '500' }}>
                 {enableMcp ? "SharePoint MCP tools are enabled." : "Enable to access and analyze SharePoint files."}
               </p>
             </div>
@@ -2254,7 +2254,7 @@ List the files and provide a summary of the contents.`;
               }}
               onClick={() => setEnableMcp(!enableMcp)}
             >
-              <div style={{ width: '40px', height: '20px', backgroundColor: enableMcp ? '#7C3AED' : '#D1D5DB', borderRadius: '20px', position: 'relative', transition: 'background-color 0.2s' }}>
+              <div style={{ width: '40px', height: '20px', backgroundColor: enableMcp ? '#C43A92' : '#D1D5DB', borderRadius: '20px', position: 'relative', transition: 'background-color 0.2s' }}>
                 <div style={{ width: '16px', height: '16px', backgroundColor: 'var(--app-surface, white)', borderRadius: '50%', position: 'absolute', top: '2px', left: enableMcp ? '22px' : '2px', transition: 'left 0.2s', boxShadow: '0 1px 2px rgba(0,0,0,0.1)' }} />
               </div>
               <span style={{ fontSize: '14px', fontWeight: '500', color: 'var(--app-text, #374151)' }}>Enable SharePoint MCP Server</span>
@@ -2350,8 +2350,8 @@ ${message}`;
               padding: '10px 16px',
               backgroundColor: 'transparent',
               border: 'none',
-              borderBottom: activeTab === 'message' ? '2px solid #7C3AED' : 'none',
-              color: activeTab === 'message' ? '#7C3AED' : '#6B7280',
+              borderBottom: activeTab === 'message' ? '2px solid #C43A92' : 'none',
+              color: activeTab === 'message' ? '#C43A92' : '#6B7280',
               fontWeight: activeTab === 'message' ? '600' : '500',
               fontSize: '14px',
               cursor: 'pointer',
@@ -2365,8 +2365,8 @@ ${message}`;
               padding: '10px 16px',
               backgroundColor: 'transparent',
               border: 'none',
-              borderBottom: activeTab === 'mcp' ? '2px solid #7C3AED' : 'none',
-              color: activeTab === 'mcp' ? '#7C3AED' : '#6B7280',
+              borderBottom: activeTab === 'mcp' ? '2px solid #C43A92' : 'none',
+              color: activeTab === 'mcp' ? '#C43A92' : '#6B7280',
               fontWeight: activeTab === 'mcp' ? '600' : '500',
               fontSize: '14px',
               cursor: 'pointer',
@@ -2422,7 +2422,7 @@ ${message}`;
                   padding: '10px 20px',
                   border: 'none',
                   borderRadius: '8px',
-                  backgroundColor: (!channel.trim() || !message.trim()) ? '#D1D5DB' : '#7C3AED',
+                  backgroundColor: (!channel.trim() || !message.trim()) ? '#D1D5DB' : '#C43A92',
                   color: 'white',
                   fontSize: '14px',
                   fontWeight: '500',
@@ -2437,7 +2437,7 @@ ${message}`;
         ) : (
           <div>
             <div style={{ padding: '16px', backgroundColor: '#F3EDFF', borderRadius: '12px', marginBottom: '24px', border: '1px solid #E9D5FF' }}>
-              <p style={{ margin: 0, fontSize: '13px', color: '#7C3AED', lineHeight: '1.6', fontWeight: '500' }}>
+              <p style={{ margin: 0, fontSize: '13px', color: '#C43A92', lineHeight: '1.6', fontWeight: '500' }}>
                 {enableMcp ? "Slack MCP tools are enabled." : "Enable to access message history and channels."}
               </p>
             </div>
@@ -2456,7 +2456,7 @@ ${message}`;
               }}
               onClick={() => setEnableMcp(!enableMcp)}
             >
-              <div style={{ width: '40px', height: '20px', backgroundColor: enableMcp ? '#7C3AED' : '#D1D5DB', borderRadius: '20px', position: 'relative', transition: 'background-color 0.2s' }}>
+              <div style={{ width: '40px', height: '20px', backgroundColor: enableMcp ? '#C43A92' : '#D1D5DB', borderRadius: '20px', position: 'relative', transition: 'background-color 0.2s' }}>
                 <div style={{ width: '16px', height: '16px', backgroundColor: 'var(--app-surface, white)', borderRadius: '50%', position: 'absolute', top: '2px', left: enableMcp ? '22px' : '2px', transition: 'left 0.2s', boxShadow: '0 1px 2px rgba(0,0,0,0.1)' }} />
               </div>
               <span style={{ fontSize: '14px', fontWeight: '500', color: 'var(--app-text, #374151)' }}>Enable Slack MCP Server</span>

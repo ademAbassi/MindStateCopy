@@ -797,7 +797,7 @@ const AgentModal: React.FC<AgentModalProps> = ({
                                     style={{
                                         height: "100%",
                                         width: `${agent.temperature * 100}%`,
-                                        background: "#7C3AED",
+                                        background: "#C43A92",
                                         borderRadius: "9999px 0 0 9999px",
                                     }}
                                 />
@@ -848,7 +848,7 @@ const AgentModal: React.FC<AgentModalProps> = ({
                             style={{
                                 flex: 1,
                                 padding: "12px 16px",
-                                background: "#7C3AED",
+                                background: "#C43A92",
                                 borderRadius: 12,
                                 border: "none",
                                 color: "#fff",
@@ -1058,7 +1058,7 @@ const MindStateIcon: React.FC<{ className?: string }> = ({ className }) => (
 const getModelIcon = (llm: LLM) => {
     const source = `${llm.provider || llm.name || llm.id || ""}`.toLowerCase();
     if (source.includes("mindstate")) {
-        return { node: <MindStateIcon />, color: "#7C3AED" };
+        return { node: <MindStateIcon />, color: "#C43A92" };
     }
     if (source.includes("anthropic") || source.includes("claude")) {
         return { node: <AnthropicIcon />, color: "#F97316" };
@@ -1070,7 +1070,7 @@ const getModelIcon = (llm: LLM) => {
         return { node: <DeepSeekIcon />, color: "#4F46E5" };
     }
     if (source.includes("qwen")) {
-        return { node: <QwenIcon />, color: "#7C3AED" };
+        return { node: <QwenIcon />, color: "#C43A92" };
     }
     if (source.includes("nvidia") || source.includes("nemotron")) {
         return { node: <NvidiaIcon />, color: "#76B900" };
@@ -1133,7 +1133,7 @@ interface ChatInterfaceProps {
 /*charting libs */
 // Chart colors matching the gradient theme
 // Chart colors matching the gradient theme
-const CHART_COLORS = ['#E73C7E', '#C471ED', '#A855F7', '#EF4D7A', '#7C3AED', '#6366F1'];
+const CHART_COLORS = ['#E73C7E', '#C471ED', '#EF4D7A', '#EF4D7A', '#C43A92', '#6366F1'];
 
 // Function to detect if text contains chart data
 // Function to detect if text contains chart data - UPDATED to handle multiple charts
@@ -3065,7 +3065,7 @@ export default function ChatInterface({
             el.style.lineHeight = "1.6";
             el.style.padding = "2px 8px";
             el.style.background = "#F0ECFF";
-            el.style.color = "#6D28D9";
+            el.style.color = "#C43A92";
             el.style.fontSize = "11px";
             el.style.borderRadius = "999px";
             el.style.textDecoration = "none";
@@ -3165,7 +3165,7 @@ export default function ChatInterface({
         header.style.justifyContent = "space-between";
         header.style.marginBottom = "20px";
         header.style.paddingBottom = "14px";
-        header.style.borderBottom = "2px solid #7C3AED";
+        header.style.borderBottom = "2px solid #C43A92";
         header.style.pageBreakInside = "avoid";
         header.style.breakInside = "avoid";
         header.style.width = "100%";
@@ -3181,7 +3181,7 @@ export default function ChatInterface({
         brandName.style.fontFamily = "'Syne', sans-serif";
         brandName.style.fontSize = "26px";
         brandName.style.fontWeight = "800";
-        brandName.style.color = "#7C3AED";
+        brandName.style.color = "#C43A92";
         brandName.style.letterSpacing = "-0.5px";
 
         const brandSub = document.createElement("span");
@@ -4134,9 +4134,9 @@ export default function ChatInterface({
                                             style={{
                                                 display: 'flex', alignItems: 'center', gap: 6,
                                                 padding: '5px 12px', borderRadius: 20, cursor: 'pointer',
-                                                border: isShared ? '1px solid #7C3AED' : '1px solid #D9D9D9',
+                                                border: isShared ? '1px solid #C43A92' : '1px solid #D9D9D9',
                                                 background: isShared ? '#F5F3FF' : '#FAFAFA',
-                                                color: isShared ? '#7C3AED' : '#595959',
+                                                color: isShared ? '#C43A92' : '#595959',
                                                 fontSize: 12, fontWeight: 600,
                                             }}
                                         >
@@ -4241,7 +4241,7 @@ export default function ChatInterface({
                                         </span>
                                         <button
                                             onClick={() => { navigator.clipboard.writeText(`${window.location.origin}/chat/${activeConversationId}`); }}
-                                            style={{ background: '#7C3AED', color: '#fff', border: 'none', borderRadius: 8, padding: '5px 10px', fontSize: 12, cursor: 'pointer', whiteSpace: 'nowrap' }}
+                                            style={{ background: '#C43A92', color: '#fff', border: 'none', borderRadius: 8, padding: '5px 10px', fontSize: 12, cursor: 'pointer', whiteSpace: 'nowrap' }}
                                         >
                                             Copy Link
                                         </button>
@@ -4257,7 +4257,7 @@ export default function ChatInterface({
                                         }}
                                         style={{
                                             flex: 1, padding: '10px', borderRadius: 10, border: 'none', cursor: 'pointer',
-                                            background: isShared ? '#FEE2E2' : '#7C3AED',
+                                            background: isShared ? '#FEE2E2' : '#C43A92',
                                             color: isShared ? '#DC2626' : '#fff',
                                             fontWeight: 600, fontSize: 14,
                                         }}
@@ -4845,7 +4845,7 @@ export default function ChatInterface({
                                 }}>
                                     <div>
                                         <div style={{ fontSize: 13, fontWeight: 700, color: '#5B21B6' }}>👁 Read-Only Mode</div>
-                                        <div style={{ fontSize: 12, color: '#7C3AED', marginTop: 2 }}>Fork this conversation to continue the chat in your own workspace.</div>
+                                        <div style={{ fontSize: 12, color: '#C43A92', marginTop: 2 }}>Fork this conversation to continue the chat in your own workspace.</div>
                                     </div>
                                     <button
                                         id="fork-conversation-btn"
@@ -4864,7 +4864,7 @@ export default function ChatInterface({
                                         }}
                                         style={{
                                             padding: '8px 16px', borderRadius: 10, border: 'none', cursor: isForking ? 'not-allowed' : 'pointer',
-                                            background: isForking ? '#C4B5FD' : '#7C3AED', color: '#fff',
+                                            background: isForking ? '#C4B5FD' : '#C43A92', color: '#fff',
                                             fontSize: 13, fontWeight: 700, whiteSpace: 'nowrap', flexShrink: 0,
                                             opacity: isForking ? 0.7 : 1,
                                         }}
@@ -5115,21 +5115,21 @@ export default function ChatInterface({
                                                     <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
                                                         <path
                                                             d="M2.5 5.83301V14.1663C2.5 14.6087 2.67559 15.0329 2.98816 15.3455C3.30072 15.6581 3.72464 15.8337 4.16667 15.8337H15.8333C16.2754 15.8337 16.6993 15.6581 17.0118 15.3455C17.3244 15.0329 17.5 14.6087 17.5 14.1663V5.83301C17.5 5.39098 17.3244 4.96706 17.0118 4.65449C16.6993 4.34193 16.2754 4.16634 15.8333 4.16634H4.16667C3.72464 4.16634 3.30072 4.34193 2.98816 4.65449C2.67559 4.96706 2.5 5.39098 2.5 5.83301Z"
-                                                            stroke={enableWorkspaceFiles ? "#7C3AED" : "#595959"}
+                                                            stroke={enableWorkspaceFiles ? "#C43A92" : "#595959"}
                                                             strokeWidth="1.5"
                                                             strokeLinecap="round"
                                                             strokeLinejoin="round"
                                                         />
                                                         <path
                                                             d="M13.3337 8.33301H6.66699"
-                                                            stroke={enableWorkspaceFiles ? "#7C3AED" : "#595959"}
+                                                            stroke={enableWorkspaceFiles ? "#C43A92" : "#595959"}
                                                             strokeWidth="1.5"
                                                             strokeLinecap="round"
                                                             strokeLinejoin="round"
                                                         />
                                                         <path
                                                             d="M13.3337 11.667H6.66699"
-                                                            stroke={enableWorkspaceFiles ? "#7C3AED" : "#595959"}
+                                                            stroke={enableWorkspaceFiles ? "#C43A92" : "#595959"}
                                                             strokeWidth="1.5"
                                                             strokeLinecap="round"
                                                             strokeLinejoin="round"
@@ -5451,8 +5451,8 @@ export default function ChatInterface({
                                     padding: '12px 16px',
                                     fontSize: '14px',
                                     fontWeight: '500',
-                                    color: gitHubActiveTab === 'analyze' ? '#7C3AED' : '#6B7280',
-                                    borderBottom: gitHubActiveTab === 'analyze' ? '2px solid #7C3AED' : '2px solid transparent',
+                                    color: gitHubActiveTab === 'analyze' ? '#C43A92' : '#6B7280',
+                                    borderBottom: gitHubActiveTab === 'analyze' ? '2px solid #C43A92' : '2px solid transparent',
                                     background: 'none',
                                     borderTop: 'none',
                                     borderLeft: 'none',
@@ -5469,8 +5469,8 @@ export default function ChatInterface({
                                     padding: '12px 16px',
                                     fontSize: '14px',
                                     fontWeight: '500',
-                                    color: gitHubActiveTab === 'pr' ? '#7C3AED' : '#6B7280',
-                                    borderBottom: gitHubActiveTab === 'pr' ? '2px solid #7C3AED' : '2px solid transparent',
+                                    color: gitHubActiveTab === 'pr' ? '#C43A92' : '#6B7280',
+                                    borderBottom: gitHubActiveTab === 'pr' ? '2px solid #C43A92' : '2px solid transparent',
                                     background: 'none',
                                     borderTop: 'none',
                                     borderLeft: 'none',
@@ -5487,8 +5487,8 @@ export default function ChatInterface({
                                     padding: '12px 16px',
                                     fontSize: '14px',
                                     fontWeight: '500',
-                                    color: (gitHubActiveTab as any) === 'mcp' ? '#7C3AED' : '#6B7280',
-                                    borderBottom: (gitHubActiveTab as any) === 'mcp' ? '2px solid #7C3AED' : '2px solid transparent',
+                                    color: (gitHubActiveTab as any) === 'mcp' ? '#C43A92' : '#6B7280',
+                                    borderBottom: (gitHubActiveTab as any) === 'mcp' ? '2px solid #C43A92' : '2px solid transparent',
                                     background: 'none',
                                     borderTop: 'none',
                                     borderLeft: 'none',
@@ -5572,7 +5572,7 @@ export default function ChatInterface({
                                                 padding: '10px 20px',
                                                 border: 'none',
                                                 borderRadius: '8px',
-                                                backgroundColor: !gitHubRepoUrl.trim() ? '#D1D5DB' : '#7C3AED',
+                                                backgroundColor: !gitHubRepoUrl.trim() ? '#D1D5DB' : '#C43A92',
                                                 color: 'white',
                                                 fontSize: '14px',
                                                 fontWeight: '500',
@@ -5622,7 +5622,7 @@ export default function ChatInterface({
                                         <div style={{
                                             width: '40px',
                                             height: '20px',
-                                            backgroundColor: enableGithubMcp ? '#7C3AED' : '#D1D5DB',
+                                            backgroundColor: enableGithubMcp ? '#C43A92' : '#D1D5DB',
                                             borderRadius: '20px',
                                             position: 'relative',
                                             transition: 'background-color 0.2s',
@@ -5752,7 +5752,7 @@ export default function ChatInterface({
                                                 padding: '10px 20px',
                                                 border: 'none',
                                                 borderRadius: '8px',
-                                                backgroundColor: (!gitHubRepoUrl.trim() || !gitHubPrTitle.trim() || !gitHubPrHead.trim()) ? '#D1D5DB' : '#7C3AED',
+                                                backgroundColor: (!gitHubRepoUrl.trim() || !gitHubPrTitle.trim() || !gitHubPrHead.trim()) ? '#D1D5DB' : '#C43A92',
                                                 color: 'white',
                                                 fontSize: '14px',
                                                 fontWeight: '500',
@@ -5847,8 +5847,8 @@ export default function ChatInterface({
                                     padding: '0',
                                     fontSize: '14px',
                                     fontWeight: '500',
-                                    color: sharePointActiveTab === 'analyze' ? '#7C3AED' : '#6B7280',
-                                    borderBottom: sharePointActiveTab === 'analyze' ? '2px solid #7C3AED' : '2px solid transparent',
+                                    color: sharePointActiveTab === 'analyze' ? '#C43A92' : '#6B7280',
+                                    borderBottom: sharePointActiveTab === 'analyze' ? '2px solid #C43A92' : '2px solid transparent',
                                     background: 'none',
                                     border: 'none',
                                     cursor: 'pointer',
@@ -5864,8 +5864,8 @@ export default function ChatInterface({
                                     padding: '0',
                                     fontSize: '14px',
                                     fontWeight: '500',
-                                    color: sharePointActiveTab === 'mcp' ? '#7C3AED' : '#6B7280',
-                                    borderBottom: sharePointActiveTab === 'mcp' ? '2px solid #7C3AED' : '2px solid transparent',
+                                    color: sharePointActiveTab === 'mcp' ? '#C43A92' : '#6B7280',
+                                    borderBottom: sharePointActiveTab === 'mcp' ? '2px solid #C43A92' : '2px solid transparent',
                                     background: 'none',
                                     border: 'none',
                                     cursor: 'pointer',
@@ -5961,7 +5961,7 @@ export default function ChatInterface({
                                                 padding: '10px 20px',
                                                 border: 'none',
                                                 borderRadius: '8px',
-                                                backgroundColor: !sharePointFolderUrl.trim() ? '#D1D5DB' : '#7C3AED',
+                                                backgroundColor: !sharePointFolderUrl.trim() ? '#D1D5DB' : '#C43A92',
                                                 color: 'white',
                                                 fontSize: '14px',
                                                 fontWeight: '500',
@@ -5989,7 +5989,7 @@ export default function ChatInterface({
                                     <p style={{
                                         margin: 0,
                                         fontSize: '13px',
-                                        color: '#7C3AED',
+                                        color: '#C43A92',
                                         lineHeight: '1.6',
                                         fontWeight: '500',
                                     }}>
@@ -6015,7 +6015,7 @@ export default function ChatInterface({
                                     <div style={{
                                         width: '40px',
                                         height: '20px',
-                                        backgroundColor: enableSharePointMcp ? '#7C3AED' : '#D1D5DB',
+                                        backgroundColor: enableSharePointMcp ? '#C43A92' : '#D1D5DB',
                                         borderRadius: '20px',
                                         position: 'relative',
                                         transition: 'background-color 0.2s',

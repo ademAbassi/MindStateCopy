@@ -40,8 +40,8 @@ const nodeTypes: NodeTypes = { agentNode: AgentNode as any };
 
 const defaultEdgeOptions: DefaultEdgeOptions = {
     animated: true,
-    style: { stroke: "#7C3AED", strokeWidth: 2 },
-    markerEnd: { type: MarkerType.ArrowClosed, color: "#7C3AED", width: 20, height: 20 },
+    style: { stroke: "#C43A92", strokeWidth: 2 },
+    markerEnd: { type: MarkerType.ArrowClosed, color: "#C43A92", width: 20, height: 20 },
 };
 
 const getLanguageName = (): string => {
@@ -219,8 +219,8 @@ const AgentTeamBuilderInner: React.FC = () => {
                 sourceHandle: "source",
                 targetHandle: "target",
                 animated: true,
-                markerEnd: { type: MarkerType.ArrowClosed, color: "#7C3AED" },
-                style: { stroke: "#7C3AED", strokeWidth: 2 },
+                markerEnd: { type: MarkerType.ArrowClosed, color: "#C43A92" },
+                style: { stroke: "#C43A92", strokeWidth: 2 },
             }));
             setNodes(flowNodes);
             setEdges(flowEdges);
@@ -417,8 +417,8 @@ const AgentTeamBuilderInner: React.FC = () => {
                         fill="none"
                         style={{ transform: sidebarCollapsed ? 'rotate(180deg)' : 'rotate(0deg)' }}
                     >
-                        <path d="M11 7L6 12L11 17" stroke="#7C3AED" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                        <path d="M17 7L12 12L17 17" stroke="#7C3AED" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                        <path d="M11 7L6 12L11 17" stroke="#C43A92" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                        <path d="M17 7L12 12L17 17" stroke="#C43A92" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
                     </svg>
                 </div>
             </div>
@@ -464,14 +464,14 @@ const AgentTeamBuilderInner: React.FC = () => {
                             nodeTypes={nodeTypes}
                             defaultEdgeOptions={defaultEdgeOptions}
                             connectionMode={ConnectionMode.Loose}
-                            connectionLineStyle={{ stroke: "#7C3AED", strokeWidth: 2 }}
+                            connectionLineStyle={{ stroke: "#C43A92", strokeWidth: 2 }}
                             fitView
                             deleteKeyCode="Delete"
                             className="team-flow"
                         >
                             <Controls />
                             <MiniMap
-                                nodeColor={() => "#7C3AED"}
+                                nodeColor={() => "#C43A92"}
                                 maskColor="rgba(124, 58, 237, 0.05)"
                             />
                             <Background variant={BackgroundVariant.Dots} gap={20} size={1} color="#e5e7eb" />
@@ -543,7 +543,7 @@ const AgentTeamBuilderInner: React.FC = () => {
                     left: tooltip.left,
                     transform: 'translateY(-50%)',
                     background: '#fff',
-                    color: '#7C3AED',
+                    color: '#C43A92',
                     fontSize: '13px',
                     fontWeight: 500,
                     padding: '6px 12px',

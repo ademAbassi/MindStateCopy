@@ -106,7 +106,10 @@
     font-family: 'Syne', sans-serif;
     font-weight: 800;
     font-size: 22px;
-    color: #7C3AED;
+    background: linear-gradient(100deg, #F5822E 0%, #EF4D7A 55%, #C43A92 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
     line-height: 1;
     margin-right: 6px;
 }

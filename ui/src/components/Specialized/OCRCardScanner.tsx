@@ -1168,7 +1168,7 @@ const IdentityForm: React.FC<{
       direction: ltr;
     `;
     tempDiv.innerHTML = `
-      <h2 style="text-align:center; color: #9C49E4; margin-bottom: 30px;">${t.extractedInfoTitle}</h2>
+      <h2 style="text-align:center; color: #EF4D7A; margin-bottom: 30px;">${t.extractedInfoTitle}</h2>
       <div style="font-size: 14px; line-height: 1.6;">
         ${htmlContent}
       </div>

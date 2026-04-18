@@ -1890,7 +1890,7 @@ const BankAgentChat: React.FC = () => {
         .bank-conversation-indicator {
             width: 8px;
             height: 8px;
-            background: #9C49E4;
+            background: #EF4D7A;
             flex-shrink: 0;
             border-radius: 50%;
         }

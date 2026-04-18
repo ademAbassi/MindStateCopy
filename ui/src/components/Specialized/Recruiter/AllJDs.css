@@ -242,7 +242,7 @@ body {
   left: 0;
   right: 0;
   height: 2px;
-  background-color: #7C3AED;
+  background-color: #F5822E;
   border-radius: 2px 2px 0 0;
 }
 
@@ -454,7 +454,7 @@ body {
 }
 
 .btn-filter:hover {
-  border-color: #7C3AED;
+  border-color: #F5822E;
 }
 
 .filter-counter {
@@ -464,7 +464,7 @@ body {
   min-width: 18px;
   height: 18px;
   padding: 0 5px;
-  background-color: #7C3AED;
+  background-color: #F5822E;
   color: white;
   border-radius: 50%;
   font-size: 10px;
@@ -516,13 +516,13 @@ body {
 }
 
 .filter-option.selected span {
-  color: #9C49E4;
+  color: #EF4D7A;
   font-weight: 500;
 }
 
 .filter-checkbox:checked {
-  background-color: #9C49E4;
-  border-color: #9C49E4;
+  background-color: #EF4D7A;
+  border-color: #EF4D7A;
 }
 
 .filter-checkbox:checked::after {
@@ -541,7 +541,7 @@ body {
   border: 1.5px solid #D1D5DB;
   border-radius: 4px;
   cursor: pointer;
-  accent-color: #7C3AED;
+  accent-color: #F5822E;
   appearance: none;
   -webkit-appearance: none;
   background-color: white;
@@ -553,8 +553,8 @@ body {
 /* Checkbox (table) */
 .checkbox:checked {
   opacity: 1;
-  background-color: #7C3AED;
-  border-color: #7C3AED;
+  background-color: #F5822E;
+  border-color: #F5822E;
 }
 
 .checkbox:checked::after {
@@ -605,7 +605,7 @@ body {
 
 .filter-chip-label {
   font-weight: 500;
-  color: #9C49E4;
+  color: #EF4D7A;
 }
 
 .filter-chip-value {
@@ -649,7 +649,7 @@ body {
 }
 
 .filter-chip.has-value .filter-chip-remove:hover {
-  color: #9C49E4;
+  color: #EF4D7A;
 }
 
 .filter-chip-dropdown {
@@ -689,7 +689,7 @@ body {
 
 .filter-chip-option.selected {
   background-color: #F5F3FF;
-  color: #7C3AED;
+  color: #F5822E;
   font-weight: 500;
 }
 
@@ -812,8 +812,8 @@ body {
 
 .selection-info.checkbox {
   opacity: 1;
-  background-color: #7C3AED;
-  border-color: #7C3AED;
+  background-color: #F5822E;
+  border-color: #F5822E;
   width: 12px;
   height: 12px;
   flex-shrink: 0;
@@ -999,7 +999,7 @@ body {
   width: 14px;
   height: 14px;
   cursor: pointer;
-  accent-color: #7C3AED;
+  accent-color: #F5822E;
   margin: 0 auto;
   display: block;
   -webkit-appearance: none;
@@ -1209,7 +1209,7 @@ body {
 }
 
 .rows-select:focus {
-  border-color: #7C3AED;
+  border-color: #F5822E;
 }
 
 /* (AllCVs avait doublon pagination styles – gardé identique) */
@@ -1304,7 +1304,7 @@ body {
 }
 
 .link {
-  color: #7C3AED;
+  color: #F5822E;
   text-decoration: none;
   font-weight: 500;
 }
@@ -1499,7 +1499,7 @@ body {
 }
 
 .link {
-  color: #7C3AED;
+  color: #F5822E;
   font-weight: 500;
   text-decoration: underline;
   cursor: pointer;

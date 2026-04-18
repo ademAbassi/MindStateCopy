@@ -117,7 +117,7 @@ const EditAgentModal: React.FC<EditAgentModalProps> = ({ agent, onClose, onSubmi
                 onChange={handleChange}
                 required
                 placeholder="Entrer le nom de l'agent"
-                className="w-full h-11 px-2 py-3 bg-white rounded-xl outline outline-1 outline-zinc-300 focus:outline-purple-600 text-neutral-800 text-sm font-medium font-['Inter'] leading-4"
+                className="w-full h-11 px-2 py-3 bg-white rounded-xl outline outline-1 outline-zinc-300 focus:outline-[#EF4D7A] text-neutral-800 text-sm font-medium font-['Inter'] leading-4"
               />
             </div>
 
@@ -132,7 +132,7 @@ const EditAgentModal: React.FC<EditAgentModalProps> = ({ agent, onClose, onSubmi
                 onChange={handleChange}
                 rows={3}
                 placeholder="Entrer la description"
-                className="w-full min-h-20 px-2 py-3 bg-white rounded-xl outline outline-1 outline-zinc-300 focus:outline-purple-600 resize-none text-neutral-800 text-sm font-medium font-['Inter'] leading-4"
+                className="w-full min-h-20 px-2 py-3 bg-white rounded-xl outline outline-1 outline-zinc-300 focus:outline-[#EF4D7A] resize-none text-neutral-800 text-sm font-medium font-['Inter'] leading-4"
               />
             </div>
 
@@ -151,7 +151,7 @@ const EditAgentModal: React.FC<EditAgentModalProps> = ({ agent, onClose, onSubmi
                 required
                 rows={3}
                 placeholder="Entrer l'invite"
-                className="w-full min-h-20 px-2 py-3 bg-white rounded-xl outline outline-1 outline-zinc-300 focus:outline-purple-600 resize-none text-neutral-800 text-sm font-medium font-['Inter'] leading-4"
+                className="w-full min-h-20 px-2 py-3 bg-white rounded-xl outline outline-1 outline-zinc-300 focus:outline-[#EF4D7A] resize-none text-neutral-800 text-sm font-medium font-['Inter'] leading-4"
               />
             </div>
 
@@ -168,7 +168,7 @@ const EditAgentModal: React.FC<EditAgentModalProps> = ({ agent, onClose, onSubmi
               <div className="w-full h-5 bg-neutral-100 rounded-full relative overflow-hidden">
                 {/* Barre mauve */}
                 <div
-                  className="absolute inset-y-0 left-0 bg-[#7C3AED] rounded-full transition-all duration-200"
+                  className="absolute inset-y-0 left-0 bg-[#C43A92] rounded-full transition-all duration-200"
                   style={{ width: `${formData.temperature * 100}%` }}
                 />
                 {/* Cercle blanc */}

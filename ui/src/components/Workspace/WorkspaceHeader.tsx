@@ -409,7 +409,7 @@ export default function WorkspaceHeader({
                                 alignItems: "center",
                                 gap: 5,
                                 borderRadius: 28,
-                                background: "#7C3AED",
+                                background: "#C43A92",
                                 border: "none",
                                 color: "#FFF",
                                 fontSize: 14,
@@ -455,16 +455,16 @@ export default function WorkspaceHeader({
                                                     <div
                                                         key={agent.id}
                                                         onClick={() => handleSelectAgent(agent)}
-                                                        className="p-3 rounded-lg hover:bg-purple-50 cursor-pointer transition-colors flex items-center gap-3 group"
+                                                        className="p-3 rounded-lg hover:bg-[#FFF7F0] cursor-pointer transition-colors flex items-center gap-3 group"
                                                     >
-                                                        <div className="w-8 h-8 bg-purple-100 rounded-full flex items-center justify-center flex-shrink-0">
+                                                        <div className="w-8 h-8 bg-[#FFF0F5] rounded-full flex items-center justify-center flex-shrink-0">
                                                             <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                                                                <path d="M10.333 8.66667C9.71433 8.66667 9.121 8.912 8.683 9.35C8.245 9.788 8 10.3813 8 11V11.6667C8 12.2853 8.245 12.8787 8.683 13.3167C9.121 13.7547 9.71433 14 10.333 14C10.9517 14 11.545 13.7547 11.983 13.3167C12.421 12.8787 12.6667 12.2853 12.6667 11.6667V10.4667" stroke="#7C3AED" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/>
-                                                                <path d="M5.66667 8.66667C6.28533 8.66667 6.87867 8.912 7.31667 9.35C7.75467 9.788 8 10.3813 8 11V11.6667C8 12.2853 7.75467 12.8787 7.31667 13.3167C6.87867 13.7547 6.28533 14 5.66667 14C5.048 14 4.45467 13.7547 4.01667 13.3167C3.57867 12.8787 3.33333 12.2853 3.33333 11.6667V10.4667" stroke="#7C3AED" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/>
-                                                                <path d="M11.6667 10.6667C12.2853 10.6667 12.8787 10.4213 13.3167 9.98333C13.7547 9.54533 14 8.952 14 8.33333C14 7.71467 13.7547 7.12133 13.3167 6.68333C12.8787 6.24533 12.2853 6 11.6667 6H11.3333" stroke="#7C3AED" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/>
-                                                                <path d="M12.6667 6.2V4.33333C12.6667 3.71467 12.4213 3.12133 11.9833 2.68333C11.5453 2.24533 10.952 2 10.3333 2C9.71467 2 9.12133 2.24533 8.68333 2.68333C8.24533 3.12133 8 3.71467 8 4.33333" stroke="#7C3AED" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/>
-                                                                <path d="M4.33333 10.6667C3.71467 10.6667 3.12133 10.4213 2.68333 9.98333C2.24533 9.54533 2 8.952 2 8.33333C2 7.71467 2.24533 7.12133 2.68333 6.68333C3.12133 6.24533 3.71467 6 4.33333 6H4.66667" stroke="#7C3AED" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/>
-                                                                <path d="M3.33333 6.2V4.33333C3.33333 3.71467 3.57867 3.12133 4.01667 2.68333C4.45467 2.24533 5.048 2 5.66667 2C6.28533 2 6.87867 2.24533 7.31667 2.68333C7.75467 3.12133 8 3.71467 8 4.33333V11" stroke="#7C3AED" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/>
+                                                                <path d="M10.333 8.66667C9.71433 8.66667 9.121 8.912 8.683 9.35C8.245 9.788 8 10.3813 8 11V11.6667C8 12.2853 8.245 12.8787 8.683 13.3167C9.121 13.7547 9.71433 14 10.333 14C10.9517 14 11.545 13.7547 11.983 13.3167C12.421 12.8787 12.6667 12.2853 12.6667 11.6667V10.4667" stroke="#C43A92" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/>
+                                                                <path d="M5.66667 8.66667C6.28533 8.66667 6.87867 8.912 7.31667 9.35C7.75467 9.788 8 10.3813 8 11V11.6667C8 12.2853 7.75467 12.8787 7.31667 13.3167C6.87867 13.7547 6.28533 14 5.66667 14C5.048 14 4.45467 13.7547 4.01667 13.3167C3.57867 12.8787 3.33333 12.2853 3.33333 11.6667V10.4667" stroke="#C43A92" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/>
+                                                                <path d="M11.6667 10.6667C12.2853 10.6667 12.8787 10.4213 13.3167 9.98333C13.7547 9.54533 14 8.952 14 8.33333C14 7.71467 13.7547 7.12133 13.3167 6.68333C12.8787 6.24533 12.2853 6 11.6667 6H11.3333" stroke="#C43A92" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/>
+                                                                <path d="M12.6667 6.2V4.33333C12.6667 3.71467 12.4213 3.12133 11.9833 2.68333C11.5453 2.24533 10.952 2 10.3333 2C9.71467 2 9.12133 2.24533 8.68333 2.68333C8.24533 3.12133 8 3.71467 8 4.33333" stroke="#C43A92" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/>
+                                                                <path d="M4.33333 10.6667C3.71467 10.6667 3.12133 10.4213 2.68333 9.98333C2.24533 9.54533 2 8.952 2 8.33333C2 7.71467 2.24533 7.12133 2.68333 6.68333C3.12133 6.24533 3.71467 6 4.33333 6H4.66667" stroke="#C43A92" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/>
+                                                                <path d="M3.33333 6.2V4.33333C3.33333 3.71467 3.57867 3.12133 4.01667 2.68333C4.45467 2.24533 5.048 2 5.66667 2C6.28533 2 6.87867 2.24533 7.31667 2.68333C7.75467 3.12133 8 3.71467 8 4.33333V11" stroke="#C43A92" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/>
                                                             </svg>
                                                         </div>
                                                         <div className="flex-1 min-w-0">
@@ -492,16 +492,16 @@ export default function WorkspaceHeader({
                                         {/* Option Créer un agent */}
                                         <div
                                             onClick={handleCreateAgent}
-                                            className="p-3 rounded-lg hover:bg-purple-50 cursor-pointer transition-colors flex items-center gap-3 group"
+                                            className="p-3 rounded-lg hover:bg-[#FFF7F0] cursor-pointer transition-colors flex items-center gap-3 group"
                                         >
-                                            <div className="w-8 h-8 bg-purple-100 rounded-full flex items-center justify-center flex-shrink-0">
+                                            <div className="w-8 h-8 bg-[#FFF0F5] rounded-full flex items-center justify-center flex-shrink-0">
                                                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                                                    <path d="M8 3.33337V12.6667" stroke="#7C3AED" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                                                    <path d="M3.33301 8H12.6663" stroke="#7C3AED" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                                                    <path d="M8 3.33337V12.6667" stroke="#C43A92" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                                                    <path d="M3.33301 8H12.6663" stroke="#C43A92" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
                                                 </svg>
                                             </div>
                                             <div className="flex-1">
-                                                <div className="text-purple-700 text-sm font-medium">{t.createAgent}</div>
+                                                <div className="text-[#C43A92] text-sm font-medium">{t.createAgent}</div>
                                                 <div className="text-zinc-400 text-xs">Créez un nouvel agent IA</div>
                                             </div>
                                         </div>

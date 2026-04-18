@@ -535,7 +535,7 @@ const Sidebar: React.FC = () => {
                                                     {designMode === 'new' ? 'Design Classique' : 'Nouveau Design'}
                                                 </span>
                                                 {designMode === 'new' && (
-                                                    <span style={{ fontSize: 9, fontWeight: 700, background: 'linear-gradient(135deg, #7C3AED, #A855F7)', color: 'white', padding: '1px 6px', borderRadius: 6, letterSpacing: 0.5, textTransform: 'uppercase' as const }}>ACTIF</span>
+                                                    <span style={{ fontSize: 9, fontWeight: 700, background: 'linear-gradient(135deg, #C43A92, #EF4D7A)', color: 'white', padding: '1px 6px', borderRadius: 6, letterSpacing: 0.5, textTransform: 'uppercase' as const }}>ACTIF</span>
                                                 )}
                                             </div>
                                             <div style={{
@@ -679,7 +679,7 @@ const Sidebar: React.FC = () => {
                                 <path d="M19.439 7.85c-.049.322.059.648.289.878l1.568 1.568c.47.47.706 1.087.706 1.704s-.235 1.233-.706 1.704l-1.611 1.611a.98.98 0 0 1-.837.276c-.47-.07-.802-.48-.968-.925a2.501 2.501 0 1 0-3.214 3.214c.446.166.855.497.925.968a.979.979 0 0 1-.276.837l-1.61 1.61a2.404 2.404 0 0 1-1.705.707 2.402 2.402 0 0 1-1.704-.706l-1.568-1.568a1.026 1.026 0 0 0-.877-.29c-.493.074-.84.504-1.02.968a2.5 2.5 0 1 1-3.237-3.237c.464-.18.894-.527.967-1.02a1.026 1.026 0 0 0-.289-.877l-1.568-1.568A2.402 2.402 0 0 1 2 12c0-.617.236-1.234.706-1.704L4.317 8.685a.98.98 0 0 1 .837-.276c.47.07.802.48.968.925a2.501 2.501 0 1 0 3.214-3.214c-.446-.166-.855-.497-.925-.968a.979.979 0 0 1 .276-.837l1.61-1.61a2.402 2.402 0 0 1 3.409 0l1.568 1.568c.23.23.556.338.877.29.493-.074.84-.504 1.02-.968a2.5 2.5 0 1 1 3.237 3.237c-.464.18-.894.527-.967 1.02Z" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
                             </svg>
                             <span>Strategic Blueprint</span>
-                            <span style={{ marginLeft: "auto", fontSize: "9px", fontWeight: 700, background: "linear-gradient(135deg, #7C3AED, #A855F7)", color: "white", padding: "2px 7px", borderRadius: "6px", letterSpacing: "0.5px" }}>{isTrial ? "SOON" : "BETA"}</span>
+                            <span style={{ marginLeft: "auto", fontSize: "9px", fontWeight: 700, background: "linear-gradient(135deg, #C43A92, #EF4D7A)", color: "white", padding: "2px 7px", borderRadius: "6px", letterSpacing: "0.5px" }}>{isTrial ? "SOON" : "BETA"}</span>
                         </Link>}
 
                         {/* Market Analysis / Veille Stratégique — pro+ only */}
@@ -816,7 +816,7 @@ const Sidebar: React.FC = () => {
                                 <polyline points="10 9 9 9 8 9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
                             </svg>
                             <span>Fatoora AI</span>
-                            {!effectiveCollapsed && <span style={{ marginLeft: 'auto', fontSize: 10, fontWeight: 700, background: isTrial ? 'linear-gradient(135deg, #7C3AED, #A855F7)' : 'linear-gradient(135deg, #f59e0b, #d97706)', color: 'white', padding: '2px 8px', borderRadius: 12, letterSpacing: 0.5, textTransform: 'uppercase' as const }}>{isTrial ? "Soon" : "Beta"}</span>}
+                            {!effectiveCollapsed && <span style={{ marginLeft: 'auto', fontSize: 10, fontWeight: 700, background: isTrial ? 'linear-gradient(135deg, #C43A92, #EF4D7A)' : 'linear-gradient(135deg, #f59e0b, #d97706)', color: 'white', padding: '2px 8px', borderRadius: 12, letterSpacing: 0.5, textTransform: 'uppercase' as const }}>{isTrial ? "Soon" : "Beta"}</span>}
                         </Link>}
 
                         {canSeeAdmin && (

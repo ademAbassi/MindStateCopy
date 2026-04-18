@@ -113,7 +113,7 @@ const ClientsInterface: React.FC = () => {
 
   const [form, setForm] = useState({
     name: "",
-    prompt: "#7C3AED",
+    prompt: "#C43A92",
     selected_workspace_id: "",
   });
 
@@ -381,7 +381,7 @@ const ClientsInterface: React.FC = () => {
   const openCreateModal = () => {
     setForm({
       name: "",
-      prompt: "#7C3AED",
+      prompt: "#C43A92",
       selected_workspace_id: "",
     });
     setEditing(false);
@@ -392,7 +392,7 @@ const ClientsInterface: React.FC = () => {
   const openEditModal = (client: ClientApiType) => {
     setForm({
       name: client.name,
-      prompt: client.prompt || "#7C3AED",
+      prompt: client.prompt || "#C43A92",
       selected_workspace_id: client.selected_workspace_id || "",
     });
     setEditingId(client.id);
@@ -423,7 +423,7 @@ const ClientsInterface: React.FC = () => {
       setClients((prev) => [newClient, ...prev]);
       setForm({
         name: "",
-        prompt: "#7C3AED",
+        prompt: "#C43A92",
         selected_workspace_id: "",
       });
       setShowModal(false);
@@ -718,7 +718,7 @@ const ClientsInterface: React.FC = () => {
           <button
             type="button"
             onClick={openCreateModal}
-            className="inline-flex h-14 items-center gap-3 rounded-2xl bg-[#7C3AED] px-7 text-base font-semibold text-white shadow-[0_12px_30px_rgba(124,58,237,0.35)] transition hover:translate-y-[-1px] hover:bg-[#6D28D9]"
+            className="inline-flex h-14 items-center gap-3 rounded-2xl bg-[#C43A92] px-7 text-base font-semibold text-white shadow-[0_12px_30px_rgba(124,58,237,0.35)] transition hover:translate-y-[-1px] hover:bg-[#C43A92]"
           >
             <Plus className="h-[18px] w-[18px]" />
             {t.createButton}

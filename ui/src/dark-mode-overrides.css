@@ -329,7 +329,7 @@
 }
 
 [data-theme="dark"] .conversation-history__item-indicator {
-    background: #9C49E4;
+    background: #EF4D7A;
 }
 
 [data-theme="dark"] .conversation-history__status-text,
@@ -1071,7 +1071,7 @@
 }
 
 [data-theme="dark"] .h2-modern::after {
-    background: linear-gradient(to right, #7C3AED, #F5822E);
+    background: linear-gradient(to right, #F5822E, #F5822E);
 }
 
 /* ========== Premium Dark Mode — Inline Code ========== */
@@ -1091,7 +1091,7 @@
 
 /* ========== Premium Dark Mode — HR ========== */
 [data-theme="dark"] .hr-modern {
-    background: linear-gradient(to right, transparent, #6D28D9, transparent);
+    background: linear-gradient(to right, transparent, #C43A92, transparent);
 }
 
 /* ========== Premium Dark Mode — Lists ========== */
@@ -1113,7 +1113,7 @@
 
 [data-theme="dark"] .message-assistant-modern .message-text-modern table th {
     color: #c4b5fd;
-    border-bottom-color: #7C3AED;
+    border-bottom-color: #F5822E;
 }
 
 [data-theme="dark"] .message-assistant-modern .message-text-modern table td {
@@ -1348,12 +1348,12 @@
 }
 
 [data-theme="dark"] .tool-suggestion-accept {
-    background: #7C3AED;
+    background: #F5822E;
     color: #fff;
 }
 
 [data-theme="dark"] .tool-suggestion-accept:hover {
-    background: #6D28D9;
+    background: #C43A92;
 }
 
 [data-theme="dark"] .tool-suggestion-refuse {
@@ -1368,7 +1368,7 @@
 }
 
 [data-theme="dark"] .tool-suggestion-icon {
-    background: #6D28D9;
+    background: #C43A92;
 }
 
 [data-theme="dark"] .chart-container-modern {
@@ -3506,7 +3506,7 @@
 }
 [data-theme="dark"] .team-builder-team-item.active {
     background: #2a2045;
-    border-color: #7C3AED;
+    border-color: #F5822E;
 }
 [data-theme="dark"] .team-item-icon {
     background: #2a2045;
@@ -3549,7 +3549,7 @@
     border-color: #2d2d44;
 }
 [data-theme="dark"] .team-agent-card:hover {
-    border-color: #7C3AED;
+    border-color: #F5822E;
     background: #2a2045;
 }
 [data-theme="dark"] .team-agent-name {
@@ -3582,7 +3582,7 @@
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
 }
 [data-theme="dark"] .agent-node:hover {
-    border-color: #7C3AED;
+    border-color: #F5822E;
     box-shadow: 0 4px 16px rgba(124, 58, 237, 0.2);
 }
 [data-theme="dark"] .agent-node-name {
@@ -3637,7 +3637,7 @@
 }
 [data-theme="dark"] .team-modal-input:focus,
 [data-theme="dark"] .team-modal-textarea:focus {
-    border-color: #7C3AED;
+    border-color: #F5822E;
     box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.2);
 }
 [data-theme="dark"] .team-modal-cancel {

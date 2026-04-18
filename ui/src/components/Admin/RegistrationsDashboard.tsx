@@ -32,7 +32,7 @@ const ROWS_PER_PAGE = 10;
 
 const planColors: Record<string, string> = {
   starter: "bg-blue-100 text-blue-700",
-  pro: "bg-purple-100 text-purple-700",
+  pro: "bg-[#FFF0F5] text-[#C43A92]",
   entreprise: "bg-amber-100 text-amber-700",
 };
 
@@ -726,8 +726,8 @@ function DetailModal({
                     disabled={isCurrent}
                     className={`flex-1 py-2 rounded-xl text-sm font-bold transition ${
                       isCurrent
-                        ? "bg-purple-100 text-purple-700 border-2 border-purple-400 cursor-default"
-                        : "bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-purple-50 hover:text-purple-600 border border-gray-200 dark:border-gray-600"
+                        ? "bg-[#FFF0F5] text-[#C43A92] border-2 border-[#EF4D7A] cursor-default"
+                        : "bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-[#FFF7F0] hover:text-[#EF4D7A] border border-gray-200 dark:border-gray-600"
                     }`}
                   >
                     {labels[p]}
@@ -760,7 +760,7 @@ function PlanSwitcher({
       <button
         onClick={() => setOpen(!open)}
         disabled={isLoading}
-        className="admin-action-btn p-1.5 rounded-lg hover:bg-purple-50 text-purple-500 transition disabled:opacity-50"
+        className="admin-action-btn p-1.5 rounded-lg hover:bg-[#FFF7F0] text-[#F5822E] transition disabled:opacity-50"
         title="Changer le plan"
       >
         <IconSwitchHorizontal size={16} />
@@ -773,7 +773,7 @@ function PlanSwitcher({
               onClick={() => { setOpen(false); if (p !== reg.plan) onChangePlan(reg, p); }}
               className={`w-full text-left px-3 py-1.5 text-sm transition ${
                 p === reg.plan
-                  ? "font-bold text-purple-600 bg-purple-50 dark:bg-purple-900/30"
+                  ? "font-bold text-[#EF4D7A] bg-[#FFF7F0] dark:bg-[#C43A92]/20"
                   : "text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
               }`}
             >
