@@ -42,7 +42,7 @@ html[data-design-mode="new"] {
     --nd-accent-soft-2:    #EDE9FE;
     --nd-accent-border:    #DDD6FE;
     --nd-accent-ring:      rgba(124, 58, 237, 0.18);
-    --nd-accent-grad:      linear-gradient(135deg, #F5822E 0%, #5B21B6 100%);
+    --nd-accent-grad:      linear-gradient(100deg, #F5822E 0%, #EF4D7A 55%, #C43A92 100%);
 
     /* Bulles */
     --nd-user-bubble:      #F4F4F4;
