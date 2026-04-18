@@ -1079,7 +1079,7 @@ const getModelIcon = (llm: LLM) => {
         return { node: <img src={minimaxIcon} alt="MiniMax" width={18} height={18} />, color: "#EC4899" };
     }
     if (source.includes("moonshot") || source.includes("kimi")) {
-        return { node: <img src={moonshotIcon} alt="Moonshot" width={18} height={18} />, color: "#06B6D4" };
+        return { node: <img src="/mark-clean.svg" alt="MindState Reasoner" width={18} height={18} />, color: "#C43A92" };
     }
     if (source.includes("google") || source.includes("gemini")) {
         return { node: <GoogleIcon />, color: "#2563EB" };
@@ -3375,7 +3375,12 @@ export default function ChatInterface({
     // Auto-scroll only when user hasn't scrolled up
     useEffect(() => {
         if (!userHasScrolledUp.current) {
-            messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+            const container = messagesContainerRef.current;
+            if (container) {
+                container.scrollTo({ top: container.scrollHeight, behavior: "smooth" });
+            } else {
+                messagesEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+            }
         }
     }, [messages]);
 
@@ -4024,11 +4029,26 @@ export default function ChatInterface({
         target.style.height = Math.min(target.scrollHeight, maxHeight) + 'px';
     };
 
+    // Override display names for rebranded models
+    const MODEL_DISPLAY_NAMES: Record<string, string> = {
+        "moonshot": "MindState Reasoner",
+        "kimi": "MindState Reasoner",
+    };
+
+    const getModelDisplayName = (llm: LLM): string => {
+        const key = `${llm.provider || llm.id || ""}`.toLowerCase();
+        for (const [match, label] of Object.entries(MODEL_DISPLAY_NAMES)) {
+            if (key.includes(match)) return label;
+        }
+        return llm.name || llm.id;
+    };
+
     // Get selected LLM name for display
     const getSelectedLLMName = () => {
         if (!selectedLLM) return null;
         const llm = llms.find(l => l.id === selectedLLM);
-        return llm?.name || selectedLLM;
+        if (!llm) return selectedLLM;
+        return getModelDisplayName(llm);
     };
 
     // Get conversation subject (first user message or default)
@@ -4085,7 +4105,7 @@ export default function ChatInterface({
                                                             onClick={() => handleLLMChange(llm.id)}
                                                         >
                                                             <span className="model-provider-icon" style={{ color: icon.color }}>{icon.node}</span>
-                                                            <span style={{ flex: 1 }}>{llm.name || llm.id}</span>
+                                                            <span style={{ flex: 1 }}>{getModelDisplayName(llm)}</span>
                                                             {llm.id === selectedLLM && (
                                                                 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
                                                                     <g clipPath="url(#clip0_995_15312)">

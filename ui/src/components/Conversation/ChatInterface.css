@@ -32,6 +32,8 @@
     flex-direction: column;
     gap: 0;
     position: relative;
+    background: #F6F4F0;
+    overflow: hidden;
 }
 
 /* ========== New Header Design ========== */
@@ -260,7 +262,7 @@
 /* ========== Messages Wrapper ========== */
 .messages-wrapper-modern {
     flex: 1 1 auto;
-    background: white;
+    background: transparent;
     overflow: hidden;
     display: flex;
     flex-direction: column;
@@ -278,7 +280,7 @@
     padding-bottom: calc(1.25rem + var(--input-safe-area) + env(safe-area-inset-bottom));
     scroll-behavior: smooth;
     min-height: 0;
-    background: white;
+    background: transparent;
     position: relative;
 }
 
@@ -1089,7 +1091,7 @@
     content: "";
     position: absolute;
     inset: 0;
-    background: linear-gradient(180deg, rgba(250, 250, 250, 0) 0%, rgba(250, 250, 250, 0.6) 65%, rgba(250, 250, 250, 0.85) 100%);
+    background: linear-gradient(180deg, rgba(246, 244, 240, 0) 0%, rgba(246, 244, 240, 0.7) 65%, rgba(246, 244, 240, 0.92) 100%);
     ;
     pointer-events: none;
     z-index: -1;
@@ -3326,15 +3328,8 @@
    DÉCOR D'ARRIÈRE-PLAN — Conversation (inspiré MindState site)
    ============================================================ */
 
-/* Zone messages : fond crème chaud (identique à claude design #F6F4F0) */
-.messages-wrapper-modern {
-    background: #F6F4F0;
-    position: relative;
-    overflow: hidden;
-}
-
-/* Watermark mark MindState (brain-mark uniquement, sans wordmark) */
-.messages-wrapper-modern::before {
+/* Décoration portée par le conteneur principal (toujours pleine hauteur) */
+.chat-container-modern::before {
     content: '';
     position: absolute;
     top: -80px;
@@ -3347,8 +3342,7 @@
     z-index: 0;
 }
 
-/* Orbe diffus orange/rose — coin bas-gauche */
-.messages-wrapper-modern::after {
+.chat-container-modern::after {
     content: '';
     position: absolute;
     bottom: -220px;
@@ -3362,27 +3356,23 @@
 }
 
 /* Les messages passent au-dessus du décor */
-.messages-container-modern {
+.messages-wrapper-modern,
+.messages-container-modern,
+.chat-header-new,
+.input-section-wrapper {
     position: relative;
     z-index: 1;
 }
 
 /* ---- Dark mode ---- */
-[data-theme="dark"] .messages-wrapper-modern {
+[data-theme="dark"] .chat-container-modern {
     background: #0C0C0A;
 }
 
-[data-theme="dark"] .messages-wrapper-modern::before {
+[data-theme="dark"] .chat-container-modern::before {
     opacity: 0.08;
 }
 
-[data-theme="dark"] .messages-wrapper-modern::after {
+[data-theme="dark"] .chat-container-modern::after {
     background: radial-gradient(circle, rgba(245, 130, 46, 0.12) 0%, rgba(196, 58, 146, 0.06) 45%, transparent 70%);
-}
-
-/* ---- Chat vide : décor visible aussi ---- */
-.chat-container-empty .messages-wrapper-modern,
-.chat-container-empty .messages-wrapper-modern::before,
-.chat-container-empty .messages-wrapper-modern::after {
-    display: block;
 }
