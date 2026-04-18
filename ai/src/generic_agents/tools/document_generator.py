@@ -212,6 +212,13 @@ def _markdown_to_pdf(title: str, content: str, filepath: str):
         bulletIndent=10,
         spaceAfter=4,
     ))
+    styles.add(ParagraphStyle(
+        "DocTableCell",
+        parent=styles["BodyText"],
+        fontSize=10,
+        leading=14,
+        textColor=HexColor("#333333"),
+    ))
 
     story = []
 
@@ -222,10 +229,14 @@ def _markdown_to_pdf(title: str, content: str, filepath: str):
 
     # Parse content
     lines = content.split("\n")
-    for line in lines:
+    i = 0
+    while i < len(lines):
+        line = lines[i]
         stripped = line.strip()
+        
         if not stripped:
             story.append(Spacer(1, 6))
+            i += 1
             continue
 
         # Convert markdown bold/italic to reportlab tags
@@ -233,6 +244,55 @@ def _markdown_to_pdf(title: str, content: str, filepath: str):
         text = re.sub(r"\*\*(.*?)\*\*", r"<b>\1</b>", text)
         text = re.sub(r"\*(.*?)\*", r"<i>\1</i>", text)
 
+        # Table detection (markdown format: | ... | ... |)
+        if stripped.startswith("|") and "|" in stripped[1:]:
+            table_rows = []
+            while i < len(lines) and lines[i].strip().startswith("|"):
+                row_line = lines[i].strip()
+                # Skip separator line (|---|---|)
+                if re.match(r"^\|[\s\-:]+\|$", row_line):
+                    i += 1
+                    continue
+                cells = [c.strip() for c in row_line.split("|")[1:-1]]
+                table_rows.append(cells)
+                i += 1
+
+            if table_rows:
+                # Determine column widths
+                n_cols = max(len(r) for r in table_rows) if table_rows else 1
+                col_w = (A4[0] - 5 * cm) / max(n_cols, 1)
+
+                # Build table data with Paragraphs
+                t_data = []
+                for row in table_rows:
+                    while len(row) < n_cols:
+                        row.append("")
+                    t_data.append([Paragraph(c, styles["DocTableCell"]) for c in row])
+
+                # Create table with styling
+                t = Table(t_data, colWidths=[col_w] * n_cols)
+                t_style = [
+                    ("BACKGROUND", (0, 0), (-1, 0), HexColor("#7c3aed")),
+                    ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+                    ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+                    ("FONTSIZE", (0, 0), (-1, 0), 10),
+                    ("BOTTOMPADDING", (0, 0), (-1, 0), 8),
+                    ("TOPPADDING", (0, 0), (-1, 0), 8),
+                    ("GRID", (0, 0), (-1, -1), 0.5, HexColor("#e5e7eb")),
+                    ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, HexColor("#f9fafb")]),
+                    ("TOPPADDING", (0, 1), (-1, -1), 6),
+                    ("BOTTOMPADDING", (0, 1), (-1, -1), 6),
+                    ("LEFTPADDING", (0, 0), (-1, -1), 8),
+                    ("RIGHTPADDING", (0, 0), (-1, -1), 8),
+                    ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                ]
+                t.setStyle(TableStyle(t_style))
+                story.append(Spacer(1, 6))
+                story.append(t)
+                story.append(Spacer(1, 6))
+            continue
+
+        # Regular content parsing
         if stripped.startswith("#### "):
             story.append(Paragraph(text[5:], styles["Heading4"]))
         elif stripped.startswith("### "):
@@ -248,6 +308,8 @@ def _markdown_to_pdf(title: str, content: str, filepath: str):
             story.append(Paragraph(text, styles["DocBody"]))
         else:
             story.append(Paragraph(text, styles["DocBody"]))
+
+        i += 1
 
     doc.build(story)
 
