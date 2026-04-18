@@ -3358,10 +3358,13 @@
 /* Les messages passent au-dessus du décor */
 .messages-wrapper-modern,
 .messages-container-modern,
-.chat-header-new,
-.input-section-wrapper {
+.chat-header-new {
     position: relative;
     z-index: 1;
+}
+/* L'input reste absolute — juste z-index relevé au-dessus du décor */
+.input-section-wrapper {
+    z-index: 5;
 }
 
 /* ---- Dark mode ---- */
