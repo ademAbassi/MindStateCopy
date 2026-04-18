@@ -100,10 +100,14 @@ const defaultEdgeOptions: DefaultEdgeOptions = {
 
 // ── Main component ────────────────────────────────────────────
 function PlaybookAgentInner() {
-    const { userId, firstName } = useKeycloakUser();
+    const { userId, firstName, token } = useKeycloakUser();
+    const authHeaders = (): Record<string, string> => ({
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    });
     const [activeTab, setActiveTab] = useState<TabKey>("templates");
     const [templates, setTemplates] = useState<Template[]>([
-        { id: "sales-prospection", title: "Playbook Prospection B2B", category: "Sales", icon: "target", color: "#7C3AED", description: "Guide complet de prospection : ICP, canaux, scripts, séquences, KPIs" },
+        { id: "sales-prospection", title: "Blueprint Prospection B2B", category: "Sales", icon: "target", color: "#7C3AED", description: "Guide complet de prospection : ICP, canaux, scripts, séquences, KPIs" },
         { id: "marketing-launch", title: "Go-to-Market Launch", category: "Marketing", icon: "rocket", color: "#EC4899", description: "Plan de lancement produit complet : positionnement, canaux, timeline, budget" },
         { id: "hr-onboarding", title: "Onboarding Employé 30-60-90", category: "RH", icon: "users", color: "#10B981", description: "Programme d'intégration structuré sur 90 jours avec checklists" },
         { id: "ops-sop", title: "Standard Operating Procedures", category: "Opérations", icon: "clipboard", color: "#F59E0B", description: "Template SOP avec processus, responsables, checklists qualité" },
@@ -137,20 +141,21 @@ function PlaybookAgentInner() {
 
     // ── Load templates (refresh from backend if available) ────
     useEffect(() => {
-        fetch(`${API}/templates`)
+        if (!token) return;
+        fetch(`${API}/templates`, { headers: authHeaders() })
             .then(r => r.json())
             .then(d => { if (d.templates?.length) setTemplates(d.templates); })
             .catch(() => { /* fallback to hardcoded templates */ });
-    }, []);
+    }, [token]);
 
     // ── Load saved playbooks ──────────────────────────────────
     const loadSavedPlaybooks = useCallback(() => {
-        if (!userId) return;
-        fetch(`${API}/list/${userId}`)
+        if (!userId || !token) return;
+        fetch(`${API}/list/${userId}`, { headers: authHeaders() })
             .then(r => r.json())
             .then(d => setSavedPlaybooks(d.playbooks || []))
             .catch(() => { });
-    }, [userId]);
+    }, [userId, token]);
 
     useEffect(() => { loadSavedPlaybooks(); }, [loadSavedPlaybooks]);
 
@@ -171,11 +176,11 @@ function PlaybookAgentInner() {
         try {
             const res = await fetch(`${API}/generate-from-template`, {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
+                headers: authHeaders(),
                 body: JSON.stringify({
                     template_id: template.id,
                     user_id: userId,
-                    model: "Qwen/Qwen3-235B-A22B-Thinking-2507",
+                    model: "Qwen/Qwen3-30B-A3B-Instruct-2507",
                 }),
             });
 
@@ -205,19 +210,19 @@ function PlaybookAgentInner() {
             }
 
             if (!full) {
-                setEditorContent("⚠️ **Aucune réponse du serveur.** Le service Playbook AI n'est peut-être pas encore disponible. Veuillez réessayer plus tard.");
+                setEditorContent("⚠️ **Aucune réponse du serveur.** Le service Strategic Blueprint n'est peut-être pas encore disponible. Veuillez réessayer plus tard.");
             } else {
                 generateFlowFromContent(full, template.category);
             }
         } catch (e: any) {
             console.error("Template generation error:", e);
-            setEditorContent(`⚠️ **Erreur de connexion au serveur Playbook AI.**\n\n${e?.message || "Service temporairement indisponible."}\n\nVérifiez que le backend est déployé et réessayez.`);
+            setEditorContent(`⚠️ **Erreur de connexion au serveur Strategic Blueprint.**\n\n${e?.message || "Service temporairement indisponible."}\n\nVérifiez que le backend est déployé et réessayez.`);
         } finally {
             setIsGenerating(false);
         }
     };
 
-    // ── Chat with Playbook AI ─────────────────────────────────
+    // ── Chat with Strategic Blueprint ─────────────────────────────────
     const sendChat = async () => {
         if (!chatInput.trim() || isGenerating) return;
         const msg = chatInput.trim();
@@ -230,11 +235,11 @@ function PlaybookAgentInner() {
         try {
             const res = await fetch(`${API}/chat`, {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
+                headers: authHeaders(),
                 body: JSON.stringify({
                     message: msg,
                     user_id: userId,
-                    model: "Qwen/Qwen3-235B-A22B-Thinking-2507",
+                    model: "Qwen/Qwen3-30B-A3B-Instruct-2507",
                     history: newHistory,
                 }),
             });
@@ -265,7 +270,7 @@ function PlaybookAgentInner() {
             }
 
             if (!full) {
-                setChatHistory([...newHistory, { role: "assistant", content: "⚠️ Le service Playbook AI n'est pas encore disponible. Veuillez réessayer plus tard." }]);
+                setChatHistory([...newHistory, { role: "assistant", content: "⚠️ Le service Strategic Blueprint n'est pas encore disponible. Veuillez réessayer plus tard." }]);
             }
 
             // If it looks like a full playbook, update editor
@@ -326,9 +331,9 @@ function PlaybookAgentInner() {
         try {
             const res = await fetch(`${API}/export-pdf`, {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
+                headers: authHeaders(),
                 body: JSON.stringify({
-                    title: editorTitle || "Playbook",
+                    title: editorTitle || "Strategic Blueprint",
                     category: editorCategory,
                     content: editorContent,
                     author: firstName,
@@ -353,7 +358,7 @@ function PlaybookAgentInner() {
         try {
             await fetch(`${API}/save`, {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
+                headers: authHeaders(),
                 body: JSON.stringify({
                     user_id: userId,
                     title: editorTitle,
@@ -371,7 +376,7 @@ function PlaybookAgentInner() {
     // ── Load saved playbook ───────────────────────────────────
     const loadPlaybook = async (id: string) => {
         try {
-            const res = await fetch(`${API}/load/${userId}/${id}`);
+            const res = await fetch(`${API}/load/${userId}/${id}`, { headers: authHeaders() });
             const data = await res.json();
             setEditorTitle(data.title);
             setEditorCategory(data.category);
@@ -389,7 +394,7 @@ function PlaybookAgentInner() {
     // ── Delete playbook ───────────────────────────────────────
     const deletePlaybook = async (id: string) => {
         try {
-            await fetch(`${API}/delete/${userId}/${id}`, { method: "DELETE" });
+            await fetch(`${API}/delete/${userId}/${id}`, { method: "DELETE", headers: authHeaders() });
             loadSavedPlaybooks();
         } catch (e) {
             console.error("Delete error:", e);
@@ -417,7 +422,7 @@ function PlaybookAgentInner() {
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><line x1="12" y1="6" x2="16" y2="6"/><line x1="12" y1="10" x2="16" y2="10"/></svg>
                     </div>
                     <div>
-                        <div className="pb-brand-name">Playbook AI</div>
+                        <div className="pb-brand-name">Strategic Blueprint</div>
                         <div className="pb-brand-sub">Strategic Generator</div>
                     </div>
                 </div>
@@ -488,12 +493,12 @@ function PlaybookAgentInner() {
                     <div className="pb-page">
                         <div className="pb-page-header">
                             <div>
-                                <h1 className="pb-page-title">Templates Playbook</h1>
+                                <h1 className="pb-page-title">Templates Blueprint</h1>
                                 <p className="pb-page-subtitle">Choisissez un template et générez un playbook professionnel en quelques secondes</p>
                             </div>
                             <button className="pb-action-btn" onClick={() => { setActiveTab("editor"); setEditorContent(""); setEditorTitle(""); setChatHistory([]); }}>
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-                                Playbook vierge
+                                Blueprint vierge
                             </button>
                         </div>
 
@@ -599,7 +604,7 @@ function PlaybookAgentInner() {
                     <div className="pb-page pb-flow-page">
                         <div className="pb-page-header">
                             <div>
-                                <h1 className="pb-page-title">Schéma du Playbook</h1>
+                                <h1 className="pb-page-title">Schéma du Blueprint</h1>
                                 <p className="pb-page-subtitle">Visualisation des étapes sous forme de diagramme de flux</p>
                             </div>
                             <div className="pb-header-actions">

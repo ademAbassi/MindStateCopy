@@ -26,7 +26,7 @@ class ChatRequest(BaseModel):
     message: str
     user_id: str
     conversation_id: str | None = None
-    model: str = "Qwen/Qwen3-235B-A22B-Thinking-2507"
+    model: str = "Qwen/Qwen3-30B-A3B-Instruct-2507"
     history: list[dict] = Field(default_factory=list)
 
 
@@ -52,7 +52,7 @@ class TemplateRequest(BaseModel):
     user_id: str
     company_name: str | None = None
     sector: str | None = None
-    model: str = "Qwen/Qwen3-235B-A22B-Thinking-2507"
+    model: str = "Qwen/Qwen3-30B-A3B-Instruct-2507"
 
 
 # ── Templates library ─────────────────────────────────────────
