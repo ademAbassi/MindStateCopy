@@ -162,17 +162,23 @@ def _markdown_to_pdf(title: str, content: str, filepath: str):
     """Convert markdown content to a styled PDF document."""
     from reportlab.lib.pagesizes import A4
     from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
-    from reportlab.lib.units import cm
+    from reportlab.lib.units import cm, mm
     from reportlab.lib.colors import HexColor
-    from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, HRFlowable
+    from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, HRFlowable, Image
     from reportlab.lib import colors
+
+    # Brand Colors (Signature Gradient)
+    ORANGE = HexColor("#F5822E")
+    ROSE = HexColor("#EF4D7A")
+    MAGENTA = HexColor("#C43A92")
+    DARK_BLUE = HexColor("#1a1a2e")
 
     doc = SimpleDocTemplate(
         filepath,
         pagesize=A4,
         leftMargin=2.5 * cm,
         rightMargin=2.5 * cm,
-        topMargin=2 * cm,
+        topMargin=2.5 * cm,
         bottomMargin=2 * cm,
     )
 
@@ -182,15 +188,17 @@ def _markdown_to_pdf(title: str, content: str, filepath: str):
     styles.add(ParagraphStyle(
         "DocTitle",
         parent=styles["Title"],
-        fontSize=22,
-        textColor=HexColor("#1a1a2e"),
+        fontSize=24,
+        textColor=DARK_BLUE,
+        fontName="Helvetica-Bold",
         spaceAfter=12,
     ))
     styles.add(ParagraphStyle(
         "DocHeading2",
         parent=styles["Heading2"],
-        fontSize=14,
-        textColor=HexColor("#16213e"),
+        fontSize=16,
+        textColor=ROSE,
+        fontName="Helvetica-Bold",
         spaceBefore=16,
         spaceAfter=8,
     ))
@@ -222,9 +230,26 @@ def _markdown_to_pdf(title: str, content: str, filepath: str):
 
     story = []
 
+    # ── Header with Logo ───────────────────────────────────────
+    try:
+        # Use the MindState logo as a base for branding
+        logo_path = "/home/ubuntu/mindstate_app/ai/src/generic_agents/templates/logo_mindstate.png"
+        if os.path.exists(logo_path):
+            img = Image(logo_path, width=25*mm, height=10*mm)
+            img.hAlign = 'LEFT'
+            story.append(img)
+    except Exception:
+        pass
+
+    # Intelligo! Brand Text (Simulating the gradient with Rose/Magenta)
+    brand_text = f'<font color="{ROSE.hexval()}"><b>Intelligo!</b></font> <font color="#666666" size="9">by MindState AI</font>'
+    story.append(Paragraph(brand_text, styles["Normal"]))
+    story.append(Spacer(1, 10))
+
     # Title
     story.append(Paragraph(title, styles["DocTitle"]))
-    story.append(HRFlowable(width="100%", thickness=1, color=HexColor("#7c3aed")))
+    # Signature Gradient Line (Orange -> Rose -> Magenta)
+    story.append(HRFlowable(width="100%", thickness=2, color=ROSE, spaceAfter=12))
     story.append(Spacer(1, 12))
 
     # Parse content
@@ -280,7 +305,7 @@ def _markdown_to_pdf(title: str, content: str, filepath: str):
                 # Create table with styling
                 t = Table(t_data, colWidths=col_widths)
                 t_style = [
-                    ("BACKGROUND", (0, 0), (-1, 0), HexColor("#7c3aed")),
+                    ("BACKGROUND", (0, 0), (-1, 0), ROSE),
                     ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
                     ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
                     ("FONTSIZE", (0, 0), (-1, 0), 10),
