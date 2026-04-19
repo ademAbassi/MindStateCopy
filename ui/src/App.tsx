@@ -46,6 +46,7 @@ import OCRScannerPage from "./components/Specialized/OCRCardScanner";
 import ScrapperAgentInterface from "./components/Specialized/Scrapper/ScrapperAgentInterface";
 import FatooraAgent from "./components/Fatoora/FatooraAgent";
 import PlaybookAgent from "./components/Playbook/PlaybookAgent";
+import SlidesInterface from "./components/Slides/SlidesInterface";
 import AgentTeamBuilder from "./components/AgentTeam/AgentTeamBuilder";
 import ComingSoon from "./components/ComingSoon";
 const PageTransition: React.FC<{ children: React.ReactNode }> = ({
@@ -210,6 +211,15 @@ const AnimatedRoutes: React.FC = () => {
               element={
                 <PageTransition>
                   <TranslatorInterface />
+                </PageTransition>
+              }
+            />
+
+            <Route
+              path="/slides"
+              element={
+                <PageTransition>
+                  <SlidesInterface />
                 </PageTransition>
               }
             />

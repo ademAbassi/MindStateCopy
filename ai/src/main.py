@@ -38,6 +38,7 @@ from .generic_agents.api.routes.document_download import router as document_down
 from .translator.api.routes import router as translator
 from .agents.fatoora.api.routes.fatoora import router as fatoora_router
 from .agents.playbook.api.routes.playbook import router as playbook_router
+from .agents.slides.api.routes.slides import router as slides_router
 
 from .utils.logger import log
 
@@ -186,6 +187,10 @@ log.info("Fatoora AI (e-invoicing) API initialized")
 # Playbook AI — Strategic playbook generator
 api_router.include_router(playbook_router)
 log.info("Playbook AI API initialized")
+
+# Slides AI — AI-generated slide decks (PDF + PPTX export on client)
+api_router.include_router(slides_router)
+log.info("Slides AI API initialized")
 
 
 app.include_router(api_router)
