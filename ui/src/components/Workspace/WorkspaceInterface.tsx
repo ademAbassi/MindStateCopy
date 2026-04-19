@@ -345,14 +345,12 @@ const WorkspacesInterface: React.FC = () => {
     };
 
     return (
-        <div 
+        <div
             className="workspace-page-root w-full min-h-screen inline-flex flex-col justify-start items-center overflow-x-hidden"
             style={{
                 padding: 24,
-                background: 'var(--app-surface, white)',
+                background: 'transparent',
                 borderRadius: 16,
-                outline: '1px var(--app-border, #F0F0F0) solid',
-                outlineOffset: '-1px',
                 gap: 32,
             }}
         >
@@ -398,9 +396,10 @@ const WorkspacesInterface: React.FC = () => {
                             className="
                                 workspace-card-item flex flex-col justify-start items-start cursor-pointer
                                 outline outline-1 outline-[#F0F0F0] outline-offset-[-1px]
-                                hover:outline-[#C43A92] transition-all duration-200
-                                rounded-xl bg-white p-4 sm:p-5 min-h-[140px]
+                                hover:outline-[#C43A92] hover:bg-white/40 transition-all duration-200
+                                rounded-xl p-4 sm:p-5 min-h-[140px]
                             "
+                            style={{ background: 'transparent' }}
                             onClick={() => handleOpenWorkspace(ws.id)}
                         >
                             {/* Header avec icône, nom et menu */}

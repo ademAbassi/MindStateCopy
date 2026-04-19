@@ -922,7 +922,7 @@ const AgentsList: React.FC = () => {
     const filteredAgents = getFilteredAgents();
 
     return (
-        <div className="w-full p-4 sm:p-6 bg-white rounded-2xl outline outline-1 outline-offset-[-1px] outline-zinc-100 inline-flex flex-col justify-start items-center gap-4 sm:gap-6 overflow-x-hidden">
+        <div className="w-full p-4 sm:p-6 rounded-2xl inline-flex flex-col justify-start items-center gap-4 sm:gap-6 overflow-x-hidden" style={{ background: "transparent" }}>
             {editingAgent && (
                 <EditAgentModal
                     agent={editingAgent}
@@ -957,7 +957,8 @@ const AgentsList: React.FC = () => {
                         placeholder={t.searchPlaceholder}
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        className="w-full pl-10 pr-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#822FD2] focus:border-transparent text-sm"
+                        className="w-full pl-10 pr-4 py-2.5 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#822FD2] focus:border-transparent text-sm"
+                        style={{ background: "transparent" }}
                     />
                 </div>
             </div>
@@ -1040,7 +1041,8 @@ const AgentsList: React.FC = () => {
                     return (
                         <div
                             key={agent.id || agent.name}
-                            className="w-full h-56 relative bg-white rounded-xl outline outline-1 outline-offset-[-1px] outline-zinc-200 overflow-hidden cursor-pointer hover:shadow-lg transition-all duration-300 flex flex-col group"
+                            className="w-full h-56 relative rounded-xl outline outline-1 outline-offset-[-1px] outline-zinc-200 overflow-hidden cursor-pointer hover:shadow-lg hover:bg-white/40 transition-all duration-300 flex flex-col group"
+                            style={{ background: "transparent" }}
                             onClick={() => handleAgentClick(agent)}
                         >
                             <div className="absolute top-3 right-3 w-8 h-8 bg-[#F5F5F5] rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">

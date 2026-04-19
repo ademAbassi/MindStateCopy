@@ -28,13 +28,13 @@ html, body, #root {
 .ixchat-dialog-orbit {
   display: flex;
   height: 100dvh;
-  background: #fcfcfc;
+  background: transparent;
   padding: 16px;
   gap: 8px;
   padding-top: 24px;
   overflow: hidden;
   position: relative;
-  
+
 }
 
 .ixchat-shell-hub {
@@ -45,13 +45,13 @@ html, body, #root {
 
 .ixchat-main-pane {
   flex: 1;
-  background: #fff;
+  background: transparent;
   overflow: hidden;
   display: flex;
   flex-direction: column;
   border-radius: 16px;
-  border: 1px solid var(--insight-border);
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.05);
+  border: none;
+  box-shadow: none;
   height: 100%;
 }
 
@@ -736,12 +736,12 @@ html, body, #root {
 
 .ixchat-input-shell {
   width: 100%;
-  max-width: 1000px;
+  max-width: 820px;
   margin: 0 auto 24px;
-  border-radius: 16px;
-  background: #f5f5f5;
-  border: 1px solid #e5e5e5;
-  padding: 10px;
+  border-radius: 28px;
+  background: #FFFFFF;
+  border: 1px solid #E5E5E7;
+  padding: 12px 16px;
 }
 
 .ixchat-input-row {
@@ -772,10 +772,10 @@ html, body, #root {
 
 /* ===== Send button exactly like screenshot ===== */
 .ixchat-send-orb {
-  width: 40px;
-  height: 40px;
-  min-width: 40px;
-  max-width: 40px;
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  max-width: 36px;
   padding: 0;
   /* important: avoids capsule */
   border-radius: 50%;
@@ -1039,13 +1039,21 @@ html, body, #root {
   color: #3a3a3a;
 }
 
-/* ===== Input bar like screenshot ===== */
+/* ===== Input bar (aligned with chat interface V2 pill) ===== */
 .ixchat-input-shell {
-  background: #fff;
-  border: 1px solid rgba(0, 132, 74, 0.35);
-  border-radius: 12px;
-  padding: 12px 14px;
-  max-width: 980px;
+  background: #FFFFFF;
+  border: 1px solid #E5E5E7;
+  border-radius: 28px;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08), 0 2px 12px rgba(0, 0, 0, 0.04);
+  padding: 12px 16px;
+  max-width: 820px;
+  transition: all 200ms cubic-bezier(0.4, 0, 0.2, 1);
+  backdrop-filter: none;
+}
+
+.ixchat-input-shell:focus-within {
+  border-color: rgba(0, 132, 74, 0.35);
+  box-shadow: 0 0 0 1px rgba(0, 132, 74, 0.18), 0 4px 16px rgba(0, 132, 74, 0.08);
 }
 
 .ixchat-send-orb:hover:not(:disabled) {

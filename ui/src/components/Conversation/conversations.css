@@ -918,8 +918,8 @@
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    background: #f3f2ff;
-    border: 1px solid #e6e6f0;
+    background: rgba(245, 130, 46, 0.08);
+    border: 1px solid rgba(196, 58, 146, 0.18);
     padding: 6px 8px;
     border-radius: 16px;
     margin-bottom: 6px;
@@ -933,10 +933,11 @@
     align-items: center;
     justify-content: center;
     border-radius: 50%;
-    background: #7a1ecb;
+    background: linear-gradient(135deg, #F5822E 0%, #EF4D7A 55%, #C43A92 100%);
     color: white;
     font-weight: 600;
     font-size: 12px;
+    box-shadow: 0 2px 6px rgba(196, 58, 146, 0.25);
 }
 
 .agent-name-chip {

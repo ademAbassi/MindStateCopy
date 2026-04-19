@@ -54,18 +54,20 @@ const PageTransition: React.FC<{ children: React.ReactNode }> = ({
   return (
     <motion.div
       className="page-transition-wrapper"
-      initial={{ opacity: 0, y: 16, scale: 0.985, filter: "blur(8px)" }}
-      animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
-      // make the exiting node non-selectable & non-interactive
+      initial={{ opacity: 0, y: 8 }}
+      animate={{
+        opacity: 1,
+        y: 0,
+        transition: { duration: 0.24, ease: [0.22, 1, 0.36, 1] }, // easeOutQuint — premium enter
+      }}
       exit={{
         opacity: 0,
-        y: -10,
-        scale: 0.985,
-        filter: "blur(8px)",
+        y: -4,
         pointerEvents: "none",
         userSelect: "none",
+        transition: { duration: 0.12, ease: "easeIn" }, // quick exit
       }}
-      transition={{ duration: 0.18, ease: "easeOut" }}
+      style={{ height: "100%" }}
     >
       {children}
     </motion.div>

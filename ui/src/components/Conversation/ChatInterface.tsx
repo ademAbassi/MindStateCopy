@@ -2780,6 +2780,32 @@ export default function ChatInterface({
         fetchAgents();
     }, [initialAgentId, userId, isAuthenticated, effectiveWorkspaceId, selectedAgent]);
 
+    /* ------------------------------------------------------------------
+     * Auto-unlock "Default Agent" when opening an old conversation.
+     * The backend auto-assigns the workspace Default Agent to every
+     * conversation (even when the user never explicitly picked one),
+     * which would lock the chip and prevent tagging other agents.
+     * -> If the selected agent resolves to the Default Agent, we clear
+     *    the selection so the user is free to choose another one.
+     * ------------------------------------------------------------------ */
+    useEffect(() => {
+        if (!selectedAgent || agents.length === 0) return;
+        const sel = agents.find(a => String(a.id) === String(selectedAgent));
+        const name = (sel?.name || '').trim().toLowerCase();
+        if (name === 'default agent') {
+            setAgentLocked(false);
+            setSelectedAgent(null);
+            if (activeConversationId) {
+                setConversationAgentMap(prev => {
+                    const next = { ...prev };
+                    delete next[activeConversationId];
+                    return next;
+                });
+            }
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [selectedAgent, agents, activeConversationId]);
+
     /* ----------------------------- Load LLMs ----------------------------- */
     useEffect(() => {
         const loadLLMs = async () => {
