@@ -297,8 +297,12 @@ export default function ProfilePage() {
             setEmail(data.email ?? "");
             setPhone(data?.phone || "");
             setJobTitle(data?.job_title || "");
-            setAvailableLLMs(llmsData.llms);
-            setDefaultModel(defaultLLMData.model);
+            const llms = llmsData.llms || [];
+            setAvailableLLMs(llms);
+            // If saved model is no longer in the available list, fall back to first available
+            const savedModel = defaultLLMData.model;
+            const isKnown = llms.some((m: LLM) => m.id === savedModel);
+            setDefaultModel(isKnown ? savedModel : (llms[0]?.id ?? ""));
             setDefaultWorkspaceId(data.default_workspace_id ?? "");
 
             if (data.profile_image_url) {
@@ -362,11 +366,18 @@ export default function ProfilePage() {
                 prefer_original_language: isChecked,
                 ...connectors,
             });
-            await setDefaultLLM({
-                scope: "user",
-                scope_id: userId,
-                model: defaultModel
-            });
+            // Save default LLM separately — don't let it block the profile save
+            if (defaultModel) {
+                try {
+                    await setDefaultLLM({
+                        scope: "user",
+                        scope_id: userId,
+                        model: defaultModel
+                    });
+                } catch (llmErr) {
+                    console.warn("[ProfilePage] setDefaultLLM failed:", llmErr);
+                }
+            }
             setShowSuccessAlert(true);
             setImageFile(null);
         } catch (err) {

@@ -114,8 +114,8 @@ def get_default_model(scope: str = "global", scope_id: str = "global", db: Sessi
 
 @router.post("/default")
 def set_default_model(payload: DefaultModelIn, db: Session = Depends(get_db)):
-    if payload.model not in AVAILABLE_MODELS:
-        raise HTTPException(400, "Unknown model")
+    if not payload.model:
+        raise HTTPException(400, "model is required")
 
     record = db.execute(
         select(DefaultModelSetting).where(
