@@ -7,7 +7,7 @@ import React, {
 } from "react";
 import {translateText, translateFiles} from "../../api/translate";
 import type {TranslatePayload} from "../../api/translate";
-import {jsPDF} from "jspdf";
+import html2pdf from "html2pdf.js";
 import "./translate.css";
 
 type Option = { value: string; label: string; disabled?: boolean };
@@ -120,6 +120,7 @@ const TranslatorInterface: React.FC = () => {
     const [translatedText, setTranslatedText] = useState("");
     const [uploadedFiles, setUploadedFiles] = useState<File[]>([]);
     const [loading, setLoading] = useState(false);
+    const [copied, setCopied] = useState(false);
 
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [modalDragOver, setModalDragOver] = useState(false);
@@ -152,8 +153,12 @@ const TranslatorInterface: React.FC = () => {
             cancelBtn: "Annuler",
             continueBtn: "Continuer",
             downloadPDF: "PDF",
+            copyBtn: "Copier",
+            copiedMsg: "Copié !",
             charCounter: "/5000",
-            addText: "Ajouter du texte à traduire ou"
+            addText: "Ajouter du texte à traduire ou",
+            disclaimerTitle: "Traductions générées par IA",
+            disclaimer: "Les traductions sont produites par intelligence artificielle et visent à restituer au mieux le sens du texte original. Certaines nuances linguistiques, culturelles ou contextuelles peuvent ne pas être parfaitement interprétées. Une relecture humaine est recommandée pour les contenus sensibles ou à fort enjeu."
         },
         English: {
             title: "AI Translator",
@@ -172,8 +177,12 @@ const TranslatorInterface: React.FC = () => {
             cancelBtn: "Cancel",
             continueBtn: "Continue",
             downloadPDF: "PDF",
+            copyBtn: "Copy",
+            copiedMsg: "Copied!",
             charCounter: "/5000",
-            addText: "Add text to translate or"
+            addText: "Add text to translate or",
+            disclaimerTitle: "AI-generated translations",
+            disclaimer: "Translations are produced by artificial intelligence and aim to convey the meaning of the original text as accurately as possible. Some linguistic, cultural or contextual nuances may not be perfectly captured. A human review is recommended for sensitive or high-stakes content."
         },
         Espagnol: {
             title: "Traductor IA",
@@ -192,8 +201,12 @@ const TranslatorInterface: React.FC = () => {
             cancelBtn: "Cancelar",
             continueBtn: "Continuar",
             downloadPDF: "PDF",
+            copyBtn: "Copiar",
+            copiedMsg: "¡Copiado!",
             charCounter: "/5000",
-            addText: "Añadir texto para traducir o"
+            addText: "Añadir texto para traducir o",
+            disclaimerTitle: "Traducciones generadas por IA",
+            disclaimer: "Las traducciones son producidas por inteligencia artificial y pretenden reflejar lo más fielmente posible el sentido del texto original. Ciertos matices lingüísticos, culturales o contextuales pueden no interpretarse con total precisión. Se recomienda una revisión humana para contenidos sensibles o de alta importancia."
         },
         Deutsch: {
             title: "KI-Übersetzer",
@@ -212,8 +225,12 @@ const TranslatorInterface: React.FC = () => {
             cancelBtn: "Abbrechen",
             continueBtn: "Weiter",
             downloadPDF: "PDF",
+            copyBtn: "Kopieren",
+            copiedMsg: "Kopiert!",
             charCounter: "/5000",
-            addText: "Text zum Übersetzen hinzufügen oder"
+            addText: "Text zum Übersetzen hinzufügen oder",
+            disclaimerTitle: "KI-generierte Übersetzungen",
+            disclaimer: "Die Übersetzungen werden durch künstliche Intelligenz erstellt und sollen den Sinn des Originaltexts möglichst genau wiedergeben. Bestimmte sprachliche, kulturelle oder kontextbezogene Nuancen können nicht immer perfekt erfasst werden. Für sensible oder besonders wichtige Inhalte wird eine menschliche Überprüfung empfohlen."
         },
     };
 
@@ -377,6 +394,19 @@ const TranslatorInterface: React.FC = () => {
         }
     };
 
+    // === COPIER LE TEXTE TRADUIT ===
+    const copyToClipboard = async () => {
+        if (!translatedText) return;
+        
+        try {
+            await navigator.clipboard.writeText(translatedText);
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2000);
+        } catch (err) {
+            console.error("Erreur lors de la copie:", err);
+        }
+    };
+
     // === TRADUCTION AUTOMATIQUE ===
     useEffect(() => {
         const translateAutomatically = async () => {
@@ -437,148 +467,283 @@ const TranslatorInterface: React.FC = () => {
         // Cette fonction existe juste pour garder le bouton
     };
 
-    // === BOUTON PDF SIMPLIFIÉ ET JOLI ===
+    // === PDF TRADUCTEUR — template Intelligo! (aligné chat interface) ===
     const downloadPDF = async () => {
         if (!translatedText) return;
 
         const isArabic = /[\u0600-\u06FF]/.test(translatedText);
 
-        try {
-            const doc = new jsPDF({
-                orientation: "portrait",
+        // Force light theme for clean PDF rendering
+        const htmlEl = document.documentElement;
+        const savedTheme = htmlEl.getAttribute("data-theme");
+        const savedBodyClass = document.body.className;
+        htmlEl.setAttribute("data-theme", "light");
+        document.body.classList.remove("dark");
+
+        // Load Syne font for Intelligo! branding (matches chat PDF)
+        const fontLink = document.createElement("link");
+        fontLink.href = "https://fonts.googleapis.com/css2?family=Syne:wght@700;800&display=swap";
+        fontLink.rel = "stylesheet";
+        document.head.appendChild(fontLink);
+        await new Promise((resolve) => setTimeout(resolve, 500));
+
+        // Hidden clone container
+        let cloneContainer = document.getElementById("translate-pdf-clone") as HTMLElement | null;
+        if (!cloneContainer) {
+            cloneContainer = document.createElement("div");
+            cloneContainer.id = "translate-pdf-clone";
+            cloneContainer.style.position = "absolute";
+            cloneContainer.style.left = "-99999px";
+            cloneContainer.style.top = "0";
+            cloneContainer.style.width = "800px";
+            cloneContainer.style.background = "white";
+            document.body.appendChild(cloneContainer);
+        }
+        cloneContainer.innerHTML = "";
+        cloneContainer.setAttribute("data-theme", "light");
+        cloneContainer.style.background = "white";
+        cloneContainer.style.color = "#1a1a1a";
+
+        // Root clone
+        const clone = document.createElement("div");
+        clone.style.background = "white";
+        clone.style.color = "#1a1a1a";
+        clone.style.fontFamily = "'DM Sans', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif";
+        clone.style.padding = "0";
+        clone.style.width = "100%";
+        clone.style.boxSizing = "border-box";
+
+        // --- HEADER : Intelligo! by MindState AI + date ---
+        const header = document.createElement("div");
+        header.setAttribute("aria-hidden", "true");
+        header.style.display = "flex";
+        header.style.alignItems = "center";
+        header.style.justifyContent = "space-between";
+        header.style.marginBottom = "18px";
+        header.style.paddingBottom = "14px";
+        header.style.borderBottom = "2px solid #C43A92";
+        header.style.pageBreakInside = "avoid";
+        header.style.breakInside = "avoid";
+        header.style.width = "100%";
+
+        const brandContainer = document.createElement("div");
+        brandContainer.style.display = "flex";
+        brandContainer.style.alignItems = "baseline";
+        brandContainer.style.gap = "10px";
+
+        const brandName = document.createElement("span");
+        brandName.textContent = "Intelligo!";
+        brandName.style.fontFamily = "'Syne', sans-serif";
+        brandName.style.fontSize = "26px";
+        brandName.style.fontWeight = "800";
+        brandName.style.color = "#C43A92";
+        brandName.style.letterSpacing = "-0.5px";
+
+        const brandSub = document.createElement("span");
+        brandSub.textContent = "by MindState AI";
+        brandSub.style.fontFamily = "'DM Sans', sans-serif";
+        brandSub.style.fontSize = "12px";
+        brandSub.style.fontWeight = "400";
+        brandSub.style.color = "#9ca3af";
+
+        brandContainer.appendChild(brandName);
+        brandContainer.appendChild(brandSub);
+
+        const dateEl = document.createElement("span");
+        const now = new Date();
+        dateEl.textContent = now.toLocaleDateString("fr-FR", {
+            year: "numeric",
+            month: "long",
+            day: "numeric",
+            hour: "2-digit",
+            minute: "2-digit",
+        });
+        dateEl.style.fontSize = "11px";
+        dateEl.style.color = "#9ca3af";
+
+        header.appendChild(brandContainer);
+        header.appendChild(dateEl);
+        clone.appendChild(header);
+
+        // --- TITRE (div, pas h1, pour éviter tout style global hérité) ---
+        const titleEl = document.createElement("div");
+        titleEl.textContent = "Traduction";
+        titleEl.style.fontSize = "20px";
+        titleEl.style.fontWeight = "700";
+        titleEl.style.color = "#111827";
+        titleEl.style.margin = "0 0 10px 0";
+        titleEl.style.background = "none";
+        titleEl.style.backgroundImage = "none";
+        titleEl.style.backgroundColor = "transparent";
+        titleEl.style.setProperty("-webkit-text-fill-color", "#111827");
+        titleEl.style.setProperty("background-clip", "border-box");
+        titleEl.style.setProperty("-webkit-background-clip", "border-box");
+        titleEl.style.pageBreakInside = "avoid";
+        titleEl.style.breakInside = "avoid";
+        clone.appendChild(titleEl);
+
+        // --- META ROW : source → target (pills magenta) ---
+        const srcLabel = sourceOptions.find((o) => o.value === sourceLang)?.label ?? sourceLang;
+        const tgtLabel = targetOptions.find((o) => o.value === targetLang)?.label ?? targetLang;
+
+        const metaRow = document.createElement("div");
+        metaRow.style.display = "flex";
+        metaRow.style.alignItems = "center";
+        metaRow.style.gap = "10px";
+        metaRow.style.marginBottom = "20px";
+        metaRow.style.pageBreakInside = "avoid";
+        metaRow.style.breakInside = "avoid";
+
+        const makeChip = (text: string) => {
+            const chip = document.createElement("span");
+            chip.textContent = text;
+            chip.style.padding = "3px 12px";
+            chip.style.background = "#F0ECFF";
+            chip.style.color = "#C43A92";
+            chip.style.fontSize = "11px";
+            chip.style.fontWeight = "600";
+            chip.style.borderRadius = "999px";
+            chip.style.letterSpacing = "0.2px";
+            return chip;
+        };
+
+        const arrow = document.createElement("span");
+        arrow.textContent = "→";
+        arrow.style.color = "#9ca3af";
+        arrow.style.fontSize = "14px";
+        arrow.style.fontWeight = "600";
+
+        metaRow.appendChild(makeChip(srcLabel));
+        metaRow.appendChild(arrow);
+        metaRow.appendChild(makeChip(tgtLabel));
+        clone.appendChild(metaRow);
+
+        // --- CONTENU traduit ---
+        const content = document.createElement("div");
+        content.style.fontSize = "13px";
+        content.style.lineHeight = "1.7";
+        content.style.color = "#1a1a1a";
+        content.style.wordWrap = "break-word";
+        content.style.overflowWrap = "anywhere";
+        content.style.pageBreakInside = "auto";
+        content.style.breakInside = "auto";
+
+        if (isArabic) {
+            content.style.direction = "rtl";
+            content.style.textAlign = "right";
+            content.style.fontFamily = "'Arial', 'Tahoma', sans-serif";
+            content.style.fontSize = "14px";
+            content.style.lineHeight = "1.9";
+        }
+
+        // Split on double newlines for paragraph grouping, protect each
+        const paragraphs = translatedText.split(/\n{2,}/);
+        paragraphs.forEach((para) => {
+            const p = document.createElement("p");
+            // Preserve internal single newlines
+            para.split("\n").forEach((line, idx, arr) => {
+                p.appendChild(document.createTextNode(line));
+                if (idx < arr.length - 1) p.appendChild(document.createElement("br"));
+            });
+            p.style.margin = "0 0 12px 0";
+            p.style.pageBreakInside = "avoid";
+            p.style.breakInside = "avoid";
+            p.style.whiteSpace = "normal";
+            content.appendChild(p);
+        });
+        clone.appendChild(content);
+
+        // --- FOOTER copyright ---
+        const footer = document.createElement("div");
+        footer.setAttribute("aria-hidden", "true");
+        footer.style.marginTop = "24px";
+        footer.style.paddingTop = "12px";
+        footer.style.borderTop = "1px solid #e5e7eb";
+        footer.style.textAlign = "center";
+        footer.style.pageBreakInside = "avoid";
+        footer.style.breakInside = "avoid";
+
+        const footerText = document.createElement("span");
+        footerText.textContent = "© " + now.getFullYear() + " MindState AI — Intelligo! The Agentic AI Platform";
+        footerText.style.fontSize = "10px";
+        footerText.style.color = "#9ca3af";
+
+        footer.appendChild(footerText);
+        clone.appendChild(footer);
+
+        cloneContainer.appendChild(clone);
+
+        // Filename avec timestamp
+        const pad = (n: number) => n.toString().padStart(2, "0");
+        const ts = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+
+        const opt: any = {
+            margin: [15, 12, 20, 12],
+            filename: `intelligo-traduction-${ts}.pdf`,
+            image: {type: "jpeg", quality: 0.98},
+            html2canvas: {
+                scale: 2,
+                useCORS: true,
+                logging: false,
+                letterRendering: true,
+                allowTaint: false,
+                backgroundColor: "#ffffff",
+                windowWidth: 800,
+            },
+            jsPDF: {
                 unit: "mm",
                 format: "a4",
-            });
+                orientation: "portrait" as const,
+            },
+            pagebreak: {
+                mode: ["css", "legacy"],
+                avoid: ["p", "h1", "h2", "h3", "h4", "h5", "h6", "blockquote", "img", "svg"],
+            },
+        };
 
-            const pageWidth = doc.internal.pageSize.getWidth();
-            const pageHeight = doc.internal.pageSize.getHeight();
-            const margin = 20;
-            const contentWidth = pageWidth - margin * 2;
+        try {
+            const worker = html2pdf().set(opt).from(clone);
+            await worker
+                .toPdf()
+                .get("pdf")
+                .then((pdf: any) => {
+                    const totalPages = pdf.internal.getNumberOfPages();
+                    const pageWidth = pdf.internal.pageSize.getWidth();
+                    for (let i = 1; i <= totalPages; i++) {
+                        pdf.setPage(i);
+                        pdf.setFontSize(9);
+                        pdf.setTextColor(156, 163, 175); // #9ca3af
 
-            // En-tête simple
-            doc.setFontSize(16);
-            doc.setTextColor(100, 70, 200);
-            doc.text("Traduction", margin, 25);
+                        // Numéro de page centré
+                        pdf.text(
+                            `${i} / ${totalPages}`,
+                            pageWidth / 2,
+                            pdf.internal.pageSize.getHeight() - 8,
+                            {align: "center"}
+                        );
 
-            doc.setDrawColor(200, 200, 200);
-            doc.line(margin, 30, pageWidth - margin, 30);
-
-            let startY = 40;
-
-            if (isArabic) {
-                // Version simplifiée pour l'arabe
-                const tempDiv = document.createElement("div");
-                tempDiv.style.cssText = `
-          position: absolute;
-          left: -9999px;
-          width: ${contentWidth * 3.78}px;
-          font-family: 'Arial', 'Tahoma', sans-serif;
-          font-size: 14px;
-          line-height: 1.8;
-          direction: rtl;
-          text-align: right;
-          padding: 20px;
-          background: white;
-        `;
-                tempDiv.innerHTML = translatedText
-                    .split("\n")
-                    .map((line) => `<p style="margin: 0 0 10px 0;">${line || "&nbsp;"}</p>`)
-                    .join("");
-                document.body.appendChild(tempDiv);
-
-                const html2canvas = (await import("html2canvas")).default;
-                const canvas = await html2canvas(tempDiv, {
-                    scale: 2,
-                    backgroundColor: "#ffffff",
-                });
-
-                document.body.removeChild(tempDiv);
-
-                const imgData = canvas.toDataURL("image/png");
-                const imgWidth = contentWidth;
-                const imgHeight = (canvas.height * imgWidth) / canvas.width;
-
-                const availableHeight = pageHeight - startY - margin;
-
-                if (imgHeight <= availableHeight) {
-                    doc.addImage(imgData, "PNG", margin, startY, imgWidth, imgHeight);
-                } else {
-                    let remainingHeight = imgHeight;
-                    let sourceY = 0;
-                    let currentPage = 1;
-
-                    while (remainingHeight > 0) {
-                        if (currentPage > 1) {
-                            doc.addPage();
-                            startY = margin;
-                        }
-
-                        const sliceHeight = Math.min(remainingHeight, availableHeight);
-                        const sliceCanvas = document.createElement("canvas");
-                        sliceCanvas.width = canvas.width;
-                        sliceCanvas.height = (sliceHeight / imgWidth) * canvas.width;
-
-                        const ctx = sliceCanvas.getContext("2d");
-                        if (ctx) {
-                            ctx.fillStyle = "#ffffff";
-                            ctx.fillRect(0, 0, sliceCanvas.width, sliceCanvas.height);
-                            ctx.drawImage(
-                                canvas,
-                                0,
-                                sourceY * (canvas.width / imgWidth),
-                                canvas.width,
-                                sliceCanvas.height,
-                                0,
-                                0,
-                                sliceCanvas.width,
-                                sliceCanvas.height
-                            );
-
-                            const sliceData = sliceCanvas.toDataURL("image/png");
-                            doc.addImage(sliceData, "PNG", margin, startY, imgWidth, sliceHeight);
-                        }
-
-                        sourceY += sliceHeight;
-                        remainingHeight -= sliceHeight;
-                        currentPage++;
+                        // Brand bottom-left
+                        pdf.setFontSize(8);
+                        pdf.text(
+                            "Intelligo! by MindState AI",
+                            12,
+                            pdf.internal.pageSize.getHeight() - 8
+                        );
                     }
-                }
-            } else {
-                // Version simplifiée pour le texte latin
-                doc.setFontSize(12);
-                doc.setTextColor(50, 50, 50);
-
-                const lines = doc.splitTextToSize(translatedText, contentWidth);
-                const lineHeight = 7;
-                let y = startY;
-
-                for (let i = 0; i < lines.length; i++) {
-                    if (y + lineHeight > pageHeight - margin) {
-                        doc.addPage();
-                        y = margin;
-                    }
-                    doc.text(lines[i], margin, y);
-                    y += lineHeight;
-                }
-            }
-
-            // Pied de page simple
-            const pageCount = doc.getNumberOfPages();
-            for (let i = 1; i <= pageCount; i++) {
-                doc.setPage(i);
-                doc.setFontSize(8);
-                doc.setTextColor(150, 150, 150);
-                doc.text(`Page ${i}`, pageWidth - margin - 10, pageHeight - 10);
-            }
-
-            // Nom de fichier avec date
-            const date = new Date();
-            const timestamp = `${date.getFullYear()}-${(date.getMonth() + 1).toString().padStart(2, '0')}-${date.getDate().toString().padStart(2, '0')}`;
-            doc.save(`traduction-${timestamp}.pdf`);
-
+                })
+                .save();
         } catch (error) {
             console.error("Erreur PDF:", error);
             alert("Erreur lors de la génération du PDF");
+        } finally {
+            cloneContainer.innerHTML = "";
+            fontLink.remove();
+            if (savedTheme) {
+                htmlEl.setAttribute("data-theme", savedTheme);
+            } else {
+                htmlEl.removeAttribute("data-theme");
+            }
+            document.body.className = savedBodyClass;
         }
     };
 
@@ -736,17 +901,33 @@ const TranslatorInterface: React.FC = () => {
                                     <>
                                         <div className="output-header">
                                             <button
+                                                className={`copy-btn copy-btn-icon ${copied ? 'copied' : ''}`}
+                                                onClick={copyToClipboard}
+                                                aria-label={copied ? t.copiedMsg : t.copyBtn}
+                                                title={copied ? t.copiedMsg : t.copyBtn}
+                                            >
+                                                <span className="tooltip">{copied ? t.copiedMsg : t.copyBtn}</span>
+                                                <span className="btn-icon">
+                                                    {copied ? (
+                                                        <svg className="check-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" xmlns="http://www.w3.org/2000/svg">
+                                                            <path d="M20 6L9 17l-5-5"/>
+                                                        </svg>
+                                                    ) : (
+                                                        <svg className="copy-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" xmlns="http://www.w3.org/2000/svg">
+                                                            <rect x="9" y="9" width="13" height="13" rx="2.5" ry="2.5"/>
+                                                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                                                        </svg>
+                                                    )}
+                                                </span>
+                                            </button>
+                                            <button
                                                 className="download-pdf-btn"
                                                 onClick={downloadPDF}
                                                 title={t.downloadPDF}
                                             >
-                                                <svg className="pdf-icon" width="18" height="18" viewBox="0 0 24 24"
+                                                <svg className="pdf-icon" width="18" height="18" viewBox="-4 0 40 40"
                                                      fill="none" xmlns="http://www.w3.org/2000/svg">
-                                                    <path
-                                                        d="M20 2H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-8.5 7.5c0 .8-.7 1.5-1.5 1.5H9v2H7.5V7H10c.8 0 1.5.7 1.5 1.5v1zm5 2c0 .8-.7 1.5-1.5 1.5h-2.5V7H15c.8 0 1.5.7 1.5 1.5v3zm4-3H17v1h1.5V11H17v2h-1.5V7h3v1.5z"
-                                                        fill="currentColor"/>
-                                                    <path d="M3 6H1v12c0 1.1.9 2 2 2h14v-2H3V6z" fill="currentColor"
-                                                          fillOpacity="0.5"/>
+                                                    <path d="M25.6686 26.0962C25.1812 26.2401 24.4656 26.2563 23.6984 26.145C22.875 26.0256 22.0351 25.7739 21.2096 25.403C22.6817 25.1888 23.8237 25.2548 24.8005 25.6009C25.0319 25.6829 25.412 25.9021 25.6686 26.0962ZM17.4552 24.7459C17.3953 24.7622 17.3363 24.7776 17.2776 24.7939C16.8815 24.9017 16.4961 25.0069 16.1247 25.1005L15.6239 25.2275C14.6165 25.4824 13.5865 25.7428 12.5692 26.0529C12.9558 25.1206 13.315 24.178 13.6667 23.2564C13.9271 22.5742 14.193 21.8773 14.468 21.1894C14.6075 21.4198 14.7531 21.6503 14.9046 21.8814C15.5948 22.9326 16.4624 23.9045 17.4552 24.7459ZM14.8927 14.2326C14.958 15.383 14.7098 16.4897 14.3457 17.5514C13.8972 16.2386 13.6882 14.7889 14.2489 13.6185C14.3927 13.3185 14.5105 13.1581 14.5869 13.0744C14.7049 13.2566 14.8601 13.6642 14.8927 14.2326ZM9.63347 28.8054C9.38148 29.2562 9.12426 29.6782 8.86063 30.0767C8.22442 31.0355 7.18393 32.0621 6.64941 32.0621C6.59681 32.0621 6.53316 32.0536 6.44015 31.9554C6.38028 31.8926 6.37069 31.8476 6.37359 31.7862C6.39161 31.4337 6.85867 30.8059 7.53527 30.2238C8.14939 29.6957 8.84352 29.2262 9.63347 28.8054ZM27.3706 26.1461C27.2889 24.9719 25.3123 24.2186 25.2928 24.2116C24.5287 23.9407 23.6986 23.8091 22.7552 23.8091C21.7453 23.8091 20.6565 23.9552 19.2582 24.2819C18.014 23.3999 16.9392 22.2957 16.1362 21.0733C15.7816 20.5332 15.4628 19.9941 15.1849 19.4675C15.8633 17.8454 16.4742 16.1013 16.3632 14.1479C16.2737 12.5816 15.5674 11.5295 14.6069 11.5295C13.948 11.5295 13.3807 12.0175 12.9194 12.9813C12.0965 14.6987 12.3128 16.8962 13.562 19.5184C13.1121 20.5751 12.6941 21.6706 12.2895 22.7311C11.7861 24.0498 11.2674 25.4103 10.6828 26.7045C9.04334 27.3532 7.69648 28.1399 6.57402 29.1057C5.8387 29.7373 4.95223 30.7028 4.90163 31.7107C4.87693 32.1854 5.03969 32.6207 5.37044 32.9695C5.72183 33.3398 6.16329 33.5348 6.6487 33.5354C8.25189 33.5354 9.79489 31.3327 10.0876 30.8909C10.6767 30.0029 11.2281 29.0124 11.7684 27.8699C13.1292 27.3781 14.5794 27.011 15.985 26.6562L16.4884 26.5283C16.8668 26.4321 17.2601 26.3257 17.6635 26.2153C18.0904 26.0999 18.5296 25.9802 18.976 25.8665C20.4193 26.7844 21.9714 27.3831 23.4851 27.6028C24.7601 27.7883 25.8924 27.6807 26.6589 27.2811C27.3486 26.9219 27.3866 26.3676 27.3706 26.1461ZM30.4755 36.2428C30.4755 38.3932 28.5802 38.5258 28.1978 38.5301H3.74486C1.60224 38.5301 1.47322 36.6218 1.46913 36.2428L1.46884 3.75642C1.46884 1.6039 3.36763 1.4734 3.74457 1.46908H20.263L20.2718 1.4778V7.92396C20.2718 9.21763 26.0539 11.6669 24.0158 11.6669H30.4203L30.4753 11.7218L30.4755 36.2428ZM28.9572 10.1976H24.0169C21.8749 10.1976 21.7453 8.29969 21.7424 7.92417V2.95307L28.9572 10.1976ZM31.9447 36.2428V11.1157L21.7424 0.871022V0.823357H21.6936L20.8742 0H3.74491C2.44954 0 0 0.785336 0 3.75711V36.2435C0 37.5427 0.782956 40 3.74491 40H28.2001C29.4952 39.9997 31.9447 39.2143 31.9447 36.2428Z" fill="currentColor"/>
                                                 </svg>
                                                 <span>{t.downloadPDF}</span>
                                             </button>
@@ -771,6 +952,19 @@ const TranslatorInterface: React.FC = () => {
                                     </div>
                                 )}
                             </div>
+                        </div>
+                    </div>
+
+                    {/* Mention IA — fiabilité des traductions */}
+                    <div className="translate-disclaimer" role="note">
+                        <svg className="translate-disclaimer-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" xmlns="http://www.w3.org/2000/svg">
+                            <circle cx="12" cy="12" r="10"/>
+                            <line x1="12" y1="8" x2="12" y2="12"/>
+                            <line x1="12" y1="16" x2="12.01" y2="16"/>
+                        </svg>
+                        <div className="translate-disclaimer-body">
+                            <span className="translate-disclaimer-title">{t.disclaimerTitle}</span>
+                            <span className="translate-disclaimer-text">{t.disclaimer}</span>
                         </div>
                     </div>
                 </div>

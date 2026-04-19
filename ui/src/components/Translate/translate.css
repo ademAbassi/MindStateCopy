@@ -515,36 +515,271 @@
 .output-header {
     display: flex;
     justify-content: flex-end;
+    gap: 10px;
     margin-bottom: 14px;
     width: 100%;
     flex-shrink: 0;
+    position: relative;
 }
 
+/* ─── ✨ BOUTON COPIER — MINDSTATE V2 ─────────────────────────── */
+.copy-btn {
+    position: relative;
+    background: rgba(255, 255, 255, 0.7);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    color: #1f2937;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    border-radius: 24px;
+    padding: 8px 16px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1),
+                box-shadow 0.2s cubic-bezier(0.4, 0, 0.2, 1),
+                background 0.25s ease,
+                color 0.25s ease,
+                border-color 0.25s ease;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.02), 0 2px 8px rgba(0, 0, 0, 0.04);
+    overflow: hidden;
+}
+
+.copy-btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(100deg, #F5822E 0%, #EF4D7A 55%, #C43A92 100%);
+    opacity: 0;
+    transition: opacity 0.25s ease;
+    z-index: 0;
+}
+
+.copy-btn > * {
+    position: relative;
+    z-index: 1;
+}
+
+.copy-btn:hover {
+    color: #ffffff;
+    border-color: transparent;
+    box-shadow: 0 6px 18px rgba(196, 58, 146, 0.28),
+                0 2px 6px rgba(245, 130, 46, 0.18);
+    transform: translateY(-1px);
+}
+
+.copy-btn:hover::before {
+    opacity: 1;
+}
+
+.copy-btn:active {
+    transform: translateY(0);
+    box-shadow: 0 2px 8px rgba(196, 58, 146, 0.22);
+}
+
+.copy-btn.copied {
+    color: #ffffff;
+    border-color: transparent;
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    box-shadow: 0 4px 14px rgba(16, 185, 129, 0.28);
+}
+
+.copy-btn.copied::before {
+    opacity: 0;
+}
+
+.copy-btn .btn-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.3s ease;
+}
+
+.copy-btn .btn-text {
+    transition: opacity 0.2s ease;
+}
+
+/* Animation de succès */
+.copy-btn.copied .btn-icon {
+    animation: successPulse 0.4s ease-out;
+}
+
+@keyframes successPulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.25); }
+    100% { transform: scale(1); }
+}
+
+.copy-icon,
+.check-icon {
+    width: 16px;
+    height: 16px;
+    stroke: currentColor;
+    transition: stroke 0.25s ease;
+}
+
+/* Icon-only variant (circular) */
+.copy-btn.copy-btn-icon {
+    padding: 0;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    justify-content: center;
+    gap: 0;
+}
+
+.copy-btn.copy-btn-icon .btn-icon {
+    width: 16px;
+    height: 16px;
+}
+
+/* Tooltip */
+.copy-btn .tooltip {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%) translateY(-4px);
+    background: #111827;
+    color: #ffffff;
+    padding: 6px 10px;
+    border-radius: 8px;
+    font-size: 11.5px;
+    font-weight: 500;
+    white-space: nowrap;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s ease;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+    z-index: 100;
+    pointer-events: none;
+}
+
+.copy-btn .tooltip::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    border: 5px solid transparent;
+    border-top-color: #111827;
+}
+
+.copy-btn:hover .tooltip {
+    opacity: 1;
+    visibility: visible;
+    transform: translateX(-50%) translateY(0);
+}
+
+.copy-btn.copied .tooltip {
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+}
+
+.copy-btn.copied .tooltip::after {
+    border-top-color: #10b981;
+}
+
+/* ─── Download PDF button ────────────────────────────────────────── */
 .download-pdf-btn {
-    background: #FFFFFF;
-    color: #C43A92;
-    border: 1px solid rgba(196, 58, 146, 0.25);
-    border-radius: 999px;
-    padding: 6px 14px;
+    background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
+    color: #e11d48;
+    border: 1px solid rgba(225, 29, 72, 0.2);
+    border-radius: 12px;
+    padding: 8px 16px;
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    transition: all 0.15s ease;
+    gap: 8px;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 2px 8px rgba(225, 29, 72, 0.08);
 }
 
 .download-pdf-btn:hover {
-    background: linear-gradient(100deg, #F5822E 0%, #EF4D7A 55%, #C43A92 100%);
-    color: #FFFFFF;
+    background: linear-gradient(135deg, #e11d48 0%, #f43f5e 100%);
+    color: #ffffff;
     border-color: transparent;
-    box-shadow: 0 4px 12px rgba(239, 77, 122, 0.25);
+    box-shadow: 0 4px 16px rgba(225, 29, 72, 0.35);
+    transform: translateY(-2px);
+}
+
+.download-pdf-btn:active {
+    transform: translateY(0);
+    box-shadow: 0 2px 8px rgba(225, 29, 72, 0.2);
 }
 
 .pdf-icon {
-    width: 16px;
-    height: 16px;
+    width: 18px;
+    height: 18px;
+    transition: all 0.3s ease;
+}
+
+/* ─── Mention IA — fiabilité des traductions ─────────────────────── */
+.translate-disclaimer {
+    margin-top: 20px;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px 18px;
+    background: rgba(255, 255, 255, 0.55);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(196, 58, 146, 0.14);
+    border-radius: 16px;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.02), 0 2px 10px rgba(0, 0, 0, 0.03);
+}
+
+.translate-disclaimer-icon {
+    flex-shrink: 0;
+    margin-top: 2px;
+    color: #C43A92;
+    opacity: 0.85;
+}
+
+.translate-disclaimer-body {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    line-height: 1.55;
+}
+
+.translate-disclaimer-title {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #111827;
+    letter-spacing: -0.01em;
+}
+
+.translate-disclaimer-text {
+    font-size: 12px;
+    color: #4b5563;
+    font-weight: 400;
+}
+
+[data-theme="dark"] .translate-disclaimer {
+    background: rgba(255, 255, 255, 0.04);
+    border-color: rgba(196, 58, 146, 0.28);
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.04), 0 2px 10px rgba(0, 0, 0, 0.25);
+}
+
+[data-theme="dark"] .translate-disclaimer-icon {
+    color: #EF4D7A;
+}
+
+[data-theme="dark"] .translate-disclaimer-title {
+    color: #f3f4f6;
+}
+
+[data-theme="dark"] .translate-disclaimer-text {
+    color: #9ca3af;
+}
+
+.download-pdf-btn:hover .pdf-icon {
+    fill: #ffffff;
 }
 
 /* ─── Loading state ──────────────────────────────────────────────── */
@@ -801,6 +1036,32 @@
     color: #A0AEC0;
 }
 
+[data-theme="dark"] .copy-btn {
+    background: rgba(255, 255, 255, 0.06);
+    color: #e5e7eb;
+    border-color: rgba(255, 255, 255, 0.1);
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.04), 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+
+[data-theme="dark"] .copy-btn:hover {
+    color: #ffffff;
+    border-color: transparent;
+    box-shadow: 0 6px 20px rgba(196, 58, 146, 0.4),
+                0 2px 6px rgba(245, 130, 46, 0.22);
+}
+
+[data-theme="dark"] .download-pdf-btn {
+    background: rgba(255, 255, 255, 0.05);
+    color: #fb7185;
+    border-color: rgba(244, 63, 94, 0.3);
+}
+
+[data-theme="dark"] .download-pdf-btn:hover {
+    background: linear-gradient(135deg, #e11d48 0%, #f43f5e 100%);
+    color: #ffffff;
+    border-color: transparent;
+}
+
 /* ─── Responsive ─────────────────────────────────────────────────── */
 @media (max-width: 900px) {
     .panels-container {
@@ -843,5 +1104,16 @@
 
     .main-title {
         font-size: 24px;
+    }
+
+    .output-header {
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .copy-btn,
+    .download-pdf-btn {
+        width: 100%;
+        justify-content: center;
     }
 }

@@ -1131,106 +1131,182 @@ interface ChatInterfaceProps {
 
 
 /*charting libs */
-// Chart colors matching the gradient theme
-// Chart colors matching the gradient theme
-const CHART_COLORS = ['#E73C7E', '#C471ED', '#EF4D7A', '#EF4D7A', '#C43A92', '#6366F1'];
+// MindState premium palette — Stripe/Notion-inspired
+const CHART_COLORS = ['#C43A92', '#EF4D7A', '#F5822E', '#7C3AED', '#06B6D4', '#10B981', '#FBBF24', '#6366F1'];
 
-// Function to detect if text contains chart data
-// Function to detect if text contains chart data - UPDATED to handle multiple charts
-const detectChartData = (text: string): { type: string; data: any[] }[] | null => {
-    const charts: { type: string; data: any[] }[] = [];
+// Enhanced chart info carrier
+type ChartInfo = {
+    type: 'line' | 'bar' | 'pie' | 'area';
+    data: any[];
+    title?: string;
+    subtitle?: string;
+    insight?: string;
+    xKey?: string;
+    yKey?: string;
+    raw?: string; // original JSON source so we can hide it from markdown
+};
 
-    // Try to parse ALL JSON blocks
-    const jsonMatches = Array.from(text.matchAll(/```json\s*([\s\S]*?)\s*```/g));
-
-    for (let i = 0; i < jsonMatches.length; i++) {
-        const jsonMatch = jsonMatches[i];
+// Tolerant JSON parse: strips // and /* */ comments and trailing commas
+const tolerantJsonParse = (src: string): any | null => {
+    try {
+        return JSON.parse(src);
+    } catch {
         try {
-            const parsed = JSON.parse(jsonMatch[1]);
-            let chartData = null;
-
-            // Check for explicit type in the JSON itself
-            if (parsed && typeof parsed === 'object' && parsed.type && Array.isArray(parsed.data) && parsed.data.length > 0) {
-                const explicitType = parsed.type;
-                if (explicitType === 'line' || explicitType === 'pie' || explicitType === 'bar') {
-                    chartData = { type: explicitType, data: parsed.data };
-                } else {
-                    chartData = { type: 'line', data: parsed.data };
-                }
-            }
-            // Handle array format
-            else if (Array.isArray(parsed) && parsed.length > 0) {
-                // Get text BEFORE this specific JSON block (within 300 chars)
-                const matchIndex = jsonMatch.index || 0;
-                const textBeforeBlock = text.substring(Math.max(0, matchIndex - 500), matchIndex).toLowerCase();
-
-                // Get text BETWEEN this block and previous block (to isolate context)
-                //const prevMatchEnd = i > 0 ? (jsonMatches[i-1].index || 0) + jsonMatches[i-1][0].length : 0;
-                //const textSegment = text.substring(prevMatchEnd, matchIndex).toLowerCase();
-
-                // Check keywords in the local context
-                const hasBar = /bar chart|bar graph/i.test(textBeforeBlock);
-                const hasPie = /pie chart|pie graph|distribution|percentage|proportion/i.test(textBeforeBlock);
-                const hasLine = /line chart|line graph|trend|over time|timeline/i.test(textBeforeBlock);
-
-                // Determine type based on local context
-                let type = 'line'; // default
-                if (hasBar) type = 'bar';
-                else if (hasPie) type = 'pie';
-                else if (hasLine) type = 'line';
-                else {
-                    // Heuristic fallback
-                    const keys = Object.keys(parsed[0] || {});
-                    const valueKeys = keys.slice(1);
-                    if (valueKeys.length === 1 && parsed.length > 0 && parsed.length <= 8) {
-                        type = 'pie';
-                    } else {
-                        type = 'line';
-                    }
-                }
-
-                chartData = { type, data: parsed };
-            }
-
-            if (chartData) {
-                charts.push(chartData);
-            }
-        } catch (e) {
-            // Skip invalid JSON
+            const cleaned = src
+                .replace(/\/\/[^\n\r]*/g, '')
+                .replace(/\/\*[\s\S]*?\*\//g, '')
+                .replace(/,\s*([}\]])/g, '$1');
+            return JSON.parse(cleaned);
+        } catch {
+            return null;
         }
     }
+};
 
-    // Try to extract data from markdown tables
+// Auto-detect chart type from a data array
+const inferChartType = (data: any[], hintText: string = ''): 'line' | 'bar' | 'pie' => {
+    const lower = hintText.toLowerCase();
+    if (/\bpie\b|distribution|percentage|proportion|répartition|part\s+de/.test(lower)) return 'pie';
+    if (/\bbar\b|comparison|comparaison|classement|ranking|top\s+\d/.test(lower)) return 'bar';
+    if (/\bline\b|trend|tendance|over\s+time|evolution|évolution|timeline|historique/.test(lower)) return 'line';
+
+    if (!data.length) return 'bar';
+    const keys = Object.keys(data[0] || {});
+    const nameKey = keys[0] || '';
+    const sample = data[0]?.[nameKey];
+
+    // Time series? → line
+    if (typeof sample === 'string' && /\d{4}|jan|fév|feb|mar|avr|apr|mai|may|juin|jun|juil|jul|août|aug|sep|oct|nov|déc|dec|lun|mar|mer|jeu|ven|sam|dim/i.test(sample)) {
+        return 'line';
+    }
+    // Small set with single value → pie
+    if (data.length <= 7 && keys.length === 2) return 'pie';
+    return 'bar';
+};
+
+// Auto-generate a short insight when LLM didn't provide one
+const generateInsight = (type: string, data: any[], yKey: string): string | undefined => {
+    if (!data.length) return undefined;
+    const values = data.map(d => Number(d[yKey])).filter(v => Number.isFinite(v));
+    if (values.length < 2) return undefined;
+
+    if (type === 'line' || type === 'area') {
+        const first = values[0];
+        const last = values[values.length - 1];
+        const delta = last - first;
+        const pct = first !== 0 ? (delta / Math.abs(first)) * 100 : 0;
+        if (Math.abs(pct) < 1) return 'Tendance stable sur la période.';
+        const dir = delta >= 0 ? 'hausse' : 'baisse';
+        return `Tendance à la ${dir} de ${Math.abs(pct).toFixed(1)}% entre le début et la fin de la période.`;
+    }
+
+    if (type === 'bar' || type === 'pie') {
+        const maxIdx = values.indexOf(Math.max(...values));
+        const nameKey = Object.keys(data[0])[0];
+        const total = values.reduce((a, b) => a + b, 0);
+        const share = total > 0 ? (values[maxIdx] / total) * 100 : 0;
+        return `« ${data[maxIdx][nameKey]} » domine avec ${share.toFixed(1)}% du total.`;
+    }
+    return undefined;
+};
+
+// Function to detect chart data in a message — UPGRADED (title/insight/xKey/yKey aware)
+const detectChartData = (text: string): ChartInfo[] | null => {
+    const charts: ChartInfo[] = [];
+
+    // Accept ```json / ```chart / ``` (with object-shape auto-detect inside)
+    const fencePattern = /```(json|chart)?\s*([\s\S]*?)\s*```/g;
+    const matches = Array.from(text.matchAll(fencePattern));
+
+    for (let i = 0; i < matches.length; i++) {
+        const match = matches[i];
+        const body = match[2];
+        const lang = match[1];
+
+        // Only auto-detect on unlabelled fences if it really looks like chart JSON
+        if (!lang && !/"\s*(type|data|chart)\s*"/.test(body)) continue;
+
+        const parsed = tolerantJsonParse(body);
+        if (!parsed) continue;
+
+        let chart: ChartInfo | null = null;
+
+        // Object with {type, data, title, insight, xKey, yKey}
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed) && Array.isArray(parsed.data) && parsed.data.length > 0) {
+            const allowed: Array<ChartInfo['type']> = ['line', 'bar', 'pie', 'area'];
+            const rawType = String(parsed.type || parsed.chart || '').toLowerCase() as ChartInfo['type'];
+            const matchIndex = match.index || 0;
+            const ctxBefore = text.substring(Math.max(0, matchIndex - 500), matchIndex);
+            const ctxTitle = parsed.title || parsed.name || '';
+            const type = allowed.includes(rawType) ? rawType : inferChartType(parsed.data, ctxBefore + ' ' + ctxTitle);
+
+            const keys = Object.keys(parsed.data[0] || {});
+            const xKey = parsed.xKey || parsed.x || keys[0];
+            const yKey = parsed.yKey || parsed.y || parsed.valueKey || keys[1] || keys[0];
+
+            chart = {
+                type,
+                data: parsed.data,
+                title: parsed.title,
+                subtitle: parsed.subtitle,
+                insight: parsed.insight || generateInsight(type, parsed.data, yKey),
+                xKey,
+                yKey,
+                raw: match[0],
+            };
+        }
+        // Array format — infer type from context
+        else if (Array.isArray(parsed) && parsed.length > 0 && typeof parsed[0] === 'object') {
+            const matchIndex = match.index || 0;
+            const ctxBefore = text.substring(Math.max(0, matchIndex - 500), matchIndex);
+            const type = inferChartType(parsed, ctxBefore);
+            const keys = Object.keys(parsed[0]);
+            chart = {
+                type,
+                data: parsed,
+                xKey: keys[0],
+                yKey: keys[1] || keys[0],
+                insight: generateInsight(type, parsed, keys[1] || keys[0]),
+                raw: match[0],
+            };
+        }
+
+        if (chart) charts.push(chart);
+    }
+
+    // Also try markdown tables (as before, but with insight)
     const tableMatches = Array.from(text.matchAll(/\|(.+)\|\n\|[-:\s|]+\|\n((?:\|.+\|\n?)+)/g));
 
     for (let i = 0; i < tableMatches.length; i++) {
-        const match = tableMatches[i];
-        const headers = match[1].split('|').map(h => h.trim()).filter(Boolean);
-        const rows = match[2].trim().split('\n');
+        const m = tableMatches[i];
+        const headers = m[1].split('|').map(h => h.trim()).filter(Boolean);
+        const rows = m[2].trim().split('\n');
 
         const data = rows.map(row => {
             const values = row.split('|').map(v => v.trim()).filter(Boolean);
             const obj: any = {};
-            headers.forEach((header, i) => {
-                const value = values[i];
+            headers.forEach((h, k) => {
+                const value = values[k];
                 const numValue = parseFloat(value);
-                obj[header] = isNaN(numValue) ? value : numValue;
+                obj[h] = isNaN(numValue) ? value : numValue;
             });
             return obj;
         });
 
         if (data.length > 0) {
-            // Get text BEFORE this specific table (within 300 chars)
-            const matchIndex = match.index || 0;
-            const prevMatchEnd = i > 0 ? (tableMatches[i - 1].index || 0) + tableMatches[i - 1][0].length : 0;
-            const textSegment = text.substring(Math.max(prevMatchEnd, matchIndex - 300), matchIndex).toLowerCase();
-
-            let type = 'bar';
-            if (/pie chart|pie graph|distribution|percentage|proportion/i.test(textSegment)) type = 'pie';
-            else if (/line chart|line graph|trend|over time|timeline/i.test(textSegment)) type = 'line';
-            else if (/bar chart|bar graph/i.test(textSegment)) type = 'bar';
-
-            charts.push({ type, data });
+            const matchIndex = m.index || 0;
+            const prevEnd = i > 0 ? (tableMatches[i - 1].index || 0) + tableMatches[i - 1][0].length : 0;
+            const ctxSegment = text.substring(Math.max(prevEnd, matchIndex - 300), matchIndex);
+            const type = inferChartType(data, ctxSegment);
+            const xKey = headers[0];
+            const yKey = headers[1] || headers[0];
+            charts.push({
+                type,
+                data,
+                xKey,
+                yKey,
+                insight: generateInsight(type, data, yKey),
+            });
         }
     }
 
@@ -1239,11 +1315,22 @@ const detectChartData = (text: string): { type: string; data: any[] }[] | null =
 
 const renderTextWithInterleavedCharts = (
     text: string,
-    chartInfos: { type: string; data: any[] }[]
+    chartInfos: ChartInfo[]
 ) => {
+    // Same fence pattern as detectChartData so we stay in sync
     const jsonMatches = Array.from(
-        text.matchAll(/```json\s*([\s\S]*?)\s*```/g)
-    );
+        text.matchAll(/```(json|chart)?\s*([\s\S]*?)\s*```/g)
+    ).filter(m => {
+        const lang = m[1];
+        const body = m[2];
+        // Only keep fences that are chart JSON (parsed & used)
+        if (lang === 'json' || lang === 'chart') {
+            const p = tolerantJsonParse(body);
+            return p && (Array.isArray(p) || (p && Array.isArray(p.data)));
+        }
+        // Untagged fence w/ chart-like object
+        return /"\s*(type|data|chart)\s*"/.test(body) && tolerantJsonParse(body);
+    });
 
     const parts: React.ReactNode[] = [];
     let lastEnd = 0;
@@ -1314,11 +1401,17 @@ const renderTextWithInterleavedCharts = (
 
         // Insert the corresponding chart at the correct position
         if (chartInfos[idx]) {
+            const ci = chartInfos[idx];
             parts.push(
                 <ChartRenderer
                     key={`chart-${idx}`}
-                    type={chartInfos[idx].type}
-                    data={chartInfos[idx].data}
+                    type={ci.type}
+                    data={ci.data}
+                    title={ci.title}
+                    subtitle={ci.subtitle}
+                    insight={ci.insight}
+                    xKey={ci.xKey}
+                    yKey={ci.yKey}
                 />
             );
         }
@@ -1701,171 +1794,337 @@ const renderPieLabel = ({ cx, cy, midAngle, innerRadius, outerRadius, percent, n
     );
 };
 
-// ── Chart Renderer Component (Professional) ────────────────────────
-const ChartRenderer: React.FC<{ type: string; data: any[] }> = ({ type, data }) => {
+// ── Chart Renderer Component (Premium SaaS-grade) ──────────────────
+type ChartRendererProps = {
+    type: ChartInfo['type'];
+    data: any[];
+    title?: string;
+    subtitle?: string;
+    insight?: string;
+    xKey?: string;
+    yKey?: string;
+};
+
+const TYPE_LABEL: Record<string, string> = {
+    line: 'Ligne',
+    area: 'Aire',
+    bar: 'Barres',
+    pie: 'Camembert',
+};
+
+const downloadChartPNG = (container: HTMLElement | null, filename: string) => {
+    if (!container) return;
+    const svg = container.querySelector('svg');
+    if (!svg) return;
+    const xml = new XMLSerializer().serializeToString(svg);
+    const svgBlob = new Blob([xml], { type: 'image/svg+xml;charset=utf-8' });
+    const url = URL.createObjectURL(svgBlob);
+    const img = new Image();
+    img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const bbox = svg.getBoundingClientRect();
+        const scale = 2;
+        canvas.width = bbox.width * scale;
+        canvas.height = bbox.height * scale;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        URL.revokeObjectURL(url);
+        canvas.toBlob((blob) => {
+            if (!blob) return;
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = filename;
+            a.click();
+            URL.revokeObjectURL(a.href);
+        }, 'image/png');
+    };
+    img.src = url;
+};
+
+const downloadChartCSV = (data: any[], filename: string) => {
+    if (!data || !data.length) return;
+    const keys = Object.keys(data[0]);
+    const rows = [keys.join(',')];
+    data.forEach(row => {
+        rows.push(keys.map(k => {
+            const v = row[k];
+            const s = v == null ? '' : String(v);
+            return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+        }).join(','));
+    });
+    const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(a.href);
+};
+
+const ChartRenderer: React.FC<ChartRendererProps> = ({ type: initialType, data, title, subtitle, insight, xKey, yKey }) => {
+    const containerRef = useRef<HTMLDivElement | null>(null);
+    const [type, setType] = useState<ChartInfo['type']>(initialType);
+    const [mounted, setMounted] = useState(false);
+
+    useEffect(() => {
+        const t = setTimeout(() => setMounted(true), 30);
+        return () => clearTimeout(t);
+    }, []);
+
     if (!data || data.length === 0) return null;
 
     const keys = Object.keys(data[0]);
-    const nameKey = keys[0];
-    const valueKeys = keys.slice(1);
+    const nameKey = xKey && keys.includes(xKey) ? xKey : keys[0];
+    const primaryYKey = yKey && keys.includes(yKey) ? yKey : keys[1] || keys[0];
+    const valueKeys = keys.filter(k => k !== nameKey).length > 0 ? keys.filter(k => k !== nameKey) : [primaryYKey];
+
+    const canSwitch = type === 'line' || type === 'area' || type === 'bar';
+    const slug = (title || 'chart').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'chart';
+
+    // --- Card shell (header / chart body / insight / actions) ---
+    const Header = (
+        <div className="chart-card-header">
+            <div className="chart-card-title-wrap">
+                {title && <div className="chart-card-title">{title}</div>}
+                {subtitle && <div className="chart-card-subtitle">{subtitle}</div>}
+            </div>
+            <div className="chart-card-actions">
+                <span className="chart-type-badge" aria-label={`Type : ${TYPE_LABEL[type]}`}>
+                    <span className="chart-type-dot" />
+                    {TYPE_LABEL[type] || type}
+                </span>
+                {canSwitch && (
+                    <button
+                        className="chart-action-btn"
+                        onClick={() => setType(type === 'bar' ? 'line' : 'bar')}
+                        title={type === 'bar' ? 'Voir en courbe' : 'Voir en barres'}
+                        aria-label="Changer le type de graphique"
+                    >
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M3 3v18h18"/>
+                            <path d="M7 16l4-4 4 2 5-6"/>
+                        </svg>
+                    </button>
+                )}
+                <button
+                    className="chart-action-btn"
+                    onClick={() => downloadChartPNG(containerRef.current, `${slug}.png`)}
+                    title="Télécharger en PNG"
+                    aria-label="Télécharger en PNG"
+                >
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                        <polyline points="7 10 12 15 17 10"/>
+                        <line x1="12" y1="15" x2="12" y2="3"/>
+                    </svg>
+                </button>
+                <button
+                    className="chart-action-btn"
+                    onClick={() => downloadChartCSV(data, `${slug}.csv`)}
+                    title="Télécharger les données (CSV)"
+                    aria-label="Télécharger les données"
+                >
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                        <polyline points="14 2 14 8 20 8"/>
+                        <line x1="9" y1="13" x2="15" y2="13"/>
+                        <line x1="9" y1="17" x2="15" y2="17"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    );
+
+    const Footer = insight ? (
+        <div className="chart-card-insight">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M9 18h6"/>
+                <path d="M10 22h4"/>
+                <path d="M12 2a7 7 0 0 0-4 12.7V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.3A7 7 0 0 0 12 2z"/>
+            </svg>
+            <span>{insight}</span>
+        </div>
+    ) : null;
 
     // ── Pie Chart ──
     if (type === 'pie') {
         const pieData = data.map(item => ({
             name: item[nameKey],
-            value: typeof item[valueKeys[0]] === 'number' ? item[valueKeys[0]] : parseFloat(item[valueKeys[0]]) || 0
+            value: typeof item[primaryYKey] === 'number' ? item[primaryYKey] : parseFloat(item[primaryYKey]) || 0,
         }));
 
         return (
-            <div className="chart-container-modern">
-                <ResponsiveContainer width="100%" height={380}>
-                    <PieChart>
-                        <Pie
-                            data={pieData}
-                            cx="50%"
-                            cy="48%"
-                            labelLine={true}
-                            label={renderPieLabel}
-                            outerRadius={110}
-                            innerRadius={55}
-                            fill="#8884d8"
-                            dataKey="value"
-                            stroke="none"
-                            paddingAngle={2}
-                            animationDuration={800}
-                            animationBegin={100}
-                        >
-                            {pieData.map((_entry, index) => (
-                                <Cell key={`cell-${index}`} fill={CHART_COLORS[index % CHART_COLORS.length]} />
-                            ))}
-                        </Pie>
-                        <Tooltip content={<PieTooltip />} />
-                        <Legend
-                            layout="horizontal"
-                            verticalAlign="bottom"
-                            iconType="circle"
-                            iconSize={8}
-                            formatter={(value: string) => <span style={{ color: '#4B5563', fontSize: 13, fontWeight: 500 }}>{value}</span>}
-                        />
-                    </PieChart>
-                </ResponsiveContainer>
+            <div className={`chart-container-modern chart-card chart-card-pie ${mounted ? 'chart-card-mounted' : ''}`} ref={containerRef}>
+                {Header}
+                <div className="chart-card-body">
+                    <ResponsiveContainer width="100%" height={360}>
+                        <PieChart>
+                            <defs>
+                                {pieData.map((_e, i) => (
+                                    <linearGradient key={`pieGrad-${i}`} id={`pieGradient-${i}`} x1="0" y1="0" x2="1" y2="1">
+                                        <stop offset="0%" stopColor={CHART_COLORS[i % CHART_COLORS.length]} stopOpacity={1} />
+                                        <stop offset="100%" stopColor={CHART_COLORS[i % CHART_COLORS.length]} stopOpacity={0.78} />
+                                    </linearGradient>
+                                ))}
+                            </defs>
+                            <Pie
+                                data={pieData}
+                                cx="50%"
+                                cy="48%"
+                                labelLine={true}
+                                label={renderPieLabel}
+                                outerRadius={110}
+                                innerRadius={62}
+                                dataKey="value"
+                                stroke="#ffffff"
+                                strokeWidth={2}
+                                paddingAngle={3}
+                                animationDuration={900}
+                                animationBegin={80}
+                            >
+                                {pieData.map((_entry, index) => (
+                                    <Cell key={`cell-${index}`} fill={`url(#pieGradient-${index})`} />
+                                ))}
+                            </Pie>
+                            <Tooltip content={<PieTooltip />} />
+                            <Legend
+                                layout="horizontal"
+                                verticalAlign="bottom"
+                                iconType="circle"
+                                iconSize={8}
+                                formatter={(value: string) => <span style={{ color: 'var(--chart-legend, #4B5563)', fontSize: 13, fontWeight: 500 }}>{value}</span>}
+                            />
+                        </PieChart>
+                    </ResponsiveContainer>
+                </div>
+                {Footer}
             </div>
         );
     }
 
     // ── Line / Area Chart ──
-    if (type === 'line') {
+    if (type === 'line' || type === 'area') {
         return (
-            <div className="chart-container-modern">
-                <ResponsiveContainer width="100%" height={400}>
-                    <AreaChart data={data} margin={{ top: 20, right: 30, left: 10, bottom: 60 }}>
-                        <defs>
-                            {valueKeys.map((key, index) => (
-                                <linearGradient key={`grad-${key}`} id={`gradient-${index}`} x1="0" y1="0" x2="0" y2="1">
-                                    <stop offset="0%" stopColor={CHART_COLORS[index % CHART_COLORS.length]} stopOpacity={0.3} />
-                                    <stop offset="95%" stopColor={CHART_COLORS[index % CHART_COLORS.length]} stopOpacity={0.02} />
-                                </linearGradient>
-                            ))}
-                        </defs>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" strokeOpacity={0.6} vertical={false} />
-                        <XAxis
-                            dataKey={nameKey}
-                            stroke="#9CA3AF"
-                            tick={{ fontSize: 12, fill: '#6B7280' }}
-                            axisLine={{ stroke: '#E5E7EB' }}
-                            tickLine={false}
-                            angle={data.length > 8 ? -35 : 0}
-                            textAnchor={data.length > 8 ? 'end' : 'middle'}
-                            interval={0}
-                            height={60}
-                        />
-                        <YAxis
-                            stroke="#9CA3AF"
-                            tick={{ fontSize: 12, fill: '#6B7280' }}
-                            axisLine={false}
-                            tickLine={false}
-                            tickFormatter={formatNumber}
-                            width={55}
-                        />
-                        <Tooltip content={<CustomTooltip />} />
-                        <Legend
-                            layout="horizontal"
-                            verticalAlign="bottom"
-                            height={36}
-                            iconType="circle"
-                            iconSize={8}
-                            formatter={(value: string) => <span style={{ color: '#4B5563', fontSize: 13, fontWeight: 500 }}>{value}</span>}
-                        />
-                        {valueKeys.map((key, index) => (
-                            <Area
-                                key={key}
-                                type="monotone"
-                                dataKey={key}
-                                stroke={CHART_COLORS[index % CHART_COLORS.length]}
-                                strokeWidth={2.5}
-                                fill={`url(#gradient-${index})`}
-                                dot={{ fill: '#fff', stroke: CHART_COLORS[index % CHART_COLORS.length], strokeWidth: 2, r: 4 }}
-                                activeDot={{ r: 6, stroke: CHART_COLORS[index % CHART_COLORS.length], strokeWidth: 2, fill: '#fff' }}
-                                animationDuration={800}
+            <div className={`chart-container-modern chart-card chart-card-line ${mounted ? 'chart-card-mounted' : ''}`} ref={containerRef}>
+                {Header}
+                <div className="chart-card-body">
+                    <ResponsiveContainer width="100%" height={360}>
+                        <AreaChart data={data} margin={{ top: 16, right: 20, left: 8, bottom: 10 }}>
+                            <defs>
+                                {valueKeys.map((key, index) => (
+                                    <linearGradient key={`grad-${key}`} id={`gradient-${index}`} x1="0" y1="0" x2="0" y2="1">
+                                        <stop offset="0%" stopColor={CHART_COLORS[index % CHART_COLORS.length]} stopOpacity={0.38} />
+                                        <stop offset="95%" stopColor={CHART_COLORS[index % CHART_COLORS.length]} stopOpacity={0.02} />
+                                    </linearGradient>
+                                ))}
+                            </defs>
+                            <CartesianGrid strokeDasharray="3 3" stroke="currentColor" strokeOpacity={0.08} vertical={false} />
+                            <XAxis
+                                dataKey={nameKey}
+                                stroke="currentColor"
+                                tick={{ fontSize: 11.5, fill: 'currentColor', opacity: 0.72 }}
+                                axisLine={{ stroke: 'currentColor', strokeOpacity: 0.12 }}
+                                tickLine={false}
+                                angle={data.length > 8 ? -35 : 0}
+                                textAnchor={data.length > 8 ? 'end' : 'middle'}
+                                interval={0}
+                                height={data.length > 8 ? 60 : 34}
                             />
-                        ))}
-                    </AreaChart>
-                </ResponsiveContainer>
+                            <YAxis
+                                stroke="currentColor"
+                                tick={{ fontSize: 11.5, fill: 'currentColor', opacity: 0.72 }}
+                                axisLine={false}
+                                tickLine={false}
+                                tickFormatter={formatNumber}
+                                width={52}
+                            />
+                            <Tooltip content={<CustomTooltip />} cursor={{ stroke: '#C43A92', strokeOpacity: 0.3, strokeWidth: 1.5 }} />
+                            <Legend
+                                layout="horizontal"
+                                verticalAlign="bottom"
+                                height={30}
+                                iconType="circle"
+                                iconSize={8}
+                                formatter={(value: string) => <span style={{ color: 'var(--chart-legend, #4B5563)', fontSize: 13, fontWeight: 500 }}>{value}</span>}
+                            />
+                            {valueKeys.map((key, index) => (
+                                <Area
+                                    key={key}
+                                    type="monotone"
+                                    dataKey={key}
+                                    stroke={CHART_COLORS[index % CHART_COLORS.length]}
+                                    strokeWidth={2.5}
+                                    fill={`url(#gradient-${index})`}
+                                    dot={{ fill: '#fff', stroke: CHART_COLORS[index % CHART_COLORS.length], strokeWidth: 2, r: 3.5 }}
+                                    activeDot={{ r: 6, stroke: CHART_COLORS[index % CHART_COLORS.length], strokeWidth: 2.5, fill: '#fff' }}
+                                    animationDuration={900}
+                                />
+                            ))}
+                        </AreaChart>
+                    </ResponsiveContainer>
+                </div>
+                {Footer}
             </div>
         );
     }
 
     // ── Bar Chart (default) ──
     return (
-        <div className="chart-container-modern">
-            <ResponsiveContainer width="100%" height={380}>
-                <BarChart data={data} margin={{ top: 20, right: 30, left: 10, bottom: 60 }} barCategoryGap="25%">
-                    <defs>
-                        {valueKeys.map((key, index) => (
-                            <linearGradient key={`barGrad-${key}`} id={`barGradient-${index}`} x1="0" y1="0" x2="0" y2="1">
-                                <stop offset="0%" stopColor={CHART_COLORS[index % CHART_COLORS.length]} stopOpacity={1} />
-                                <stop offset="100%" stopColor={CHART_COLORS[index % CHART_COLORS.length]} stopOpacity={0.7} />
-                            </linearGradient>
-                        ))}
-                    </defs>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" strokeOpacity={0.6} vertical={false} />
-                    <XAxis
-                        dataKey={nameKey}
-                        stroke="#9CA3AF"
-                        tick={{ fontSize: 12, fill: '#6B7280' }}
-                        axisLine={{ stroke: '#E5E7EB' }}
-                        tickLine={false}
-                        angle={data.length > 6 ? -35 : 0}
-                        textAnchor={data.length > 6 ? 'end' : 'middle'}
-                        interval={0}
-                        height={60}
-                    />
-                    <YAxis
-                        stroke="#9CA3AF"
-                        tick={{ fontSize: 12, fill: '#6B7280' }}
-                        axisLine={false}
-                        tickLine={false}
-                        tickFormatter={formatNumber}
-                        width={55}
-                    />
-                    <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(124, 58, 237, 0.05)' }} />
-                    <Legend
-                        layout="horizontal"
-                        iconType="circle"
-                        iconSize={8}
-                        formatter={(value: string) => <span style={{ color: '#4B5563', fontSize: 13, fontWeight: 500 }}>{value}</span>}
-                    />
-                    {valueKeys.map((key, index) => (
-                        <Bar
-                            key={key}
-                            dataKey={key}
-                            fill={`url(#barGradient-${index})`}
-                            radius={[6, 6, 0, 0]}
-                            animationDuration={800}
+        <div className={`chart-container-modern chart-card chart-card-bar ${mounted ? 'chart-card-mounted' : ''}`} ref={containerRef}>
+            {Header}
+            <div className="chart-card-body">
+                <ResponsiveContainer width="100%" height={360}>
+                    <BarChart data={data} margin={{ top: 16, right: 20, left: 8, bottom: 10 }} barCategoryGap="25%">
+                        <defs>
+                            {valueKeys.map((key, index) => (
+                                <linearGradient key={`barGrad-${key}`} id={`barGradient-${index}`} x1="0" y1="0" x2="0" y2="1">
+                                    <stop offset="0%" stopColor={CHART_COLORS[index % CHART_COLORS.length]} stopOpacity={1} />
+                                    <stop offset="100%" stopColor={CHART_COLORS[index % CHART_COLORS.length]} stopOpacity={0.72} />
+                                </linearGradient>
+                            ))}
+                        </defs>
+                        <CartesianGrid strokeDasharray="3 3" stroke="currentColor" strokeOpacity={0.08} vertical={false} />
+                        <XAxis
+                            dataKey={nameKey}
+                            stroke="currentColor"
+                            tick={{ fontSize: 11.5, fill: 'currentColor', opacity: 0.72 }}
+                            axisLine={{ stroke: 'currentColor', strokeOpacity: 0.12 }}
+                            tickLine={false}
+                            angle={data.length > 6 ? -35 : 0}
+                            textAnchor={data.length > 6 ? 'end' : 'middle'}
+                            interval={0}
+                            height={data.length > 6 ? 60 : 34}
                         />
-                    ))}
-                </BarChart>
-            </ResponsiveContainer>
+                        <YAxis
+                            stroke="currentColor"
+                            tick={{ fontSize: 11.5, fill: 'currentColor', opacity: 0.72 }}
+                            axisLine={false}
+                            tickLine={false}
+                            tickFormatter={formatNumber}
+                            width={52}
+                        />
+                        <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(196, 58, 146, 0.06)' }} />
+                        <Legend
+                            layout="horizontal"
+                            iconType="circle"
+                            iconSize={8}
+                            formatter={(value: string) => <span style={{ color: 'var(--chart-legend, #4B5563)', fontSize: 13, fontWeight: 500 }}>{value}</span>}
+                        />
+                        {valueKeys.map((key, index) => (
+                            <Bar
+                                key={key}
+                                dataKey={key}
+                                fill={`url(#barGradient-${index})`}
+                                radius={[8, 8, 0, 0]}
+                                animationDuration={900}
+                            />
+                        ))}
+                    </BarChart>
+                </ResponsiveContainer>
+            </div>
+            {Footer}
         </div>
     );
 };
@@ -3105,8 +3364,93 @@ export default function ChatInterface({
                 display: none !important;
                 content: none !important;
             }
+            /* Force chart mounted state + hide action buttons in PDF */
+            #pdf-clone .chart-container-modern {
+                opacity: 1 !important;
+                transform: none !important;
+                color: #4B5563 !important;
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+            }
+            #pdf-clone .chart-card-actions .chart-action-btn {
+                display: none !important;
+            }
+            /* Resolve currentColor on Recharts SVG (otherwise axes render invisible) */
+            #pdf-clone .chart-container-modern .recharts-cartesian-grid line,
+            #pdf-clone .chart-container-modern .recharts-cartesian-axis-line {
+                stroke: #E5E7EB !important;
+            }
+            #pdf-clone .chart-container-modern .recharts-text {
+                fill: #6B7280 !important;
+            }
         `;
         document.head.appendChild(bulletStyleTag);
+
+        // Freeze chart cards: remove any entry animation state; replace SVG by a rasterized snapshot
+        // so html2canvas preserves the gradients, curves, and antialiasing perfectly.
+        const chartEls = Array.from(clone.querySelectorAll<HTMLElement>(".chart-container-modern"));
+        const liveCharts = Array.from(document.querySelectorAll<HTMLElement>(".chat-pdf-target .chart-container-modern"));
+
+        await Promise.all(
+            chartEls.map(async (chartEl, index) => {
+                chartEl.style.opacity = "1";
+                chartEl.style.transform = "none";
+                chartEl.style.pageBreakInside = "avoid";
+                chartEl.style.breakInside = "avoid";
+                chartEl.style.background = "#ffffff";
+                chartEl.style.border = "1px solid #E5E7EB";
+                chartEl.style.borderRadius = "14px";
+                chartEl.style.boxShadow = "none";
+
+                // Hide action buttons
+                chartEl.querySelectorAll<HTMLElement>(".chart-action-btn").forEach(b => {
+                    b.style.display = "none";
+                });
+
+                // Rasterize the live (not cloned) chart SVG to PNG so html2canvas gets a clean bitmap
+                const sourceEl = liveCharts[index];
+                const svg = sourceEl?.querySelector("svg");
+                if (!svg) return;
+                try {
+                    const xml = new XMLSerializer().serializeToString(svg);
+                    const svgBlob = new Blob([xml], { type: "image/svg+xml;charset=utf-8" });
+                    const url = URL.createObjectURL(svgBlob);
+                    const img: HTMLImageElement = await new Promise((resolve, reject) => {
+                        const i = new Image();
+                        i.onload = () => resolve(i);
+                        i.onerror = reject;
+                        i.src = url;
+                    });
+                    const bbox = svg.getBoundingClientRect();
+                    const scale = 2;
+                    const canvas = document.createElement("canvas");
+                    canvas.width = Math.max(1, Math.round(bbox.width * scale));
+                    canvas.height = Math.max(1, Math.round(bbox.height * scale));
+                    const ctx = canvas.getContext("2d");
+                    if (ctx) {
+                        ctx.fillStyle = "#ffffff";
+                        ctx.fillRect(0, 0, canvas.width, canvas.height);
+                        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                    }
+                    URL.revokeObjectURL(url);
+                    const dataUrl = canvas.toDataURL("image/png");
+
+                    // Replace cloned SVG chart body with PNG
+                    const clonedSvgWrapper = chartEl.querySelector<HTMLElement>(".chart-card-body");
+                    if (clonedSvgWrapper) {
+                        clonedSvgWrapper.innerHTML = "";
+                        const pngImg = document.createElement("img");
+                        pngImg.src = dataUrl;
+                        pngImg.style.width = "100%";
+                        pngImg.style.height = "auto";
+                        pngImg.style.display = "block";
+                        clonedSvgWrapper.appendChild(pngImg);
+                    }
+                } catch (e) {
+                    console.warn("Chart rasterize failed:", e);
+                }
+            })
+        );
 
         // Fix code blocks for PDF (oklch → safe colors)
         clone.querySelectorAll(".code-block-wrapper, pre, code").forEach((el) => {

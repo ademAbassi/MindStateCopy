@@ -1372,8 +1372,43 @@
 }
 
 [data-theme="dark"] .chart-container-modern {
-    background: #1a1a2e;
+    background: linear-gradient(180deg, #1a1a2e 0%, #15152a 100%);
     border-color: #2d2d44;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.03), 0 8px 24px rgba(0, 0, 0, 0.4);
+    color: #a0aec0;
+}
+
+[data-theme="dark"] .chart-card-title {
+    color: #f3f4f6;
+}
+[data-theme="dark"] .chart-card-subtitle {
+    color: #9ca3af;
+}
+[data-theme="dark"] .chart-card-header {
+    border-bottom-color: rgba(255, 255, 255, 0.06);
+}
+[data-theme="dark"] .chart-type-badge {
+    color: #F472B6;
+    background: rgba(196, 58, 146, 0.14);
+    border-color: rgba(196, 58, 146, 0.28);
+}
+[data-theme="dark"] .chart-action-btn {
+    background: rgba(255, 255, 255, 0.04);
+    border-color: rgba(255, 255, 255, 0.08);
+    color: #9ca3af;
+}
+[data-theme="dark"] .chart-action-btn:hover {
+    color: #F472B6;
+    background: rgba(196, 58, 146, 0.12);
+    border-color: rgba(196, 58, 146, 0.32);
+}
+[data-theme="dark"] .chart-card-insight {
+    background: linear-gradient(95deg, rgba(245, 130, 46, 0.1) 0%, rgba(196, 58, 146, 0.12) 100%);
+    border-color: rgba(196, 58, 146, 0.28);
+    color: #e5e7eb;
+}
+[data-theme="dark"] .chart-card-insight svg {
+    color: #F472B6;
 }
 
 [data-theme="dark"] .chart-container-modern .recharts-legend-item-text {
