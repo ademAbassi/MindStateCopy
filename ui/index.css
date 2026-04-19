@@ -55,7 +55,7 @@
     );
 
     /* ── Dark-mode aware tokens ── */
-    --app-bg: #FCFCFC;
+    --app-bg: #F6F4F0;
     --app-surface: #FFFFFF;
     --app-text: #1C1C1E;
     --app-text-secondary: #666666;

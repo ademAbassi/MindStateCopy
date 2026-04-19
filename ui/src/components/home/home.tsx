@@ -22,7 +22,15 @@ import slackIcon from "/icons/slack.png";
 import outlookIcon from "/icons/outlook.png";
 import sharepointIcon from "/icons/sharepoint.png";
 import { FileIcon } from "@untitledui/file-icons";
-import { Rocket } from "lucide-react";
+import { Rocket, Mail, NotebookPen, GitPullRequest, BarChart3 } from "lucide-react";
+
+// ─── Quick action icon map ───────────────────────────────────────────────────
+const quickActionIcons: Record<string, { Icon: React.ComponentType<{ size?: number; strokeWidth?: number }>; color: string; bg: string }> = {
+  email: { Icon: Mail, color: "#2563EB", bg: "#DBEAFE" },
+  meeting: { Icon: NotebookPen, color: "#7C3AED", bg: "#EDE9FE" },
+  pr: { Icon: GitPullRequest, color: "#16A34A", bg: "#DCFCE7" },
+  data: { Icon: BarChart3, color: "#EA580C", bg: "#FFEDD5" },
+};
 
 // ─── Translations ────────────────────────────────────────────────────────────
 
@@ -32,10 +40,10 @@ const homeTranslations = {
     subtitle: "Décrivez votre automatisation ?",
     inputPlaceholder: "Posez votre question...",
     quickActions: [
-      { label: "Résumer mes emails Outlook prioritaires", icon: "📧" },
-      { label: "Note de Réunion", icon: "📝" },
-      { label: "Créer un PR", icon: "💻" },
-      { label: "Analyser Data", icon: "📊" },
+      { label: "Résumer mes emails Outlook prioritaires", icon: "email" },
+      { label: "Note de Réunion", icon: "meeting" },
+      { label: "Créer un PR", icon: "pr" },
+      { label: "Analyser Data", icon: "data" },
     ],
     integrationsTitle: "Connectez vos applications",
     integrationsSubtitle: "Intégrez vos outils préférés pour booster vos flux de travail",
@@ -99,10 +107,10 @@ const homeTranslations = {
     subtitle: "Describe your automation?",
     inputPlaceholder: "Ask your question...",
     quickActions: [
-      { label: "Summarize my priority Outlook emails", icon: "📧" },
-      { label: "Meeting Notes", icon: "📝" },
-      { label: "Create a PR", icon: "💻" },
-      { label: "Analyze Data", icon: "📊" },
+      { label: "Summarize my priority Outlook emails", icon: "email" },
+      { label: "Meeting Notes", icon: "meeting" },
+      { label: "Create a PR", icon: "pr" },
+      { label: "Analyze Data", icon: "data" },
     ],
     integrationsTitle: "Connect your applications",
     integrationsSubtitle: "Integrate your favorite tools to boost your workflow",
@@ -166,10 +174,10 @@ const homeTranslations = {
     subtitle: "¿Describa su automatización?",
     inputPlaceholder: "Haga su pregunta...",
     quickActions: [
-      { label: "Resumir mis correos de Outlook prioritarios", icon: "📧" },
-      { label: "Nota de Reunión", icon: "📝" },
-      { label: "Crear un PR", icon: "💻" },
-      { label: "Analizar Datos", icon: "📊" },
+      { label: "Resumir mis correos de Outlook prioritarios", icon: "email" },
+      { label: "Nota de Reunión", icon: "meeting" },
+      { label: "Crear un PR", icon: "pr" },
+      { label: "Analizar Datos", icon: "data" },
     ],
     integrationsTitle: "Conecte sus aplicaciones",
     integrationsSubtitle: "Integre sus herramientas favoritas para potenciar sus flujos de trabajo",
@@ -233,10 +241,10 @@ const homeTranslations = {
     subtitle: "Beschreiben Sie Ihre Automatisierung?",
     inputPlaceholder: "Stellen Sie Ihre Frage...",
     quickActions: [
-      { label: "Meine priorisierten Outlook-E-Mails zusammenfassen", icon: "📧" },
-      { label: "Besprechungsnotiz", icon: "📝" },
-      { label: "Pull Request erstellen", icon: "💻" },
-      { label: "Daten analysieren", icon: "📊" },
+      { label: "Meine priorisierten Outlook-E-Mails zusammenfassen", icon: "email" },
+      { label: "Besprechungsnotiz", icon: "meeting" },
+      { label: "Pull Request erstellen", icon: "pr" },
+      { label: "Daten analysieren", icon: "data" },
     ],
     integrationsTitle: "Verbinden Sie Ihre Anwendungen",
     integrationsSubtitle: "Integrieren Sie Ihre bevorzugten Tools, um Ihre Arbeitsabläufe zu optimieren",
@@ -3214,18 +3222,25 @@ const Dashboard: React.FC = () => {
 
       {/* ── Quick action chips ── */}
       <div className="home-quick-actions" style={{ display: "flex", gap: 10, flexWrap: "wrap", justifyContent: "center", maxWidth: 700, margin: "0 auto 48px" }}>
-        {t.quickActions.map((qa, i) => (
-          <button
-            key={i}
-            onClick={() => { setInput(qa.label); inputRef.current?.focus(); }}
-            className="home-quick-action-btn"
-            style={{ display: "flex", alignItems: "center", gap: 6, padding: "8px 14px", background: "var(--app-hover, #FAFAFA)", border: "1px solid var(--app-border, #E8E8E8)", borderRadius: 20, fontSize: 13, color: "var(--app-text-secondary, #595959)", cursor: "pointer", fontWeight: 500, transition: "all 0.15s ease", whiteSpace: "nowrap" }}
-            onMouseEnter={e => { e.currentTarget.style.borderColor = "#C43A92"; e.currentTarget.style.color = "#C43A92"; }}
-            onMouseLeave={e => { e.currentTarget.style.borderColor = "var(--app-border, #E8E8E8)"; e.currentTarget.style.color = "var(--app-text-secondary, #595959)"; }}
-          >
-            <span>{qa.icon}</span><span>{qa.label}</span>
-          </button>
-        ))}
+        {t.quickActions.map((qa, i) => {
+          const iconDef = quickActionIcons[qa.icon] ?? quickActionIcons.email;
+          const { Icon, color, bg } = iconDef;
+          return (
+            <button
+              key={i}
+              onClick={() => { setInput(qa.label); inputRef.current?.focus(); }}
+              className="home-quick-action-btn"
+              style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "8px 14px 8px 8px", background: "var(--app-surface, #FFFFFF)", border: "1px solid var(--app-border, #E8E8E8)", borderRadius: 999, fontSize: 13, color: "var(--app-text, #262626)", cursor: "pointer", fontWeight: 500, transition: "all 0.15s ease", whiteSpace: "nowrap", boxShadow: "0 1px 2px rgba(0,0,0,0.04)" }}
+              onMouseEnter={e => { e.currentTarget.style.borderColor = "#C43A92"; e.currentTarget.style.transform = "translateY(-1px)"; e.currentTarget.style.boxShadow = "0 4px 10px rgba(196,58,146,0.12)"; }}
+              onMouseLeave={e => { e.currentTarget.style.borderColor = "var(--app-border, #E8E8E8)"; e.currentTarget.style.transform = "none"; e.currentTarget.style.boxShadow = "0 1px 2px rgba(0,0,0,0.04)"; }}
+            >
+              <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 24, height: 24, borderRadius: 8, background: bg, color }}>
+                <Icon size={14} strokeWidth={2.25} />
+              </span>
+              <span>{qa.label}</span>
+            </button>
+          );
+        })}
       </div>
 
       {/* ── Integrations ── */}
@@ -3521,7 +3536,7 @@ const Dashboard: React.FC = () => {
                 key={conv.id}
                 onClick={() => navigate("/convers", { state: { conversationId: conv.id } })}
                 className="home-conversation-card"
-                style={{ background: "var(--app-bg, #FCFCFC)", border: "1px solid var(--app-border, #F0F0F0)", borderRadius: 16, padding: 16, cursor: "pointer", transition: "all 0.2s ease", boxSizing: "border-box", display: "flex", flexDirection: "column", gap: 10, minHeight: 120 }}
+                style={{ background: "var(--app-surface, #FFFFFF)", border: "1px solid var(--app-border, #F0F0F0)", borderRadius: 16, padding: 16, cursor: "pointer", transition: "all 0.2s ease", boxSizing: "border-box", display: "flex", flexDirection: "column", gap: 10, minHeight: 120 }}
                 onMouseEnter={e => { e.currentTarget.style.borderColor = "#E0C0FF"; e.currentTarget.style.boxShadow = "0 4px 12px rgba(122,30,203,0.10)"; e.currentTarget.style.transform = "translateY(-2px)"; }}
                 onMouseLeave={e => { e.currentTarget.style.borderColor = "var(--app-border, #F0F0F0)"; e.currentTarget.style.boxShadow = "none"; e.currentTarget.style.transform = "none"; }}
               >

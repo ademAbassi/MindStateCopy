@@ -176,7 +176,7 @@
     flex-shrink: 0;
     border-radius: 16px;
     border: 1px solid var(--shades-neutrals-black-4, #F0F0F0);
-    background: var(--shades-neutrals-black-2, #FCFCFC);
+    background: #F6F4F0;
     z-index: 1000;
     transition: width var(--sidebar-duration) var(--sidebar-easing),
     padding var(--sidebar-duration) var(--sidebar-easing);
@@ -1284,4 +1284,24 @@ html {
         width: 280px !important;
         min-width: 280px !important;
     }
+}
+
+/* ================================================
+   LIGHT MODE: transparent sidebar elements
+   (blend with beige sidebar background)
+   ================================================ */
+html:not([data-theme="dark"]) .user-profile-container,
+html:not([data-theme="dark"]) .sidebar-link.active,
+html:not([data-theme="dark"]) .sidebar-collapse-toggle,
+html:not([data-theme="dark"]) .conversation-panel__search {
+    background: transparent !important;
+}
+
+html:not([data-theme="dark"]) .sidebar-link.active {
+    border: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+html:not([data-theme="dark"]) .user-profile-container:hover,
+html:not([data-theme="dark"]) .sidebar-collapse-toggle:hover {
+    background: rgba(0, 0, 0, 0.04) !important;
 }
