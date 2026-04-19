@@ -287,7 +287,7 @@ export default function ProfilePage() {
             const [data, llmsData, defaultLLMData, profileData] = await Promise.all([
                 getUser(userId),
                 getLLMs(),
-                getUserEffectiveDefault(userId),
+                getUserEffectiveDefault(userId).catch(() => ({ model: "", source: "fallback" } as any)),
                 getProfile(userId).catch(() => null)
             ]);
 

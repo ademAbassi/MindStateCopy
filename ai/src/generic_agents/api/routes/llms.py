@@ -1,11 +1,16 @@
 # ai/src/generic_agents/api/routes/llms.py
+import logging
+
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from ai.src.data.db import get_db
 from ai.src.generic_agents.api.schema.llms import DefaultModelIn
 from ai.src.platform_core.db.models import DefaultModelSetting, UserModel
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/llms", tags=["LLMs"])
 
@@ -116,26 +121,39 @@ def get_default_model(scope: str = "global", scope_id: str = "global", db: Sessi
 def set_default_model(payload: DefaultModelIn, db: Session = Depends(get_db)):
     if not payload.model:
         raise HTTPException(400, "model is required")
+    if not payload.scope or not payload.scope_id:
+        raise HTTPException(400, "scope and scope_id are required")
 
-    record = db.execute(
-        select(DefaultModelSetting).where(
-            DefaultModelSetting.scope == payload.scope,
-            DefaultModelSetting.scope_id == payload.scope_id,
+    try:
+        record = db.execute(
+            select(DefaultModelSetting).where(
+                DefaultModelSetting.scope == payload.scope,
+                DefaultModelSetting.scope_id == payload.scope_id,
+            )
+        ).scalar_one_or_none()
+
+        if record:
+            record.model = payload.model
+        else:
+            record = DefaultModelSetting(
+                scope=payload.scope,
+                scope_id=payload.scope_id,
+                model=payload.model,
+            )
+            db.add(record)
+
+        db.commit()
+    except SQLAlchemyError as e:
+        db.rollback()
+        logger.exception(
+            "[LLMS] set_default_model DB error scope=%s scope_id=%s model=%s: %s",
+            payload.scope, payload.scope_id, payload.model, e,
         )
-    ).scalar_one_or_none()
+        raise HTTPException(500, f"Failed to persist default model: {e.__class__.__name__}")
 
-    if record:
-        record.model = payload.model
-    else:
-        record = DefaultModelSetting(
-            scope=payload.scope,
-            scope_id=payload.scope_id,
-            model=payload.model,
-        )
-        db.add(record)
-
-    db.commit()
-    return {"ok": True, "applied": payload.dict()}
+    # Pydantic v1/v2 compatible dump
+    applied = payload.model_dump() if hasattr(payload, "model_dump") else payload.dict()
+    return {"ok": True, "applied": applied}
 
 
 @router.get("/default/effective")
@@ -148,10 +166,14 @@ def get_effective_default_for_user(user_id: str, db: Session = Depends(get_db)):
     if not user_id:
         raise HTTPException(status_code=400, detail="user_id is required")
 
-    # 1) load user (to know client's id and default_workspace_id)
-    user = db.execute(select(UserModel).where(UserModel.id == user_id)).scalar_one_or_none()
-    if not user:
-        raise HTTPException(status_code=404, detail="User not found")
+    # 1) try to load user — but do NOT 404 if missing: a Keycloak user might not
+    # yet be synced into the platform users table. We still want to resolve a
+    # default model for them (global override or hardcoded fallback).
+    try:
+        user = db.execute(select(UserModel).where(UserModel.id == user_id)).scalar_one_or_none()
+    except SQLAlchemyError as e:
+        logger.warning("[LLMS] get_effective: failed to load user %s: %s", user_id, e)
+        user = None
 
     # helper to look up a scope row
     def lookup(scope: str, scope_id: str):
