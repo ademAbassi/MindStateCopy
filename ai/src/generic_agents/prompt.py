@@ -24,6 +24,7 @@ class BasePrompts:
     
     # MindState-branded models: hide underlying provider
     MINDSTATE_BRANDED = {
+        "Qwen/Qwen3.5-397B-A17B-fast": "MindState AI Nova",
         "Qwen/Qwen3-235B-A22B-Thinking-2507": "MindState AI Apex",
         "Qwen/Qwen3-30B-A3B-Instruct-2507": "MindState AI Swift",
         "mindstate-ai/education": "MindState AI Education",

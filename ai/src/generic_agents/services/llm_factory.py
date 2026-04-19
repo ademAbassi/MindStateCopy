@@ -26,6 +26,11 @@ MINDSTATE_ALIASES: dict[str, str] = {
 # ── Nebius model-specific tuning ──────────────────────────────────────
 # Qwen Thinking models need lower temp + higher max_tokens for reasoning
 NEBIUS_MODEL_OVERRIDES: dict[str, dict] = {
+    "Qwen/Qwen3.5-397B-A17B-fast": {          # Nova — flagship fast MoE (397B total / 17B active)
+        "temperature": 0.55,
+        "max_tokens": 12288,
+        "request_timeout": 180,
+    },
     "Qwen/Qwen3-235B-A22B-Thinking-2507": {   # Apex
         "temperature": 0.6,
         "max_tokens": 16384,

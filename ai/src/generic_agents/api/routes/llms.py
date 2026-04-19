@@ -10,35 +10,38 @@ from ai.src.platform_core.db.models import DefaultModelSetting, UserModel
 router = APIRouter(prefix="/llms", tags=["LLMs"])
 
 AVAILABLE_MODELS = [
-    # OpenAI Models (only 5.2 & 5.4)
+    # ── MindState AI (branded, toujours en tête) ──
+    "Qwen/Qwen3.5-397B-A17B-fast",              # MindState AI Nova
+    "Qwen/Qwen3-235B-A22B-Thinking-2507",       # MindState AI Apex
+    "Qwen/Qwen3-30B-A3B-Instruct-2507",         # MindState AI Swift
+    "mindstate-ai/education",                   # MindState AI Education (alias → Apex)
+    # ── OpenAI ──
     "gpt-5.2",
     "gpt-5.4",
-    # Anthropic Claude (only Opus 4.6)
+    # ── Anthropic Claude ──
     "claude-opus-4-6",
-    # xAI Grok Models
+    # ── xAI Grok ──
     "grok-4-1-fast-reasoning",
-    # Nebius Token Factory Models (open-source, low cost)
+    # ── Autres Nebius Token Factory (open-source) ──
     "deepseek-ai/DeepSeek-V3.2",
     "deepseek-ai/DeepSeek-R1-0528",
-    "Qwen/Qwen3-235B-A22B-Thinking-2507",
-    "Qwen/Qwen3-30B-A3B-Instruct-2507",
     "meta-llama/Llama-3.3-70B-Instruct",
     "MiniMaxAI/MiniMax-M2.5",
     "moonshotai/Kimi-K2.5",
     "nvidia/Llama-3_1-Nemotron-Ultra-253B-v1",
-    # MindState AI Education (alias → Qwen3-235B)
-    "mindstate-ai/education",
 ]
 
-# MindState AI branded models (available on all plans)
+# MindState AI branded models (available on all plans) — ordre d'affichage
 MINDSTATE_MODELS = [
-    "Qwen/Qwen3-235B-A22B-Thinking-2507",
-    "Qwen/Qwen3-30B-A3B-Instruct-2507",
-    "mindstate-ai/education",
+    "Qwen/Qwen3.5-397B-A17B-fast",              # Nova
+    "Qwen/Qwen3-235B-A22B-Thinking-2507",       # Apex
+    "Qwen/Qwen3-30B-A3B-Instruct-2507",         # Swift
+    "mindstate-ai/education",                   # Education
 ]
 
 # Display names for MindState AI models
 MINDSTATE_MODEL_NAMES = {
+    "Qwen/Qwen3.5-397B-A17B-fast": "MindState AI Nova",
     "Qwen/Qwen3-235B-A22B-Thinking-2507": "MindState AI Apex",
     "Qwen/Qwen3-30B-A3B-Instruct-2507": "MindState AI Swift",
     "mindstate-ai/education": "MindState AI Education",

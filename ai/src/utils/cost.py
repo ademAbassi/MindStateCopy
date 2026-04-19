@@ -21,6 +21,7 @@ PRICES = {
     # Nebius Token Factory (open-source models)
     "deepseek-ai/DeepSeek-V3.2": {"input": 0.30 / 1_000_000, "output": 0.45 / 1_000_000},
     "deepseek-ai/DeepSeek-R1-0528": {"input": 0.80 / 1_000_000, "output": 2.40 / 1_000_000},
+    "Qwen/Qwen3.5-397B-A17B-fast": {"input": 0.25 / 1_000_000, "output": 1.00 / 1_000_000},
     "Qwen/Qwen3-235B-A22B-Thinking-2507": {"input": 0.20 / 1_000_000, "output": 0.80 / 1_000_000},
     "Qwen/Qwen3-30B-A3B-Instruct-2507": {"input": 0.10 / 1_000_000, "output": 0.30 / 1_000_000},
     "meta-llama/Llama-3.3-70B-Instruct": {"input": 0.13 / 1_000_000, "output": 0.40 / 1_000_000},
