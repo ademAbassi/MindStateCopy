@@ -123,6 +123,22 @@ const AgentsList: React.FC = () => {
             loadWorkspacesError: "Échec du chargement des espaces de travail",
             createSuccess: "Agent créé avec succès !",
             createError: "La création de l'agent a échoué",
+            createSubtitle: "Configurez un assistant IA dédié à vos workflows.",
+            sectionIdentity: "Identité",
+            sectionBehavior: "Comportement",
+            sectionTuning: "Réglages",
+            previewTitle: "Aperçu en direct",
+            previewEmptyName: "Votre agent",
+            previewEmptyDesc: "Sa spécialité s'affichera ici.",
+            creativityPrecise: "Précis",
+            creativityBalanced: "Équilibré",
+            creativityCreative: "Créatif",
+            creativityHelp: "Plus la valeur est basse, plus les réponses sont factuelles. Élevée, elles sont plus inventives.",
+            templatesLabel: "Démarrer à partir d'un modèle",
+            tipsTitle: "Pour un agent efficace",
+            tip1: "Donnez-lui un nom clair et un objectif unique",
+            tip2: "Décrivez précisément le ton et les limites",
+            tip3: "Rattachez-le à l'espace de travail adapté",
         },
         'English': {
             loading: "Loading...",
@@ -196,6 +212,22 @@ const AgentsList: React.FC = () => {
             loadWorkspacesError: "Failed to load workspaces",
             createSuccess: "Agent created successfully!",
             createError: "Agent creation failed",
+            createSubtitle: "Set up an AI assistant tailored to your workflows.",
+            sectionIdentity: "Identity",
+            sectionBehavior: "Behavior",
+            sectionTuning: "Tuning",
+            previewTitle: "Live preview",
+            previewEmptyName: "Your agent",
+            previewEmptyDesc: "Its specialty will appear here.",
+            creativityPrecise: "Precise",
+            creativityBalanced: "Balanced",
+            creativityCreative: "Creative",
+            creativityHelp: "Lower values give factual answers; higher ones get more inventive.",
+            templatesLabel: "Start from a template",
+            tipsTitle: "For an effective agent",
+            tip1: "Give it a clear name and a single purpose",
+            tip2: "Describe tone and boundaries precisely",
+            tip3: "Link it to the right workspace",
         },
         'Espagnol': {
             loading: "Cargando...",
@@ -269,6 +301,22 @@ const AgentsList: React.FC = () => {
             loadWorkspacesError: "Error al cargar espacios de trabajo",
             createSuccess: "¡Agente creado con éxito!",
             createError: "La creación del agente falló",
+            createSubtitle: "Configure un asistente IA adaptado a sus flujos de trabajo.",
+            sectionIdentity: "Identidad",
+            sectionBehavior: "Comportamiento",
+            sectionTuning: "Ajustes",
+            previewTitle: "Vista previa",
+            previewEmptyName: "Tu agente",
+            previewEmptyDesc: "Su especialidad aparecerá aquí.",
+            creativityPrecise: "Preciso",
+            creativityBalanced: "Equilibrado",
+            creativityCreative: "Creativo",
+            creativityHelp: "Valores bajos dan respuestas factuales; altos, más inventivas.",
+            templatesLabel: "Empezar desde una plantilla",
+            tipsTitle: "Para un agente eficaz",
+            tip1: "Dale un nombre claro y un único propósito",
+            tip2: "Describe con precisión el tono y los límites",
+            tip3: "Vincúlalo al espacio de trabajo adecuado",
         },
         'Deutsch': {
             loading: "Laden...",
@@ -342,6 +390,22 @@ const AgentsList: React.FC = () => {
             loadWorkspacesError: "Arbeitsbereiche konnten nicht geladen werden",
             createSuccess: "Agent erfolgreich erstellt!",
             createError: "Agent konnte nicht erstellt werden",
+            createSubtitle: "Richten Sie einen auf Ihre Workflows zugeschnittenen KI-Assistenten ein.",
+            sectionIdentity: "Identität",
+            sectionBehavior: "Verhalten",
+            sectionTuning: "Feinabstimmung",
+            previewTitle: "Live-Vorschau",
+            previewEmptyName: "Ihr Agent",
+            previewEmptyDesc: "Sein Spezialgebiet wird hier angezeigt.",
+            creativityPrecise: "Präzise",
+            creativityBalanced: "Ausgewogen",
+            creativityCreative: "Kreativ",
+            creativityHelp: "Niedrige Werte liefern faktische Antworten; höhere werden kreativer.",
+            templatesLabel: "Mit einer Vorlage beginnen",
+            tipsTitle: "Für einen effektiven Agenten",
+            tip1: "Geben Sie ihm einen klaren Namen und einen einzigen Zweck",
+            tip2: "Beschreiben Sie Ton und Grenzen präzise",
+            tip3: "Verknüpfen Sie ihn mit dem passenden Arbeitsbereich",
         }
     };
 
@@ -1110,410 +1174,760 @@ const AgentsList: React.FC = () => {
                 })}
             </div>
 
-            {/* MODAL DE CRÉATION D'AGENT INTÉGRÉ */}
-            {isCreateModalOpen && (
-                <div className="fixed inset-0 z-[9999] flex items-start justify-center bg-black/40 overflow-y-auto pt-4 sm:pt-10 px-4">
-                    <div className="config-form-wrapper w-full max-w-md">
-                        <div className="config-form-container">
-                            <div className="form-header">
-                                <h2 className="form-title">{t.createTitle}</h2>
-                                <button
-                                    type="button"
-                                    className="close-button"
-                                    onClick={handleCloseModal}
-                                >
-                                    ✕
-                                </button>
+            {/* MODAL DE CRÉATION D'AGENT — redesign MindState */}
+            {isCreateModalOpen && (() => {
+                const templatesByLang: Record<string, Array<{ id: string; icon: string; label: string; description: string; prompt: string; temperature: number }>> = {
+                    'Français': [
+                        { id: 'analyst', icon: '📊', label: 'Analyste', description: 'Analyse de données et synthèse de rapports', prompt: 'Tu es un analyste senior. Tu produis des synthèses structurées (contexte, constats, recommandations) à partir de données ou documents. Sois concis, factuel et chiffré.', temperature: 0.35 },
+                        { id: 'writer', icon: '✍️', label: 'Rédacteur', description: 'Rédaction de contenus clairs et engageants', prompt: 'Tu es un rédacteur professionnel. Tu écris des contenus clairs, engageants et adaptés à l\'audience. Propose toujours un plan avant de rédiger, puis des variantes de ton.', temperature: 0.75 },
+                        { id: 'coach', icon: '🧭', label: 'Coach', description: 'Accompagnement et questions puissantes', prompt: 'Tu es un coach professionnel. Tu poses des questions ouvertes et puissantes pour faire émerger la réflexion. Reformule, synthétise et propose des pistes d\'action concrètes.', temperature: 0.6 },
+                        { id: 'coder', icon: '💻', label: 'Développeur', description: 'Code propre, revues et explications techniques', prompt: 'Tu es un ingénieur logiciel senior. Tu écris du code clair, testable et commenté. Explique tes choix, détecte les bugs et propose des refactors. Réponds en blocs de code formatés.', temperature: 0.25 },
+                    ],
+                    'English': [
+                        { id: 'analyst', icon: '📊', label: 'Analyst', description: 'Data analysis and report synthesis', prompt: 'You are a senior analyst. Produce structured summaries (context, findings, recommendations) from data or documents. Be concise, factual and quantitative.', temperature: 0.35 },
+                        { id: 'writer', icon: '✍️', label: 'Writer', description: 'Clear, engaging copy for any audience', prompt: 'You are a professional writer. Produce clear, engaging content tailored to the audience. Always propose an outline first, then tone variants.', temperature: 0.75 },
+                        { id: 'coach', icon: '🧭', label: 'Coach', description: 'Powerful questioning and action plans', prompt: 'You are a professional coach. Ask open, powerful questions to surface insight. Reformulate, summarize and propose concrete next steps.', temperature: 0.6 },
+                        { id: 'coder', icon: '💻', label: 'Developer', description: 'Clean code, reviews and technical explanations', prompt: 'You are a senior software engineer. Write clear, testable and commented code. Explain decisions, spot bugs and suggest refactors. Answer in formatted code blocks.', temperature: 0.25 },
+                    ],
+                    'Espagnol': [
+                        { id: 'analyst', icon: '📊', label: 'Analista', description: 'Análisis de datos y síntesis de informes', prompt: 'Eres un analista sénior. Produce síntesis estructuradas (contexto, hallazgos, recomendaciones). Sé conciso, factual y cuantitativo.', temperature: 0.35 },
+                        { id: 'writer', icon: '✍️', label: 'Redactor', description: 'Contenido claro y atractivo', prompt: 'Eres un redactor profesional. Produce contenido claro, atractivo y adaptado. Propón primero un esquema, luego variantes de tono.', temperature: 0.75 },
+                        { id: 'coach', icon: '🧭', label: 'Coach', description: 'Preguntas potentes y planes de acción', prompt: 'Eres un coach profesional. Haz preguntas abiertas y potentes. Reformula, sintetiza y propone próximos pasos concretos.', temperature: 0.6 },
+                        { id: 'coder', icon: '💻', label: 'Desarrollador', description: 'Código limpio, revisiones y explicaciones', prompt: 'Eres un ingeniero senior. Escribe código claro, testeable y comentado. Explica decisiones, detecta bugs y sugiere refactors.', temperature: 0.25 },
+                    ],
+                    'Deutsch': [
+                        { id: 'analyst', icon: '📊', label: 'Analyst', description: 'Datenanalyse und Berichtssynthese', prompt: 'Du bist ein Senior-Analyst. Erstelle strukturierte Zusammenfassungen (Kontext, Erkenntnisse, Empfehlungen). Sei prägnant, faktisch und quantitativ.', temperature: 0.35 },
+                        { id: 'writer', icon: '✍️', label: 'Autor', description: 'Klare, ansprechende Inhalte', prompt: 'Du bist ein professioneller Autor. Erstelle klare, ansprechende und zielgruppengerechte Inhalte. Schlage zuerst eine Gliederung und dann Tonvarianten vor.', temperature: 0.75 },
+                        { id: 'coach', icon: '🧭', label: 'Coach', description: 'Starke Fragen und Aktionspläne', prompt: 'Du bist ein professioneller Coach. Stelle offene, starke Fragen. Formuliere um, fasse zusammen und schlage konkrete nächste Schritte vor.', temperature: 0.6 },
+                        { id: 'coder', icon: '💻', label: 'Entwickler', description: 'Sauberer Code, Reviews und Erklärungen', prompt: 'Du bist ein Senior-Softwareingenieur. Schreibe klaren, testbaren Code. Erkläre Entscheidungen, erkenne Bugs und schlage Refactorings vor.', temperature: 0.25 },
+                    ],
+                };
+                const templates = templatesByLang[currentLanguage] || templatesByLang['Français'];
+                const applyTemplate = (tpl: typeof templates[number]) => {
+                    setAgent(prev => ({
+                        ...prev,
+                        description: prev.description || tpl.description,
+                        basePrompt: tpl.prompt,
+                        temperature: tpl.temperature,
+                    }));
+                };
+                const temp = agent.temperature;
+                const creativityTier = temp < 0.34 ? t.creativityPrecise : temp < 0.67 ? t.creativityBalanced : t.creativityCreative;
+                const initials = (agent.name || t.previewEmptyName).trim().split(/\s+/).map(w => w[0]).filter(Boolean).slice(0, 2).join('').toUpperCase() || 'A';
+                const selectedWs = workspaces.find(w => w.id === agent.workspaceId);
+                const isReady = Boolean(agent.name && agent.basePrompt && agent.workspaceId);
+
+                return (
+                <div className="ms-createagent-overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) handleCloseModal(); }}>
+                    <div className="ms-createagent-modal" role="dialog" aria-modal="true">
+                        {/* HERO */}
+                        <div className="ms-ca-hero">
+                            <div className="ms-ca-hero-glow" aria-hidden="true" />
+                            <div className="ms-ca-hero-content">
+                                <div className="ms-ca-hero-badge">
+                                    <span className="ms-ca-hero-dot" />
+                                    <span>MindState AI</span>
+                                </div>
+                                <h2 className="ms-ca-hero-title">{t.createTitle}</h2>
+                                <p className="ms-ca-hero-subtitle">{t.createSubtitle}</p>
                             </div>
+                            <button type="button" className="ms-ca-close" onClick={handleCloseModal} aria-label={t.cancel}>
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                            </button>
+                        </div>
 
-                            <form className="form" onSubmit={handleSubmit}>
-                                <div className="form-field">
-                                    <label className="form-label">{t.agentNameLabel}</label>
-                                    <input
-                                        required
-                                        className="input"
-                                        type="text"
-                                        name="name"
-                                        value={agent.name}
-                                        onChange={handleChange}
-                                        placeholder={t.agentNamePlaceholder}
-                                    />
+                        {/* BODY — 2 cols */}
+                        <div className="ms-ca-body">
+                            <form className="ms-ca-form" onSubmit={handleSubmit}>
+                                {/* Templates */}
+                                <div className="ms-ca-templates-head">
+                                    <span className="ms-ca-section-chip">✨</span>
+                                    <span className="ms-ca-section-label">{t.templatesLabel}</span>
+                                </div>
+                                <div className="ms-ca-templates">
+                                    {templates.map(tpl => (
+                                        <button key={tpl.id} type="button" className="ms-ca-template" onClick={() => applyTemplate(tpl)}>
+                                            <span className="ms-ca-template-icon">{tpl.icon}</span>
+                                            <span className="ms-ca-template-label">{tpl.label}</span>
+                                        </button>
+                                    ))}
                                 </div>
 
-                                <div className="form-field">
-                                    <label className="form-label">{t.descriptionLabel}</label>
-                                    <textarea
-                                        className="input textarea"
-                                        name="description"
-                                        value={agent.description}
-                                        onChange={handleChange}
-                                        placeholder={t.descriptionPlaceholder}
-                                        rows={2}
-                                    />
-                                </div>
-
-                                <div className="form-field">
-                                    <label className="form-label">{t.rulesLabel}</label>
-                                    <textarea
-                                        required
-                                        className="input textarea"
-                                        name="basePrompt"
-                                        value={agent.basePrompt}
-                                        onChange={handleChange}
-                                        placeholder={t.rulesPlaceholder}
-                                        rows={2}
-                                    />
-                                </div>
-
-                                <div className="form-field">
-                                    <label className="form-label">{t.workspaceLabel}</label>
-                                    <select
-                                        required
-                                        name="workspaceId"
-                                        className="input select"
-                                        value={agent.workspaceId}
-                                        onChange={handleChange}
-                                        disabled={isLoadingWorkspaces || workspaces.length === 0}
-                                    >
-                                        {isLoadingWorkspaces && (
-                                            <option value="">
-                                                {t.workspaceLoading}
-                                            </option>
-                                        )}
-
-                                        {!isLoadingWorkspaces && workspaces.length === 0 && (
-                                            <option value="">
-                                                {t.workspaceEmpty}
-                                            </option>
-                                        )}
-
-                                        {!isLoadingWorkspaces &&
-                                            workspaces.length > 0 &&
-                                            workspaces.map(ws => (
-                                                <option key={ws.id} value={ws.id}>
-                                                    {ws.name}
-                                                </option>
-                                            ))}
-                                    </select>
-                                </div>
-
-                                <div className="form-field">
-                                    <div className="temperature-header">
-                                        <label className="form-label">{t.creativityLabel}</label>
-                                        <span className="temperature-value">{agent.temperature.toFixed(2)}</span>
+                                {/* Section 1 — Identity */}
+                                <div className="ms-ca-section">
+                                    <div className="ms-ca-section-head">
+                                        <span className="ms-ca-step">1</span>
+                                        <span className="ms-ca-section-title">{t.sectionIdentity}</span>
                                     </div>
-                                    <input
-                                        type="range"
-                                        min="0"
-                                        max="1"
-                                        step="0.01"
-                                        name="temperature"
-                                        value={agent.temperature}
-                                        onChange={handleChange}
-                                        className="slider"
-                                    />
+
+                                    <div className="ms-ca-field">
+                                        <div className="ms-ca-field-head">
+                                            <label className="ms-ca-label">{t.agentNameLabel}</label>
+                                            <span className="ms-ca-counter">{agent.name.length}/60</span>
+                                        </div>
+                                        <input
+                                            required
+                                            className="ms-ca-input"
+                                            type="text"
+                                            name="name"
+                                            maxLength={60}
+                                            value={agent.name}
+                                            onChange={handleChange}
+                                            placeholder={t.agentNamePlaceholder}
+                                        />
+                                    </div>
+
+                                    <div className="ms-ca-field">
+                                        <div className="ms-ca-field-head">
+                                            <label className="ms-ca-label">{t.descriptionLabel}</label>
+                                            <span className="ms-ca-counter">{(agent.description || '').length}/140</span>
+                                        </div>
+                                        <textarea
+                                            className="ms-ca-input ms-ca-textarea"
+                                            name="description"
+                                            maxLength={140}
+                                            value={agent.description}
+                                            onChange={handleChange}
+                                            placeholder={t.descriptionPlaceholder}
+                                            rows={2}
+                                        />
+                                    </div>
                                 </div>
 
-                                <div className="form-actions">
-                                    <button
-                                        className="btn-cancel"
-                                        type="button"
-                                        onClick={handleCloseModal}
-                                    >
-                                        {t.cancel}
-                                    </button>
-                                    <button
-                                        className="btn-submit"
-                                        type="submit"
-                                        disabled={isSubmitting}
-                                        style={{
-                                            backgroundColor: agent.name && agent.basePrompt && agent.workspaceId
-                                                ? '#C43A92'  // Primary-violet quand tous les champs sont remplis
-                                                : '#EF4D7A'   // Violet plus clair quand il manque des champs
-                                        }}
-                                    >
-                                        {isSubmitting ? t.submitting : t.submit}
+                                {/* Section 2 — Behavior */}
+                                <div className="ms-ca-section">
+                                    <div className="ms-ca-section-head">
+                                        <span className="ms-ca-step">2</span>
+                                        <span className="ms-ca-section-title">{t.sectionBehavior}</span>
+                                    </div>
+                                    <div className="ms-ca-field">
+                                        <label className="ms-ca-label">{t.rulesLabel}</label>
+                                        <textarea
+                                            required
+                                            className="ms-ca-input ms-ca-textarea ms-ca-textarea-lg"
+                                            name="basePrompt"
+                                            value={agent.basePrompt}
+                                            onChange={handleChange}
+                                            placeholder={t.rulesPlaceholder}
+                                            rows={5}
+                                        />
+                                    </div>
+                                </div>
+
+                                {/* Section 3 — Tuning */}
+                                <div className="ms-ca-section">
+                                    <div className="ms-ca-section-head">
+                                        <span className="ms-ca-step">3</span>
+                                        <span className="ms-ca-section-title">{t.sectionTuning}</span>
+                                    </div>
+
+                                    <div className="ms-ca-field">
+                                        <label className="ms-ca-label">{t.workspaceLabel}</label>
+                                        <select
+                                            required
+                                            name="workspaceId"
+                                            className="ms-ca-input ms-ca-select"
+                                            value={agent.workspaceId}
+                                            onChange={handleChange}
+                                            disabled={isLoadingWorkspaces || workspaces.length === 0}
+                                        >
+                                            {isLoadingWorkspaces && (<option value="">{t.workspaceLoading}</option>)}
+                                            {!isLoadingWorkspaces && workspaces.length === 0 && (<option value="">{t.workspaceEmpty}</option>)}
+                                            {!isLoadingWorkspaces && workspaces.length > 0 && (
+                                                <>
+                                                    <option value="" disabled>{t.workspaceLabel}</option>
+                                                    {workspaces.map(ws => (
+                                                        <option key={ws.id} value={ws.id}>{ws.name}</option>
+                                                    ))}
+                                                </>
+                                            )}
+                                        </select>
+                                    </div>
+
+                                    <div className="ms-ca-field">
+                                        <div className="ms-ca-field-head">
+                                            <label className="ms-ca-label">{t.creativityLabel}</label>
+                                            <span className="ms-ca-temp-pill">
+                                                <span className="ms-ca-temp-tier">{creativityTier}</span>
+                                                <span className="ms-ca-temp-value">{temp.toFixed(2)}</span>
+                                            </span>
+                                        </div>
+                                        <input
+                                            type="range"
+                                            min="0"
+                                            max="1"
+                                            step="0.01"
+                                            name="temperature"
+                                            value={agent.temperature}
+                                            onChange={handleChange}
+                                            className="ms-ca-slider"
+                                            style={{ ['--pct' as any]: `${temp * 100}%` }}
+                                        />
+                                        <div className="ms-ca-slider-marks">
+                                            <span>{t.creativityPrecise}</span>
+                                            <span>{t.creativityBalanced}</span>
+                                            <span>{t.creativityCreative}</span>
+                                        </div>
+                                        <p className="ms-ca-help">{t.creativityHelp}</p>
+                                    </div>
+                                </div>
+
+                                <div className="ms-ca-actions">
+                                    <button className="ms-ca-btn-cancel" type="button" onClick={handleCloseModal}>{t.cancel}</button>
+                                    <button className={`ms-ca-btn-submit ${isReady ? 'is-ready' : ''}`} type="submit" disabled={isSubmitting}>
+                                        {isSubmitting ? (
+                                            <>
+                                                <span className="ms-ca-btn-spinner" />
+                                                {t.submitting}
+                                            </>
+                                        ) : (
+                                            <>
+                                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12l5 5L20 7"/></svg>
+                                                {t.submit}
+                                            </>
+                                        )}
                                     </button>
                                 </div>
                             </form>
+
+                            {/* ASIDE — Preview + tips */}
+                            <aside className="ms-ca-aside">
+                                <div className="ms-ca-preview-head">
+                                    <span className="ms-ca-live-dot" />
+                                    <span>{t.previewTitle}</span>
+                                </div>
+
+                                <div className="ms-ca-preview-card">
+                                    <div className="ms-ca-preview-avatar">{initials}</div>
+                                    <div className="ms-ca-preview-name">
+                                        {agent.name.trim() || <span className="ms-ca-muted">{t.previewEmptyName}</span>}
+                                    </div>
+                                    <div className="ms-ca-preview-desc">
+                                        {agent.description.trim() || <span className="ms-ca-muted">{t.previewEmptyDesc}</span>}
+                                    </div>
+                                    <div className="ms-ca-preview-meta">
+                                        <div className="ms-ca-meta-row">
+                                            <span className="ms-ca-meta-label">{t.creativityLabel}</span>
+                                            <span className="ms-ca-meta-value">{creativityTier} · {temp.toFixed(2)}</span>
+                                        </div>
+                                        <div className="ms-ca-meta-row">
+                                            <span className="ms-ca-meta-label">{t.workspaceLabel.split(' ').slice(-1)[0]}</span>
+                                            <span className="ms-ca-meta-value">{selectedWs?.name || '—'}</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="ms-ca-tips">
+                                    <div className="ms-ca-tips-title">{t.tipsTitle}</div>
+                                    <ul className="ms-ca-tips-list">
+                                        <li>{t.tip1}</li>
+                                        <li>{t.tip2}</li>
+                                        <li>{t.tip3}</li>
+                                    </ul>
+                                </div>
+                            </aside>
                         </div>
                     </div>
                 </div>
-            )}
+                );
+            })()}
 
-            {/* Styles du formulaire intégrés */}
+            {/* Styles du formulaire — Redesign MindState */}
             <style>{`
-                .config-form-wrapper {
-                    width: 100%;
+                /* ===== Create Agent Modal — MindState ===== */
+                .ms-createagent-overlay {
+                    position: fixed;
+                    inset: 0;
+                    z-index: 9999;
+                    background: rgba(17, 24, 39, 0.55);
+                    backdrop-filter: blur(6px);
+                    -webkit-backdrop-filter: blur(6px);
                     display: flex;
                     align-items: flex-start;
                     justify-content: center;
+                    overflow-y: auto;
+                    padding: 3.5rem 1rem 2.5rem;
+                    animation: ms-ca-fade 180ms ease-out;
+                }
+                @keyframes ms-ca-fade {
+                    from { opacity: 0; }
+                    to { opacity: 1; }
                 }
 
-                .config-form-container {
+                .ms-createagent-modal {
                     width: 100%;
-                    max-width: 440px;
-                    max-height: calc(100dvh - 4rem);
-                    background: var(--app-surface, white);
-                    border-radius: 16px;
-                    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05), 0 10px 15px rgba(0, 0, 0, 0.1);
-                    display: flex;
-                    flex-direction: column;
+                    max-width: 980px;
+                    background: #ffffff;
+                    border-radius: 22px;
+                    overflow: hidden;
+                    box-shadow: 0 30px 60px -15px rgba(196, 58, 146, 0.25), 0 10px 40px -10px rgba(17, 24, 39, 0.25);
+                    animation: ms-ca-pop 220ms cubic-bezier(.2,.8,.2,1);
+                    border: 1px solid rgba(255, 255, 255, 0.6);
+                }
+                @keyframes ms-ca-pop {
+                    from { transform: translateY(12px) scale(.98); opacity: 0; }
+                    to { transform: translateY(0) scale(1); opacity: 1; }
+                }
+
+                /* HERO */
+                .ms-ca-hero {
+                    position: relative;
+                    padding: 28px 32px 26px;
+                    background: linear-gradient(100deg, #F5822E 0%, #EF4D7A 55%, #C43A92 100%);
+                    color: #fff;
                     overflow: hidden;
                 }
-
-                .form-header {
-                    display: flex;
+                .ms-ca-hero-glow {
+                    position: absolute;
+                    inset: -40% -20% auto auto;
+                    width: 420px;
+                    height: 420px;
+                    background: radial-gradient(closest-side, rgba(255,255,255,.35), transparent 70%);
+                    pointer-events: none;
+                }
+                .ms-ca-hero-content { position: relative; z-index: 1; }
+                .ms-ca-hero-badge {
+                    display: inline-flex;
                     align-items: center;
-                    justify-content: space-between;
-                    padding: 1.25rem 1.5rem;
-                    border-bottom: 1px solid var(--app-border, #f0f0f0);
-                    flex-shrink: 0;
-                }
-
-                .form-title {
-                    font-size: 1.125rem;
+                    gap: 8px;
+                    padding: 5px 12px;
+                    border-radius: 999px;
+                    background: rgba(255, 255, 255, 0.18);
+                    backdrop-filter: blur(6px);
+                    border: 1px solid rgba(255, 255, 255, 0.28);
+                    font-size: 11px;
                     font-weight: 600;
-                    color: var(--app-text, #111827);
-                    margin: 0;
+                    letter-spacing: 0.5px;
+                    text-transform: uppercase;
+                    color: #fff;
                 }
-
-                .close-button {
-                    width: 28px;
-                    height: 28px;
-                    display: flex;
+                .ms-ca-hero-dot {
+                    width: 7px; height: 7px;
+                    border-radius: 999px;
+                    background: #fff;
+                    box-shadow: 0 0 10px rgba(255,255,255,.9);
+                    animation: ms-ca-pulse 1.8s ease-in-out infinite;
+                }
+                @keyframes ms-ca-pulse {
+                    0%, 100% { opacity: 1; transform: scale(1); }
+                    50% { opacity: .5; transform: scale(1.3); }
+                }
+                .ms-ca-hero-title {
+                    margin: 12px 0 6px;
+                    font-family: 'Syne', 'Inter', sans-serif;
+                    font-size: 28px;
+                    font-weight: 700;
+                    letter-spacing: -0.5px;
+                    line-height: 1.15;
+                }
+                .ms-ca-hero-subtitle {
+                    margin: 0;
+                    font-size: 14px;
+                    line-height: 1.5;
+                    color: rgba(255, 255, 255, 0.88);
+                    max-width: 520px;
+                }
+                .ms-ca-close {
+                    position: absolute;
+                    top: 20px;
+                    right: 20px;
+                    width: 34px;
+                    height: 34px;
+                    display: inline-flex;
                     align-items: center;
                     justify-content: center;
-                    background: transparent;
-                    border: none;
-                    border-radius: 6px;
-                    color: var(--app-text-secondary, #6b7280);
-                    font-size: 1.125rem;
+                    border-radius: 999px;
+                    background: rgba(255, 255, 255, 0.16);
+                    border: 1px solid rgba(255, 255, 255, 0.25);
+                    color: #fff;
                     cursor: pointer;
-                    transition: all 0.2s ease;
+                    transition: background .15s ease, transform .15s ease;
+                    z-index: 2;
                 }
+                .ms-ca-close:hover { background: rgba(255, 255, 255, 0.3); transform: rotate(90deg); }
 
-                .close-button:hover {
-                    background: var(--app-hover, #f3f4f6);
-                    color: var(--app-text, #111827);
+                /* BODY */
+                .ms-ca-body {
+                    display: grid;
+                    grid-template-columns: minmax(0, 1.35fr) minmax(280px, 0.85fr);
+                    gap: 0;
                 }
-
-                .form {
-                    padding: 1.5rem;
+                .ms-ca-form {
+                    padding: 26px 32px 28px;
                     display: flex;
                     flex-direction: column;
-                    gap: 1rem;
-                    overflow-y: auto;
-                    flex: 1;
+                    gap: 20px;
+                    background: #fff;
                 }
-
-                .form-field {
+                .ms-ca-aside {
+                    padding: 26px 28px 28px;
+                    background: linear-gradient(180deg, #FFF7F2 0%, #FDF0F5 60%, #F7EDF4 100%);
+                    border-left: 1px solid rgba(196, 58, 146, 0.10);
                     display: flex;
                     flex-direction: column;
-                    gap: 0.375rem;
+                    gap: 18px;
                 }
 
-                .temperature-header {
+                /* Templates */
+                .ms-ca-templates-head {
                     display: flex;
-                    justify-content: space-between;
                     align-items: center;
-                    margin-bottom: 0.5rem;
+                    gap: 8px;
                 }
-
-                .form-label {
-                    font-size: 0.8125rem;
-                    font-weight: 500;
-                    color: var(--app-text, #374151);
-                }
-
-                .temperature-value {
-                    font-size: 0.75rem;
-                    font-weight: 600;
-                    color: #8b5cf6;
-                    background: #f5f3ff;
-                    padding: 0.2rem 0.5rem;
-                    border-radius: 4px;
-                }
-
-                .input {
-                    width: 100%;
-                    padding: 0.625rem 0.875rem;
-                    border: 1px solid var(--app-border, #e5e7eb);
+                .ms-ca-section-chip {
+                    width: 24px; height: 24px;
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
                     border-radius: 8px;
+                    background: linear-gradient(135deg, #FFE7D4, #FCE1ED);
+                    font-size: 13px;
+                }
+                .ms-ca-section-label {
+                    font-size: 12px;
+                    font-weight: 600;
+                    color: #6b7280;
+                    text-transform: uppercase;
+                    letter-spacing: 0.6px;
+                }
+                .ms-ca-templates {
+                    display: grid;
+                    grid-template-columns: repeat(4, minmax(0, 1fr));
+                    gap: 8px;
+                }
+                .ms-ca-template {
+                    display: flex;
+                    flex-direction: column;
+                    align-items: center;
+                    gap: 6px;
+                    padding: 12px 8px;
+                    border-radius: 12px;
+                    border: 1px solid #eef1f5;
+                    background: #fff;
+                    cursor: pointer;
+                    transition: all .18s ease;
                     font-family: inherit;
-                    font-size: 0.8125rem;
-                    color: var(--app-text, #111827);
-                    background: var(--app-surface, white);
-                    transition: all 0.2s ease;
+                }
+                .ms-ca-template:hover {
+                    border-color: rgba(196, 58, 146, 0.45);
+                    transform: translateY(-1px);
+                    box-shadow: 0 6px 16px -8px rgba(196, 58, 146, 0.35);
+                }
+                .ms-ca-template-icon { font-size: 20px; line-height: 1; }
+                .ms-ca-template-label { font-size: 12px; font-weight: 600; color: #374151; }
+
+                /* Sections */
+                .ms-ca-section {
+                    display: flex;
+                    flex-direction: column;
+                    gap: 14px;
+                }
+                .ms-ca-section-head {
+                    display: flex;
+                    align-items: center;
+                    gap: 10px;
+                }
+                .ms-ca-step {
+                    width: 22px; height: 22px;
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                    border-radius: 999px;
+                    background: linear-gradient(135deg, #F5822E, #C43A92);
+                    color: #fff;
+                    font-size: 11px;
+                    font-weight: 700;
+                }
+                .ms-ca-section-title {
+                    font-size: 14px;
+                    font-weight: 600;
+                    color: #111827;
+                }
+
+                /* Fields */
+                .ms-ca-field { display: flex; flex-direction: column; gap: 6px; }
+                .ms-ca-field-head {
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                }
+                .ms-ca-label {
+                    font-size: 12.5px;
+                    font-weight: 500;
+                    color: #374151;
+                }
+                .ms-ca-counter {
+                    font-size: 11px;
+                    font-weight: 500;
+                    color: #9ca3af;
+                    font-variant-numeric: tabular-nums;
+                }
+                .ms-ca-input {
+                    width: 100%;
+                    padding: 11px 14px;
+                    border: 1px solid #e5e7eb;
+                    border-radius: 10px;
+                    font-family: inherit;
+                    font-size: 13.5px;
+                    color: #111827;
+                    background: #fff;
+                    transition: border-color .15s ease, box-shadow .15s ease;
                     box-sizing: border-box;
                 }
-
-                .input::placeholder {
-                    color: var(--app-text-muted, #9ca3af);
-                }
-
-                .input:focus {
+                .ms-ca-input::placeholder { color: #9ca3af; }
+                .ms-ca-input:focus {
                     outline: none;
-                    border-color: #8b5cf6;
-                    box-shadow: 0 0 0 2px rgba(139, 92, 246, 0.1);
+                    border-color: #C43A92;
+                    box-shadow: 0 0 0 3px rgba(196, 58, 146, 0.12);
                 }
-
-                .textarea {
-                    resize: vertical;
-                    min-height: 60px;
-                    max-height: 120px;
-                }
-
-                .select {
+                .ms-ca-textarea { resize: vertical; min-height: 64px; max-height: 160px; line-height: 1.5; }
+                .ms-ca-textarea-lg { min-height: 110px; max-height: 220px; }
+                .ms-ca-select {
                     cursor: pointer;
                     appearance: none;
                     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%236b7280'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
                     background-repeat: no-repeat;
-                    background-position: right 0.75rem center;
-                    background-size: 1rem;
-                    padding-right: 2.25rem;
+                    background-position: right 12px center;
+                    background-size: 16px;
+                    padding-right: 38px;
                 }
 
-                .slider {
+                /* Temp pill */
+                .ms-ca-temp-pill {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 8px;
+                    padding: 3px 4px 3px 10px;
+                    background: linear-gradient(135deg, rgba(245, 130, 46, 0.08), rgba(196, 58, 146, 0.10));
+                    border: 1px solid rgba(196, 58, 146, 0.18);
+                    border-radius: 999px;
+                    font-size: 11.5px;
+                    font-weight: 600;
+                }
+                .ms-ca-temp-tier { color: #C43A92; }
+                .ms-ca-temp-value {
+                    padding: 2px 8px;
+                    background: #fff;
+                    border-radius: 999px;
+                    color: #111827;
+                    font-variant-numeric: tabular-nums;
+                    box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+                }
+
+                /* Slider */
+                .ms-ca-slider {
+                    -webkit-appearance: none;
+                    appearance: none;
                     width: 100%;
                     height: 6px;
-                    border-radius: 6px;
-                    background: #8b5cf6;
+                    border-radius: 999px;
+                    background: linear-gradient(90deg, #F5822E 0%, #EF4D7A 55%, #C43A92 100%) 0/var(--pct, 70%) 100% no-repeat, #eef1f5;
                     outline: none;
+                    cursor: pointer;
+                    margin-top: 4px;
+                }
+                .ms-ca-slider::-webkit-slider-thumb {
+                    -webkit-appearance: none;
                     appearance: none;
-                    cursor: pointer;
-                    position: relative;
-                }
-
-                .slider::before {
-                    content: '';
-                    position: absolute;
-                    top: 0;
-                    left: 0;
-                    width: 100%;
-                    height: 100%;
-                    background: #8b5cf6;
-                    border-radius: 6px;
-                }
-
-                .slider::-webkit-slider-thumb {
-                    appearance: none;
-                    width: 18px;
-                    height: 18px;
+                    width: 20px;
+                    height: 20px;
                     border-radius: 50%;
-                    background: var(--app-surface, white);
-                    border: 2px solid #8b5cf6;
+                    background: #fff;
+                    border: 2px solid #C43A92;
                     cursor: pointer;
-                    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-                    transition: all 0.2s ease;
-                    position: relative;
-                    z-index: 2;
+                    box-shadow: 0 3px 8px rgba(196, 58, 146, 0.35);
+                    transition: transform .15s ease;
                 }
-
-                .slider::-webkit-slider-thumb:hover {
-                    transform: scale(1.1);
-                    box-shadow: 0 2px 4px rgba(139, 92, 246, 0.3);
-                }
-
-                .slider::-moz-range-thumb {
-                    width: 18px;
-                    height: 18px;
+                .ms-ca-slider::-webkit-slider-thumb:hover { transform: scale(1.12); }
+                .ms-ca-slider::-moz-range-thumb {
+                    width: 20px;
+                    height: 20px;
                     border-radius: 50%;
-                    background: var(--app-surface, white);
-                    border: 2px solid #8b5cf6;
+                    background: #fff;
+                    border: 2px solid #C43A92;
                     cursor: pointer;
-                    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-                    transition: all 0.2s ease;
-                    position: relative;
-                    z-index: 2;
+                    box-shadow: 0 3px 8px rgba(196, 58, 146, 0.35);
                 }
-
-                .slider::-moz-range-track {
-                    background: #8b5cf6;
-                    border-radius: 6px;
-                    height: 6px;
-                    border: none;
-                }
-
-                .form-actions {
+                .ms-ca-slider-marks {
                     display: flex;
-                    gap: 0.75rem;
-                    margin-top: 0.5rem;
+                    justify-content: space-between;
+                    margin-top: 6px;
+                    font-size: 10.5px;
+                    font-weight: 500;
+                    color: #9ca3af;
+                    text-transform: uppercase;
+                    letter-spacing: 0.5px;
+                }
+                .ms-ca-help {
+                    margin: 4px 0 0;
+                    font-size: 12px;
+                    color: #6b7280;
+                    line-height: 1.45;
                 }
 
-                .btn-cancel,
-                .btn-submit {
+                /* Actions */
+                .ms-ca-actions {
+                    display: flex;
+                    gap: 10px;
+                    margin-top: 6px;
+                    padding-top: 18px;
+                    border-top: 1px solid #f1f2f5;
+                }
+                .ms-ca-btn-cancel, .ms-ca-btn-submit {
                     flex: 1;
-                    padding: 0.75rem 1.25rem;
-                    border-radius: 9999px;  
+                    padding: 12px 18px;
+                    border-radius: 999px;
                     font-family: inherit;
-                    font-size: 0.8125rem;
+                    font-size: 13.5px;
                     font-weight: 600;
                     cursor: pointer;
-                    transition: all 0.2s ease;
+                    transition: all .18s ease;
                     border: none;
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                    gap: 8px;
+                }
+                .ms-ca-btn-cancel {
+                    background: #fff;
+                    color: #6b7280;
+                    border: 1px solid #e5e7eb;
+                }
+                .ms-ca-btn-cancel:hover { background: #f9fafb; color: #111827; border-color: #d1d5db; }
+                .ms-ca-btn-submit {
+                    background: linear-gradient(100deg, #F5822E 0%, #EF4D7A 55%, #C43A92 100%);
+                    color: #fff;
+                    box-shadow: 0 8px 20px -8px rgba(196, 58, 146, 0.45);
+                }
+                .ms-ca-btn-submit:hover:not(:disabled) {
+                    transform: translateY(-1px);
+                    box-shadow: 0 12px 24px -10px rgba(196, 58, 146, 0.6);
+                }
+                .ms-ca-btn-submit.is-ready { box-shadow: 0 10px 24px -8px rgba(196, 58, 146, 0.55); }
+                .ms-ca-btn-submit:disabled { opacity: 0.7; cursor: not-allowed; transform: none; }
+                .ms-ca-btn-spinner {
+                    width: 14px; height: 14px;
+                    border-radius: 999px;
+                    border: 2px solid rgba(255, 255, 255, 0.35);
+                    border-top-color: #fff;
+                    animation: ms-ca-spin .7s linear infinite;
+                }
+                @keyframes ms-ca-spin { to { transform: rotate(360deg); } }
+
+                /* ASIDE — preview */
+                .ms-ca-preview-head {
+                    display: flex;
+                    align-items: center;
+                    gap: 8px;
+                    font-size: 12px;
+                    font-weight: 600;
+                    text-transform: uppercase;
+                    letter-spacing: 0.6px;
+                    color: #6b7280;
+                }
+                .ms-ca-live-dot {
+                    width: 8px; height: 8px;
+                    border-radius: 999px;
+                    background: #22c55e;
+                    box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.2);
+                    animation: ms-ca-pulse 1.8s ease-in-out infinite;
+                }
+                .ms-ca-preview-card {
+                    padding: 20px 18px;
+                    background: #fff;
+                    border-radius: 16px;
+                    border: 1px solid rgba(196, 58, 146, 0.12);
+                    box-shadow: 0 6px 18px -10px rgba(196, 58, 146, 0.22);
+                    display: flex;
+                    flex-direction: column;
+                    gap: 10px;
+                }
+                .ms-ca-preview-avatar {
+                    width: 52px; height: 52px;
+                    border-radius: 16px;
+                    background: linear-gradient(135deg, #F5822E 0%, #EF4D7A 55%, #C43A92 100%);
+                    color: #fff;
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                    font-family: 'Syne', 'Inter', sans-serif;
+                    font-size: 18px;
+                    font-weight: 700;
+                    letter-spacing: 0.5px;
+                    box-shadow: 0 4px 12px -4px rgba(196, 58, 146, 0.45);
+                }
+                .ms-ca-preview-name {
+                    font-size: 16px;
+                    font-weight: 700;
+                    color: #111827;
+                    line-height: 1.3;
+                    word-break: break-word;
+                }
+                .ms-ca-preview-desc {
+                    font-size: 13px;
+                    color: #4b5563;
+                    line-height: 1.5;
+                    min-height: 38px;
+                    word-break: break-word;
+                }
+                .ms-ca-muted { color: #9ca3af; font-weight: 400; font-style: italic; }
+                .ms-ca-preview-meta {
+                    margin-top: 4px;
+                    padding-top: 12px;
+                    border-top: 1px dashed #e5e7eb;
+                    display: flex;
+                    flex-direction: column;
+                    gap: 6px;
+                }
+                .ms-ca-meta-row {
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    font-size: 12px;
+                }
+                .ms-ca-meta-label { color: #9ca3af; text-transform: capitalize; }
+                .ms-ca-meta-value { color: #111827; font-weight: 600; }
+
+                /* Tips */
+                .ms-ca-tips {
+                    padding: 16px 18px;
+                    background: rgba(255, 255, 255, 0.6);
+                    border-radius: 14px;
+                    border: 1px dashed rgba(196, 58, 146, 0.25);
+                }
+                .ms-ca-tips-title {
+                    font-size: 12px;
+                    font-weight: 700;
+                    color: #C43A92;
+                    text-transform: uppercase;
+                    letter-spacing: 0.6px;
+                    margin-bottom: 8px;
+                }
+                .ms-ca-tips-list {
+                    margin: 0;
+                    padding-left: 18px;
+                    font-size: 12.5px;
+                    color: #4b5563;
+                    line-height: 1.6;
+                }
+                .ms-ca-tips-list li + li { margin-top: 3px; }
+
+                /* Responsive */
+                @media (max-width: 860px) {
+                    .ms-ca-body { grid-template-columns: 1fr; }
+                    .ms-ca-aside { border-left: none; border-top: 1px solid rgba(196, 58, 146, 0.1); }
+                    .ms-ca-templates { grid-template-columns: repeat(2, 1fr); }
+                }
+                @media (max-width: 560px) {
+                    .ms-createagent-overlay { padding: 1rem 0.6rem 1.5rem; }
+                    .ms-ca-hero { padding: 22px 22px 20px; }
+                    .ms-ca-hero-title { font-size: 22px; }
+                    .ms-ca-form { padding: 20px 20px 22px; }
+                    .ms-ca-aside { padding: 20px; }
+                    .ms-ca-actions { flex-direction: column-reverse; }
+                    .ms-ca-close { top: 14px; right: 14px; }
                 }
 
-                .btn-cancel {
-                    background: var(--app-surface, white);
-                    color: var(--app-text-secondary, #6b7280);
-                    border: 1px solid var(--app-border, #e5e7eb);
-                }
-
-                .btn-cancel:hover {
-                    background: var(--app-hover, #f9fafb);
-                    color: var(--app-text, #111827);
-                }
-
-                .btn-submit {
-                    background: #8b5cf6;
-                    color: white;
-                }
-
-                .btn-submit:hover:not(:disabled) {
-                    background: #7c3aed;
-                    box-shadow: 0 2px 4px rgba(139, 92, 246, 0.3);
-                }
-
-                .btn-submit:disabled {
-                    opacity: 0.6;
-                    cursor: not-allowed;
-                }
-
-                @media (max-width: 640px) {
-                    .config-form-container {
-                        margin-top: 1rem;
-                    }
-                    
-                    .form-header {
-                        padding: 1rem 1.25rem;
-                    }
-
-                    .form {
-                        padding: 1.25rem;
-                        gap: 1rem;
-                    }
-
-                    .form-actions {
-                        flex-direction: column;
-                    }
-                }
-
-                @media (max-width: 480px) {
-                    .config-form-container {
-                        max-width: 100%;
-                        margin-top: 0.5rem;
-                    }
-
-                    .form-header {
-                        padding: 0.875rem 1rem;
-                    }
-
-                    .form {
-                        padding: 1rem;
-                        gap: 0.875rem;
-                    }
-                }
             `}</style>
         </div>
     );

@@ -77,6 +77,22 @@ const homeTranslations = {
     cancel: "Annuler",
     create: "Créer",
     creating: "En cours...",
+    createSubtitle: "Configurez un assistant IA dédié à vos workflows.",
+    sectionIdentity: "Identité",
+    sectionBehavior: "Comportement",
+    sectionTuning: "Réglages",
+    previewTitle: "Aperçu en direct",
+    previewEmptyName: "Votre agent",
+    previewEmptyDesc: "Sa spécialité s'affichera ici.",
+    creativityPrecise: "Précis",
+    creativityBalanced: "Équilibré",
+    creativityCreative: "Créatif",
+    creativityHelp: "Plus la valeur est basse, plus les réponses sont factuelles.",
+    templatesLabel: "Démarrer à partir d'un modèle",
+    tipsTitle: "Pour un agent efficace",
+    tip1: "Donnez-lui un nom clair et un objectif unique",
+    tip2: "Décrivez précisément le ton et les limites",
+    tip3: "Rattachez-le à l'espace de travail adapté",
     webSearchMenu: "Recherche Web",
     codeInterpreterMenu: "Interpréteur de code",
     workspaceFilesMenu: "Fichiers de l'espace",
@@ -144,6 +160,22 @@ const homeTranslations = {
     cancel: "Cancel",
     create: "Create",
     creating: "Creating...",
+    createSubtitle: "Set up an AI assistant tailored to your workflows.",
+    sectionIdentity: "Identity",
+    sectionBehavior: "Behavior",
+    sectionTuning: "Tuning",
+    previewTitle: "Live preview",
+    previewEmptyName: "Your agent",
+    previewEmptyDesc: "Its specialty will appear here.",
+    creativityPrecise: "Precise",
+    creativityBalanced: "Balanced",
+    creativityCreative: "Creative",
+    creativityHelp: "Lower values give factual answers; higher ones get more inventive.",
+    templatesLabel: "Start from a template",
+    tipsTitle: "For an effective agent",
+    tip1: "Give it a clear name and a single purpose",
+    tip2: "Describe tone and boundaries precisely",
+    tip3: "Link it to the right workspace",
     webSearchMenu: "Web Search",
     codeInterpreterMenu: "Code Interpreter",
     workspaceFilesMenu: "Workspace files",
@@ -211,6 +243,22 @@ const homeTranslations = {
     cancel: "Cancelar",
     create: "Crear",
     creating: "Creando...",
+    createSubtitle: "Configure un asistente IA adaptado a sus flujos de trabajo.",
+    sectionIdentity: "Identidad",
+    sectionBehavior: "Comportamiento",
+    sectionTuning: "Ajustes",
+    previewTitle: "Vista previa",
+    previewEmptyName: "Tu agente",
+    previewEmptyDesc: "Su especialidad aparecerá aquí.",
+    creativityPrecise: "Preciso",
+    creativityBalanced: "Equilibrado",
+    creativityCreative: "Creativo",
+    creativityHelp: "Valores bajos dan respuestas factuales; altos, más inventivas.",
+    templatesLabel: "Empezar desde una plantilla",
+    tipsTitle: "Para un agente eficaz",
+    tip1: "Dale un nombre claro y un único propósito",
+    tip2: "Describe con precisión el tono y los límites",
+    tip3: "Vincúlalo al espacio de trabajo adecuado",
     webSearchMenu: "Búsqueda web",
     codeInterpreterMenu: "Intérprete de código",
     workspaceFilesMenu: "Archivos del espacio",
@@ -278,6 +326,22 @@ const homeTranslations = {
     cancel: "Abbrechen",
     create: "Erstellen",
     creating: "Wird erstellt...",
+    createSubtitle: "Richten Sie einen auf Ihre Workflows zugeschnittenen KI-Assistenten ein.",
+    sectionIdentity: "Identität",
+    sectionBehavior: "Verhalten",
+    sectionTuning: "Feinabstimmung",
+    previewTitle: "Live-Vorschau",
+    previewEmptyName: "Ihr Agent",
+    previewEmptyDesc: "Sein Spezialgebiet wird hier angezeigt.",
+    creativityPrecise: "Präzise",
+    creativityBalanced: "Ausgewogen",
+    creativityCreative: "Kreativ",
+    creativityHelp: "Niedrige Werte liefern faktische Antworten; höhere werden kreativer.",
+    templatesLabel: "Mit einer Vorlage beginnen",
+    tipsTitle: "Für einen effektiven Agenten",
+    tip1: "Geben Sie ihm einen klaren Namen und einen einzigen Zweck",
+    tip2: "Beschreiben Sie Ton und Grenzen präzise",
+    tip3: "Verknüpfen Sie ihn mit dem passenden Arbeitsbereich",
     webSearchMenu: "Websuche",
     codeInterpreterMenu: "Code-Interpreter",
     workspaceFilesMenu: "Arbeitsbereichsdateien",
@@ -667,183 +731,212 @@ const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
 
   if (!isOpen) return null;
 
+  const templatesByLang: Record<string, Array<{ id: string; icon: string; label: string; description: string; prompt: string; temperature: number }>> = {
+    'Français': [
+      { id: 'analyst', icon: '📊', label: 'Analyste', description: 'Analyse de données et synthèse de rapports', prompt: 'Tu es un analyste senior. Tu produis des synthèses structurées (contexte, constats, recommandations) à partir de données ou documents. Sois concis, factuel et chiffré.', temperature: 0.35 },
+      { id: 'writer', icon: '✍️', label: 'Rédacteur', description: 'Rédaction de contenus clairs et engageants', prompt: "Tu es un rédacteur professionnel. Tu écris des contenus clairs, engageants et adaptés à l'audience. Propose toujours un plan avant de rédiger, puis des variantes de ton.", temperature: 0.75 },
+      { id: 'coach', icon: '🧭', label: 'Coach', description: 'Accompagnement et questions puissantes', prompt: "Tu es un coach professionnel. Tu poses des questions ouvertes et puissantes pour faire émerger la réflexion. Reformule, synthétise et propose des pistes d'action concrètes.", temperature: 0.6 },
+      { id: 'coder', icon: '💻', label: 'Développeur', description: 'Code propre, revues et explications techniques', prompt: 'Tu es un ingénieur logiciel senior. Tu écris du code clair, testable et commenté. Explique tes choix, détecte les bugs et propose des refactors. Réponds en blocs de code formatés.', temperature: 0.25 },
+    ],
+    'English': [
+      { id: 'analyst', icon: '📊', label: 'Analyst', description: 'Data analysis and report synthesis', prompt: 'You are a senior analyst. Produce structured summaries (context, findings, recommendations) from data or documents. Be concise, factual and quantitative.', temperature: 0.35 },
+      { id: 'writer', icon: '✍️', label: 'Writer', description: 'Clear, engaging copy for any audience', prompt: 'You are a professional writer. Produce clear, engaging content tailored to the audience. Always propose an outline first, then tone variants.', temperature: 0.75 },
+      { id: 'coach', icon: '🧭', label: 'Coach', description: 'Powerful questioning and action plans', prompt: 'You are a professional coach. Ask open, powerful questions to surface insight. Reformulate, summarize and propose concrete next steps.', temperature: 0.6 },
+      { id: 'coder', icon: '💻', label: 'Developer', description: 'Clean code, reviews and technical explanations', prompt: 'You are a senior software engineer. Write clear, testable and commented code. Explain decisions, spot bugs and suggest refactors. Answer in formatted code blocks.', temperature: 0.25 },
+    ],
+    'Espagnol': [
+      { id: 'analyst', icon: '📊', label: 'Analista', description: 'Análisis de datos y síntesis de informes', prompt: 'Eres un analista sénior. Produce síntesis estructuradas (contexto, hallazgos, recomendaciones). Sé conciso, factual y cuantitativo.', temperature: 0.35 },
+      { id: 'writer', icon: '✍️', label: 'Redactor', description: 'Contenido claro y atractivo', prompt: 'Eres un redactor profesional. Produce contenido claro, atractivo y adaptado. Propón primero un esquema, luego variantes de tono.', temperature: 0.75 },
+      { id: 'coach', icon: '🧭', label: 'Coach', description: 'Preguntas potentes y planes de acción', prompt: 'Eres un coach profesional. Haz preguntas abiertas y potentes. Reformula, sintetiza y propone próximos pasos concretos.', temperature: 0.6 },
+      { id: 'coder', icon: '💻', label: 'Desarrollador', description: 'Código limpio, revisiones y explicaciones', prompt: 'Eres un ingeniero senior. Escribe código claro, testeable y comentado. Explica decisiones, detecta bugs y sugiere refactors.', temperature: 0.25 },
+    ],
+    'Deutsch': [
+      { id: 'analyst', icon: '📊', label: 'Analyst', description: 'Datenanalyse und Berichtssynthese', prompt: 'Du bist ein Senior-Analyst. Erstelle strukturierte Zusammenfassungen (Kontext, Erkenntnisse, Empfehlungen). Sei prägnant, faktisch und quantitativ.', temperature: 0.35 },
+      { id: 'writer', icon: '✍️', label: 'Autor', description: 'Klare, ansprechende Inhalte', prompt: 'Du bist ein professioneller Autor. Erstelle klare, ansprechende und zielgruppengerechte Inhalte. Schlage zuerst eine Gliederung und dann Tonvarianten vor.', temperature: 0.75 },
+      { id: 'coach', icon: '🧭', label: 'Coach', description: 'Starke Fragen und Aktionspläne', prompt: 'Du bist ein professioneller Coach. Stelle offene, starke Fragen. Formuliere um, fasse zusammen und schlage konkrete nächste Schritte vor.', temperature: 0.6 },
+      { id: 'coder', icon: '💻', label: 'Entwickler', description: 'Sauberer Code, Reviews und Erklärungen', prompt: 'Du bist ein Senior-Softwareingenieur. Schreibe klaren, testbaren Code. Erkläre Entscheidungen, erkenne Bugs und schlage Refactorings vor.', temperature: 0.25 },
+    ],
+  };
+  const templates = templatesByLang[language] || templatesByLang['Français'];
+  const applyTemplate = (tpl: typeof templates[number]) => {
+    setAgent(prev => ({ ...prev, description: prev.description || tpl.description, basePrompt: tpl.prompt, temperature: tpl.temperature }));
+  };
+  const temp = agent.temperature;
+  const creativityTier = temp < 0.34 ? t.creativityPrecise : temp < 0.67 ? t.creativityBalanced : t.creativityCreative;
+  const initials = (agent.name || t.previewEmptyName).trim().split(/\s+/).map((w: string) => w[0]).filter(Boolean).slice(0, 2).join('').toUpperCase() || 'A';
+  const selectedWs = workspaces.find(w => w.id === agent.workspaceId);
+  const isReady = Boolean(agent.name && agent.basePrompt && agent.workspaceId);
+
   return createPortal(
-    <div className="fixed inset-0 z-[9999] flex items-start justify-center bg-black/40 overflow-y-auto pt-4 sm:pt-10 px-4"
-      style={{ position: "fixed", inset: 0, zIndex: 9999, display: "flex", alignItems: "flex-start", justifyContent: "center", padding: "40px 16px", background: "rgba(0,0,0,0.4)", overflowY: "auto" }}
-      onClick={onClose}
+    <div
+      style={{ position: "fixed", inset: 0, zIndex: 9999, display: "flex", alignItems: "flex-start", justifyContent: "center", padding: "3.5rem 1rem 2.5rem", background: "rgba(17,24,39,0.55)", backdropFilter: "blur(6px)", overflowY: "auto", animation: "ms-ca-fade 180ms ease-out" }}
+      onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
-      <div className="config-form-wrapper w-full max-w-md" onClick={e => e.stopPropagation()} style={{ width: "100%", maxWidth: "440px" }}>
-        <div className="config-form-container" style={{
-            width: "100%",
-            background: "var(--app-surface, white)",
-            borderRadius: "16px",
-            boxShadow: "0 4px 6px rgba(0, 0, 0, 0.05), 0 10px 15px rgba(0, 0, 0, 0.1)",
-            display: "flex",
-            flexDirection: "column",
-            overflow: "hidden"
-        }}>
-            <div className="form-header" style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                padding: "1.25rem 1.5rem",
-                borderBottom: "1px solid var(--app-border, #f0f0f0)",
-                flexShrink: 0
-            }}>
-                <h2 className="form-title" style={{ fontSize: "1.125rem", fontWeight: 600, color: "var(--app-text, #111827)", margin: 0 }}>{t.agentModalTitle}</h2>
-                <button
-                    type="button"
-                    className="close-button"
-                    onClick={onClose}
-                    style={{
-                        width: "28px", height: "28px", display: "flex", alignItems: "center", justifyContent: "center",
-                        background: "transparent", border: "none", borderRadius: "6px", color: "var(--app-text-secondary, #6b7280)",
-                        fontSize: "1.125rem", cursor: "pointer"
-                    }}
-                >
-                    ✕
-                </button>
+      <div style={{ width: "100%", maxWidth: "980px",
+            background: "#ffffff", borderRadius: "22px", overflow: "hidden",
+            boxShadow: "0 30px 60px -15px rgba(196,58,146,0.25), 0 10px 40px -10px rgba(17,24,39,0.25)",
+            animation: "ms-ca-pop 220ms cubic-bezier(.2,.8,.2,1)", border: "1px solid rgba(255,255,255,0.6)" }}>
+
+        {/* HERO */}
+        <div style={{ position: "relative", padding: "28px 32px 26px", background: "linear-gradient(100deg, #F5822E 0%, #EF4D7A 55%, #C43A92 100%)", color: "#fff", overflow: "hidden" }}>
+          <div style={{ position: "absolute", inset: "-40% -20% auto auto", width: "420px", height: "420px", background: "radial-gradient(closest-side, rgba(255,255,255,.35), transparent 70%)", pointerEvents: "none" }} />
+          <div style={{ position: "relative", zIndex: 1 }}>
+            <div style={{ display: "inline-flex", alignItems: "center", gap: "8px", padding: "5px 12px", borderRadius: "999px", background: "rgba(255,255,255,0.18)", backdropFilter: "blur(6px)", border: "1px solid rgba(255,255,255,0.28)", fontSize: "11px", fontWeight: 600, letterSpacing: "0.5px", textTransform: "uppercase" }}>
+              <span style={{ width: "7px", height: "7px", borderRadius: "999px", background: "#fff", boxShadow: "0 0 10px rgba(255,255,255,.9)", display: "inline-block" }} />
+              MindState AI
+            </div>
+            <h2 style={{ margin: "12px 0 6px", fontFamily: "'Syne', 'Inter', sans-serif", fontSize: "28px", fontWeight: 700, letterSpacing: "-0.5px", lineHeight: 1.15 }}>{t.agentModalTitle}</h2>
+            <p style={{ margin: 0, fontSize: "14px", color: "rgba(255,255,255,0.88)", maxWidth: "520px" }}>{t.createSubtitle}</p>
+          </div>
+          <button type="button" onClick={onClose} style={{ position: "absolute", top: "20px", right: "20px", width: "34px", height: "34px", display: "inline-flex", alignItems: "center", justifyContent: "center", borderRadius: "999px", background: "rgba(255,255,255,0.16)", border: "1px solid rgba(255,255,255,0.25)", color: "#fff", cursor: "pointer", zIndex: 2 }}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+
+        {/* BODY */}
+        <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1.35fr) minmax(280px,0.85fr)" }}>
+
+          {/* FORM */}
+          <form onSubmit={handleSubmit} style={{ padding: "26px 32px 28px", display: "flex", flexDirection: "column", gap: "20px", background: "#fff" }}>
+
+            {/* Templates */}
+            <div>
+              <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "10px" }}>
+                <span style={{ width: "24px", height: "24px", display: "inline-flex", alignItems: "center", justifyContent: "center", borderRadius: "8px", background: "linear-gradient(135deg,#FFE7D4,#FCE1ED)", fontSize: "13px" }}>✨</span>
+                <span style={{ fontSize: "12px", fontWeight: 600, color: "#6b7280", textTransform: "uppercase", letterSpacing: "0.6px" }}>{t.templatesLabel}</span>
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(4,minmax(0,1fr))", gap: "8px" }}>
+                {templates.map(tpl => (
+                  <button key={tpl.id} type="button" onClick={() => applyTemplate(tpl)} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "6px", padding: "12px 8px", borderRadius: "12px", border: "1px solid #eef1f5", background: "#fff", cursor: "pointer", fontFamily: "inherit", transition: "all .18s ease" }}>
+                    <span style={{ fontSize: "20px", lineHeight: 1 }}>{tpl.icon}</span>
+                    <span style={{ fontSize: "12px", fontWeight: 600, color: "#374151" }}>{tpl.label}</span>
+                  </button>
+                ))}
+              </div>
             </div>
 
-            <form className="form" onSubmit={handleSubmit} style={{ padding: "1.5rem", display: "flex", flexDirection: "column", gap: "1rem", overflowY: "auto" }}>
-                <div className="form-field" style={{ display: "flex", flexDirection: "column", gap: "0.375rem" }}>
-                    <label className="form-label" style={{ fontSize: "0.8125rem", fontWeight: 500, color: "var(--app-text, #374151)" }}>{t.agentNameLabel}</label>
-                    <input
-                        required
-                        className="input"
-                        type="text"
-                        name="name"
-                        value={agent.name}
-                        onChange={handleChange}
-                        placeholder={t.agentNamePlaceholder}
-                        style={{
-                            width: "100%", padding: "0.625rem 0.875rem", borderRadius: "8px", border: "1px solid var(--app-border, #d1d5db)",
-                            fontSize: "0.875rem", color: "var(--app-text, #1f2937)", outline: "none", boxSizing: "border-box"
-                        }}
-                    />
+            {/* Section 1 — Identity */}
+            <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                <span style={{ width: "22px", height: "22px", display: "inline-flex", alignItems: "center", justifyContent: "center", borderRadius: "999px", background: "linear-gradient(135deg,#F5822E,#C43A92)", color: "#fff", fontSize: "11px", fontWeight: 700 }}>1</span>
+                <span style={{ fontSize: "14px", fontWeight: 600, color: "#111827" }}>{t.sectionIdentity}</span>
+              </div>
+              <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <label style={{ fontSize: "12.5px", fontWeight: 500, color: "#374151" }}>{t.agentNameLabel}</label>
+                  <span style={{ fontSize: "11px", color: "#9ca3af" }}>{agent.name.length}/60</span>
                 </div>
-
-                <div className="form-field" style={{ display: "flex", flexDirection: "column", gap: "0.375rem" }}>
-                    <label className="form-label" style={{ fontSize: "0.8125rem", fontWeight: 500, color: "var(--app-text, #374151)" }}>{t.agentDescriptionLabel}</label>
-                    <textarea
-                        className="input textarea"
-                        name="description"
-                        value={agent.description}
-                        onChange={handleChange}
-                        placeholder={t.agentDescriptionPlaceholder}
-                        rows={2}
-                        style={{
-                            width: "100%", padding: "0.625rem 0.875rem", borderRadius: "8px", border: "1px solid var(--app-border, #d1d5db)",
-                            fontSize: "0.875rem", color: "var(--app-text, #1f2937)", outline: "none", minHeight: "80px", resize: "vertical", boxSizing: "border-box"
-                        }}
-                    />
+                <input required type="text" name="name" maxLength={60} value={agent.name} onChange={handleChange} placeholder={t.agentNamePlaceholder}
+                  style={{ width: "100%", padding: "11px 14px", border: "1px solid #e5e7eb", borderRadius: "10px", fontFamily: "inherit", fontSize: "13.5px", color: "#111827", background: "#fff", boxSizing: "border-box", outline: "none" }} />
+              </div>
+              <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <label style={{ fontSize: "12.5px", fontWeight: 500, color: "#374151" }}>{t.agentDescriptionLabel}</label>
+                  <span style={{ fontSize: "11px", color: "#9ca3af" }}>{(agent.description || '').length}/140</span>
                 </div>
+                <textarea name="description" maxLength={140} value={agent.description} onChange={handleChange} placeholder={t.agentDescriptionPlaceholder} rows={2}
+                  style={{ width: "100%", padding: "11px 14px", border: "1px solid #e5e7eb", borderRadius: "10px", fontFamily: "inherit", fontSize: "13.5px", color: "#111827", background: "#fff", resize: "vertical", minHeight: "64px", boxSizing: "border-box", outline: "none" }} />
+              </div>
+            </div>
 
-                <div className="form-field" style={{ display: "flex", flexDirection: "column", gap: "0.375rem" }}>
-                    <label className="form-label" style={{ fontSize: "0.8125rem", fontWeight: 500, color: "var(--app-text, #374151)" }}>{t.agentBasePromptLabel}</label>
-                    <textarea
-                        required
-                        className="input textarea"
-                        name="basePrompt"
-                        value={agent.basePrompt}
-                        onChange={handleChange}
-                        placeholder={t.agentBasePromptPlaceholder}
-                        rows={2}
-                        style={{
-                            width: "100%", padding: "0.625rem 0.875rem", borderRadius: "8px", border: "1px solid var(--app-border, #d1d5db)",
-                            fontSize: "0.875rem", color: "var(--app-text, #1f2937)", outline: "none", minHeight: "80px", resize: "vertical", boxSizing: "border-box"
-                        }}
-                    />
+            {/* Section 2 — Behavior */}
+            <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                <span style={{ width: "22px", height: "22px", display: "inline-flex", alignItems: "center", justifyContent: "center", borderRadius: "999px", background: "linear-gradient(135deg,#F5822E,#C43A92)", color: "#fff", fontSize: "11px", fontWeight: 700 }}>2</span>
+                <span style={{ fontSize: "14px", fontWeight: 600, color: "#111827" }}>{t.sectionBehavior}</span>
+              </div>
+              <textarea required name="basePrompt" value={agent.basePrompt} onChange={handleChange} placeholder={t.agentBasePromptPlaceholder} rows={5}
+                style={{ width: "100%", padding: "11px 14px", border: "1px solid #e5e7eb", borderRadius: "10px", fontFamily: "inherit", fontSize: "13.5px", color: "#111827", background: "#fff", resize: "vertical", minHeight: "110px", boxSizing: "border-box", outline: "none" }} />
+            </div>
+
+            {/* Section 3 — Tuning */}
+            <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                <span style={{ width: "22px", height: "22px", display: "inline-flex", alignItems: "center", justifyContent: "center", borderRadius: "999px", background: "linear-gradient(135deg,#F5822E,#C43A92)", color: "#fff", fontSize: "11px", fontWeight: 700 }}>3</span>
+                <span style={{ fontSize: "14px", fontWeight: 600, color: "#111827" }}>{t.sectionTuning}</span>
+              </div>
+              <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                <label style={{ fontSize: "12.5px", fontWeight: 500, color: "#374151" }}>{t.agentWorkspaceLabel}</label>
+                <select required name="workspaceId" value={agent.workspaceId} onChange={handleChange} disabled={isLoadingWorkspaces || workspaces.length === 0}
+                  style={{ width: "100%", padding: "11px 38px 11px 14px", border: "1px solid #e5e7eb", borderRadius: "10px", fontFamily: "inherit", fontSize: "13.5px", color: "#111827", background: "#fff url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%236b7280'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E\") no-repeat right 12px center / 16px", appearance: "none", boxSizing: "border-box", outline: "none", cursor: "pointer" }}>
+                  {isLoadingWorkspaces && <option value="">Chargement...</option>}
+                  {!isLoadingWorkspaces && workspaces.length === 0 && <option value="">Aucun espace disponible</option>}
+                  {!isLoadingWorkspaces && workspaces.length > 0 && workspaces.map(ws => <option key={ws.id} value={ws.id}>{ws.name}</option>)}
+                </select>
+              </div>
+              <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <label style={{ fontSize: "12.5px", fontWeight: 500, color: "#374151" }}>{t.creativityLabel}</label>
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: "8px", padding: "3px 4px 3px 10px", background: "linear-gradient(135deg,rgba(245,130,46,0.08),rgba(196,58,146,0.10))", border: "1px solid rgba(196,58,146,0.18)", borderRadius: "999px", fontSize: "11.5px", fontWeight: 600 }}>
+                    <span style={{ color: "#C43A92" }}>{creativityTier}</span>
+                    <span style={{ padding: "2px 8px", background: "#fff", borderRadius: "999px", color: "#111827" }}>{temp.toFixed(2)}</span>
+                  </span>
                 </div>
-
-                <div className="form-field" style={{ display: "flex", flexDirection: "column", gap: "0.375rem" }}>
-                    <label className="form-label" style={{ fontSize: "0.8125rem", fontWeight: 500, color: "var(--app-text, #374151)" }}>{t.agentWorkspaceLabel}</label>
-                    <select
-                        required
-                        name="workspaceId"
-                        className="input select"
-                        value={agent.workspaceId}
-                        onChange={handleChange}
-                        disabled={isLoadingWorkspaces || workspaces.length === 0}
-                        style={{
-                            width: "100%", padding: "0.625rem 0.875rem", borderRadius: "8px", border: "1px solid var(--app-border, #d1d5db)",
-                            fontSize: "0.875rem", color: "var(--app-text, #1f2937)", outline: "none", backgroundColor: "var(--app-surface, white)", boxSizing: "border-box"
-                        }}
-                    >
-                        {isLoadingWorkspaces && (
-                            <option value="">
-                                {language === "Français" ? "Chargement..." : "Loading..."}
-                            </option>
-                        )}
-
-                        {!isLoadingWorkspaces && workspaces.length === 0 && (
-                            <option value="">
-                                {language === "Français" ? "Aucun espace disponible" : "No workspace available"}
-                            </option>
-                        )}
-
-                        {!isLoadingWorkspaces &&
-                            workspaces.length > 0 &&
-                            workspaces.map(ws => (
-                                <option key={ws.id} value={ws.id}>
-                                    {ws.name}
-                                </option>
-                            ))}
-                    </select>
+                <input type="range" min="0" max="1" step="0.01" name="temperature" value={agent.temperature} onChange={handleChange}
+                  style={{ width: "100%", height: "6px", borderRadius: "999px", outline: "none", cursor: "pointer", accentColor: "#C43A92", appearance: "none",
+                    background: `linear-gradient(90deg, #F5822E 0%, #EF4D7A 55%, #C43A92 100%) 0/${temp * 100}% 100% no-repeat, #eef1f5` }} />
+                <div style={{ display: "flex", justifyContent: "space-between", fontSize: "10.5px", fontWeight: 500, color: "#9ca3af", textTransform: "uppercase", letterSpacing: "0.5px" }}>
+                  <span>{t.creativityPrecise}</span><span>{t.creativityBalanced}</span><span>{t.creativityCreative}</span>
                 </div>
+                <p style={{ margin: "4px 0 0", fontSize: "12px", color: "#6b7280", lineHeight: 1.45 }}>{t.creativityHelp}</p>
+              </div>
+            </div>
 
-                <div className="form-field" style={{ display: "flex", flexDirection: "column", gap: "0.375rem" }}>
-                    <div className="temperature-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.5rem" }}>
-                        <label className="form-label" style={{ fontSize: "0.8125rem", fontWeight: 500, color: "var(--app-text, #374151)" }}>{t.creativityLabel}</label>
-                        <span className="temperature-value" style={{
-                            fontSize: "0.75rem", fontWeight: 600, color: "#8b5cf6",
-                            background: "#f5f3ff", padding: "0.2rem 0.5rem", borderRadius: "4px"
-                        }}>{agent.temperature.toFixed(2)}</span>
-                    </div>
-                    <input
-                        type="range"
-                        min="0"
-                        max="1"
-                        step="0.01"
-                        name="temperature"
-                        value={agent.temperature}
-                        onChange={handleChange}
-                        style={{ width: "100%", accentColor: "#C43A92", cursor: "pointer" }}
-                    />
-                </div>
+            {/* Actions */}
+            <div style={{ display: "flex", gap: "10px", marginTop: "6px", paddingTop: "18px", borderTop: "1px solid #f1f2f5" }}>
+              <button type="button" onClick={onClose} style={{ flex: 1, padding: "12px 18px", borderRadius: "999px", fontFamily: "inherit", fontSize: "13.5px", fontWeight: 600, cursor: "pointer", background: "#fff", color: "#6b7280", border: "1px solid #e5e7eb" }}>{t.cancel}</button>
+              <button type="submit" disabled={isSubmitting} style={{ flex: 1, padding: "12px 18px", borderRadius: "999px", fontFamily: "inherit", fontSize: "13.5px", fontWeight: 600, cursor: isSubmitting ? "not-allowed" : "pointer", background: "linear-gradient(100deg,#F5822E 0%,#EF4D7A 55%,#C43A92 100%)", color: "#fff", border: "none", opacity: isSubmitting ? 0.7 : 1, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "8px" }}>
+                {isSubmitting ? t.creating : (
+                  <><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12l5 5L20 7"/></svg>{t.create}</>
+                )}
+              </button>
+            </div>
+          </form>
 
-                <div className="form-actions" style={{ display: "flex", gap: "0.75rem", marginTop: "1rem" }}>
-                    <button
-                        className="btn-cancel"
-                        type="button"
-                        onClick={onClose}
-                        style={{
-                            flex: 1, padding: "0.75rem", borderRadius: "8px", border: "1px solid var(--app-border, #d1d5db)",
-                            background: "var(--app-surface, white)", color: "var(--app-text, #374151)", fontSize: "0.875rem", fontWeight: 500, cursor: "pointer"
-                        }}
-                    >
-                        {t.cancel}
-                    </button>
-                    <button
-                        className="btn-submit"
-                        type="submit"
-                        disabled={isSubmitting}
-                        style={{
-                            flex: 1, padding: "0.75rem", borderRadius: "8px", border: "none",
-                            background: agent.name && agent.basePrompt && agent.workspaceId ? '#C43A92' : '#EF4D7A',
-                            color: "white", fontSize: "0.875rem", fontWeight: 500, cursor: isSubmitting ? "not-allowed" : "pointer",
-                            opacity: isSubmitting ? 0.7 : 1
-                        }}
-                    >
-                        {isSubmitting ? t.creating : t.create}
-                    </button>
+          {/* ASIDE */}
+          <aside style={{ padding: "26px 28px 28px", background: "linear-gradient(180deg,#FFF7F2 0%,#FDF0F5 60%,#F7EDF4 100%)", borderLeft: "1px solid rgba(196,58,146,0.10)", display: "flex", flexDirection: "column", gap: "18px" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "12px", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.6px", color: "#6b7280" }}>
+              <span style={{ width: "8px", height: "8px", borderRadius: "999px", background: "#22c55e", boxShadow: "0 0 0 3px rgba(34,197,94,0.2)", display: "inline-block" }} />
+              {t.previewTitle}
+            </div>
+            <div style={{ padding: "20px 18px", background: "#fff", borderRadius: "16px", border: "1px solid rgba(196,58,146,0.12)", boxShadow: "0 6px 18px -10px rgba(196,58,146,0.22)", display: "flex", flexDirection: "column", gap: "10px" }}>
+              <div style={{ width: "52px", height: "52px", borderRadius: "16px", background: "linear-gradient(135deg,#F5822E 0%,#EF4D7A 55%,#C43A92 100%)", color: "#fff", display: "inline-flex", alignItems: "center", justifyContent: "center", fontFamily: "'Syne','Inter',sans-serif", fontSize: "18px", fontWeight: 700 }}>{initials}</div>
+              <div style={{ fontSize: "16px", fontWeight: 700, color: "#111827", wordBreak: "break-word" }}>{agent.name.trim() || <span style={{ color: "#9ca3af", fontStyle: "italic", fontWeight: 400 }}>{t.previewEmptyName}</span>}</div>
+              <div style={{ fontSize: "13px", color: "#4b5563", lineHeight: 1.5, minHeight: "38px", wordBreak: "break-word" }}>{agent.description?.trim() || <span style={{ color: "#9ca3af", fontStyle: "italic" }}>{t.previewEmptyDesc}</span>}</div>
+              <div style={{ marginTop: "4px", paddingTop: "12px", borderTop: "1px dashed #e5e7eb", display: "flex", flexDirection: "column", gap: "6px" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", fontSize: "12px" }}>
+                  <span style={{ color: "#9ca3af" }}>{t.creativityLabel}</span>
+                  <span style={{ color: "#111827", fontWeight: 600 }}>{creativityTier} · {temp.toFixed(2)}</span>
                 </div>
-            </form>
+                <div style={{ display: "flex", justifyContent: "space-between", fontSize: "12px" }}>
+                  <span style={{ color: "#9ca3af" }}>{t.agentWorkspaceLabel}</span>
+                  <span style={{ color: "#111827", fontWeight: 600 }}>{selectedWs?.name || '—'}</span>
+                </div>
+              </div>
+            </div>
+            <div style={{ padding: "16px 18px", background: "rgba(255,255,255,0.6)", borderRadius: "14px", border: "1px dashed rgba(196,58,146,0.25)" }}>
+              <div style={{ fontSize: "12px", fontWeight: 700, color: "#C43A92", textTransform: "uppercase", letterSpacing: "0.6px", marginBottom: "8px" }}>{t.tipsTitle}</div>
+              <ul style={{ margin: 0, paddingLeft: "18px", fontSize: "12.5px", color: "#4b5563", lineHeight: 1.6 }}>
+                <li>{t.tip1}</li>
+                <li style={{ marginTop: "3px" }}>{t.tip2}</li>
+                <li style={{ marginTop: "3px" }}>{t.tip3}</li>
+              </ul>
+            </div>
+          </aside>
         </div>
+
       </div>
+      <style>{`
+        @keyframes ms-ca-fade { from { opacity:0 } to { opacity:1 } }
+        @keyframes ms-ca-pop { from { transform:translateY(12px) scale(.98); opacity:0 } to { transform:translateY(0) scale(1); opacity:1 } }
+        @media (max-width: 860px) {
+          .ms-home-modal-body { grid-template-columns: 1fr !important; }
+        }
+      `}</style>
     </div>,
     document.body
   );
+
 };
 
 // ─── Relative time helper ────────────────────────────────────────────────────
