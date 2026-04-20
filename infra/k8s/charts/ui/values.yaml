@@ -2,7 +2,7 @@ replicaCount: 1
 
 image:
   repository: ghcr.io/mindstateai/ui
-  tag: sha-925bdb3
+  tag: sha-ff02d4b
   pullPolicy: Always
 
 imagePullSecrets:
