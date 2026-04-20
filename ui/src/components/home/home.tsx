@@ -22,7 +22,7 @@ import slackIcon from "/icons/slack.png";
 import outlookIcon from "/icons/outlook.png";
 import sharepointIcon from "/icons/sharepoint.png";
 import { FileIcon } from "@untitledui/file-icons";
-import { Rocket, Mail, NotebookPen, GitPullRequest, BarChart3 } from "lucide-react";
+import { Rocket, Mail, NotebookPen, GitPullRequest, BarChart3, X, Sparkles, PenLine, Compass, Code2, Lightbulb, Check, Loader2, Eye } from "lucide-react";
 
 // ─── Quick action icon map ───────────────────────────────────────────────────
 const quickActionIcons: Record<string, { Icon: React.ComponentType<{ size?: number; strokeWidth?: number }>; color: string; bg: string }> = {
@@ -731,30 +731,37 @@ const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
 
   if (!isOpen) return null;
 
-  const templatesByLang: Record<string, Array<{ id: string; icon: string; label: string; description: string; prompt: string; temperature: number }>> = {
+  type TplIconId = 'analyst' | 'writer' | 'coach' | 'coder';
+  const TPL_ICONS: Record<TplIconId, React.ComponentType<{ size?: number; strokeWidth?: number }>> = {
+    analyst: BarChart3,
+    writer: PenLine,
+    coach: Compass,
+    coder: Code2,
+  };
+  const templatesByLang: Record<string, Array<{ id: TplIconId; label: string; description: string; prompt: string; temperature: number }>> = {
     'Français': [
-      { id: 'analyst', icon: '📊', label: 'Analyste', description: 'Analyse de données et synthèse de rapports', prompt: 'Tu es un analyste senior. Tu produis des synthèses structurées (contexte, constats, recommandations) à partir de données ou documents. Sois concis, factuel et chiffré.', temperature: 0.35 },
-      { id: 'writer', icon: '✍️', label: 'Rédacteur', description: 'Rédaction de contenus clairs et engageants', prompt: "Tu es un rédacteur professionnel. Tu écris des contenus clairs, engageants et adaptés à l'audience. Propose toujours un plan avant de rédiger, puis des variantes de ton.", temperature: 0.75 },
-      { id: 'coach', icon: '🧭', label: 'Coach', description: 'Accompagnement et questions puissantes', prompt: "Tu es un coach professionnel. Tu poses des questions ouvertes et puissantes pour faire émerger la réflexion. Reformule, synthétise et propose des pistes d'action concrètes.", temperature: 0.6 },
-      { id: 'coder', icon: '💻', label: 'Développeur', description: 'Code propre, revues et explications techniques', prompt: 'Tu es un ingénieur logiciel senior. Tu écris du code clair, testable et commenté. Explique tes choix, détecte les bugs et propose des refactors. Réponds en blocs de code formatés.', temperature: 0.25 },
+      { id: 'analyst', label: 'Analyste', description: 'Analyse de données et synthèse de rapports', prompt: 'Tu es un analyste senior. Tu produis des synthèses structurées (contexte, constats, recommandations) à partir de données ou documents. Sois concis, factuel et chiffré.', temperature: 0.35 },
+      { id: 'writer', label: 'Rédacteur', description: 'Rédaction de contenus clairs et engageants', prompt: "Tu es un rédacteur professionnel. Tu écris des contenus clairs, engageants et adaptés à l'audience. Propose toujours un plan avant de rédiger, puis des variantes de ton.", temperature: 0.75 },
+      { id: 'coach', label: 'Coach', description: 'Accompagnement et questions puissantes', prompt: "Tu es un coach professionnel. Tu poses des questions ouvertes et puissantes pour faire émerger la réflexion. Reformule, synthétise et propose des pistes d'action concrètes.", temperature: 0.6 },
+      { id: 'coder', label: 'Développeur', description: 'Code propre, revues et explications techniques', prompt: 'Tu es un ingénieur logiciel senior. Tu écris du code clair, testable et commenté. Explique tes choix, détecte les bugs et propose des refactors. Réponds en blocs de code formatés.', temperature: 0.25 },
     ],
     'English': [
-      { id: 'analyst', icon: '📊', label: 'Analyst', description: 'Data analysis and report synthesis', prompt: 'You are a senior analyst. Produce structured summaries (context, findings, recommendations) from data or documents. Be concise, factual and quantitative.', temperature: 0.35 },
-      { id: 'writer', icon: '✍️', label: 'Writer', description: 'Clear, engaging copy for any audience', prompt: 'You are a professional writer. Produce clear, engaging content tailored to the audience. Always propose an outline first, then tone variants.', temperature: 0.75 },
-      { id: 'coach', icon: '🧭', label: 'Coach', description: 'Powerful questioning and action plans', prompt: 'You are a professional coach. Ask open, powerful questions to surface insight. Reformulate, summarize and propose concrete next steps.', temperature: 0.6 },
-      { id: 'coder', icon: '💻', label: 'Developer', description: 'Clean code, reviews and technical explanations', prompt: 'You are a senior software engineer. Write clear, testable and commented code. Explain decisions, spot bugs and suggest refactors. Answer in formatted code blocks.', temperature: 0.25 },
+      { id: 'analyst', label: 'Analyst', description: 'Data analysis and report synthesis', prompt: 'You are a senior analyst. Produce structured summaries (context, findings, recommendations) from data or documents. Be concise, factual and quantitative.', temperature: 0.35 },
+      { id: 'writer', label: 'Writer', description: 'Clear, engaging copy for any audience', prompt: 'You are a professional writer. Produce clear, engaging content tailored to the audience. Always propose an outline first, then tone variants.', temperature: 0.75 },
+      { id: 'coach', label: 'Coach', description: 'Powerful questioning and action plans', prompt: 'You are a professional coach. Ask open, powerful questions to surface insight. Reformulate, summarize and propose concrete next steps.', temperature: 0.6 },
+      { id: 'coder', label: 'Developer', description: 'Clean code, reviews and technical explanations', prompt: 'You are a senior software engineer. Write clear, testable and commented code. Explain decisions, spot bugs and suggest refactors. Answer in formatted code blocks.', temperature: 0.25 },
     ],
     'Espagnol': [
-      { id: 'analyst', icon: '📊', label: 'Analista', description: 'Análisis de datos y síntesis de informes', prompt: 'Eres un analista sénior. Produce síntesis estructuradas (contexto, hallazgos, recomendaciones). Sé conciso, factual y cuantitativo.', temperature: 0.35 },
-      { id: 'writer', icon: '✍️', label: 'Redactor', description: 'Contenido claro y atractivo', prompt: 'Eres un redactor profesional. Produce contenido claro, atractivo y adaptado. Propón primero un esquema, luego variantes de tono.', temperature: 0.75 },
-      { id: 'coach', icon: '🧭', label: 'Coach', description: 'Preguntas potentes y planes de acción', prompt: 'Eres un coach profesional. Haz preguntas abiertas y potentes. Reformula, sintetiza y propone próximos pasos concretos.', temperature: 0.6 },
-      { id: 'coder', icon: '💻', label: 'Desarrollador', description: 'Código limpio, revisiones y explicaciones', prompt: 'Eres un ingeniero senior. Escribe código claro, testeable y comentado. Explica decisiones, detecta bugs y sugiere refactors.', temperature: 0.25 },
+      { id: 'analyst', label: 'Analista', description: 'Análisis de datos y síntesis de informes', prompt: 'Eres un analista sénior. Produce síntesis estructuradas (contexto, hallazgos, recomendaciones). Sé conciso, factual y cuantitativo.', temperature: 0.35 },
+      { id: 'writer', label: 'Redactor', description: 'Contenido claro y atractivo', prompt: 'Eres un redactor profesional. Produce contenido claro, atractivo y adaptado. Propón primero un esquema, luego variantes de tono.', temperature: 0.75 },
+      { id: 'coach', label: 'Coach', description: 'Preguntas potentes y planes de acción', prompt: 'Eres un coach profesional. Haz preguntas abiertas y potentes. Reformula, sintetiza y propone próximos pasos concretos.', temperature: 0.6 },
+      { id: 'coder', label: 'Desarrollador', description: 'Código limpio, revisiones y explicaciones', prompt: 'Eres un ingeniero senior. Escribe código claro, testeable y comentado. Explica decisiones, detecta bugs y sugiere refactors.', temperature: 0.25 },
     ],
     'Deutsch': [
-      { id: 'analyst', icon: '📊', label: 'Analyst', description: 'Datenanalyse und Berichtssynthese', prompt: 'Du bist ein Senior-Analyst. Erstelle strukturierte Zusammenfassungen (Kontext, Erkenntnisse, Empfehlungen). Sei prägnant, faktisch und quantitativ.', temperature: 0.35 },
-      { id: 'writer', icon: '✍️', label: 'Autor', description: 'Klare, ansprechende Inhalte', prompt: 'Du bist ein professioneller Autor. Erstelle klare, ansprechende und zielgruppengerechte Inhalte. Schlage zuerst eine Gliederung und dann Tonvarianten vor.', temperature: 0.75 },
-      { id: 'coach', icon: '🧭', label: 'Coach', description: 'Starke Fragen und Aktionspläne', prompt: 'Du bist ein professioneller Coach. Stelle offene, starke Fragen. Formuliere um, fasse zusammen und schlage konkrete nächste Schritte vor.', temperature: 0.6 },
-      { id: 'coder', icon: '💻', label: 'Entwickler', description: 'Sauberer Code, Reviews und Erklärungen', prompt: 'Du bist ein Senior-Softwareingenieur. Schreibe klaren, testbaren Code. Erkläre Entscheidungen, erkenne Bugs und schlage Refactorings vor.', temperature: 0.25 },
+      { id: 'analyst', label: 'Analyst', description: 'Datenanalyse und Berichtssynthese', prompt: 'Du bist ein Senior-Analyst. Erstelle strukturierte Zusammenfassungen (Kontext, Erkenntnisse, Empfehlungen). Sei prägnant, faktisch und quantitativ.', temperature: 0.35 },
+      { id: 'writer', label: 'Autor', description: 'Klare, ansprechende Inhalte', prompt: 'Du bist ein professioneller Autor. Erstelle klare, ansprechende und zielgruppengerechte Inhalte. Schlage zuerst eine Gliederung und dann Tonvarianten vor.', temperature: 0.75 },
+      { id: 'coach', label: 'Coach', description: 'Starke Fragen und Aktionspläne', prompt: 'Du bist ein professioneller Coach. Stelle offene, starke Fragen. Formuliere um, fasse zusammen und schlage konkrete nächste Schritte vor.', temperature: 0.6 },
+      { id: 'coder', label: 'Entwickler', description: 'Sauberer Code, Reviews und Erklärungen', prompt: 'Du bist ein Senior-Softwareingenieur. Schreibe klaren, testbaren Code. Erkläre Entscheidungen, erkenne Bugs und schlage Refactorings vor.', temperature: 0.25 },
     ],
   };
   const templates = templatesByLang[language] || templatesByLang['Français'];
@@ -769,168 +776,452 @@ const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
 
   return createPortal(
     <div
-      style={{ position: "fixed", inset: 0, zIndex: 9999, display: "flex", alignItems: "flex-start", justifyContent: "center", padding: "3.5rem 1rem 2.5rem", background: "rgba(17,24,39,0.55)", backdropFilter: "blur(6px)", overflowY: "auto", animation: "ms-ca-fade 180ms ease-out" }}
+      className="ms-home-overlay"
       onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
-      <div style={{ width: "100%", maxWidth: "980px",
-            background: "#ffffff", borderRadius: "22px", overflow: "hidden",
-            boxShadow: "0 30px 60px -15px rgba(196,58,146,0.25), 0 10px 40px -10px rgba(17,24,39,0.25)",
-            animation: "ms-ca-pop 220ms cubic-bezier(.2,.8,.2,1)", border: "1px solid rgba(255,255,255,0.6)" }}>
+      <div className="ms-home-modal" role="dialog" aria-modal="true">
+        {/* Thin brand accent bar */}
+        <div className="ms-home-accent" aria-hidden="true" />
 
-        {/* HERO */}
-        <div style={{ position: "relative", padding: "28px 32px 26px", background: "linear-gradient(100deg, #F5822E 0%, #EF4D7A 55%, #C43A92 100%)", color: "#fff", overflow: "hidden" }}>
-          <div style={{ position: "absolute", inset: "-40% -20% auto auto", width: "420px", height: "420px", background: "radial-gradient(closest-side, rgba(255,255,255,.35), transparent 70%)", pointerEvents: "none" }} />
-          <div style={{ position: "relative", zIndex: 1 }}>
-            <div style={{ display: "inline-flex", alignItems: "center", gap: "8px", padding: "5px 12px", borderRadius: "999px", background: "rgba(255,255,255,0.18)", backdropFilter: "blur(6px)", border: "1px solid rgba(255,255,255,0.28)", fontSize: "11px", fontWeight: 600, letterSpacing: "0.5px", textTransform: "uppercase" }}>
-              <span style={{ width: "7px", height: "7px", borderRadius: "999px", background: "#fff", boxShadow: "0 0 10px rgba(255,255,255,.9)", display: "inline-block" }} />
-              MindState AI
+        {/* HEADER — ChatInterface grid */}
+        <div className="ms-home-header">
+          <div className="ms-home-header-left">
+            <div className="ms-home-brand">
+              <span className="ms-home-brand-dot" />
+              <span>MindState AI</span>
             </div>
-            <h2 style={{ margin: "12px 0 6px", fontFamily: "'Syne', 'Inter', sans-serif", fontSize: "28px", fontWeight: 700, letterSpacing: "-0.5px", lineHeight: 1.15 }}>{t.agentModalTitle}</h2>
-            <p style={{ margin: 0, fontSize: "14px", color: "rgba(255,255,255,0.88)", maxWidth: "520px" }}>{t.createSubtitle}</p>
           </div>
-          <button type="button" onClick={onClose} style={{ position: "absolute", top: "20px", right: "20px", width: "34px", height: "34px", display: "inline-flex", alignItems: "center", justifyContent: "center", borderRadius: "999px", background: "rgba(255,255,255,0.16)", border: "1px solid rgba(255,255,255,0.25)", color: "#fff", cursor: "pointer", zIndex: 2 }}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-          </button>
+          <div className="ms-home-header-center">
+            <h2 className="ms-home-header-title">{t.agentModalTitle}</h2>
+          </div>
+          <div className="ms-home-header-right">
+            <button type="button" className="ms-home-close" onClick={onClose} aria-label={t.cancel}>
+              <X size={18} strokeWidth={2} />
+            </button>
+          </div>
+        </div>
+
+        {/* SUBHEADER */}
+        <div className="ms-home-subheader">
+          <p className="ms-home-subtitle">{t.createSubtitle}</p>
         </div>
 
         {/* BODY */}
-        <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1.35fr) minmax(280px,0.85fr)" }}>
-
+        <div className="ms-home-body">
           {/* FORM */}
-          <form onSubmit={handleSubmit} style={{ padding: "26px 32px 28px", display: "flex", flexDirection: "column", gap: "20px", background: "#fff" }}>
-
+          <form onSubmit={handleSubmit} className="ms-home-form">
             {/* Templates */}
             <div>
-              <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "10px" }}>
-                <span style={{ width: "24px", height: "24px", display: "inline-flex", alignItems: "center", justifyContent: "center", borderRadius: "8px", background: "linear-gradient(135deg,#FFE7D4,#FCE1ED)", fontSize: "13px" }}>✨</span>
-                <span style={{ fontSize: "12px", fontWeight: 600, color: "#6b7280", textTransform: "uppercase", letterSpacing: "0.6px" }}>{t.templatesLabel}</span>
+              <div className="ms-home-templates-head">
+                <span className="ms-home-section-chip"><Sparkles size={13} strokeWidth={2.2} /></span>
+                <span className="ms-home-section-label">{t.templatesLabel}</span>
               </div>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(4,minmax(0,1fr))", gap: "8px" }}>
-                {templates.map(tpl => (
-                  <button key={tpl.id} type="button" onClick={() => applyTemplate(tpl)} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "6px", padding: "12px 8px", borderRadius: "12px", border: "1px solid #eef1f5", background: "#fff", cursor: "pointer", fontFamily: "inherit", transition: "all .18s ease" }}>
-                    <span style={{ fontSize: "20px", lineHeight: 1 }}>{tpl.icon}</span>
-                    <span style={{ fontSize: "12px", fontWeight: 600, color: "#374151" }}>{tpl.label}</span>
-                  </button>
-                ))}
+              <div className="ms-home-templates">
+                {templates.map(tpl => {
+                  const Icon = TPL_ICONS[tpl.id];
+                  return (
+                    <button key={tpl.id} type="button" onClick={() => applyTemplate(tpl)} className="ms-home-template">
+                      <span className="ms-home-template-icon"><Icon size={18} strokeWidth={1.8} /></span>
+                      <span className="ms-home-template-label">{tpl.label}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
             {/* Section 1 — Identity */}
-            <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                <span style={{ width: "22px", height: "22px", display: "inline-flex", alignItems: "center", justifyContent: "center", borderRadius: "999px", background: "linear-gradient(135deg,#F5822E,#C43A92)", color: "#fff", fontSize: "11px", fontWeight: 700 }}>1</span>
-                <span style={{ fontSize: "14px", fontWeight: 600, color: "#111827" }}>{t.sectionIdentity}</span>
+            <div className="ms-home-section">
+              <div className="ms-home-section-head">
+                <span className="ms-home-step">1</span>
+                <span className="ms-home-section-title">{t.sectionIdentity}</span>
               </div>
-              <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <label style={{ fontSize: "12.5px", fontWeight: 500, color: "#374151" }}>{t.agentNameLabel}</label>
-                  <span style={{ fontSize: "11px", color: "#9ca3af" }}>{agent.name.length}/60</span>
+              <div className="ms-home-field">
+                <div className="ms-home-field-head">
+                  <label className="ms-home-label">{t.agentNameLabel}</label>
+                  <span className="ms-home-counter">{agent.name.length}/60</span>
                 </div>
-                <input required type="text" name="name" maxLength={60} value={agent.name} onChange={handleChange} placeholder={t.agentNamePlaceholder}
-                  style={{ width: "100%", padding: "11px 14px", border: "1px solid #e5e7eb", borderRadius: "10px", fontFamily: "inherit", fontSize: "13.5px", color: "#111827", background: "#fff", boxSizing: "border-box", outline: "none" }} />
+                <input required type="text" name="name" maxLength={60} value={agent.name} onChange={handleChange} placeholder={t.agentNamePlaceholder} className="ms-home-input" />
               </div>
-              <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <label style={{ fontSize: "12.5px", fontWeight: 500, color: "#374151" }}>{t.agentDescriptionLabel}</label>
-                  <span style={{ fontSize: "11px", color: "#9ca3af" }}>{(agent.description || '').length}/140</span>
+              <div className="ms-home-field">
+                <div className="ms-home-field-head">
+                  <label className="ms-home-label">{t.agentDescriptionLabel}</label>
+                  <span className="ms-home-counter">{(agent.description || '').length}/140</span>
                 </div>
-                <textarea name="description" maxLength={140} value={agent.description} onChange={handleChange} placeholder={t.agentDescriptionPlaceholder} rows={2}
-                  style={{ width: "100%", padding: "11px 14px", border: "1px solid #e5e7eb", borderRadius: "10px", fontFamily: "inherit", fontSize: "13.5px", color: "#111827", background: "#fff", resize: "vertical", minHeight: "64px", boxSizing: "border-box", outline: "none" }} />
+                <textarea name="description" maxLength={140} value={agent.description} onChange={handleChange} placeholder={t.agentDescriptionPlaceholder} rows={2} className="ms-home-input ms-home-textarea" />
               </div>
             </div>
 
             {/* Section 2 — Behavior */}
-            <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                <span style={{ width: "22px", height: "22px", display: "inline-flex", alignItems: "center", justifyContent: "center", borderRadius: "999px", background: "linear-gradient(135deg,#F5822E,#C43A92)", color: "#fff", fontSize: "11px", fontWeight: 700 }}>2</span>
-                <span style={{ fontSize: "14px", fontWeight: 600, color: "#111827" }}>{t.sectionBehavior}</span>
+            <div className="ms-home-section">
+              <div className="ms-home-section-head">
+                <span className="ms-home-step">2</span>
+                <span className="ms-home-section-title">{t.sectionBehavior}</span>
               </div>
-              <textarea required name="basePrompt" value={agent.basePrompt} onChange={handleChange} placeholder={t.agentBasePromptPlaceholder} rows={5}
-                style={{ width: "100%", padding: "11px 14px", border: "1px solid #e5e7eb", borderRadius: "10px", fontFamily: "inherit", fontSize: "13.5px", color: "#111827", background: "#fff", resize: "vertical", minHeight: "110px", boxSizing: "border-box", outline: "none" }} />
+              <textarea required name="basePrompt" value={agent.basePrompt} onChange={handleChange} placeholder={t.agentBasePromptPlaceholder} rows={5} className="ms-home-input ms-home-textarea-lg" />
             </div>
 
             {/* Section 3 — Tuning */}
-            <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                <span style={{ width: "22px", height: "22px", display: "inline-flex", alignItems: "center", justifyContent: "center", borderRadius: "999px", background: "linear-gradient(135deg,#F5822E,#C43A92)", color: "#fff", fontSize: "11px", fontWeight: 700 }}>3</span>
-                <span style={{ fontSize: "14px", fontWeight: 600, color: "#111827" }}>{t.sectionTuning}</span>
+            <div className="ms-home-section">
+              <div className="ms-home-section-head">
+                <span className="ms-home-step">3</span>
+                <span className="ms-home-section-title">{t.sectionTuning}</span>
               </div>
-              <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-                <label style={{ fontSize: "12.5px", fontWeight: 500, color: "#374151" }}>{t.agentWorkspaceLabel}</label>
-                <select required name="workspaceId" value={agent.workspaceId} onChange={handleChange} disabled={isLoadingWorkspaces || workspaces.length === 0}
-                  style={{ width: "100%", padding: "11px 38px 11px 14px", border: "1px solid #e5e7eb", borderRadius: "10px", fontFamily: "inherit", fontSize: "13.5px", color: "#111827", background: "#fff url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%236b7280'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E\") no-repeat right 12px center / 16px", appearance: "none", boxSizing: "border-box", outline: "none", cursor: "pointer" }}>
+              <div className="ms-home-field">
+                <label className="ms-home-label">{t.agentWorkspaceLabel}</label>
+                <select required name="workspaceId" value={agent.workspaceId} onChange={handleChange} disabled={isLoadingWorkspaces || workspaces.length === 0} className="ms-home-input ms-home-select">
                   {isLoadingWorkspaces && <option value="">Chargement...</option>}
                   {!isLoadingWorkspaces && workspaces.length === 0 && <option value="">Aucun espace disponible</option>}
                   {!isLoadingWorkspaces && workspaces.length > 0 && workspaces.map(ws => <option key={ws.id} value={ws.id}>{ws.name}</option>)}
                 </select>
               </div>
-              <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <label style={{ fontSize: "12.5px", fontWeight: 500, color: "#374151" }}>{t.creativityLabel}</label>
-                  <span style={{ display: "inline-flex", alignItems: "center", gap: "8px", padding: "3px 4px 3px 10px", background: "linear-gradient(135deg,rgba(245,130,46,0.08),rgba(196,58,146,0.10))", border: "1px solid rgba(196,58,146,0.18)", borderRadius: "999px", fontSize: "11.5px", fontWeight: 600 }}>
-                    <span style={{ color: "#C43A92" }}>{creativityTier}</span>
-                    <span style={{ padding: "2px 8px", background: "#fff", borderRadius: "999px", color: "#111827" }}>{temp.toFixed(2)}</span>
+              <div className="ms-home-field">
+                <div className="ms-home-field-head">
+                  <label className="ms-home-label">{t.creativityLabel}</label>
+                  <span className="ms-home-temp-pill">
+                    <span className="ms-home-temp-tier">{creativityTier}</span>
+                    <span className="ms-home-temp-value">{temp.toFixed(2)}</span>
                   </span>
                 </div>
-                <input type="range" min="0" max="1" step="0.01" name="temperature" value={agent.temperature} onChange={handleChange}
-                  style={{ width: "100%", height: "6px", borderRadius: "999px", outline: "none", cursor: "pointer", accentColor: "#C43A92", appearance: "none",
-                    background: `linear-gradient(90deg, #F5822E 0%, #EF4D7A 55%, #C43A92 100%) 0/${temp * 100}% 100% no-repeat, #eef1f5` }} />
-                <div style={{ display: "flex", justifyContent: "space-between", fontSize: "10.5px", fontWeight: 500, color: "#9ca3af", textTransform: "uppercase", letterSpacing: "0.5px" }}>
+                <input type="range" min="0" max="1" step="0.01" name="temperature" value={agent.temperature} onChange={handleChange} className="ms-home-slider"
+                  style={{ background: `linear-gradient(90deg, #F5822E 0%, #EF4D7A 55%, #C43A92 100%) 0/${temp * 100}% 100% no-repeat, #F0F0F0` }} />
+                <div className="ms-home-slider-marks">
                   <span>{t.creativityPrecise}</span><span>{t.creativityBalanced}</span><span>{t.creativityCreative}</span>
                 </div>
-                <p style={{ margin: "4px 0 0", fontSize: "12px", color: "#6b7280", lineHeight: 1.45 }}>{t.creativityHelp}</p>
+                <p className="ms-home-help">{t.creativityHelp}</p>
               </div>
             </div>
 
             {/* Actions */}
-            <div style={{ display: "flex", gap: "10px", marginTop: "6px", paddingTop: "18px", borderTop: "1px solid #f1f2f5" }}>
-              <button type="button" onClick={onClose} style={{ flex: 1, padding: "12px 18px", borderRadius: "999px", fontFamily: "inherit", fontSize: "13.5px", fontWeight: 600, cursor: "pointer", background: "#fff", color: "#6b7280", border: "1px solid #e5e7eb" }}>{t.cancel}</button>
-              <button type="submit" disabled={isSubmitting} style={{ flex: 1, padding: "12px 18px", borderRadius: "999px", fontFamily: "inherit", fontSize: "13.5px", fontWeight: 600, cursor: isSubmitting ? "not-allowed" : "pointer", background: "linear-gradient(100deg,#F5822E 0%,#EF4D7A 55%,#C43A92 100%)", color: "#fff", border: "none", opacity: isSubmitting ? 0.7 : 1, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "8px" }}>
-                {isSubmitting ? t.creating : (
-                  <><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12l5 5L20 7"/></svg>{t.create}</>
+            <div className="ms-home-actions">
+              <button type="button" onClick={onClose} className="ms-home-btn-cancel">{t.cancel}</button>
+              <button type="submit" disabled={isSubmitting} className="ms-home-btn-submit">
+                {isSubmitting ? (
+                  <><Loader2 size={15} className="ms-home-spin" />{t.creating}</>
+                ) : (
+                  <><Check size={15} strokeWidth={2.4} />{t.create}</>
                 )}
               </button>
             </div>
           </form>
 
           {/* ASIDE */}
-          <aside style={{ padding: "26px 28px 28px", background: "linear-gradient(180deg,#FFF7F2 0%,#FDF0F5 60%,#F7EDF4 100%)", borderLeft: "1px solid rgba(196,58,146,0.10)", display: "flex", flexDirection: "column", gap: "18px" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "12px", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.6px", color: "#6b7280" }}>
-              <span style={{ width: "8px", height: "8px", borderRadius: "999px", background: "#22c55e", boxShadow: "0 0 0 3px rgba(34,197,94,0.2)", display: "inline-block" }} />
-              {t.previewTitle}
+          <aside className="ms-home-aside">
+            <div className="ms-home-preview-head">
+              <Eye size={13} strokeWidth={2} />
+              <span>{t.previewTitle}</span>
             </div>
-            <div style={{ padding: "20px 18px", background: "#fff", borderRadius: "16px", border: "1px solid rgba(196,58,146,0.12)", boxShadow: "0 6px 18px -10px rgba(196,58,146,0.22)", display: "flex", flexDirection: "column", gap: "10px" }}>
-              <div style={{ width: "52px", height: "52px", borderRadius: "16px", background: "linear-gradient(135deg,#F5822E 0%,#EF4D7A 55%,#C43A92 100%)", color: "#fff", display: "inline-flex", alignItems: "center", justifyContent: "center", fontFamily: "'Syne','Inter',sans-serif", fontSize: "18px", fontWeight: 700 }}>{initials}</div>
-              <div style={{ fontSize: "16px", fontWeight: 700, color: "#111827", wordBreak: "break-word" }}>{agent.name.trim() || <span style={{ color: "#9ca3af", fontStyle: "italic", fontWeight: 400 }}>{t.previewEmptyName}</span>}</div>
-              <div style={{ fontSize: "13px", color: "#4b5563", lineHeight: 1.5, minHeight: "38px", wordBreak: "break-word" }}>{agent.description?.trim() || <span style={{ color: "#9ca3af", fontStyle: "italic" }}>{t.previewEmptyDesc}</span>}</div>
-              <div style={{ marginTop: "4px", paddingTop: "12px", borderTop: "1px dashed #e5e7eb", display: "flex", flexDirection: "column", gap: "6px" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", fontSize: "12px" }}>
-                  <span style={{ color: "#9ca3af" }}>{t.creativityLabel}</span>
-                  <span style={{ color: "#111827", fontWeight: 600 }}>{creativityTier} · {temp.toFixed(2)}</span>
+            <div className="ms-home-preview-card">
+              <div className="ms-home-preview-avatar">{initials}</div>
+              <div className="ms-home-preview-name">{agent.name.trim() || <span className="ms-home-muted">{t.previewEmptyName}</span>}</div>
+              <div className="ms-home-preview-desc">{agent.description?.trim() || <span className="ms-home-muted">{t.previewEmptyDesc}</span>}</div>
+              <div className="ms-home-preview-meta">
+                <div className="ms-home-meta-row">
+                  <span className="ms-home-meta-label">{t.creativityLabel}</span>
+                  <span className="ms-home-meta-value">{creativityTier} · {temp.toFixed(2)}</span>
                 </div>
-                <div style={{ display: "flex", justifyContent: "space-between", fontSize: "12px" }}>
-                  <span style={{ color: "#9ca3af" }}>{t.agentWorkspaceLabel}</span>
-                  <span style={{ color: "#111827", fontWeight: 600 }}>{selectedWs?.name || '—'}</span>
+                <div className="ms-home-meta-row">
+                  <span className="ms-home-meta-label">{t.agentWorkspaceLabel}</span>
+                  <span className="ms-home-meta-value">{selectedWs?.name || '—'}</span>
                 </div>
               </div>
             </div>
-            <div style={{ padding: "16px 18px", background: "rgba(255,255,255,0.6)", borderRadius: "14px", border: "1px dashed rgba(196,58,146,0.25)" }}>
-              <div style={{ fontSize: "12px", fontWeight: 700, color: "#C43A92", textTransform: "uppercase", letterSpacing: "0.6px", marginBottom: "8px" }}>{t.tipsTitle}</div>
-              <ul style={{ margin: 0, paddingLeft: "18px", fontSize: "12.5px", color: "#4b5563", lineHeight: 1.6 }}>
+            <div className="ms-home-tips">
+              <div className="ms-home-tips-title">
+                <Lightbulb size={13} strokeWidth={2} />
+                <span>{t.tipsTitle}</span>
+              </div>
+              <ul className="ms-home-tips-list">
                 <li>{t.tip1}</li>
-                <li style={{ marginTop: "3px" }}>{t.tip2}</li>
-                <li style={{ marginTop: "3px" }}>{t.tip3}</li>
+                <li>{t.tip2}</li>
+                <li>{t.tip3}</li>
               </ul>
             </div>
           </aside>
         </div>
-
       </div>
+
       <style>{`
-        @keyframes ms-ca-fade { from { opacity:0 } to { opacity:1 } }
-        @keyframes ms-ca-pop { from { transform:translateY(12px) scale(.98); opacity:0 } to { transform:translateY(0) scale(1); opacity:1 } }
+        .ms-home-overlay {
+          position: fixed; inset: 0; z-index: 9999;
+          display: flex; align-items: flex-start; justify-content: center;
+          padding: 3.5rem 1rem 2.5rem;
+          background: rgba(15, 23, 42, 0.45);
+          backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+          overflow-y: auto;
+          animation: ms-home-fade 180ms ease-out;
+          font-family: 'Inter', sans-serif;
+        }
+        @keyframes ms-home-fade { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes ms-home-pop {
+          from { transform: translateY(8px) scale(.99); opacity: 0; }
+          to { transform: translateY(0) scale(1); opacity: 1; }
+        }
+        .ms-home-modal {
+          width: 100%; max-width: 980px;
+          background: #ffffff; border-radius: 16px; overflow: hidden;
+          box-shadow: 0 20px 45px rgba(15, 23, 42, 0.12), 0 8px 24px rgba(15, 23, 42, 0.06);
+          border: 1px solid rgba(229, 229, 229, 0.85);
+          animation: ms-home-pop 220ms cubic-bezier(.2,.8,.2,1);
+        }
+        .ms-home-accent {
+          height: 3px;
+          background: linear-gradient(100deg, #F5822E 0%, #EF4D7A 55%, #C43A92 100%);
+        }
+        /* HEADER */
+        .ms-home-header {
+          display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+          padding: 14px 24px; border-bottom: 0.5px solid #D9D9D9; background: #fff;
+        }
+        .ms-home-header-left { justify-self: start; }
+        .ms-home-header-center { justify-self: center; }
+        .ms-home-header-right { justify-self: end; }
+        .ms-home-brand {
+          display: inline-flex; align-items: center; gap: 8px;
+          padding: 5px 12px 5px 10px; border-radius: 999px;
+          background: #FAFAFA; border: 1px solid rgba(229, 229, 229, 0.85);
+          font-size: 11px; font-weight: 600; letter-spacing: 0.04em; color: #595959;
+        }
+        .ms-home-brand-dot {
+          width: 7px; height: 7px; border-radius: 999px;
+          background: linear-gradient(135deg, #F5822E, #C43A92);
+          box-shadow: 0 0 0 3px rgba(196, 58, 146, 0.08);
+          animation: ms-home-pulse 2s ease-in-out infinite;
+        }
+        @keyframes ms-home-pulse {
+          0%, 100% { box-shadow: 0 0 0 3px rgba(196, 58, 146, 0.08); }
+          50%      { box-shadow: 0 0 0 6px rgba(196, 58, 146, 0.02); }
+        }
+        .ms-home-header-title {
+          margin: 0; color: #262626; font-size: 16px; font-weight: 600; line-height: 1.3;
+          font-family: 'Inter', sans-serif;
+        }
+        .ms-home-close {
+          width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center;
+          border-radius: 8px; background: transparent; border: 1px solid transparent;
+          color: #595959; cursor: pointer;
+          transition: background .15s ease, color .15s ease, border-color .15s ease;
+        }
+        .ms-home-close:hover { background: #F5F5F5; color: #262626; border-color: rgba(229, 229, 229, 0.85); }
+
+        /* SUBHEADER */
+        .ms-home-subheader {
+          padding: 14px 24px 18px; background: #FAFAFA; border-bottom: 0.5px solid #D9D9D9;
+        }
+        .ms-home-subtitle {
+          margin: 0; font-size: 13.5px; line-height: 1.5; color: #595959; max-width: 640px;
+        }
+
+        /* BODY */
+        .ms-home-body {
+          display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(280px, 0.85fr);
+          background: #FAFAFA;
+        }
+        .ms-home-form {
+          padding: 22px 24px 24px; display: flex; flex-direction: column; gap: 20px;
+          background: #FAFAFA;
+        }
+        .ms-home-aside {
+          padding: 22px 22px 24px; background: #fff; border-left: 0.5px solid #D9D9D9;
+          display: flex; flex-direction: column; gap: 16px;
+        }
+
+        /* Templates */
+        .ms-home-templates-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+        .ms-home-section-chip {
+          width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center;
+          border-radius: 7px; background: #fff; border: 1px solid rgba(229, 229, 229, 0.85); color: #C43A92;
+        }
+        .ms-home-section-label {
+          font-size: 11px; font-weight: 600; color: #8C8C8C;
+          text-transform: uppercase; letter-spacing: 0.08em;
+        }
+        .ms-home-templates {
+          display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px;
+        }
+        .ms-home-template {
+          display: flex; flex-direction: column; align-items: center; gap: 8px;
+          padding: 12px 8px; border-radius: 10px; border: 1px solid #E5E5E5;
+          background: #fff; cursor: pointer; font-family: 'Inter', sans-serif; color: #595959;
+          transition: border-color .15s ease, box-shadow .15s ease;
+        }
+        .ms-home-template:hover {
+          border-color: #7A1CEC;
+          box-shadow: 0 0 0 3px rgba(122, 28, 236, 0.08);
+          color: #262626;
+        }
+        .ms-home-template-icon {
+          width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center;
+          border-radius: 8px; background: #FAFAFA; color: #C43A92;
+        }
+        .ms-home-template:hover .ms-home-template-icon {
+          background: #F5F0FF; color: #7A1CEC;
+        }
+        .ms-home-template-label {
+          font-size: 12.5px; font-weight: 600; color: #262626;
+        }
+
+        /* Sections */
+        .ms-home-section {
+          display: flex; flex-direction: column; gap: 12px;
+          padding: 16px; background: #fff;
+          border: 1px solid rgba(229, 229, 229, 0.85); border-radius: 12px;
+        }
+        .ms-home-section-head { display: flex; align-items: center; gap: 10px; }
+        .ms-home-step {
+          width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center;
+          border-radius: 999px; background: linear-gradient(135deg, #F5822E, #C43A92);
+          color: #fff; font-size: 11px; font-weight: 700;
+        }
+        .ms-home-section-title { font-size: 14px; font-weight: 600; color: #262626; }
+
+        /* Fields */
+        .ms-home-field { display: flex; flex-direction: column; gap: 6px; }
+        .ms-home-field-head { display: flex; align-items: center; justify-content: space-between; }
+        .ms-home-label { font-size: 12.5px; font-weight: 500; color: #595959; }
+        .ms-home-counter { font-size: 11px; font-weight: 500; color: #8C8C8C; font-variant-numeric: tabular-nums; }
+        .ms-home-input {
+          width: 100%; padding: 10px 12px; border: 1px solid #E5E5E5; border-radius: 10px;
+          font-family: 'Inter', sans-serif; font-size: 14px; color: #262626; background: #fff;
+          transition: border-color .15s ease, box-shadow .15s ease;
+          box-sizing: border-box; line-height: 1.45; outline: none;
+        }
+        .ms-home-input::placeholder { color: #8C8C8C; }
+        .ms-home-input:focus {
+          border-color: #7A1CEC; box-shadow: 0 0 0 4px rgba(122, 28, 236, 0.1);
+        }
+        .ms-home-textarea { resize: vertical; min-height: 64px; max-height: 160px; }
+        .ms-home-textarea-lg { resize: vertical; min-height: 110px; max-height: 220px; }
+        .ms-home-select {
+          cursor: pointer; appearance: none; -webkit-appearance: none;
+          background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%236b7280'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
+          background-repeat: no-repeat; background-position: right 12px center; background-size: 16px;
+          padding-right: 38px;
+        }
+
+        /* Temp pill */
+        .ms-home-temp-pill {
+          display: inline-flex; align-items: center; gap: 8px;
+          padding: 3px 4px 3px 10px; background: #FAFAFA;
+          border: 1px solid #E5E5E5; border-radius: 999px;
+          font-size: 11.5px; font-weight: 600;
+        }
+        .ms-home-temp-tier { color: #C43A92; }
+        .ms-home-temp-value {
+          padding: 2px 8px; background: #fff; border: 1px solid #E5E5E5;
+          border-radius: 999px; color: #262626; font-variant-numeric: tabular-nums;
+        }
+
+        /* Slider */
+        .ms-home-slider {
+          -webkit-appearance: none; appearance: none;
+          width: 100%; height: 6px; border-radius: 999px;
+          outline: none; cursor: pointer; margin-top: 4px;
+        }
+        .ms-home-slider::-webkit-slider-thumb {
+          -webkit-appearance: none; appearance: none;
+          width: 20px; height: 20px; border-radius: 50%;
+          background: #fff; border: 2px solid #C43A92; cursor: pointer;
+          box-shadow: 0 3px 8px rgba(196, 58, 146, 0.35);
+        }
+        .ms-home-slider::-moz-range-thumb {
+          width: 20px; height: 20px; border-radius: 50%;
+          background: #fff; border: 2px solid #C43A92; cursor: pointer;
+          box-shadow: 0 3px 8px rgba(196, 58, 146, 0.35);
+        }
+        .ms-home-slider-marks {
+          display: flex; justify-content: space-between; margin-top: 6px;
+          font-size: 10.5px; font-weight: 500; color: #8C8C8C;
+          text-transform: uppercase; letter-spacing: 0.5px;
+        }
+        .ms-home-help { margin: 4px 0 0; font-size: 12px; color: #8C8C8C; line-height: 1.45; }
+
+        /* Actions */
+        .ms-home-actions { display: flex; gap: 10px; margin-top: 4px; }
+        .ms-home-btn-cancel, .ms-home-btn-submit {
+          flex: 1; padding: 11px 18px; border-radius: 10px;
+          font-family: 'Inter', sans-serif; font-size: 13.5px; font-weight: 600;
+          cursor: pointer; border: none;
+          display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+          transition: all .18s ease;
+        }
+        .ms-home-btn-cancel { background: #fff; color: #595959; border: 1px solid #E5E5E5; }
+        .ms-home-btn-cancel:hover { background: #FAFAFA; color: #262626; border-color: #D9D9D9; }
+        .ms-home-btn-submit {
+          background: linear-gradient(100deg, #F5822E 0%, #EF4D7A 55%, #C43A92 100%);
+          color: #fff; box-shadow: 0 6px 16px -6px rgba(196, 58, 146, 0.4);
+        }
+        .ms-home-btn-submit:hover:not(:disabled) {
+          transform: translateY(-1px); box-shadow: 0 10px 22px -8px rgba(196, 58, 146, 0.55);
+        }
+        .ms-home-btn-submit:disabled { opacity: 0.7; cursor: not-allowed; transform: none; }
+        .ms-home-spin { animation: ms-home-spin .7s linear infinite; }
+        @keyframes ms-home-spin { to { transform: rotate(360deg); } }
+
+        /* Preview */
+        .ms-home-preview-head {
+          display: flex; align-items: center; gap: 8px;
+          font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em;
+          color: #8C8C8C;
+        }
+        .ms-home-preview-card {
+          padding: 18px 16px; background: #FAFAFA; border-radius: 12px;
+          border: 1px solid #E5E5E5;
+          display: flex; flex-direction: column; gap: 10px;
+        }
+        .ms-home-preview-avatar {
+          width: 44px; height: 44px; border-radius: 12px;
+          background: linear-gradient(135deg, #F5822E 0%, #EF4D7A 55%, #C43A92 100%);
+          color: #fff; display: inline-flex; align-items: center; justify-content: center;
+          font-size: 15px; font-weight: 700; letter-spacing: 0.3px;
+        }
+        .ms-home-preview-name {
+          font-size: 15px; font-weight: 600; color: #262626;
+          line-height: 1.3; word-break: break-word;
+        }
+        .ms-home-preview-desc {
+          font-size: 13px; color: #595959; line-height: 1.5; min-height: 38px; word-break: break-word;
+        }
+        .ms-home-muted { color: #8C8C8C; font-weight: 400; font-style: italic; }
+        .ms-home-preview-meta {
+          margin-top: 4px; padding-top: 12px; border-top: 1px solid #E5E5E5;
+          display: flex; flex-direction: column; gap: 6px;
+        }
+        .ms-home-meta-row {
+          display: flex; align-items: center; justify-content: space-between; font-size: 12px;
+        }
+        .ms-home-meta-label { color: #8C8C8C; text-transform: capitalize; }
+        .ms-home-meta-value { color: #262626; font-weight: 600; }
+
+        /* Tips */
+        .ms-home-tips {
+          padding: 14px 16px; background: #FAFAFA; border-radius: 12px; border: 1px solid #E5E5E5;
+        }
+        .ms-home-tips-title {
+          display: flex; align-items: center; gap: 8px;
+          font-size: 11px; font-weight: 700; color: #C43A92;
+          text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px;
+        }
+        .ms-home-tips-list {
+          margin: 0; padding-left: 18px; font-size: 12.5px; color: #595959; line-height: 1.6;
+        }
+        .ms-home-tips-list li + li { margin-top: 3px; }
+        .ms-home-tips-list li::marker { color: #C43A92; }
+
+        /* Responsive */
         @media (max-width: 860px) {
-          .ms-home-modal-body { grid-template-columns: 1fr !important; }
+          .ms-home-body { grid-template-columns: 1fr; }
+          .ms-home-aside { border-left: none; border-top: 0.5px solid #D9D9D9; }
+          .ms-home-templates { grid-template-columns: repeat(2, 1fr); }
+        }
+        @media (max-width: 560px) {
+          .ms-home-overlay { padding: 1rem 0.6rem 1.5rem; }
+          .ms-home-header { padding: 12px 16px; grid-template-columns: auto 1fr auto; }
+          .ms-home-header-left .ms-home-brand { display: none; }
+          .ms-home-header-title { font-size: 15px; }
+          .ms-home-subheader { padding: 12px 16px 14px; }
+          .ms-home-form { padding: 18px 16px 20px; }
+          .ms-home-aside { padding: 18px 16px; }
+          .ms-home-actions { flex-direction: column-reverse; }
         }
       `}</style>
     </div>,

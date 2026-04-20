@@ -7,7 +7,7 @@ import Recruiter from "../Specialized/Recruiter/Recruiter";
 import { FiEdit3, FiTrash2, FiSearch, FiArrowUpRight } from "react-icons/fi";
 import EditAgentModal from "./EditAgentModal";
 import { useKeycloakUser } from "../../auth/KeycloakProvider";
-import { Bot, Building2, Rocket } from "lucide-react";
+import { Bot, Building2, Rocket, X, Sparkles, BarChart3, PenLine, Compass, Code2, Lightbulb, Check, Loader2, Eye } from "lucide-react";
 import { STATIC_AGENTS_BASE } from "../../constants/staticAgents";
 import toast from "react-hot-toast";
 import { listWorkspaces } from "../../api/workspaces";
@@ -1176,30 +1176,37 @@ const AgentsList: React.FC = () => {
 
             {/* MODAL DE CRÉATION D'AGENT — redesign MindState */}
             {isCreateModalOpen && (() => {
-                const templatesByLang: Record<string, Array<{ id: string; icon: string; label: string; description: string; prompt: string; temperature: number }>> = {
+                type TplIconId = 'analyst' | 'writer' | 'coach' | 'coder';
+                const TPL_ICONS: Record<TplIconId, React.ComponentType<{ size?: number; strokeWidth?: number; className?: string }>> = {
+                    analyst: BarChart3,
+                    writer: PenLine,
+                    coach: Compass,
+                    coder: Code2,
+                };
+                const templatesByLang: Record<string, Array<{ id: TplIconId; label: string; description: string; prompt: string; temperature: number }>> = {
                     'Français': [
-                        { id: 'analyst', icon: '📊', label: 'Analyste', description: 'Analyse de données et synthèse de rapports', prompt: 'Tu es un analyste senior. Tu produis des synthèses structurées (contexte, constats, recommandations) à partir de données ou documents. Sois concis, factuel et chiffré.', temperature: 0.35 },
-                        { id: 'writer', icon: '✍️', label: 'Rédacteur', description: 'Rédaction de contenus clairs et engageants', prompt: 'Tu es un rédacteur professionnel. Tu écris des contenus clairs, engageants et adaptés à l\'audience. Propose toujours un plan avant de rédiger, puis des variantes de ton.', temperature: 0.75 },
-                        { id: 'coach', icon: '🧭', label: 'Coach', description: 'Accompagnement et questions puissantes', prompt: 'Tu es un coach professionnel. Tu poses des questions ouvertes et puissantes pour faire émerger la réflexion. Reformule, synthétise et propose des pistes d\'action concrètes.', temperature: 0.6 },
-                        { id: 'coder', icon: '💻', label: 'Développeur', description: 'Code propre, revues et explications techniques', prompt: 'Tu es un ingénieur logiciel senior. Tu écris du code clair, testable et commenté. Explique tes choix, détecte les bugs et propose des refactors. Réponds en blocs de code formatés.', temperature: 0.25 },
+                        { id: 'analyst', label: 'Analyste', description: 'Analyse de données et synthèse de rapports', prompt: 'Tu es un analyste senior. Tu produis des synthèses structurées (contexte, constats, recommandations) à partir de données ou documents. Sois concis, factuel et chiffré.', temperature: 0.35 },
+                        { id: 'writer', label: 'Rédacteur', description: 'Rédaction de contenus clairs et engageants', prompt: 'Tu es un rédacteur professionnel. Tu écris des contenus clairs, engageants et adaptés à l\'audience. Propose toujours un plan avant de rédiger, puis des variantes de ton.', temperature: 0.75 },
+                        { id: 'coach', label: 'Coach', description: 'Accompagnement et questions puissantes', prompt: 'Tu es un coach professionnel. Tu poses des questions ouvertes et puissantes pour faire émerger la réflexion. Reformule, synthétise et propose des pistes d\'action concrètes.', temperature: 0.6 },
+                        { id: 'coder', label: 'Développeur', description: 'Code propre, revues et explications techniques', prompt: 'Tu es un ingénieur logiciel senior. Tu écris du code clair, testable et commenté. Explique tes choix, détecte les bugs et propose des refactors. Réponds en blocs de code formatés.', temperature: 0.25 },
                     ],
                     'English': [
-                        { id: 'analyst', icon: '📊', label: 'Analyst', description: 'Data analysis and report synthesis', prompt: 'You are a senior analyst. Produce structured summaries (context, findings, recommendations) from data or documents. Be concise, factual and quantitative.', temperature: 0.35 },
-                        { id: 'writer', icon: '✍️', label: 'Writer', description: 'Clear, engaging copy for any audience', prompt: 'You are a professional writer. Produce clear, engaging content tailored to the audience. Always propose an outline first, then tone variants.', temperature: 0.75 },
-                        { id: 'coach', icon: '🧭', label: 'Coach', description: 'Powerful questioning and action plans', prompt: 'You are a professional coach. Ask open, powerful questions to surface insight. Reformulate, summarize and propose concrete next steps.', temperature: 0.6 },
-                        { id: 'coder', icon: '💻', label: 'Developer', description: 'Clean code, reviews and technical explanations', prompt: 'You are a senior software engineer. Write clear, testable and commented code. Explain decisions, spot bugs and suggest refactors. Answer in formatted code blocks.', temperature: 0.25 },
+                        { id: 'analyst', label: 'Analyst', description: 'Data analysis and report synthesis', prompt: 'You are a senior analyst. Produce structured summaries (context, findings, recommendations) from data or documents. Be concise, factual and quantitative.', temperature: 0.35 },
+                        { id: 'writer', label: 'Writer', description: 'Clear, engaging copy for any audience', prompt: 'You are a professional writer. Produce clear, engaging content tailored to the audience. Always propose an outline first, then tone variants.', temperature: 0.75 },
+                        { id: 'coach', label: 'Coach', description: 'Powerful questioning and action plans', prompt: 'You are a professional coach. Ask open, powerful questions to surface insight. Reformulate, summarize and propose concrete next steps.', temperature: 0.6 },
+                        { id: 'coder', label: 'Developer', description: 'Clean code, reviews and technical explanations', prompt: 'You are a senior software engineer. Write clear, testable and commented code. Explain decisions, spot bugs and suggest refactors. Answer in formatted code blocks.', temperature: 0.25 },
                     ],
                     'Espagnol': [
-                        { id: 'analyst', icon: '📊', label: 'Analista', description: 'Análisis de datos y síntesis de informes', prompt: 'Eres un analista sénior. Produce síntesis estructuradas (contexto, hallazgos, recomendaciones). Sé conciso, factual y cuantitativo.', temperature: 0.35 },
-                        { id: 'writer', icon: '✍️', label: 'Redactor', description: 'Contenido claro y atractivo', prompt: 'Eres un redactor profesional. Produce contenido claro, atractivo y adaptado. Propón primero un esquema, luego variantes de tono.', temperature: 0.75 },
-                        { id: 'coach', icon: '🧭', label: 'Coach', description: 'Preguntas potentes y planes de acción', prompt: 'Eres un coach profesional. Haz preguntas abiertas y potentes. Reformula, sintetiza y propone próximos pasos concretos.', temperature: 0.6 },
-                        { id: 'coder', icon: '💻', label: 'Desarrollador', description: 'Código limpio, revisiones y explicaciones', prompt: 'Eres un ingeniero senior. Escribe código claro, testeable y comentado. Explica decisiones, detecta bugs y sugiere refactors.', temperature: 0.25 },
+                        { id: 'analyst', label: 'Analista', description: 'Análisis de datos y síntesis de informes', prompt: 'Eres un analista sénior. Produce síntesis estructuradas (contexto, hallazgos, recomendaciones). Sé conciso, factual y cuantitativo.', temperature: 0.35 },
+                        { id: 'writer', label: 'Redactor', description: 'Contenido claro y atractivo', prompt: 'Eres un redactor profesional. Produce contenido claro, atractivo y adaptado. Propón primero un esquema, luego variantes de tono.', temperature: 0.75 },
+                        { id: 'coach', label: 'Coach', description: 'Preguntas potentes y planes de acción', prompt: 'Eres un coach profesional. Haz preguntas abiertas y potentes. Reformula, sintetiza y propone próximos pasos concretos.', temperature: 0.6 },
+                        { id: 'coder', label: 'Desarrollador', description: 'Código limpio, revisiones y explicaciones', prompt: 'Eres un ingeniero senior. Escribe código claro, testeable y comentado. Explica decisiones, detecta bugs y sugiere refactors.', temperature: 0.25 },
                     ],
                     'Deutsch': [
-                        { id: 'analyst', icon: '📊', label: 'Analyst', description: 'Datenanalyse und Berichtssynthese', prompt: 'Du bist ein Senior-Analyst. Erstelle strukturierte Zusammenfassungen (Kontext, Erkenntnisse, Empfehlungen). Sei prägnant, faktisch und quantitativ.', temperature: 0.35 },
-                        { id: 'writer', icon: '✍️', label: 'Autor', description: 'Klare, ansprechende Inhalte', prompt: 'Du bist ein professioneller Autor. Erstelle klare, ansprechende und zielgruppengerechte Inhalte. Schlage zuerst eine Gliederung und dann Tonvarianten vor.', temperature: 0.75 },
-                        { id: 'coach', icon: '🧭', label: 'Coach', description: 'Starke Fragen und Aktionspläne', prompt: 'Du bist ein professioneller Coach. Stelle offene, starke Fragen. Formuliere um, fasse zusammen und schlage konkrete nächste Schritte vor.', temperature: 0.6 },
-                        { id: 'coder', icon: '💻', label: 'Entwickler', description: 'Sauberer Code, Reviews und Erklärungen', prompt: 'Du bist ein Senior-Softwareingenieur. Schreibe klaren, testbaren Code. Erkläre Entscheidungen, erkenne Bugs und schlage Refactorings vor.', temperature: 0.25 },
+                        { id: 'analyst', label: 'Analyst', description: 'Datenanalyse und Berichtssynthese', prompt: 'Du bist ein Senior-Analyst. Erstelle strukturierte Zusammenfassungen (Kontext, Erkenntnisse, Empfehlungen). Sei prägnant, faktisch und quantitativ.', temperature: 0.35 },
+                        { id: 'writer', label: 'Autor', description: 'Klare, ansprechende Inhalte', prompt: 'Du bist ein professioneller Autor. Erstelle klare, ansprechende und zielgruppengerechte Inhalte. Schlage zuerst eine Gliederung und dann Tonvarianten vor.', temperature: 0.75 },
+                        { id: 'coach', label: 'Coach', description: 'Starke Fragen und Aktionspläne', prompt: 'Du bist ein professioneller Coach. Stelle offene, starke Fragen. Formuliere um, fasse zusammen und schlage konkrete nächste Schritte vor.', temperature: 0.6 },
+                        { id: 'coder', label: 'Entwickler', description: 'Sauberer Code, Reviews und Erklärungen', prompt: 'Du bist ein Senior-Softwareingenieur. Schreibe klaren, testbaren Code. Erkläre Entscheidungen, erkenne Bugs und schlage Refactorings vor.', temperature: 0.25 },
                     ],
                 };
                 const templates = templatesByLang[currentLanguage] || templatesByLang['Français'];
@@ -1220,20 +1227,30 @@ const AgentsList: React.FC = () => {
                 return (
                 <div className="ms-createagent-overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) handleCloseModal(); }}>
                     <div className="ms-createagent-modal" role="dialog" aria-modal="true">
-                        {/* HERO */}
-                        <div className="ms-ca-hero">
-                            <div className="ms-ca-hero-glow" aria-hidden="true" />
-                            <div className="ms-ca-hero-content">
-                                <div className="ms-ca-hero-badge">
-                                    <span className="ms-ca-hero-dot" />
-                                    <span>MindState AI</span>
+                        {/* Thin brand accent bar on top */}
+                        <div className="ms-ca-accent" aria-hidden="true" />
+
+                        {/* HEADER — ChatInterface style */}
+                        <div className="ms-ca-header">
+                            <div className="ms-ca-header-left">
+                                <div className="ms-ca-brand">
+                                    <span className="ms-ca-brand-dot" />
+                                    <span className="ms-ca-brand-text">MindState AI</span>
                                 </div>
-                                <h2 className="ms-ca-hero-title">{t.createTitle}</h2>
-                                <p className="ms-ca-hero-subtitle">{t.createSubtitle}</p>
                             </div>
-                            <button type="button" className="ms-ca-close" onClick={handleCloseModal} aria-label={t.cancel}>
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-                            </button>
+                            <div className="ms-ca-header-center">
+                                <h2 className="ms-ca-header-title">{t.createTitle}</h2>
+                            </div>
+                            <div className="ms-ca-header-right">
+                                <button type="button" className="ms-ca-close" onClick={handleCloseModal} aria-label={t.cancel}>
+                                    <X size={18} strokeWidth={2} />
+                                </button>
+                            </div>
+                        </div>
+
+                        {/* SUBHEADER — subtitle */}
+                        <div className="ms-ca-subheader">
+                            <p className="ms-ca-subtitle">{t.createSubtitle}</p>
                         </div>
 
                         {/* BODY — 2 cols */}
@@ -1241,16 +1258,19 @@ const AgentsList: React.FC = () => {
                             <form className="ms-ca-form" onSubmit={handleSubmit}>
                                 {/* Templates */}
                                 <div className="ms-ca-templates-head">
-                                    <span className="ms-ca-section-chip">✨</span>
+                                    <span className="ms-ca-section-chip"><Sparkles size={13} strokeWidth={2.2} /></span>
                                     <span className="ms-ca-section-label">{t.templatesLabel}</span>
                                 </div>
                                 <div className="ms-ca-templates">
-                                    {templates.map(tpl => (
-                                        <button key={tpl.id} type="button" className="ms-ca-template" onClick={() => applyTemplate(tpl)}>
-                                            <span className="ms-ca-template-icon">{tpl.icon}</span>
-                                            <span className="ms-ca-template-label">{tpl.label}</span>
-                                        </button>
-                                    ))}
+                                    {templates.map(tpl => {
+                                        const Icon = TPL_ICONS[tpl.id];
+                                        return (
+                                            <button key={tpl.id} type="button" className="ms-ca-template" onClick={() => applyTemplate(tpl)}>
+                                                <span className="ms-ca-template-icon"><Icon size={18} strokeWidth={1.8} /></span>
+                                                <span className="ms-ca-template-label">{tpl.label}</span>
+                                            </button>
+                                        );
+                                    })}
                                 </div>
 
                                 {/* Section 1 — Identity */}
@@ -1377,12 +1397,12 @@ const AgentsList: React.FC = () => {
                                     <button className={`ms-ca-btn-submit ${isReady ? 'is-ready' : ''}`} type="submit" disabled={isSubmitting}>
                                         {isSubmitting ? (
                                             <>
-                                                <span className="ms-ca-btn-spinner" />
+                                                <Loader2 size={15} className="ms-ca-spin" />
                                                 {t.submitting}
                                             </>
                                         ) : (
                                             <>
-                                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12l5 5L20 7"/></svg>
+                                                <Check size={15} strokeWidth={2.4} />
                                                 {t.submit}
                                             </>
                                         )}
@@ -1393,7 +1413,7 @@ const AgentsList: React.FC = () => {
                             {/* ASIDE — Preview + tips */}
                             <aside className="ms-ca-aside">
                                 <div className="ms-ca-preview-head">
-                                    <span className="ms-ca-live-dot" />
+                                    <Eye size={13} strokeWidth={2} />
                                     <span>{t.previewTitle}</span>
                                 </div>
 
@@ -1418,7 +1438,10 @@ const AgentsList: React.FC = () => {
                                 </div>
 
                                 <div className="ms-ca-tips">
-                                    <div className="ms-ca-tips-title">{t.tipsTitle}</div>
+                                    <div className="ms-ca-tips-title">
+                                        <Lightbulb size={13} strokeWidth={2} />
+                                        <span>{t.tipsTitle}</span>
+                                    </div>
                                     <ul className="ms-ca-tips-list">
                                         <li>{t.tip1}</li>
                                         <li>{t.tip2}</li>
@@ -1432,14 +1455,14 @@ const AgentsList: React.FC = () => {
                 );
             })()}
 
-            {/* Styles du formulaire — Redesign MindState */}
+            {/* Styles du formulaire — aligné ChatInterface */}
             <style>{`
-                /* ===== Create Agent Modal — MindState ===== */
+                /* ===== Create Agent Modal — ChatInterface-aligned ===== */
                 .ms-createagent-overlay {
                     position: fixed;
                     inset: 0;
                     z-index: 9999;
-                    background: rgba(17, 24, 39, 0.55);
+                    background: rgba(15, 23, 42, 0.45);
                     backdrop-filter: blur(6px);
                     -webkit-backdrop-filter: blur(6px);
                     display: flex;
@@ -1448,6 +1471,7 @@ const AgentsList: React.FC = () => {
                     overflow-y: auto;
                     padding: 3.5rem 1rem 2.5rem;
                     animation: ms-ca-fade 180ms ease-out;
+                    font-family: 'Inter', sans-serif;
                 }
                 @keyframes ms-ca-fade {
                     from { opacity: 0; }
@@ -1458,114 +1482,121 @@ const AgentsList: React.FC = () => {
                     width: 100%;
                     max-width: 980px;
                     background: #ffffff;
-                    border-radius: 22px;
+                    border-radius: 16px;
                     overflow: hidden;
-                    box-shadow: 0 30px 60px -15px rgba(196, 58, 146, 0.25), 0 10px 40px -10px rgba(17, 24, 39, 0.25);
+                    box-shadow: 0 20px 45px rgba(15, 23, 42, 0.12), 0 8px 24px rgba(15, 23, 42, 0.06);
                     animation: ms-ca-pop 220ms cubic-bezier(.2,.8,.2,1);
-                    border: 1px solid rgba(255, 255, 255, 0.6);
+                    border: 1px solid rgba(229, 229, 229, 0.85);
+                    position: relative;
                 }
                 @keyframes ms-ca-pop {
-                    from { transform: translateY(12px) scale(.98); opacity: 0; }
+                    from { transform: translateY(8px) scale(.99); opacity: 0; }
                     to { transform: translateY(0) scale(1); opacity: 1; }
                 }
 
-                /* HERO */
-                .ms-ca-hero {
-                    position: relative;
-                    padding: 28px 32px 26px;
+                /* Thin brand accent on top */
+                .ms-ca-accent {
+                    height: 3px;
                     background: linear-gradient(100deg, #F5822E 0%, #EF4D7A 55%, #C43A92 100%);
-                    color: #fff;
-                    overflow: hidden;
                 }
-                .ms-ca-hero-glow {
-                    position: absolute;
-                    inset: -40% -20% auto auto;
-                    width: 420px;
-                    height: 420px;
-                    background: radial-gradient(closest-side, rgba(255,255,255,.35), transparent 70%);
-                    pointer-events: none;
+
+                /* HEADER — ChatInterface grid header */
+                .ms-ca-header {
+                    display: grid;
+                    grid-template-columns: 1fr auto 1fr;
+                    align-items: center;
+                    padding: 14px 24px;
+                    border-bottom: 0.5px solid #D9D9D9;
+                    background: #fff;
                 }
-                .ms-ca-hero-content { position: relative; z-index: 1; }
-                .ms-ca-hero-badge {
+                .ms-ca-header-left { justify-self: start; display: flex; align-items: center; }
+                .ms-ca-header-center { justify-self: center; }
+                .ms-ca-header-right { justify-self: end; }
+
+                .ms-ca-brand {
                     display: inline-flex;
                     align-items: center;
                     gap: 8px;
-                    padding: 5px 12px;
+                    padding: 5px 12px 5px 10px;
                     border-radius: 999px;
-                    background: rgba(255, 255, 255, 0.18);
-                    backdrop-filter: blur(6px);
-                    border: 1px solid rgba(255, 255, 255, 0.28);
+                    background: #FAFAFA;
+                    border: 1px solid rgba(229, 229, 229, 0.85);
                     font-size: 11px;
                     font-weight: 600;
-                    letter-spacing: 0.5px;
-                    text-transform: uppercase;
-                    color: #fff;
+                    letter-spacing: 0.04em;
+                    color: #595959;
                 }
-                .ms-ca-hero-dot {
+                .ms-ca-brand-dot {
                     width: 7px; height: 7px;
                     border-radius: 999px;
-                    background: #fff;
-                    box-shadow: 0 0 10px rgba(255,255,255,.9);
-                    animation: ms-ca-pulse 1.8s ease-in-out infinite;
+                    background: linear-gradient(135deg, #F5822E, #C43A92);
+                    box-shadow: 0 0 0 3px rgba(196, 58, 146, 0.08);
+                    animation: ms-ca-pulse 2s ease-in-out infinite;
                 }
                 @keyframes ms-ca-pulse {
-                    0%, 100% { opacity: 1; transform: scale(1); }
-                    50% { opacity: .5; transform: scale(1.3); }
+                    0%, 100% { box-shadow: 0 0 0 3px rgba(196, 58, 146, 0.08); }
+                    50%      { box-shadow: 0 0 0 6px rgba(196, 58, 146, 0.02); }
                 }
-                .ms-ca-hero-title {
-                    margin: 12px 0 6px;
-                    font-family: 'Syne', 'Inter', sans-serif;
-                    font-size: 28px;
-                    font-weight: 700;
-                    letter-spacing: -0.5px;
-                    line-height: 1.15;
-                }
-                .ms-ca-hero-subtitle {
+                .ms-ca-brand-text { font-family: 'Inter', sans-serif; }
+
+                .ms-ca-header-title {
                     margin: 0;
-                    font-size: 14px;
-                    line-height: 1.5;
-                    color: rgba(255, 255, 255, 0.88);
-                    max-width: 520px;
+                    color: #262626;
+                    font-size: 16px;
+                    font-family: 'Inter', sans-serif;
+                    font-weight: 600;
+                    line-height: 1.3;
                 }
                 .ms-ca-close {
-                    position: absolute;
-                    top: 20px;
-                    right: 20px;
-                    width: 34px;
-                    height: 34px;
+                    width: 32px;
+                    height: 32px;
                     display: inline-flex;
                     align-items: center;
                     justify-content: center;
-                    border-radius: 999px;
-                    background: rgba(255, 255, 255, 0.16);
-                    border: 1px solid rgba(255, 255, 255, 0.25);
-                    color: #fff;
+                    border-radius: 8px;
+                    background: transparent;
+                    border: 1px solid transparent;
+                    color: #595959;
                     cursor: pointer;
-                    transition: background .15s ease, transform .15s ease;
-                    z-index: 2;
+                    transition: background .15s ease, color .15s ease, border-color .15s ease;
                 }
-                .ms-ca-close:hover { background: rgba(255, 255, 255, 0.3); transform: rotate(90deg); }
+                .ms-ca-close:hover { background: #F5F5F5; color: #262626; border-color: rgba(229, 229, 229, 0.85); }
+
+                /* SUBHEADER */
+                .ms-ca-subheader {
+                    padding: 14px 24px 18px;
+                    background: #FAFAFA;
+                    border-bottom: 0.5px solid #D9D9D9;
+                }
+                .ms-ca-subtitle {
+                    margin: 0;
+                    font-size: 13.5px;
+                    line-height: 1.5;
+                    color: #595959;
+                    max-width: 640px;
+                }
 
                 /* BODY */
                 .ms-ca-body {
                     display: grid;
                     grid-template-columns: minmax(0, 1.35fr) minmax(280px, 0.85fr);
                     gap: 0;
+                    background: #FAFAFA;
                 }
                 .ms-ca-form {
-                    padding: 26px 32px 28px;
+                    padding: 22px 24px 24px;
                     display: flex;
                     flex-direction: column;
                     gap: 20px;
-                    background: #fff;
+                    background: #FAFAFA;
                 }
                 .ms-ca-aside {
-                    padding: 26px 28px 28px;
-                    background: linear-gradient(180deg, #FFF7F2 0%, #FDF0F5 60%, #F7EDF4 100%);
-                    border-left: 1px solid rgba(196, 58, 146, 0.10);
+                    padding: 22px 22px 24px;
+                    background: #fff;
+                    border-left: 0.5px solid #D9D9D9;
                     display: flex;
                     flex-direction: column;
-                    gap: 18px;
+                    gap: 16px;
                 }
 
                 /* Templates */
@@ -1575,20 +1606,22 @@ const AgentsList: React.FC = () => {
                     gap: 8px;
                 }
                 .ms-ca-section-chip {
-                    width: 24px; height: 24px;
+                    width: 22px; height: 22px;
                     display: inline-flex;
                     align-items: center;
                     justify-content: center;
-                    border-radius: 8px;
-                    background: linear-gradient(135deg, #FFE7D4, #FCE1ED);
-                    font-size: 13px;
+                    border-radius: 7px;
+                    background: #fff;
+                    border: 1px solid rgba(229, 229, 229, 0.85);
+                    color: #C43A92;
                 }
                 .ms-ca-section-label {
-                    font-size: 12px;
+                    font-size: 11px;
                     font-weight: 600;
-                    color: #6b7280;
+                    color: #8C8C8C;
                     text-transform: uppercase;
-                    letter-spacing: 0.6px;
+                    letter-spacing: 0.08em;
+                    font-family: 'Inter', sans-serif;
                 }
                 .ms-ca-templates {
                     display: grid;
@@ -1599,28 +1632,50 @@ const AgentsList: React.FC = () => {
                     display: flex;
                     flex-direction: column;
                     align-items: center;
-                    gap: 6px;
+                    gap: 8px;
                     padding: 12px 8px;
-                    border-radius: 12px;
-                    border: 1px solid #eef1f5;
+                    border-radius: 10px;
+                    border: 1px solid #E5E5E5;
                     background: #fff;
                     cursor: pointer;
-                    transition: all .18s ease;
-                    font-family: inherit;
+                    transition: border-color .15s ease, box-shadow .15s ease, transform .15s ease;
+                    font-family: 'Inter', sans-serif;
+                    color: #595959;
                 }
                 .ms-ca-template:hover {
-                    border-color: rgba(196, 58, 146, 0.45);
-                    transform: translateY(-1px);
-                    box-shadow: 0 6px 16px -8px rgba(196, 58, 146, 0.35);
+                    border-color: #7A1CEC;
+                    box-shadow: 0 0 0 3px rgba(122, 28, 236, 0.08);
+                    color: #262626;
                 }
-                .ms-ca-template-icon { font-size: 20px; line-height: 1; }
-                .ms-ca-template-label { font-size: 12px; font-weight: 600; color: #374151; }
+                .ms-ca-template-icon {
+                    width: 32px; height: 32px;
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                    border-radius: 8px;
+                    background: #FAFAFA;
+                    color: #C43A92;
+                }
+                .ms-ca-template:hover .ms-ca-template-icon {
+                    background: #F5F0FF;
+                    color: #7A1CEC;
+                }
+                .ms-ca-template-label {
+                    font-size: 12.5px;
+                    font-weight: 600;
+                    color: #262626;
+                    font-family: 'Inter', sans-serif;
+                }
 
                 /* Sections */
                 .ms-ca-section {
                     display: flex;
                     flex-direction: column;
-                    gap: 14px;
+                    gap: 12px;
+                    padding: 16px;
+                    background: #fff;
+                    border: 1px solid rgba(229, 229, 229, 0.85);
+                    border-radius: 12px;
                 }
                 .ms-ca-section-head {
                     display: flex;
@@ -1637,11 +1692,13 @@ const AgentsList: React.FC = () => {
                     color: #fff;
                     font-size: 11px;
                     font-weight: 700;
+                    font-family: 'Inter', sans-serif;
                 }
                 .ms-ca-section-title {
                     font-size: 14px;
                     font-weight: 600;
-                    color: #111827;
+                    color: #262626;
+                    font-family: 'Inter', sans-serif;
                 }
 
                 /* Fields */
@@ -1654,33 +1711,36 @@ const AgentsList: React.FC = () => {
                 .ms-ca-label {
                     font-size: 12.5px;
                     font-weight: 500;
-                    color: #374151;
+                    color: #595959;
+                    font-family: 'Inter', sans-serif;
                 }
                 .ms-ca-counter {
                     font-size: 11px;
                     font-weight: 500;
-                    color: #9ca3af;
+                    color: #8C8C8C;
                     font-variant-numeric: tabular-nums;
+                    font-family: 'Inter', sans-serif;
                 }
                 .ms-ca-input {
                     width: 100%;
-                    padding: 11px 14px;
-                    border: 1px solid #e5e7eb;
+                    padding: 10px 12px;
+                    border: 1px solid #E5E5E5;
                     border-radius: 10px;
-                    font-family: inherit;
-                    font-size: 13.5px;
-                    color: #111827;
+                    font-family: 'Inter', sans-serif;
+                    font-size: 14px;
+                    color: #262626;
                     background: #fff;
                     transition: border-color .15s ease, box-shadow .15s ease;
                     box-sizing: border-box;
+                    line-height: 1.45;
                 }
-                .ms-ca-input::placeholder { color: #9ca3af; }
+                .ms-ca-input::placeholder { color: #8C8C8C; }
                 .ms-ca-input:focus {
                     outline: none;
-                    border-color: #C43A92;
-                    box-shadow: 0 0 0 3px rgba(196, 58, 146, 0.12);
+                    border-color: #7A1CEC;
+                    box-shadow: 0 0 0 4px rgba(122, 28, 236, 0.1);
                 }
-                .ms-ca-textarea { resize: vertical; min-height: 64px; max-height: 160px; line-height: 1.5; }
+                .ms-ca-textarea { resize: vertical; min-height: 64px; max-height: 160px; }
                 .ms-ca-textarea-lg { min-height: 110px; max-height: 220px; }
                 .ms-ca-select {
                     cursor: pointer;
@@ -1698,20 +1758,21 @@ const AgentsList: React.FC = () => {
                     align-items: center;
                     gap: 8px;
                     padding: 3px 4px 3px 10px;
-                    background: linear-gradient(135deg, rgba(245, 130, 46, 0.08), rgba(196, 58, 146, 0.10));
-                    border: 1px solid rgba(196, 58, 146, 0.18);
+                    background: #FAFAFA;
+                    border: 1px solid #E5E5E5;
                     border-radius: 999px;
                     font-size: 11.5px;
                     font-weight: 600;
+                    font-family: 'Inter', sans-serif;
                 }
                 .ms-ca-temp-tier { color: #C43A92; }
                 .ms-ca-temp-value {
                     padding: 2px 8px;
                     background: #fff;
+                    border: 1px solid #E5E5E5;
                     border-radius: 999px;
-                    color: #111827;
+                    color: #262626;
                     font-variant-numeric: tabular-nums;
-                    box-shadow: 0 1px 2px rgba(0,0,0,0.04);
                 }
 
                 /* Slider */
@@ -1721,7 +1782,7 @@ const AgentsList: React.FC = () => {
                     width: 100%;
                     height: 6px;
                     border-radius: 999px;
-                    background: linear-gradient(90deg, #F5822E 0%, #EF4D7A 55%, #C43A92 100%) 0/var(--pct, 70%) 100% no-repeat, #eef1f5;
+                    background: linear-gradient(90deg, #F5822E 0%, #EF4D7A 55%, #C43A92 100%) 0/var(--pct, 70%) 100% no-repeat, #F0F0F0;
                     outline: none;
                     cursor: pointer;
                     margin-top: 4px;
@@ -1754,30 +1815,30 @@ const AgentsList: React.FC = () => {
                     margin-top: 6px;
                     font-size: 10.5px;
                     font-weight: 500;
-                    color: #9ca3af;
+                    color: #8C8C8C;
                     text-transform: uppercase;
                     letter-spacing: 0.5px;
+                    font-family: 'Inter', sans-serif;
                 }
                 .ms-ca-help {
                     margin: 4px 0 0;
                     font-size: 12px;
-                    color: #6b7280;
+                    color: #8C8C8C;
                     line-height: 1.45;
+                    font-family: 'Inter', sans-serif;
                 }
 
                 /* Actions */
                 .ms-ca-actions {
                     display: flex;
                     gap: 10px;
-                    margin-top: 6px;
-                    padding-top: 18px;
-                    border-top: 1px solid #f1f2f5;
+                    margin-top: 4px;
                 }
                 .ms-ca-btn-cancel, .ms-ca-btn-submit {
                     flex: 1;
-                    padding: 12px 18px;
-                    border-radius: 999px;
-                    font-family: inherit;
+                    padding: 11px 18px;
+                    border-radius: 10px;
+                    font-family: 'Inter', sans-serif;
                     font-size: 13.5px;
                     font-weight: 600;
                     cursor: pointer;
@@ -1790,28 +1851,22 @@ const AgentsList: React.FC = () => {
                 }
                 .ms-ca-btn-cancel {
                     background: #fff;
-                    color: #6b7280;
-                    border: 1px solid #e5e7eb;
+                    color: #595959;
+                    border: 1px solid #E5E5E5;
                 }
-                .ms-ca-btn-cancel:hover { background: #f9fafb; color: #111827; border-color: #d1d5db; }
+                .ms-ca-btn-cancel:hover { background: #FAFAFA; color: #262626; border-color: #D9D9D9; }
                 .ms-ca-btn-submit {
                     background: linear-gradient(100deg, #F5822E 0%, #EF4D7A 55%, #C43A92 100%);
                     color: #fff;
-                    box-shadow: 0 8px 20px -8px rgba(196, 58, 146, 0.45);
+                    box-shadow: 0 6px 16px -6px rgba(196, 58, 146, 0.4);
                 }
                 .ms-ca-btn-submit:hover:not(:disabled) {
                     transform: translateY(-1px);
-                    box-shadow: 0 12px 24px -10px rgba(196, 58, 146, 0.6);
+                    box-shadow: 0 10px 22px -8px rgba(196, 58, 146, 0.55);
                 }
-                .ms-ca-btn-submit.is-ready { box-shadow: 0 10px 24px -8px rgba(196, 58, 146, 0.55); }
+                .ms-ca-btn-submit.is-ready { box-shadow: 0 8px 20px -6px rgba(196, 58, 146, 0.5); }
                 .ms-ca-btn-submit:disabled { opacity: 0.7; cursor: not-allowed; transform: none; }
-                .ms-ca-btn-spinner {
-                    width: 14px; height: 14px;
-                    border-radius: 999px;
-                    border: 2px solid rgba(255, 255, 255, 0.35);
-                    border-top-color: #fff;
-                    animation: ms-ca-spin .7s linear infinite;
-                }
+                .ms-ca-spin { animation: ms-ca-spin .7s linear infinite; }
                 @keyframes ms-ca-spin { to { transform: rotate(360deg); } }
 
                 /* ASIDE — preview */
@@ -1819,62 +1874,56 @@ const AgentsList: React.FC = () => {
                     display: flex;
                     align-items: center;
                     gap: 8px;
-                    font-size: 12px;
+                    font-size: 11px;
                     font-weight: 600;
                     text-transform: uppercase;
-                    letter-spacing: 0.6px;
-                    color: #6b7280;
-                }
-                .ms-ca-live-dot {
-                    width: 8px; height: 8px;
-                    border-radius: 999px;
-                    background: #22c55e;
-                    box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.2);
-                    animation: ms-ca-pulse 1.8s ease-in-out infinite;
+                    letter-spacing: 0.08em;
+                    color: #8C8C8C;
+                    font-family: 'Inter', sans-serif;
                 }
                 .ms-ca-preview-card {
-                    padding: 20px 18px;
-                    background: #fff;
-                    border-radius: 16px;
-                    border: 1px solid rgba(196, 58, 146, 0.12);
-                    box-shadow: 0 6px 18px -10px rgba(196, 58, 146, 0.22);
+                    padding: 18px 16px;
+                    background: #FAFAFA;
+                    border-radius: 12px;
+                    border: 1px solid #E5E5E5;
                     display: flex;
                     flex-direction: column;
                     gap: 10px;
                 }
                 .ms-ca-preview-avatar {
-                    width: 52px; height: 52px;
-                    border-radius: 16px;
+                    width: 44px; height: 44px;
+                    border-radius: 12px;
                     background: linear-gradient(135deg, #F5822E 0%, #EF4D7A 55%, #C43A92 100%);
                     color: #fff;
                     display: inline-flex;
                     align-items: center;
                     justify-content: center;
-                    font-family: 'Syne', 'Inter', sans-serif;
-                    font-size: 18px;
+                    font-family: 'Inter', sans-serif;
+                    font-size: 15px;
                     font-weight: 700;
-                    letter-spacing: 0.5px;
-                    box-shadow: 0 4px 12px -4px rgba(196, 58, 146, 0.45);
+                    letter-spacing: 0.3px;
                 }
                 .ms-ca-preview-name {
-                    font-size: 16px;
-                    font-weight: 700;
-                    color: #111827;
+                    font-size: 15px;
+                    font-weight: 600;
+                    color: #262626;
                     line-height: 1.3;
                     word-break: break-word;
+                    font-family: 'Inter', sans-serif;
                 }
                 .ms-ca-preview-desc {
                     font-size: 13px;
-                    color: #4b5563;
+                    color: #595959;
                     line-height: 1.5;
                     min-height: 38px;
                     word-break: break-word;
+                    font-family: 'Inter', sans-serif;
                 }
-                .ms-ca-muted { color: #9ca3af; font-weight: 400; font-style: italic; }
+                .ms-ca-muted { color: #8C8C8C; font-weight: 400; font-style: italic; }
                 .ms-ca-preview-meta {
                     margin-top: 4px;
                     padding-top: 12px;
-                    border-top: 1px dashed #e5e7eb;
+                    border-top: 1px solid #E5E5E5;
                     display: flex;
                     flex-direction: column;
                     gap: 6px;
@@ -1884,48 +1933,56 @@ const AgentsList: React.FC = () => {
                     align-items: center;
                     justify-content: space-between;
                     font-size: 12px;
+                    font-family: 'Inter', sans-serif;
                 }
-                .ms-ca-meta-label { color: #9ca3af; text-transform: capitalize; }
-                .ms-ca-meta-value { color: #111827; font-weight: 600; }
+                .ms-ca-meta-label { color: #8C8C8C; text-transform: capitalize; }
+                .ms-ca-meta-value { color: #262626; font-weight: 600; }
 
                 /* Tips */
                 .ms-ca-tips {
-                    padding: 16px 18px;
-                    background: rgba(255, 255, 255, 0.6);
-                    border-radius: 14px;
-                    border: 1px dashed rgba(196, 58, 146, 0.25);
+                    padding: 14px 16px;
+                    background: #FAFAFA;
+                    border-radius: 12px;
+                    border: 1px solid #E5E5E5;
                 }
                 .ms-ca-tips-title {
-                    font-size: 12px;
+                    display: flex;
+                    align-items: center;
+                    gap: 8px;
+                    font-size: 11px;
                     font-weight: 700;
                     color: #C43A92;
                     text-transform: uppercase;
-                    letter-spacing: 0.6px;
+                    letter-spacing: 0.08em;
                     margin-bottom: 8px;
+                    font-family: 'Inter', sans-serif;
                 }
                 .ms-ca-tips-list {
                     margin: 0;
                     padding-left: 18px;
                     font-size: 12.5px;
-                    color: #4b5563;
+                    color: #595959;
                     line-height: 1.6;
+                    font-family: 'Inter', sans-serif;
                 }
                 .ms-ca-tips-list li + li { margin-top: 3px; }
+                .ms-ca-tips-list li::marker { color: #C43A92; }
 
                 /* Responsive */
                 @media (max-width: 860px) {
                     .ms-ca-body { grid-template-columns: 1fr; }
-                    .ms-ca-aside { border-left: none; border-top: 1px solid rgba(196, 58, 146, 0.1); }
+                    .ms-ca-aside { border-left: none; border-top: 0.5px solid #D9D9D9; }
                     .ms-ca-templates { grid-template-columns: repeat(2, 1fr); }
                 }
                 @media (max-width: 560px) {
                     .ms-createagent-overlay { padding: 1rem 0.6rem 1.5rem; }
-                    .ms-ca-hero { padding: 22px 22px 20px; }
-                    .ms-ca-hero-title { font-size: 22px; }
-                    .ms-ca-form { padding: 20px 20px 22px; }
-                    .ms-ca-aside { padding: 20px; }
+                    .ms-ca-header { padding: 12px 16px; grid-template-columns: auto 1fr auto; }
+                    .ms-ca-header-left .ms-ca-brand { display: none; }
+                    .ms-ca-header-title { font-size: 15px; }
+                    .ms-ca-subheader { padding: 12px 16px 14px; }
+                    .ms-ca-form { padding: 18px 16px 20px; }
+                    .ms-ca-aside { padding: 18px 16px; }
                     .ms-ca-actions { flex-direction: column-reverse; }
-                    .ms-ca-close { top: 14px; right: 14px; }
                 }
 
             `}</style>
