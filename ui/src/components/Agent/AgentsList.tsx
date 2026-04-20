@@ -1643,8 +1643,8 @@ const AgentsList: React.FC = () => {
                     color: #595959;
                 }
                 .ms-ca-template:hover {
-                    border-color: #7A1CEC;
-                    box-shadow: 0 0 0 3px rgba(122, 28, 236, 0.08);
+                    border-color: #C43A92;
+                    box-shadow: 0 0 0 3px rgba(196, 58, 146, 0.1);
                     color: #262626;
                 }
                 .ms-ca-template-icon {
@@ -1653,12 +1653,12 @@ const AgentsList: React.FC = () => {
                     align-items: center;
                     justify-content: center;
                     border-radius: 8px;
-                    background: #FAFAFA;
+                    background: #FFF0F5;
                     color: #C43A92;
                 }
                 .ms-ca-template:hover .ms-ca-template-icon {
-                    background: #F5F0FF;
-                    color: #7A1CEC;
+                    background: #FFE8F0;
+                    color: #C43A92;
                 }
                 .ms-ca-template-label {
                     font-size: 12.5px;
@@ -1737,8 +1737,8 @@ const AgentsList: React.FC = () => {
                 .ms-ca-input::placeholder { color: #8C8C8C; }
                 .ms-ca-input:focus {
                     outline: none;
-                    border-color: #7A1CEC;
-                    box-shadow: 0 0 0 4px rgba(122, 28, 236, 0.1);
+                    border-color: #C43A92;
+                    box-shadow: 0 0 0 4px rgba(196, 58, 146, 0.12);
                 }
                 .ms-ca-textarea { resize: vertical; min-height: 64px; max-height: 160px; }
                 .ms-ca-textarea-lg { min-height: 110px; max-height: 220px; }

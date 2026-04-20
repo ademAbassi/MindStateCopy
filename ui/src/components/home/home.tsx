@@ -1045,16 +1045,16 @@ const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
           transition: border-color .15s ease, box-shadow .15s ease;
         }
         .ms-home-template:hover {
-          border-color: #7A1CEC;
-          box-shadow: 0 0 0 3px rgba(122, 28, 236, 0.08);
+          border-color: #C43A92;
+          box-shadow: 0 0 0 3px rgba(196, 58, 146, 0.1);
           color: #262626;
         }
         .ms-home-template-icon {
           width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center;
-          border-radius: 8px; background: #FAFAFA; color: #C43A92;
+          border-radius: 8px; background: #FFF0F5; color: #C43A92;
         }
         .ms-home-template:hover .ms-home-template-icon {
-          background: #F5F0FF; color: #7A1CEC;
+          background: #FFE8F0; color: #C43A92;
         }
         .ms-home-template-label {
           font-size: 12.5px; font-weight: 600; color: #262626;
@@ -1087,7 +1087,7 @@ const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
         }
         .ms-home-input::placeholder { color: #8C8C8C; }
         .ms-home-input:focus {
-          border-color: #7A1CEC; box-shadow: 0 0 0 4px rgba(122, 28, 236, 0.1);
+          border-color: #C43A92; box-shadow: 0 0 0 4px rgba(196, 58, 146, 0.12);
         }
         .ms-home-textarea { resize: vertical; min-height: 64px; max-height: 160px; }
         .ms-home-textarea-lg { resize: vertical; min-height: 110px; max-height: 220px; }
