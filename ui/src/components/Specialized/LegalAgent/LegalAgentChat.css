@@ -61,7 +61,7 @@ body {
 
 .legal-auth-container {
     height: 100vh;
-    background-color: #f3f4f6;
+    background-color: transparent;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -122,7 +122,7 @@ body {
 
 .legal-root {
     height: 100vh;
-    background-color: #f3f4f6;
+    background-color: transparent;
     display: flex;
     overflow: hidden;
 }

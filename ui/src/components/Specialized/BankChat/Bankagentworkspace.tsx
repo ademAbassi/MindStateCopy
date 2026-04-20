@@ -105,7 +105,7 @@ const BankAgentWorkspace: React.FC = () => {
     };
 
     return (
-        <div className="h-[calc(100dvh-80px)] bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/30 overflow-hidden">
+        <div className="h-[calc(100dvh-80px)] bg-transparent overflow-hidden">
             <div className="h-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col gap-6">
 
                 {/* NOTIFICATION */}

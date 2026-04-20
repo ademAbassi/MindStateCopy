@@ -64,7 +64,7 @@ code {
   display: flex;
   /* Use full viewport height minus the header height */
   align-items: stretch;/* adjust 80px to the real header height */
-  background-color: var(--color-bg-main);
+  background-color: transparent;
   min-height: 100%;
 }
 
@@ -73,7 +73,7 @@ code {
   margin-left: 0 !important;
   padding-left: 0 !important;
   flex: 1; /* keep same as .app for consistent height */
-  background-color: var(--color-bg-main);
+  background-color: transparent;
 
   /* Remove overflow-y: auto to use platform's natural scroll */
 }
@@ -158,7 +158,7 @@ code {
   display: flex;
   flex-direction: column;
   min-height: 100%;
-  background-color: var(--color-bg-main);
+  background-color: transparent;
 }
 
 /* main content should sit under the fixed top nav */
@@ -167,7 +167,7 @@ code {
   margin-top: 0;           /* ✅ plus de vide */
   padding: 0;              /* ✅ laisse chaque page gérer son padding (AllCVs a déjà 15px 25px...) */
   flex: 1;
-  background-color: var(--color-bg-main);
+  background-color: transparent;
 }
 
 /* mobile tweak: if the top nav expands, main content gets extra top spacing */

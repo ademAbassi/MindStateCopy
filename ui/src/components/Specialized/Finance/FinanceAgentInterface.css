@@ -29,7 +29,7 @@ body {
 .fa-dialog-orbit {
     display: flex;
     height: 100dvh;
-    background: #fcfcfc;
+    background: transparent;
     padding: 16px;
     gap: 8px;
     padding-top: 24px;

@@ -24,7 +24,7 @@
 }
 
 .am-page {
-    background: var(--am-bg);
+    background: transparent;
     height: 100%;
     overflow: hidden;
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;

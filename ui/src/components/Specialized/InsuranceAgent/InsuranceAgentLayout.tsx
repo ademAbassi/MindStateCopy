@@ -3,7 +3,7 @@ import { Outlet } from "react-router-dom";
 
 const InsuranceAgentLayout: React.FC = () => {
     return (
-        <div className="min-h-screen bg-white">
+        <div className="min-h-screen bg-transparent">
             <Outlet />
         </div>
     );

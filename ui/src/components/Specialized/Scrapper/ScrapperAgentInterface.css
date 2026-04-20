@@ -29,7 +29,7 @@ body {
 .scrapper-dialog-orbit {
     display: flex;
     height: 100vh;
-    background: #fcfcfc;
+    background: transparent;
     padding: 16px;
     gap: 8px;
     padding-top: 24px;

@@ -9,7 +9,7 @@
 
 .mcv-page {
   min-height: 100dvh;
-  background: var(--page-bg);
+  background: transparent;
   padding: 18px 18px 40px;
 }
 

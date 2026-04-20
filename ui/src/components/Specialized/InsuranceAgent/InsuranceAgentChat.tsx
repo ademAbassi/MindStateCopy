@@ -454,8 +454,8 @@ const InsuranceAgentChat: React.FC = () => {
   };
 
   const styles = `
-        .main-container { overflow: hidden; max-width: 100%; height: 100dvh; font-family: 'Inter', sans-serif; background: #FFF; }
-        .conversations-container { display: flex; height: 100dvh; background: #FCFCFC; padding: 16px; gap: 8px; padding-top: 24px; overflow: hidden; position: relative; }
+        .main-container { overflow: hidden; max-width: 100%; height: 100dvh; font-family: 'Inter', sans-serif; background: transparent; }
+        .conversations-container { display: flex; height: 100dvh; background: transparent; padding: 16px; gap: 8px; padding-top: 24px; overflow: hidden; position: relative; }
         .conversations-sidebar-new { width: 320px; height: 100%; background: #FFF; border-radius: 16px; border: 1px solid #F0F0F0; display: flex; flex-direction: column; flex-shrink: 0; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05); transition: all 0.3s ease; z-index: 100; }
         .sidebar-header { padding: 24px; border-bottom: 1px solid #F0F0F0; display: flex; justify-content: space-between; align-items: center; }
         .sidebar-title { color: #262626; font-size: 20px; font-weight: 600; }
