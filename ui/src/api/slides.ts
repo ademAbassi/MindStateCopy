@@ -3,11 +3,19 @@ import { apiClient } from "./client/apiClient";
 
 export type SlideType =
     | "title"
+    | "section"
     | "content"
     | "bullets"
     | "two-column"
+    | "stats"
     | "quote"
     | "closing";
+
+export interface StatItem {
+    value: string;
+    label: string;
+    hint?: string;
+}
 
 export interface Slide {
     type: SlideType;
@@ -17,6 +25,7 @@ export interface Slide {
     body?: string;
     left?: string;
     right?: string;
+    stats?: StatItem[];
     quote?: string;
     author?: string;
     notes?: string;
