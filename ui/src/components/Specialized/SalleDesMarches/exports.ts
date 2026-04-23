@@ -34,9 +34,16 @@ const RED: [number, number, number] = [180, 35, 24];          // #B42318
 const LOGO_URL = "/amen_bank_logo.png";
 
 // ── Helpers ────────────────────────────────────────────────────────────────
+// jsPDF's default helvetica font can't render NARROW NO-BREAK SPACE (U+202F)
+// nor NO-BREAK SPACE (U+00A0) that `toLocaleString("fr-FR")` inserts between
+// thousands — those get substituted by "/" in the PDF. Normalize to a plain
+// ASCII space before any text reaches jsPDF.
+const normalizeSpaces = (s: string): string => s.replace(/[\u00A0\u202F]/g, " ");
+const fmtThousands = (n: number, digits = 0): string =>
+    normalizeSpaces(Math.abs(n).toLocaleString("fr-FR", { maximumFractionDigits: digits }));
 const fmtTnd = (n: number): string => {
     const sign = n < 0 ? "-" : "";
-    return `${sign}${Math.abs(n).toLocaleString("fr-FR", { maximumFractionDigits: 0 })} TND`;
+    return `${sign}${fmtThousands(n)} TND`;
 };
 const fmtTndSigned = (n: number): string => (n >= 0 ? `+${fmtTnd(n)}` : fmtTnd(n));
 const fmtPct = (n: number, digits = 2): string => `${n >= 0 ? "+" : ""}${n.toFixed(digits)}%`;
@@ -258,7 +265,7 @@ export async function exportDailyReportPdf(input: DailyReportInput): Promise<voi
             b.product,
             b.pair,
             b.side,
-            `${b.notional.toLocaleString("fr-FR")} ${b.notionalCcy}`,
+            `${fmtThousands(b.notional)} ${b.notionalCcy}`,
             b.rate.toFixed(4),
             b.valueDate,
             b.counterparty,
@@ -282,12 +289,16 @@ export async function exportDailyReportPdf(input: DailyReportInput): Promise<voi
     });
     y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 8;
 
-    // Exposures + Volume by product side-by-side
+    // Exposures + Volume by product side-by-side.
+    // Both tables share the same startY but may have different heights —
+    // track each finalY and advance `y` to the max so the next section
+    // never overlaps the longer of the two.
     if (y > 230) { doc.addPage(); y = 20; }
     y = drawSectionTitle(doc, "Exposition & Volume", y);
+    const sideStartY = y;
 
     autoTable(doc, {
-        startY: y,
+        startY: sideStartY,
         head: [["Devise", "Exposition TND (brut)"]],
         body: input.exposures.map((e) => [e.currency, fmtTnd(e.notionalTnd)]),
         theme: "grid",
@@ -297,9 +308,10 @@ export async function exportDailyReportPdf(input: DailyReportInput): Promise<voi
         margin: { left: 14 },
         tableWidth: 85,
     });
+    const leftFinalY = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY;
 
     autoTable(doc, {
-        startY: y,
+        startY: sideStartY,
         head: [["Produit", "Nb", "Volume TND"]],
         body: input.volumeByProduct.map((v) => [v.product, v.count, fmtTnd(v.notionalTnd)]),
         theme: "grid",
@@ -309,7 +321,8 @@ export async function exportDailyReportPdf(input: DailyReportInput): Promise<voi
         margin: { left: 109 },
         tableWidth: 85,
     });
-    y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 8;
+    const rightFinalY = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY;
+    y = Math.max(leftFinalY, rightFinalY) + 8;
 
     // Top counterparties
     if (y > 230) { doc.addPage(); y = 20; }
@@ -497,7 +510,7 @@ export async function exportDealTicketPdf(input: DealTicketInput): Promise<void>
         startY: 48,
         body: [
             ["Contrepartie", input.deal.counterparty],
-            ["Notionnel", `${input.deal.notional.toLocaleString("fr-FR")} ${input.deal.notionalCcy}`],
+            ["Notionnel", `${fmtThousands(input.deal.notional)} ${input.deal.notionalCcy}`],
             ["Taux appliqué", input.deal.rate.toFixed(4)],
             ["Contre-valeur TND", fmtTnd(input.deal.notional * input.deal.rate)],
             ["Date de valeur", input.deal.valueDate],
