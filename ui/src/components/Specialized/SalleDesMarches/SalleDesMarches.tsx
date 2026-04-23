@@ -1,0 +1,507 @@
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import {
+    ArrowLeft,
+    TrendingUp,
+    TrendingDown,
+    Minus,
+    Send,
+    Sparkles,
+    Activity,
+    RefreshCw,
+    Bell,
+    Briefcase,
+    FileText,
+    Calculator,
+    Shield,
+    ChevronRight,
+    Clock,
+} from "lucide-react";
+import {
+    fetchFxBasket,
+    chatSalleMarches,
+    computeForward,
+    type FxPair,
+    type ChatMessage,
+} from "../../../api/salleMarches";
+import "./SalleDesMarches.css";
+
+type MorningBriefItem = {
+    tag: "BCT" | "Fed" | "BCE" | "Marché";
+    title: string;
+    body: string;
+};
+
+type Position = {
+    id: string;
+    product: string;
+    pair: string;
+    side: "Achat" | "Vente";
+    notional: string;
+    rate: string;
+    valueDate: string;
+    pnl: number;
+};
+
+type DealDraft = {
+    counterparty: string;
+    product: "Spot" | "Forward" | "Swap" | "Option";
+    pair: string;
+    side: "Achat" | "Vente";
+    notional: string;
+    rate: string;
+    valueDate: string;
+};
+
+const SalleDesMarches: React.FC = () => {
+    const navigate = useNavigate();
+
+    // ── FX basket state ──────────────────────────────────────────────────────
+    const [basket, setBasket] = useState<FxPair[]>([]);
+    const [loadingBasket, setLoadingBasket] = useState(true);
+    const [lastRefresh, setLastRefresh] = useState<Date>(new Date());
+
+    const refreshBasket = async () => {
+        setLoadingBasket(true);
+        const data = await fetchFxBasket();
+        setBasket(data);
+        setLastRefresh(new Date());
+        setLoadingBasket(false);
+    };
+
+    useEffect(() => {
+        refreshBasket();
+        const id = window.setInterval(refreshBasket, 45_000); // live refresh
+        return () => window.clearInterval(id);
+    }, []);
+
+    // ── Chat state ───────────────────────────────────────────────────────────
+    const [chatInput, setChatInput] = useState("");
+    const [chatBusy, setChatBusy] = useState(false);
+    const [messages, setMessages] = useState<ChatMessage[]>([
+        {
+            role: "assistant",
+            content:
+                "Bonjour. Je suis l'assistant IA de la salle des marchés. Demandez-moi une cotation, une stratégie de couverture, ou un brief marché. Exemple : « Client exporte 500k EUR à 60j, meilleure stratégie ? »",
+        },
+    ]);
+    const chatScrollRef = useRef<HTMLDivElement | null>(null);
+
+    useEffect(() => {
+        chatScrollRef.current?.scrollTo({ top: chatScrollRef.current.scrollHeight, behavior: "smooth" });
+    }, [messages, chatBusy]);
+
+    const sendMessage = async () => {
+        const q = chatInput.trim();
+        if (!q || chatBusy) return;
+        setMessages((prev) => [...prev, { role: "user", content: q }]);
+        setChatInput("");
+        setChatBusy(true);
+        const reply = await chatSalleMarches(q, messages);
+        setMessages((prev) => [...prev, { role: "assistant", content: reply }]);
+        setChatBusy(false);
+    };
+
+    // ── Forward simulator state ──────────────────────────────────────────────
+    const usdPair = basket.find((p) => p.quote === "USD");
+    const [fwdQuote, setFwdQuote] = useState("USD");
+    const [fwdDirection, setFwdDirection] = useState<"buy" | "sell">("buy");
+    const [fwdAmount, setFwdAmount] = useState("250000");
+    const [fwdDays, setFwdDays] = useState("90");
+    const [fwdTnd, setFwdTnd] = useState("8.00");
+    const [fwdForeign, setFwdForeign] = useState("4.30");
+
+    const forwardResult = useMemo(() => {
+        const pair = basket.find((p) => p.quote === fwdQuote);
+        if (!pair) return null;
+        return computeForward({
+            spot: pair.mid,
+            daysAhead: Number(fwdDays) || 0,
+            tndRate: Number(fwdTnd) || 0,
+            foreignRate: Number(fwdForeign) || 0,
+            direction: fwdDirection,
+        });
+    }, [basket, fwdQuote, fwdDays, fwdTnd, fwdForeign, fwdDirection]);
+
+    // ── Morning brief (static — curated for demo) ───────────────────────────
+    const briefItems: MorningBriefItem[] = [
+        {
+            tag: "BCT",
+            title: "Taux directeur maintenu à 8.00%",
+            body: "Conseil d'administration BCT — maintien du taux, communiqué axé inflation (7.2% YoY). TMM ~7.95%.",
+        },
+        {
+            tag: "Fed",
+            title: "FOMC : pause attendue",
+            body: "Marchés pricent une pause jeudi, dot plot surveillé. Impact sur différentiel USD/TND : neutre à court terme.",
+        },
+        {
+            tag: "BCE",
+            title: "Discours Lagarde prudent",
+            body: "Désinflation continue mais risques haussiers mentionnés. EUR/USD teste 1.0860, résistance clé.",
+        },
+        {
+            tag: "Marché",
+            title: "Points de swap 3M stables",
+            body: "TND/USD 3M : +180 pips. TND/EUR 3M : +145 pips. Liquidité interbancaire satisfaisante.",
+        },
+    ];
+
+    // ── Positions (demo data) ───────────────────────────────────────────────
+    const positions: Position[] = [
+        { id: "D-2087", product: "Forward", pair: "TND/USD", side: "Vente", notional: "500 000 USD", rate: "3.1480", valueDate: "23/07/26", pnl: 4800 },
+        { id: "D-2091", product: "Spot", pair: "TND/EUR", side: "Achat", notional: "250 000 EUR", rate: "3.3875", valueDate: "25/04/26", pnl: -1250 },
+        { id: "D-2094", product: "Swap", pair: "TND/USD", side: "Achat", notional: "1 000 000 USD", rate: "3.1255", valueDate: "23/05/26", pnl: 9200 },
+        { id: "D-2098", product: "Option", pair: "TND/GBP", side: "Vente", notional: "100 000 GBP", rate: "3.9900", valueDate: "30/06/26", pnl: 780 },
+    ];
+    const totalPnl = positions.reduce((acc, p) => acc + p.pnl, 0);
+
+    // ── Deal capture ─────────────────────────────────────────────────────────
+    const [deal, setDeal] = useState<DealDraft>({
+        counterparty: "",
+        product: "Forward",
+        pair: "TND/USD",
+        side: "Achat",
+        notional: "",
+        rate: "",
+        valueDate: "",
+    });
+    const [dealSaved, setDealSaved] = useState(false);
+    const saveDeal = () => {
+        if (!deal.counterparty || !deal.notional || !deal.rate) return;
+        setDealSaved(true);
+        window.setTimeout(() => setDealSaved(false), 2500);
+        setDeal({ ...deal, counterparty: "", notional: "", rate: "", valueDate: "" });
+    };
+
+    // ── Header date/time ─────────────────────────────────────────────────────
+    const [now, setNow] = useState(new Date());
+    useEffect(() => {
+        const id = window.setInterval(() => setNow(new Date()), 1_000);
+        return () => window.clearInterval(id);
+    }, []);
+    const dateStr = now.toLocaleDateString("fr-FR", { weekday: "long", day: "2-digit", month: "long", year: "numeric" });
+    const timeStr = now.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+
+    // ── Suggested prompts ────────────────────────────────────────────────────
+    const quickPrompts = [
+        "Client importe 250k USD à 90j, quelle stratégie ?",
+        "Brief BCT du matin, impact TND ?",
+        "Différence entre forward sec et collar zero-cost ?",
+        "Risque réglementaire sur les NDF en Tunisie ?",
+    ];
+
+    return (
+        <div className="sdm-page">
+            {/* ═══════════════════════════════════════ Header ═══════════════════════════════════════ */}
+            <header className="sdm-header">
+                <div className="sdm-header-left">
+                    <button className="sdm-back" onClick={() => navigate("/agents")} aria-label="Retour">
+                        <ArrowLeft size={18} strokeWidth={2} />
+                    </button>
+                    <div className="sdm-brand">
+                        <span className="sdm-brand-dot" />
+                        <div>
+                            <div className="sdm-brand-title">Salle des Marchés</div>
+                            <div className="sdm-brand-sub">Amen Bank · Siège · FX & Trésorerie</div>
+                        </div>
+                    </div>
+                </div>
+                <div className="sdm-header-right">
+                    <div className="sdm-live">
+                        <span className="sdm-live-dot" />
+                        <span>LIVE</span>
+                    </div>
+                    <div className="sdm-clock">
+                        <Clock size={14} strokeWidth={2} />
+                        <span className="sdm-date">{dateStr}</span>
+                        <span className="sdm-time">{timeStr}</span>
+                    </div>
+                </div>
+            </header>
+
+            {/* ═══════════════════════════════════════ Main grid ═══════════════════════════════════════ */}
+            <div className="sdm-grid">
+                {/* ─────────────────────────── Chat ─────────────────────────── */}
+                <section className="sdm-col sdm-col-chat">
+                    <div className="sdm-panel sdm-chat-panel">
+                        <div className="sdm-panel-head">
+                            <Sparkles size={14} strokeWidth={2} />
+                            <span>Assistant IA · Qwen</span>
+                        </div>
+                        <div className="sdm-chat-scroll" ref={chatScrollRef}>
+                            {messages.map((m, i) => (
+                                <div key={i} className={`sdm-msg sdm-msg-${m.role}`}>
+                                    {m.content.split("\n").map((line, j) => (
+                                        <p key={j} dangerouslySetInnerHTML={{ __html: formatMd(line) }} />
+                                    ))}
+                                </div>
+                            ))}
+                            {chatBusy && (
+                                <div className="sdm-msg sdm-msg-assistant sdm-msg-typing">
+                                    <span className="sdm-dot" />
+                                    <span className="sdm-dot" />
+                                    <span className="sdm-dot" />
+                                </div>
+                            )}
+                        </div>
+                        <div className="sdm-chat-prompts">
+                            {quickPrompts.map((p) => (
+                                <button
+                                    key={p}
+                                    className="sdm-prompt-chip"
+                                    onClick={() => setChatInput(p)}
+                                    disabled={chatBusy}
+                                >
+                                    {p}
+                                </button>
+                            ))}
+                        </div>
+                        <div className="sdm-chat-inputbar">
+                            <input
+                                className="sdm-chat-input"
+                                placeholder="Cotation, couverture, brief marché…"
+                                value={chatInput}
+                                onChange={(e) => setChatInput(e.target.value)}
+                                onKeyDown={(e) => {
+                                    if (e.key === "Enter" && !e.shiftKey) {
+                                        e.preventDefault();
+                                        sendMessage();
+                                    }
+                                }}
+                                disabled={chatBusy}
+                            />
+                            <button className="sdm-chat-send" onClick={sendMessage} disabled={chatBusy || !chatInput.trim()}>
+                                <Send size={15} strokeWidth={2.2} />
+                            </button>
+                        </div>
+                    </div>
+                </section>
+
+                {/* ─────────────────────────── Centre : FX + Forward ─────────────────────────── */}
+                <section className="sdm-col sdm-col-center">
+                    <div className="sdm-panel">
+                        <div className="sdm-panel-head sdm-panel-head-wide">
+                            <div className="sdm-panel-head-left">
+                                <Activity size={14} strokeWidth={2} />
+                                <span>Panier BCT · Interbancaire TND</span>
+                            </div>
+                            <div className="sdm-panel-head-right">
+                                <span className="sdm-refresh-time">
+                                    maj {lastRefresh.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
+                                </span>
+                                <button className="sdm-refresh-btn" onClick={refreshBasket} disabled={loadingBasket}>
+                                    <RefreshCw size={13} strokeWidth={2} className={loadingBasket ? "sdm-spin" : ""} />
+                                </button>
+                            </div>
+                        </div>
+                        <div className="sdm-fx-table">
+                            <div className="sdm-fx-row sdm-fx-head">
+                                <span>Paire</span>
+                                <span className="sdm-r">Bid</span>
+                                <span className="sdm-r">Mid</span>
+                                <span className="sdm-r">Ask</span>
+                                <span className="sdm-r">Spread</span>
+                                <span className="sdm-r">Var. J-1</span>
+                            </div>
+                            {basket.length === 0 && loadingBasket ? (
+                                <div className="sdm-fx-empty">Chargement du panier…</div>
+                            ) : (
+                                basket.map((p) => {
+                                    const up = p.changePct > 0;
+                                    const flat = p.changePct === 0;
+                                    return (
+                                        <div key={p.pair} className="sdm-fx-row">
+                                            <span className="sdm-fx-pair">{p.pair}</span>
+                                            <span className="sdm-r sdm-mono">{p.bid.toFixed(4)}</span>
+                                            <span className="sdm-r sdm-mono sdm-fx-mid">{p.mid.toFixed(4)}</span>
+                                            <span className="sdm-r sdm-mono">{p.ask.toFixed(4)}</span>
+                                            <span className="sdm-r sdm-mono sdm-muted">{p.spread.toFixed(4)}</span>
+                                            <span className={`sdm-r sdm-mono sdm-var ${up ? "sdm-up" : flat ? "sdm-flat" : "sdm-down"}`}>
+                                                {up ? <TrendingUp size={12} /> : flat ? <Minus size={12} /> : <TrendingDown size={12} />}
+                                                {p.changePct > 0 ? "+" : ""}
+                                                {p.changePct.toFixed(2)}%
+                                            </span>
+                                        </div>
+                                    );
+                                })
+                            )}
+                        </div>
+                    </div>
+
+                    <div className="sdm-panel">
+                        <div className="sdm-panel-head">
+                            <Calculator size={14} strokeWidth={2} />
+                            <span>Simulateur forward · Couverture</span>
+                        </div>
+                        <div className="sdm-fwd-grid">
+                            <label className="sdm-field">
+                                <span>Devise</span>
+                                <select className="sdm-input" value={fwdQuote} onChange={(e) => setFwdQuote(e.target.value)}>
+                                    {basket.map((p) => (
+                                        <option key={p.quote} value={p.quote}>TND/{p.quote}</option>
+                                    ))}
+                                </select>
+                            </label>
+                            <label className="sdm-field">
+                                <span>Sens</span>
+                                <div className="sdm-toggle">
+                                    <button className={fwdDirection === "buy" ? "sdm-toggle-on" : ""} onClick={() => setFwdDirection("buy")}>Achat</button>
+                                    <button className={fwdDirection === "sell" ? "sdm-toggle-on" : ""} onClick={() => setFwdDirection("sell")}>Vente</button>
+                                </div>
+                            </label>
+                            <label className="sdm-field">
+                                <span>Notionnel</span>
+                                <input className="sdm-input" type="number" value={fwdAmount} onChange={(e) => setFwdAmount(e.target.value)} />
+                            </label>
+                            <label className="sdm-field">
+                                <span>Horizon (jours)</span>
+                                <input className="sdm-input" type="number" value={fwdDays} onChange={(e) => setFwdDays(e.target.value)} />
+                            </label>
+                            <label className="sdm-field">
+                                <span>TMM (%)</span>
+                                <input className="sdm-input" type="number" step="0.05" value={fwdTnd} onChange={(e) => setFwdTnd(e.target.value)} />
+                            </label>
+                            <label className="sdm-field">
+                                <span>Taux devise (%)</span>
+                                <input className="sdm-input" type="number" step="0.05" value={fwdForeign} onChange={(e) => setFwdForeign(e.target.value)} />
+                            </label>
+                        </div>
+                        {forwardResult && usdPair && (
+                            <div className="sdm-fwd-result">
+                                <div className="sdm-fwd-kpis">
+                                    <div className="sdm-kpi">
+                                        <span className="sdm-kpi-label">Cours forward</span>
+                                        <span className="sdm-kpi-value sdm-mono">{forwardResult.forwardRate.toFixed(4)}</span>
+                                    </div>
+                                    <div className="sdm-kpi">
+                                        <span className="sdm-kpi-label">Points de swap</span>
+                                        <span className={`sdm-kpi-value sdm-mono ${forwardResult.swapPoints >= 0 ? "sdm-up" : "sdm-down"}`}>
+                                            {forwardResult.swapPoints >= 0 ? "+" : ""}
+                                            {forwardResult.swapPoints.toFixed(4)}
+                                        </span>
+                                    </div>
+                                    <div className="sdm-kpi">
+                                        <span className="sdm-kpi-label">Différentiel</span>
+                                        <span className="sdm-kpi-value sdm-mono">{forwardResult.annualDelta >= 0 ? "+" : ""}{forwardResult.annualDelta.toFixed(2)}%</span>
+                                    </div>
+                                    <div className="sdm-kpi">
+                                        <span className="sdm-kpi-label">Contre-valeur TND</span>
+                                        <span className="sdm-kpi-value sdm-mono">
+                                            {(Number(fwdAmount) * forwardResult.forwardRate).toLocaleString("fr-FR", { maximumFractionDigits: 0 })}
+                                        </span>
+                                    </div>
+                                </div>
+                                <div className="sdm-fwd-reco">
+                                    <Shield size={13} strokeWidth={2} />
+                                    <span>{forwardResult.recommendation}</span>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                </section>
+
+                {/* ─────────────────────────── Droite : brief + positions + ticket ─────────────────────────── */}
+                <section className="sdm-col sdm-col-right">
+                    <div className="sdm-panel">
+                        <div className="sdm-panel-head">
+                            <Bell size={14} strokeWidth={2} />
+                            <span>Morning brief</span>
+                        </div>
+                        <ul className="sdm-brief">
+                            {briefItems.map((b) => (
+                                <li key={b.title} className="sdm-brief-item">
+                                    <span className={`sdm-tag sdm-tag-${b.tag.toLowerCase()}`}>{b.tag}</span>
+                                    <div>
+                                        <div className="sdm-brief-title">{b.title}</div>
+                                        <div className="sdm-brief-body">{b.body}</div>
+                                    </div>
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+
+                    <div className="sdm-panel">
+                        <div className="sdm-panel-head sdm-panel-head-wide">
+                            <div className="sdm-panel-head-left">
+                                <Briefcase size={14} strokeWidth={2} />
+                                <span>Positions du jour</span>
+                            </div>
+                            <span className={`sdm-pnl-total ${totalPnl >= 0 ? "sdm-up" : "sdm-down"}`}>
+                                P&L {totalPnl >= 0 ? "+" : ""}{totalPnl.toLocaleString("fr-FR")} TND
+                            </span>
+                        </div>
+                        <ul className="sdm-positions">
+                            {positions.map((p) => (
+                                <li key={p.id} className="sdm-pos">
+                                    <div className="sdm-pos-main">
+                                        <span className="sdm-pos-id">{p.id}</span>
+                                        <span className="sdm-pos-product">{p.product}</span>
+                                        <span className="sdm-pos-pair">{p.pair}</span>
+                                    </div>
+                                    <div className="sdm-pos-meta">
+                                        <span>{p.side} · {p.notional}</span>
+                                        <span className="sdm-mono">@ {p.rate} · {p.valueDate}</span>
+                                    </div>
+                                    <span className={`sdm-pos-pnl sdm-mono ${p.pnl >= 0 ? "sdm-up" : "sdm-down"}`}>
+                                        {p.pnl >= 0 ? "+" : ""}{p.pnl.toLocaleString("fr-FR")}
+                                    </span>
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+
+                    <div className="sdm-panel">
+                        <div className="sdm-panel-head">
+                            <FileText size={14} strokeWidth={2} />
+                            <span>Deal ticket</span>
+                        </div>
+                        <div className="sdm-deal-grid">
+                            <input className="sdm-input" placeholder="Contrepartie"
+                                value={deal.counterparty}
+                                onChange={(e) => setDeal({ ...deal, counterparty: e.target.value })} />
+                            <select className="sdm-input" value={deal.product}
+                                onChange={(e) => setDeal({ ...deal, product: e.target.value as DealDraft["product"] })}>
+                                <option>Spot</option><option>Forward</option><option>Swap</option><option>Option</option>
+                            </select>
+                            <select className="sdm-input" value={deal.pair}
+                                onChange={(e) => setDeal({ ...deal, pair: e.target.value })}>
+                                {basket.map((p) => (<option key={p.pair}>{p.pair}</option>))}
+                            </select>
+                            <select className="sdm-input" value={deal.side}
+                                onChange={(e) => setDeal({ ...deal, side: e.target.value as DealDraft["side"] })}>
+                                <option>Achat</option><option>Vente</option>
+                            </select>
+                            <input className="sdm-input" placeholder="Notionnel"
+                                value={deal.notional}
+                                onChange={(e) => setDeal({ ...deal, notional: e.target.value })} />
+                            <input className="sdm-input" placeholder="Taux"
+                                value={deal.rate}
+                                onChange={(e) => setDeal({ ...deal, rate: e.target.value })} />
+                            <input className="sdm-input sdm-col-span-2" placeholder="Date de valeur (jj/mm/aa)"
+                                value={deal.valueDate}
+                                onChange={(e) => setDeal({ ...deal, valueDate: e.target.value })} />
+                        </div>
+                        <button className="sdm-deal-save" onClick={saveDeal}
+                            disabled={!deal.counterparty || !deal.notional || !deal.rate}>
+                            {dealSaved ? "Deal enregistré" : "Enregistrer le deal"}
+                            <ChevronRight size={14} strokeWidth={2.2} />
+                        </button>
+                    </div>
+                </section>
+            </div>
+        </div>
+    );
+};
+
+// Minimal inline markdown: **bold** and stars are safe — no user HTML reaches this.
+function formatMd(line: string): string {
+    return line
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+        .replace(/\*(.+?)\*/g, "<em>$1</em>");
+}
+
+export default SalleDesMarches;

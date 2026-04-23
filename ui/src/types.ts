@@ -29,7 +29,8 @@ export interface AgentConfig {
     | "finance"
     | "govFlow"
     | "travel"
-    | "scrapper";
+    | "scrapper"
+    | "salleMarches";
 }
 
 export interface AgentTeam {

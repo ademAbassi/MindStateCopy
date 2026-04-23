@@ -44,6 +44,7 @@ import Insurance from "./components/Specialized/InsuranceAgent/insurance";
 import InsightAgentChat from "./components/Specialized/Insight/InsightAgentChat";
 import OCRScannerPage from "./components/Specialized/OCRCardScanner";
 import ScrapperAgentInterface from "./components/Specialized/Scrapper/ScrapperAgentInterface";
+import SalleDesMarches from "./components/Specialized/SalleDesMarches/SalleDesMarches";
 import FatooraAgent from "./components/Fatoora/FatooraAgent";
 import PlaybookAgent from "./components/Playbook/PlaybookAgent";
 import SlidesInterface from "./components/Slides/SlidesInterface";
@@ -181,6 +182,16 @@ const AnimatedRoutes: React.FC = () => {
                       <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
                       <PageTransition>
                           <ScrapperAgentInterface />
+                      </PageTransition>
+                      </ProtectedRoute>
+                  }
+              />
+              <Route
+                  path="/salle-des-marches"
+                  element={
+                      <ProtectedRoute allowedRoles={["admin", "super_admin", "user"]}>
+                      <PageTransition>
+                          <SalleDesMarches />
                       </PageTransition>
                       </ProtectedRoute>
                   }
