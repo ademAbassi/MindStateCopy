@@ -18,6 +18,9 @@ import {
     ChevronDown,
     Check,
     Clock,
+    LayoutDashboard,
+    FileSpreadsheet,
+    Download,
 } from "lucide-react";
 import {
     fetchFxBasket,
@@ -27,6 +30,20 @@ import {
     type FxPair,
     type ChatMessage,
 } from "../../../api/salleMarches";
+import keycloak from "../../../auth/keycloak";
+import {
+    buildBlotter,
+    buildIntradayPnl,
+    buildExposure,
+    buildVolumeByProduct,
+    buildTopCounterparties,
+    buildKpis,
+} from "./demoData";
+import SalleDesMarchesDashboard from "./SalleDesMarchesDashboard";
+import {
+    exportDailyReportPdf,
+    exportBlotterXlsx,
+} from "./exports";
 import "./SalleDesMarches.css";
 
 type MorningBriefItem = {
@@ -312,6 +329,91 @@ const SalleDesMarches: React.FC = () => {
         "Risque réglementaire sur les NDF en Tunisie ?",
     ];
 
+    // ── Current user (Keycloak token) ────────────────────────────────────────
+    const userName = useMemo(() => {
+        const parsed = keycloak.tokenParsed as
+            | { name?: string; given_name?: string; family_name?: string; preferred_username?: string; email?: string }
+            | undefined;
+        if (!parsed) return "Opérateur salle";
+        if (parsed.given_name || parsed.family_name) {
+            return [parsed.given_name, parsed.family_name].filter(Boolean).join(" ");
+        }
+        return parsed.name || parsed.preferred_username || parsed.email || "Opérateur salle";
+    }, []);
+
+    // ── Demo data (deterministic per day, re-seeded every midnight via `now`) ─
+    const demoDate = useMemo(() => {
+        // Seed changes only when the local date flips — don't regenerate every second.
+        return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    }, [now.getFullYear(), now.getMonth(), now.getDate()]);
+
+    const blotter = useMemo(() => buildBlotter(22, demoDate), [demoDate]);
+    const kpis = useMemo(() => buildKpis(blotter), [blotter]);
+    const intraday = useMemo(() => buildIntradayPnl(blotter, demoDate), [blotter, demoDate]);
+    const exposures = useMemo(() => buildExposure(blotter), [blotter]);
+    const volumeByProduct = useMemo(() => buildVolumeByProduct(blotter), [blotter]);
+    const topCounterparties = useMemo(() => buildTopCounterparties(blotter, 5), [blotter]);
+
+    // ── Tab + export state ───────────────────────────────────────────────────
+    const [activeTab, setActiveTab] = useState<"trading" | "dashboard">("trading");
+    const [period, setPeriod] = useState<"Jour" | "Semaine" | "Mois" | "Trimestre">("Jour");
+    const [exportOpen, setExportOpen] = useState(false);
+    const [exportBusy, setExportBusy] = useState<null | "pdf" | "xlsx">(null);
+    const exportRef = useRef<HTMLDivElement | null>(null);
+
+    useEffect(() => {
+        if (!exportOpen) return;
+        const handler = (e: MouseEvent) => {
+            if (exportRef.current && !exportRef.current.contains(e.target as Node)) setExportOpen(false);
+        };
+        document.addEventListener("mousedown", handler);
+        return () => document.removeEventListener("mousedown", handler);
+    }, [exportOpen]);
+
+    const handleExportPdf = async () => {
+        if (exportBusy) return;
+        setExportBusy("pdf");
+        try {
+            await exportDailyReportPdf({
+                userName,
+                generatedAt: new Date(),
+                basket,
+                blotter,
+                kpis,
+                exposures,
+                topCounterparties,
+                volumeByProduct,
+                brief: briefItems,
+            });
+        } catch {
+            /* silent — demo never crashes on export */
+        } finally {
+            setExportBusy(null);
+            setExportOpen(false);
+        }
+    };
+
+    const handleExportXlsx = () => {
+        if (exportBusy) return;
+        setExportBusy("xlsx");
+        try {
+            exportBlotterXlsx({
+                generatedAt: new Date(),
+                basket,
+                blotter,
+                kpis,
+                exposures,
+                volumeByProduct,
+                topCounterparties,
+            });
+        } catch {
+            /* silent */
+        } finally {
+            setExportBusy(null);
+            setExportOpen(false);
+        }
+    };
+
     return (
         <div className="sdm-page">
             {/* ═══════════════════════════════════════ Header ═══════════════════════════════════════ */}
@@ -330,6 +432,73 @@ const SalleDesMarches: React.FC = () => {
                     </div>
                 </div>
                 <div className="sdm-header-right">
+                    <div className="sdm-tabs" role="tablist" aria-label="Vues Salle des Marchés">
+                        <button
+                            role="tab"
+                            aria-selected={activeTab === "trading"}
+                            className={`sdm-tab${activeTab === "trading" ? " sdm-tab-on" : ""}`}
+                            onClick={() => setActiveTab("trading")}
+                        >
+                            <Activity size={13} strokeWidth={2} />
+                            <span>Trading</span>
+                        </button>
+                        <button
+                            role="tab"
+                            aria-selected={activeTab === "dashboard"}
+                            className={`sdm-tab${activeTab === "dashboard" ? " sdm-tab-on" : ""}`}
+                            onClick={() => setActiveTab("dashboard")}
+                        >
+                            <LayoutDashboard size={13} strokeWidth={2} />
+                            <span>Dashboard</span>
+                        </button>
+                    </div>
+
+                    <div className="sdm-export" ref={exportRef}>
+                        <button
+                            className="sdm-export-btn"
+                            onClick={() => setExportOpen((v) => !v)}
+                            disabled={exportBusy !== null}
+                            aria-haspopup="menu"
+                            aria-expanded={exportOpen}
+                        >
+                            <Download size={13} strokeWidth={2.2} />
+                            <span>{exportBusy ? "Export…" : "Exporter"}</span>
+                            <ChevronDown size={13} strokeWidth={2} />
+                        </button>
+                        {exportOpen && (
+                            <div className="sdm-export-panel" role="menu">
+                                <button
+                                    className="sdm-export-item"
+                                    onClick={handleExportPdf}
+                                    disabled={exportBusy !== null}
+                                    role="menuitem"
+                                >
+                                    <span className="sdm-export-icon sdm-export-icon-pdf">
+                                        <FileText size={15} strokeWidth={2} />
+                                    </span>
+                                    <span className="sdm-export-text">
+                                        <span className="sdm-export-title">Rapport journalier (PDF)</span>
+                                        <span className="sdm-export-sub">KPIs · panier FX · blotter · brief</span>
+                                    </span>
+                                </button>
+                                <button
+                                    className="sdm-export-item"
+                                    onClick={handleExportXlsx}
+                                    disabled={exportBusy !== null}
+                                    role="menuitem"
+                                >
+                                    <span className="sdm-export-icon sdm-export-icon-xls">
+                                        <FileSpreadsheet size={15} strokeWidth={2} />
+                                    </span>
+                                    <span className="sdm-export-text">
+                                        <span className="sdm-export-title">Blotter analyste (XLSX)</span>
+                                        <span className="sdm-export-sub">3 feuilles · formules Excel</span>
+                                    </span>
+                                </button>
+                            </div>
+                        )}
+                    </div>
+
                     <div className="sdm-live">
                         <span className="sdm-live-dot" />
                         <span>LIVE</span>
@@ -342,7 +511,20 @@ const SalleDesMarches: React.FC = () => {
                 </div>
             </header>
 
-            {/* ═══════════════════════════════════════ Main grid ═══════════════════════════════════════ */}
+            {/* ═══════════════════════════════════════ Main content ═══════════════════════════════════════ */}
+            {activeTab === "dashboard" ? (
+                <SalleDesMarchesDashboard
+                    userName={userName}
+                    blotter={blotter}
+                    kpis={kpis}
+                    intraday={intraday}
+                    exposures={exposures}
+                    topCounterparties={topCounterparties}
+                    volumeByProduct={volumeByProduct}
+                    period={period}
+                    onPeriodChange={setPeriod}
+                />
+            ) : (
             <div className="sdm-grid">
                 {/* ─────────────────────────── Chat ─────────────────────────── */}
                 <section className="sdm-col sdm-col-chat">
@@ -633,6 +815,7 @@ const SalleDesMarches: React.FC = () => {
                     </div>
                 </section>
             </div>
+            )}
         </div>
     );
 };
