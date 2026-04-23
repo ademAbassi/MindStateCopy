@@ -201,10 +201,10 @@ export function computeForward(input: ForwardInput): ForwardResult {
 
 export type ChatMessage = { role: "system" | "user" | "assistant"; content: string };
 
-// /no_think disables Qwen3.5 extended reasoning — critical for demo latency
-// (1000+ reasoning tokens per question → ~10-15s otherwise).
-const SYSTEM_PROMPT_FR = `/no_think
-Tu es "Salle des Marchés", l'assistant IA interne de la salle des marchés d'Amen Bank (Tunis).
+// System prompt tuned for Amen Bank's trading floor. Qwen3.5-397B-A17B-fast is
+// a NON-thinking MoE (17B active / 397B total) — no /no_think directive needed,
+// just a clear structure instruction keeps outputs concise.
+const SYSTEM_PROMPT_FR = `Tu es "Salle des Marchés", l'assistant IA interne de la salle des marchés d'Amen Bank (Tunis).
 Tu aides les traders, trésoriers et conseillers corporate sur :
 - Le change (FX) : TND/USD, TND/EUR, TND/GBP et autres paires liquides sur le marché tunisien
 - La couverture de risque (forward, option, collar, participating forward)
@@ -212,12 +212,13 @@ Tu aides les traders, trésoriers et conseillers corporate sur :
 - Le conseil aux entreprises importatrices/exportatrices
 - La veille : BCT, Fed, BCE, décisions de taux, impact TND
 
-Règles :
-- Réponds en français professionnel, concis, chiffré.
+Règles de réponse :
+- Français professionnel, concis, chiffré.
 - Cite les produits concrets (forward sec, NDF, option vanille, collar) quand pertinent.
 - Rappelle le cadre réglementaire BCT quand utile (circulaire change, déclarations).
 - Structure : analyse courte → recommandation → risque résiduel.
-- Jamais de conseil financier engageant la banque sans mention "à valider avec la direction des risques".`;
+- Jamais de conseil financier engageant la banque sans mention "à valider avec la direction des risques".
+- Réponse en 200-400 mots maximum, sauf demande explicite de développement.`;
 
 export class SalleMarchesChatError extends Error {
     constructor(public readonly kind: "missing_key" | "http" | "empty" | "network", message: string) {
@@ -227,9 +228,15 @@ export class SalleMarchesChatError extends Error {
 }
 
 /**
- * Calls Nebius (OpenAI-compatible) /chat/completions. Throws a
- * SalleMarchesChatError on any failure — no silent mock fallback.
- * The UI is responsible for showing the error state.
+ * Calls Nebius Token Factory (OpenAI-compatible) /chat/completions.
+ *
+ * Tuning mirrors the backend gateway (ai/src/generic_agents/services/
+ * llm_gateway.py → NEBIUS_MODEL_OVERRIDES) for Qwen3.5-397B-A17B-fast:
+ *   base_url   https://api.tokenfactory.nebius.com/v1/
+ *   temperature 0.55
+ *   max_tokens  12288   (MoE needs a large budget — 1500 gets truncated)
+ *
+ * Throws a typed SalleMarchesChatError on any failure; no mock fallback.
  */
 export async function chatSalleMarches(
     userMessage: string,
@@ -259,8 +266,8 @@ export async function chatSalleMarches(
             body: JSON.stringify({
                 model: NEBIUS_MODEL,
                 messages,
-                temperature: 0.3,
-                max_tokens: 1500,
+                temperature: 0.55,
+                max_tokens: 12288,
             }),
         });
     } catch (err) {
@@ -279,9 +286,20 @@ export async function chatSalleMarches(
     }
 
     const data = await res.json().catch(() => null);
-    const content = data?.choices?.[0]?.message?.content;
-    if (typeof content !== "string" || !content.trim()) {
-        throw new SalleMarchesChatError("empty", "Réponse Nebius vide ou inattendue.");
+    // Some Qwen variants return content under `reasoning_content` when the
+    // regular `content` is empty — fall back to it so we never surface
+    // "Réponse vide" when the model actually replied.
+    const choice = data?.choices?.[0];
+    const msg = choice?.message;
+    const rawContent =
+        (typeof msg?.content === "string" && msg.content.trim()) ? msg.content :
+        (typeof msg?.reasoning_content === "string" && msg.reasoning_content.trim()) ? msg.reasoning_content :
+        "";
+    if (!rawContent) {
+        throw new SalleMarchesChatError(
+            "empty",
+            `Réponse Nebius vide ou inattendue (finish_reason=${choice?.finish_reason ?? "n/a"}).`,
+        );
     }
-    return content.trim();
+    return rawContent.trim();
 }
