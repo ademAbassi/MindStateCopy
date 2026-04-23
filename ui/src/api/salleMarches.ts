@@ -201,7 +201,10 @@ export function computeForward(input: ForwardInput): ForwardResult {
 
 export type ChatMessage = { role: "system" | "user" | "assistant"; content: string };
 
-const SYSTEM_PROMPT_FR = `Tu es "Salle des Marchés", l'assistant IA interne de la salle des marchés d'Amen Bank (Tunis).
+// /no_think disables Qwen3.5 extended reasoning — critical for demo latency
+// (1000+ reasoning tokens per question → ~10-15s otherwise).
+const SYSTEM_PROMPT_FR = `/no_think
+Tu es "Salle des Marchés", l'assistant IA interne de la salle des marchés d'Amen Bank (Tunis).
 Tu aides les traders, trésoriers et conseillers corporate sur :
 - Le change (FX) : TND/USD, TND/EUR, TND/GBP et autres paires liquides sur le marché tunisien
 - La couverture de risque (forward, option, collar, participating forward)
@@ -216,21 +219,38 @@ Règles :
 - Structure : analyse courte → recommandation → risque résiduel.
 - Jamais de conseil financier engageant la banque sans mention "à valider avec la direction des risques".`;
 
+export class SalleMarchesChatError extends Error {
+    constructor(public readonly kind: "missing_key" | "http" | "empty" | "network", message: string) {
+        super(message);
+        this.name = "SalleMarchesChatError";
+    }
+}
+
+/**
+ * Calls Nebius (OpenAI-compatible) /chat/completions. Throws a
+ * SalleMarchesChatError on any failure — no silent mock fallback.
+ * The UI is responsible for showing the error state.
+ */
 export async function chatSalleMarches(
     userMessage: string,
     history: ChatMessage[] = [],
 ): Promise<string> {
     if (!NEBIUS_API_KEY) {
-        return mockChatReply(userMessage);
+        throw new SalleMarchesChatError(
+            "missing_key",
+            "VITE_NEBIUS_API_KEY manquante dans .env — impossible d'interroger Qwen.",
+        );
     }
 
+    const messages: ChatMessage[] = [
+        { role: "system", content: SYSTEM_PROMPT_FR },
+        ...history.slice(-8),
+        { role: "user", content: userMessage },
+    ];
+
+    let res: Response;
     try {
-        const messages: ChatMessage[] = [
-            { role: "system", content: SYSTEM_PROMPT_FR },
-            ...history.slice(-8),
-            { role: "user", content: userMessage },
-        ];
-        const res = await fetch(NEBIUS_API_URL, {
+        res = await fetch(NEBIUS_API_URL, {
             method: "POST",
             headers: {
                 "Content-Type": "application/json",
@@ -240,47 +260,28 @@ export async function chatSalleMarches(
                 model: NEBIUS_MODEL,
                 messages,
                 temperature: 0.3,
-                max_tokens: 800,
+                max_tokens: 1500,
             }),
         });
-        if (!res.ok) throw new Error(`nebius http ${res.status}`);
-        const data = await res.json();
-        const content = data?.choices?.[0]?.message?.content;
-        return typeof content === "string" && content.trim()
-            ? content.trim()
-            : mockChatReply(userMessage);
-    } catch (_err) {
-        return mockChatReply(userMessage);
+    } catch (err) {
+        throw new SalleMarchesChatError(
+            "network",
+            `Erreur réseau Nebius : ${err instanceof Error ? err.message : String(err)}`,
+        );
     }
-}
 
-function mockChatReply(q: string): string {
-    const lower = q.toLowerCase();
-    if (lower.includes("250") || lower.includes("usd") || lower.includes("import")) {
-        return `**Analyse.** Paiement 250k USD à 90j sur un importateur tunisien.
-Contexte : différentiel TMM (8.00%) / SOFR (≈4.30%) favorable à une vente forward de TND.
-
-**Recommandation.**
-1. **Forward sec 90j** (préférentiel) — verrouille le cours TND/USD ~3.1480, couverture complète, pas de prime.
-2. **Collar zero-cost** — si le client veut conserver un upside baissier USD : strike put 3.09 / strike call 3.20.
-3. **Option vanille put USD** — prime ~1.2% du notionnel, flexibilité totale.
-
-**Risque résiduel.** Risque de contrepartie sur le forward (ligne de crédit à valider), risque de change résiduel sur le collar si sortie du tunnel.
-
-*À valider avec la direction des risques.*`;
+    if (!res.ok) {
+        const body = await res.text().catch(() => "");
+        throw new SalleMarchesChatError(
+            "http",
+            `Nebius HTTP ${res.status} ${res.statusText}${body ? ` — ${body.slice(0, 200)}` : ""}`,
+        );
     }
-    if (lower.includes("bct") || lower.includes("taux") || lower.includes("tmm")) {
-        return `**Veille BCT.** Le Conseil d'administration de la BCT a maintenu le taux directeur à 8.00% lors de la dernière réunion. Le TMM oscille autour de 7.95%.
 
-**Impact marché.**
-- Différentiel de taux favorable au TND vs devises majeures (USD, EUR).
-- Points de swap sur forward 3M autour de +180 pips (TND/USD).
-- Spreads interbancaires stables, liquidité TND satisfaisante.
-
-**À surveiller.** Décisions Fed (prochaine réunion FOMC), inflation domestique (publication INS prévue en fin de semaine).`;
+    const data = await res.json().catch(() => null);
+    const content = data?.choices?.[0]?.message?.content;
+    if (typeof content !== "string" || !content.trim()) {
+        throw new SalleMarchesChatError("empty", "Réponse Nebius vide ou inattendue.");
     }
-    return `**Analyse rapide.**
-Précise le produit (spot / forward / option), la paire de devises, le sens (achat/vente), le notionnel et l'horizon — je te sors une recommandation structurée avec cours indicatifs et stratégie de couverture adaptée.
-
-Par défaut sur le marché tunisien : forward sec pour les flux commerciaux, collar zero-cost pour les clients souhaitant conserver un upside, option vanille pour les clients premium acceptant de payer une prime.`;
+    return content.trim();
 }

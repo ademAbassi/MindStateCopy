@@ -12,6 +12,7 @@ export const STATIC_AGENTS_BASE: Omit<AgentConfig, "name" | "description">[] = [
     { id: "static-travel", agentKey: "travel", basePrompt: "", temperature: 0 },
     { id: "static-scrapper", agentKey: "scrapper", basePrompt: "", temperature: 0 },
     { id: "static-salle-marches", agentKey: "salleMarches", basePrompt: "", temperature: 0 },
+    { id: "static-slides", agentKey: "slides", basePrompt: "", temperature: 0 },
 ];
 
 /**
@@ -36,6 +37,7 @@ export const translateStaticAgent = (
         travel: { nameKey: "Travel", descKey: "travelDescription" },
         scrapper: { nameKey: "Scrapper", descKey: "scrapperDescription" },
         salleMarches: { nameKey: "SalleMarches", descKey: "salleMarchesDescription" },
+        slides: { nameKey: "Slides", descKey: "slidesDescription" },
     };
 
     const mapping = agent.agentKey ? keyMap[agent.agentKey] : undefined;

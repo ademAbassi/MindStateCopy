@@ -30,7 +30,8 @@ export interface AgentConfig {
     | "govFlow"
     | "travel"
     | "scrapper"
-    | "salleMarches";
+    | "salleMarches"
+    | "slides";
 }
 
 export interface AgentTeam {

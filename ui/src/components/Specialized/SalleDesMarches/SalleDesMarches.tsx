@@ -15,12 +15,15 @@ import {
     Calculator,
     Shield,
     ChevronRight,
+    ChevronDown,
+    Check,
     Clock,
 } from "lucide-react";
 import {
     fetchFxBasket,
     chatSalleMarches,
     computeForward,
+    SalleMarchesChatError,
     type FxPair,
     type ChatMessage,
 } from "../../../api/salleMarches";
@@ -42,6 +45,114 @@ type Position = {
     valueDate: string;
     pnl: number;
 };
+
+type ChatBubble = ChatMessage & { error?: boolean };
+
+// ─────────────────────────────────────────────────────────────────────────
+// Custom dropdown — replaces the native <select> everywhere in this screen.
+// Keyboard (Enter / ArrowUp / ArrowDown / Escape), click-outside-to-close,
+// floating panel with blur and MindState pink focus.
+// ─────────────────────────────────────────────────────────────────────────
+type DropdownOption<T extends string> = { value: T; label: React.ReactNode; hint?: string };
+
+interface DropdownProps<T extends string> {
+    value: T;
+    options: DropdownOption<T>[];
+    onChange: (v: T) => void;
+    placeholder?: string;
+    ariaLabel?: string;
+}
+
+function Dropdown<T extends string>({ value, options, onChange, placeholder, ariaLabel }: DropdownProps<T>) {
+    const [open, setOpen] = useState(false);
+    const [highlight, setHighlight] = useState<number>(() => Math.max(0, options.findIndex((o) => o.value === value)));
+    const rootRef = useRef<HTMLDivElement | null>(null);
+    const listRef = useRef<HTMLUListElement | null>(null);
+
+    useEffect(() => {
+        if (!open) return;
+        const handler = (e: MouseEvent) => {
+            if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpen(false);
+        };
+        document.addEventListener("mousedown", handler);
+        return () => document.removeEventListener("mousedown", handler);
+    }, [open]);
+
+    useEffect(() => {
+        if (!open) return;
+        const idx = Math.max(0, options.findIndex((o) => o.value === value));
+        setHighlight(idx);
+    }, [open, options, value]);
+
+    useEffect(() => {
+        if (!open || !listRef.current) return;
+        const el = listRef.current.children[highlight] as HTMLElement | undefined;
+        el?.scrollIntoView({ block: "nearest" });
+    }, [highlight, open]);
+
+    const currentOption = options.find((o) => o.value === value);
+
+    const onKeyDown = (e: React.KeyboardEvent) => {
+        if (e.key === "Enter" || e.key === " ") {
+            if (!open) { setOpen(true); e.preventDefault(); return; }
+            const opt = options[highlight];
+            if (opt) { onChange(opt.value); setOpen(false); e.preventDefault(); }
+        } else if (e.key === "ArrowDown") {
+            e.preventDefault();
+            if (!open) setOpen(true);
+            else setHighlight((h) => Math.min(options.length - 1, h + 1));
+        } else if (e.key === "ArrowUp") {
+            e.preventDefault();
+            if (!open) setOpen(true);
+            else setHighlight((h) => Math.max(0, h - 1));
+        } else if (e.key === "Escape") {
+            setOpen(false);
+        }
+    };
+
+    return (
+        <div className={`sdm-dd${open ? " sdm-dd-open" : ""}`} ref={rootRef} onKeyDown={onKeyDown}>
+            <button
+                type="button"
+                className="sdm-dd-trigger"
+                onClick={() => setOpen((v) => !v)}
+                aria-haspopup="listbox"
+                aria-expanded={open}
+                aria-label={ariaLabel}
+            >
+                <span className={`sdm-dd-value${currentOption ? "" : " sdm-dd-placeholder"}`}>
+                    {currentOption ? currentOption.label : placeholder || "Sélectionner"}
+                </span>
+                <ChevronDown size={15} strokeWidth={2} className="sdm-dd-chevron" />
+            </button>
+            {open && (
+                <div className="sdm-dd-panel" role="listbox">
+                    <ul className="sdm-dd-list" ref={listRef}>
+                        {options.map((opt, i) => {
+                            const selected = opt.value === value;
+                            return (
+                                <li
+                                    key={opt.value}
+                                    role="option"
+                                    aria-selected={selected}
+                                    className={`sdm-dd-option${selected ? " sdm-dd-option-selected" : ""}${i === highlight ? " sdm-dd-option-highlight" : ""}`}
+                                    onMouseEnter={() => setHighlight(i)}
+                                    onClick={() => { onChange(opt.value); setOpen(false); }}
+                                >
+                                    <span className="sdm-dd-option-label">
+                                        {opt.label}
+                                        {opt.hint && <span className="sdm-dd-option-hint">{opt.hint}</span>}
+                                    </span>
+                                    {selected && <Check size={14} strokeWidth={2.4} className="sdm-dd-option-check" />}
+                                </li>
+                            );
+                        })}
+                    </ul>
+                </div>
+            )}
+        </div>
+    );
+}
 
 type DealDraft = {
     counterparty: string;
@@ -78,11 +189,11 @@ const SalleDesMarches: React.FC = () => {
     // ── Chat state ───────────────────────────────────────────────────────────
     const [chatInput, setChatInput] = useState("");
     const [chatBusy, setChatBusy] = useState(false);
-    const [messages, setMessages] = useState<ChatMessage[]>([
+    const [messages, setMessages] = useState<ChatBubble[]>([
         {
             role: "assistant",
             content:
-                "Bonjour. Je suis l'assistant IA de la salle des marchés. Demandez-moi une cotation, une stratégie de couverture, ou un brief marché. Exemple : « Client exporte 500k EUR à 60j, meilleure stratégie ? »",
+                "Bonjour. Je suis l'assistant IA de la salle des marchés d'Amen Bank. Demandez-moi une cotation, une stratégie de couverture, ou un brief marché. Exemple : « Client exporte 500k EUR à 60j, meilleure stratégie ? »",
         },
     ]);
     const chatScrollRef = useRef<HTMLDivElement | null>(null);
@@ -97,9 +208,19 @@ const SalleDesMarches: React.FC = () => {
         setMessages((prev) => [...prev, { role: "user", content: q }]);
         setChatInput("");
         setChatBusy(true);
-        const reply = await chatSalleMarches(q, messages);
-        setMessages((prev) => [...prev, { role: "assistant", content: reply }]);
-        setChatBusy(false);
+        try {
+            // Only the non-error history is passed to the model.
+            const context = messages.filter((m) => !m.error).map<ChatMessage>(({ role, content }) => ({ role, content }));
+            const reply = await chatSalleMarches(q, context);
+            setMessages((prev) => [...prev, { role: "assistant", content: reply }]);
+        } catch (err) {
+            const msg = err instanceof SalleMarchesChatError
+                ? `⚠️ **${err.kind === "missing_key" ? "Clé Nebius manquante" : err.kind === "http" ? "Erreur API Nebius" : err.kind === "network" ? "Erreur réseau" : "Réponse invalide"}**\n${err.message}`
+                : `⚠️ **Erreur inattendue**\n${err instanceof Error ? err.message : String(err)}`;
+            setMessages((prev) => [...prev, { role: "assistant", content: msg, error: true }]);
+        } finally {
+            setChatBusy(false);
+        }
     };
 
     // ── Forward simulator state ──────────────────────────────────────────────
@@ -200,10 +321,11 @@ const SalleDesMarches: React.FC = () => {
                         <ArrowLeft size={18} strokeWidth={2} />
                     </button>
                     <div className="sdm-brand">
-                        <span className="sdm-brand-dot" />
+                        <img src="/amen_bank_logo.png" alt="Amen Bank" className="sdm-brand-logo" />
+                        <div className="sdm-brand-divider" />
                         <div>
                             <div className="sdm-brand-title">Salle des Marchés</div>
-                            <div className="sdm-brand-sub">Amen Bank · Siège · FX & Trésorerie</div>
+                            <div className="sdm-brand-sub">Siège · FX &amp; Trésorerie</div>
                         </div>
                     </div>
                 </div>
@@ -227,11 +349,11 @@ const SalleDesMarches: React.FC = () => {
                     <div className="sdm-panel sdm-chat-panel">
                         <div className="sdm-panel-head">
                             <Sparkles size={14} strokeWidth={2} />
-                            <span>Assistant IA · Qwen</span>
+                            <span>Assistant IA · Amen Bank</span>
                         </div>
                         <div className="sdm-chat-scroll" ref={chatScrollRef}>
                             {messages.map((m, i) => (
-                                <div key={i} className={`sdm-msg sdm-msg-${m.role}`}>
+                                <div key={i} className={`sdm-msg sdm-msg-${m.role}${m.error ? " sdm-msg-error" : ""}`}>
                                     {m.content.split("\n").map((line, j) => (
                                         <p key={j} dangerouslySetInnerHTML={{ __html: formatMd(line) }} />
                                     ))}
@@ -335,21 +457,25 @@ const SalleDesMarches: React.FC = () => {
                             <span>Simulateur forward · Couverture</span>
                         </div>
                         <div className="sdm-fwd-grid">
-                            <label className="sdm-field">
+                            <div className="sdm-field">
                                 <span>Devise</span>
-                                <select className="sdm-input" value={fwdQuote} onChange={(e) => setFwdQuote(e.target.value)}>
-                                    {basket.map((p) => (
-                                        <option key={p.quote} value={p.quote}>TND/{p.quote}</option>
-                                    ))}
-                                </select>
-                            </label>
-                            <label className="sdm-field">
+                                <Dropdown
+                                    value={fwdQuote}
+                                    onChange={setFwdQuote}
+                                    ariaLabel="Choisir une devise"
+                                    options={basket.map((p) => ({
+                                        value: p.quote,
+                                        label: <span className="sdm-dd-pair"><span className="sdm-dd-pair-code">TND/{p.quote}</span><span className="sdm-dd-pair-rate sdm-mono">{p.mid.toFixed(4)}</span></span>,
+                                    }))}
+                                />
+                            </div>
+                            <div className="sdm-field">
                                 <span>Sens</span>
                                 <div className="sdm-toggle">
-                                    <button className={fwdDirection === "buy" ? "sdm-toggle-on" : ""} onClick={() => setFwdDirection("buy")}>Achat</button>
-                                    <button className={fwdDirection === "sell" ? "sdm-toggle-on" : ""} onClick={() => setFwdDirection("sell")}>Vente</button>
+                                    <button type="button" className={fwdDirection === "buy" ? "sdm-toggle-on" : ""} onClick={() => setFwdDirection("buy")}>Achat</button>
+                                    <button type="button" className={fwdDirection === "sell" ? "sdm-toggle-on" : ""} onClick={() => setFwdDirection("sell")}>Vente</button>
                                 </div>
-                            </label>
+                            </div>
                             <label className="sdm-field">
                                 <span>Notionnel</span>
                                 <input className="sdm-input" type="number" value={fwdAmount} onChange={(e) => setFwdAmount(e.target.value)} />
@@ -460,18 +586,35 @@ const SalleDesMarches: React.FC = () => {
                             <input className="sdm-input" placeholder="Contrepartie"
                                 value={deal.counterparty}
                                 onChange={(e) => setDeal({ ...deal, counterparty: e.target.value })} />
-                            <select className="sdm-input" value={deal.product}
-                                onChange={(e) => setDeal({ ...deal, product: e.target.value as DealDraft["product"] })}>
-                                <option>Spot</option><option>Forward</option><option>Swap</option><option>Option</option>
-                            </select>
-                            <select className="sdm-input" value={deal.pair}
-                                onChange={(e) => setDeal({ ...deal, pair: e.target.value })}>
-                                {basket.map((p) => (<option key={p.pair}>{p.pair}</option>))}
-                            </select>
-                            <select className="sdm-input" value={deal.side}
-                                onChange={(e) => setDeal({ ...deal, side: e.target.value as DealDraft["side"] })}>
-                                <option>Achat</option><option>Vente</option>
-                            </select>
+                            <Dropdown<DealDraft["product"]>
+                                value={deal.product}
+                                onChange={(v) => setDeal({ ...deal, product: v })}
+                                ariaLabel="Produit"
+                                options={[
+                                    { value: "Spot", label: "Spot", hint: "J+2" },
+                                    { value: "Forward", label: "Forward", hint: "à terme" },
+                                    { value: "Swap", label: "Swap", hint: "change/change" },
+                                    { value: "Option", label: "Option", hint: "vanille / structurée" },
+                                ]}
+                            />
+                            <Dropdown<string>
+                                value={deal.pair}
+                                onChange={(v) => setDeal({ ...deal, pair: v })}
+                                ariaLabel="Paire de devises"
+                                options={basket.map((p) => ({
+                                    value: p.pair,
+                                    label: <span className="sdm-dd-pair"><span className="sdm-dd-pair-code">{p.pair}</span><span className="sdm-dd-pair-rate sdm-mono">{p.mid.toFixed(4)}</span></span>,
+                                }))}
+                            />
+                            <Dropdown<DealDraft["side"]>
+                                value={deal.side}
+                                onChange={(v) => setDeal({ ...deal, side: v })}
+                                ariaLabel="Sens"
+                                options={[
+                                    { value: "Achat", label: <span className="sdm-dd-side sdm-dd-side-buy">Achat</span> },
+                                    { value: "Vente", label: <span className="sdm-dd-side sdm-dd-side-sell">Vente</span> },
+                                ]}
+                            />
                             <input className="sdm-input" placeholder="Notionnel"
                                 value={deal.notional}
                                 onChange={(e) => setDeal({ ...deal, notional: e.target.value })} />

@@ -265,7 +265,7 @@ const Sidebar: React.FC = () => {
                 agents: "Catalogue",
                 agentTeams: "Agent Teams",
                 translator: "AI Translator",
-                slides: "Slides",
+                salleMarches: "Trading Floor",
                 admin: "Admin",
                 superAdmin: "SuperAdmin",
                 createAgent: "Create an agent",
@@ -282,7 +282,7 @@ const Sidebar: React.FC = () => {
                 agents: "Catálogo",
                 agentTeams: "Teams de Agentes",
                 translator: "Traductor IA",
-                slides: "Slides",
+                salleMarches: "Sala de Mercados",
                 admin: "Admin",
                 superAdmin: "SuperAdmin",
                 createAgent: "Crear un agente",
@@ -299,7 +299,7 @@ const Sidebar: React.FC = () => {
                 agents: "Katalog",
                 agentTeams: "Agenten-Teams",
                 translator: "KI-Übersetzer",
-                slides: "Slides",
+                salleMarches: "Handelsraum",
                 admin: "Admin",
                 superAdmin: "SuperAdmin",
                 createAgent: "Agent erstellen",
@@ -316,7 +316,7 @@ const Sidebar: React.FC = () => {
                 agents: "Catalogue",
                 agentTeams: "Teams d'Agents",
                 translator: "Traducteur IA",
-                slides: "Slides",
+                salleMarches: "Salle des Marchés",
                 admin: "Admin",
                 superAdmin: "SuperAdmin",
                 createAgent: "Créer un agent",
@@ -686,16 +686,14 @@ const Sidebar: React.FC = () => {
                             <span style={{ marginLeft: "auto", fontSize: "9px", fontWeight: 700, background: "linear-gradient(135deg, #C43A92, #EF4D7A)", color: "white", padding: "2px 7px", borderRadius: "6px", letterSpacing: "0.5px" }}>{isTrial ? "SOON" : "BETA"}</span>
                         </Link>}
 
-                        {/* Slides AI — AI presentation builder (placed right under Strategic Blueprint) */}
-                        <Link to="/slides" className={`sidebar-link ${isActive("/slides") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.slides)} onMouseLeave={handleTooltipLeave}>
+                        {/* Salle des Marchés — internal trading-floor cockpit (Amen Bank) */}
+                        <Link to="/salle-des-marches" className={`sidebar-link ${isActive("/salle-des-marches") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.salleMarches)} onMouseLeave={handleTooltipLeave}>
                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" className="nav-icon">
-                                <rect x="2" y="4" width="20" height="14" rx="2.5" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round"/>
-                                <line x1="8" y1="22" x2="16" y2="22" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"/>
-                                <line x1="12" y1="18" x2="12" y2="22" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"/>
-                                <circle cx="9" cy="10" r="2" stroke="currentColor" strokeWidth="1.5"/>
-                                <path d="M13 13l3-4 3 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                                <path d="M3 3v17a1 1 0 0 0 1 1h17" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/>
+                                <path d="M7 14l3-3 3 3 5-6" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/>
+                                <path d="M14 8h4v4" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/>
                             </svg>
-                            <span>{translatedText.slides}</span>
+                            <span>{translatedText.salleMarches}</span>
                             {!effectiveCollapsed && <span style={{ marginLeft: 'auto', fontSize: 10, fontWeight: 700, background: 'linear-gradient(135deg, #C43A92, #EF4D7A)', color: 'white', padding: '2px 8px', borderRadius: 12, letterSpacing: 0.5, textTransform: 'uppercase' as const }}>New</span>}
                         </Link>
 
