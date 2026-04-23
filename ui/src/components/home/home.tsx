@@ -2953,9 +2953,6 @@ const Dashboard: React.FC = () => {
   const [showPlusMenu, setShowPlusMenu] = useState(false);
   const plusMenuRef = useRef<HTMLDivElement>(null);
 
-  // Agent modal
-  const [isAgentModalOpen, setIsAgentModalOpen] = useState(false);
-
   // Agents for @mention
   const [agents, setAgents] = useState<Agent[]>([]);
   const [selectedAgent, setSelectedAgent] = useState<Agent | null>(null);
@@ -3369,7 +3366,7 @@ const Dashboard: React.FC = () => {
                 </button>
                 {showPlusMenu && (
                   <div className="plus-menu-dropdown">
-                    <div className="plus-menu-item" onClick={() => { setIsAgentModalOpen(true); setShowPlusMenu(false); }}>
+                    <div className="plus-menu-item" onClick={() => { navigate("/agents?create=1"); setShowPlusMenu(false); }}>
                       <CreateAgentIcon /><span>{t.createAgentMenu}</span>
                     </div>
                     <div className="plus-menu-item" onClick={() => { fileInputRef.current?.click(); setShowPlusMenu(false); }}>
@@ -3663,7 +3660,7 @@ const Dashboard: React.FC = () => {
           {/* Create Agent */}
 
           <div
-              onClick={() => setIsAgentModalOpen(true)}
+              onClick={() => navigate("/agents?create=1")}
               className="home-agent-card"
               style={{
                 height: 220,
@@ -3752,7 +3749,7 @@ const Dashboard: React.FC = () => {
             <button
                 onClick={e => {
                   e.stopPropagation();
-                  setIsAgentModalOpen(true);
+                  navigate("/agents?create=1");
                 }}
                 style={{
                   alignSelf: "flex-start",
@@ -3943,16 +3940,6 @@ const Dashboard: React.FC = () => {
           </div>
         )}
       </div>
-
-      {/* Agent creation modal */}
-      <CreateAgentModal
-        isOpen={isAgentModalOpen}
-        onClose={() => setIsAgentModalOpen(false)}
-        workspaceId={defaultWorkspace?.id || ""}
-        workspaceName={defaultWorkspace?.name || ""}
-        userId={userId || ""}
-        language={currentLanguage}
-      />
 
       {/* Integrations selection modal */}
       <IntegrationsModal

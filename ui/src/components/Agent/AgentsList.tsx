@@ -2,7 +2,7 @@ import React, { JSX, useEffect, useState } from "react";
 import "../styles.css";
 import { deleteAgent, getAgentsByUser, updateAgent, createAgent } from "../../api/agents";
 import type { AgentConfig } from "../../types";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import Recruiter from "../Specialized/Recruiter/Recruiter";
 import { FiEdit3, FiTrash2, FiSearch, FiArrowUpRight } from "react-icons/fi";
 import EditAgentModal from "./EditAgentModal";
@@ -44,7 +44,19 @@ const AgentsList: React.FC = () => {
     const [isLoadingWorkspaces, setIsLoadingWorkspaces] = useState(true);
 
     const navigate = useNavigate();
+    const location = useLocation();
     const { userId, isAuthenticated } = useKeycloakUser();
+
+    // Auto-open the Create Agent modal when URL has ?create=1 (e.g. from sidebar shortcut)
+    useEffect(() => {
+        const params = new URLSearchParams(location.search);
+        if (params.get("create") === "1") {
+            setIsCreateModalOpen(true);
+            params.delete("create");
+            const qs = params.toString();
+            navigate({ pathname: location.pathname, search: qs ? `?${qs}` : "" }, { replace: true });
+        }
+    }, [location.search, location.pathname, navigate]);
 
     const [currentLanguage, setCurrentLanguage] = useState(() => {
         return localStorage.getItem("selectedLanguage") || "Français";
