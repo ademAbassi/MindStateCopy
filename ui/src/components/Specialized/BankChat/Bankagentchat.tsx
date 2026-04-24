@@ -1651,9 +1651,11 @@ const BankAgentChat: React.FC = () => {
     width: 320px;
     min-width: 320px;
     max-width: 320px;
-    background: white;
+    background: rgba(255, 255, 255, 0.55);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
     border-radius: 16px;
-    border: 1px solid #F0F0F0;
+    border: 1px solid rgba(240, 240, 240, 0.6);
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -1663,7 +1665,7 @@ const BankAgentChat: React.FC = () => {
     right: 0;
     top: 16px; /* ← AJOUTER ICI (16px, 24px, 32px, etc.) */
     z-index: 40;
-    box-shadow: -4px 0 20px rgba(0, 0, 0, 0.1); 
+    box-shadow: -4px 0 20px rgba(0, 0, 0, 0.08);
     transform: translateX(${showHistorySidebar ? '0' : '100%'});
     opacity: ${showHistorySidebar ? '1' : '0'};
     visibility: ${showHistorySidebar ? 'visible' : 'hidden'};
@@ -1672,8 +1674,8 @@ const BankAgentChat: React.FC = () => {
         .bank-sidebar-header {
             min-height: 49px;
             padding: 12px 24px;
-            border-bottom: 0.5px solid #D9D9D9;
-            background: white;
+            border-bottom: 0.5px solid rgba(217, 217, 217, 0.5);
+            background: transparent;
             flex-shrink: 0;
             display: flex;
             align-items: center;
@@ -1719,9 +1721,9 @@ const BankAgentChat: React.FC = () => {
         .bank-search-box {
             height: 44px;
             padding: 0 8px;
-            background: white;
+            background: rgba(255, 255, 255, 0.5);
             border-radius: 12px;
-            border: 0.7px solid #D9D9D9;
+            border: 0.7px solid rgba(217, 217, 217, 0.7);
             display: flex;
             align-items: center;
             gap: 4px;
@@ -1932,7 +1934,7 @@ const BankAgentChat: React.FC = () => {
         .bank-conversations-container {
             display: flex;
             height: 100dvh;
-            background: #FCFCFC;
+            background: transparent;
             padding: 16px;
             gap: 8px;
             padding-top: 24px;
@@ -1942,14 +1944,14 @@ const BankAgentChat: React.FC = () => {
 
   .bank-chat-area {
     flex: 1;
-    background: #ffffff;
+    background: transparent;
     overflow: hidden;
     display: flex;
     flex-direction: column;
     border-radius: 16px;
-    border: 1px solid #F0F0F0;
+    border: none;
     margin: 0;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    box-shadow: none;
     height: 100%;
     transition: margin-right 0.3s ease; /* ← CHANGÉ: de margin-left à margin-right */
     margin-right: ${showHistorySidebar ? '320px' : '0'}; /* ← CHANGÉ: de margin-left à margin-right */
