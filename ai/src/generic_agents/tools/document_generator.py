@@ -159,127 +159,188 @@ def _add_table(doc, table_lines: list):
 
 
 def _markdown_to_pdf(title: str, content: str, filepath: str):
-    """Convert markdown content to a styled PDF document."""
+    """Convert markdown content to a styled PDF — Intelligo / MindState AI brand
+    (aligned with the Salle des Marchés visual grammar)."""
+    from pathlib import Path
+    from datetime import datetime
     from reportlab.lib.pagesizes import A4
     from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
     from reportlab.lib.units import cm, mm
     from reportlab.lib.colors import HexColor
-    from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, HRFlowable, Image
+    from reportlab.lib.enums import TA_LEFT
+    from reportlab.platypus import (
+        SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, HRFlowable, Image,
+    )
     from reportlab.lib import colors
 
-    # Brand Colors (Signature Gradient)
+    # ── Brand palette (identique au template `discussion_report_template.html`
+    #    et à Salle des Marchés — gradient orange → rose MindState)
     ORANGE = HexColor("#F5822E")
-    ROSE = HexColor("#EF4D7A")
-    MAGENTA = HexColor("#C43A92")
-    DARK_BLUE = HexColor("#1a1a2e")
+    PINK = HexColor("#C43A92")
+    TEXT_DARK = HexColor("#1C1C1E")
+    TEXT_MUTED = HexColor("#8C8C8C")
+    BORDER_LIGHT = HexColor("#E5E5E5")
+    BG_SUBTLE = HexColor("#FAFAFA")
+
+    PAGE_W, PAGE_H = A4
+
+    # Décor de page : bande gradient orange→rose en haut + footer confidentiel
+    def _decorate(canv, doc_):
+        canv.saveState()
+
+        # Bande gradient haute (3 mm, orange → rose) — simulée en rectangles
+        band_h = 3 * mm
+        steps = 120
+        step_w = PAGE_W / steps
+        r0, g0, b0 = 0xF5 / 255.0, 0x82 / 255.0, 0x2E / 255.0  # orange
+        r1, g1, b1 = 0xC4 / 255.0, 0x3A / 255.0, 0x92 / 255.0  # pink
+        for k in range(steps):
+            t = k / (steps - 1)
+            canv.setFillColorRGB(
+                (1 - t) * r0 + t * r1,
+                (1 - t) * g0 + t * g1,
+                (1 - t) * b0 + t * b1,
+            )
+            canv.rect(k * step_w, PAGE_H - band_h, step_w + 0.5, band_h, stroke=0, fill=1)
+
+        # Footer : hairline + texte confidentiel + pagination
+        footer_y = 12 * mm
+        canv.setStrokeColor(BORDER_LIGHT)
+        canv.setLineWidth(0.3)
+        canv.line(2.0 * cm, footer_y + 4 * mm, PAGE_W - 2.0 * cm, footer_y + 4 * mm)
+        canv.setFillColor(TEXT_MUTED)
+        canv.setFont("Helvetica", 8)
+        canv.drawString(2.0 * cm, footer_y, "Intelligo \u00b7 Document \u2014 Confidentiel")
+        canv.drawRightString(PAGE_W - 2.0 * cm, footer_y, f"Page {doc_.page}")
+
+        canv.restoreState()
 
     doc = SimpleDocTemplate(
         filepath,
         pagesize=A4,
-        leftMargin=2.5 * cm,
-        rightMargin=2.5 * cm,
-        topMargin=2.5 * cm,
-        bottomMargin=2 * cm,
+        leftMargin=2.0 * cm,
+        rightMargin=2.0 * cm,
+        topMargin=2.2 * cm,
+        bottomMargin=2.2 * cm,
     )
 
-    styles = getSampleStyleSheet()
+    base = getSampleStyleSheet()
 
-    # Custom styles
-    styles.add(ParagraphStyle(
-        "DocTitle",
-        parent=styles["Title"],
-        fontSize=24,
-        textColor=DARK_BLUE,
-        fontName="Helvetica-Bold",
-        spaceAfter=12,
-    ))
-    styles.add(ParagraphStyle(
-        "DocHeading2",
-        parent=styles["Heading2"],
-        fontSize=16,
-        textColor=ROSE,
-        fontName="Helvetica-Bold",
-        spaceBefore=16,
-        spaceAfter=8,
-    ))
-    styles.add(ParagraphStyle(
-        "DocBody",
-        parent=styles["BodyText"],
-        fontSize=11,
-        leading=16,
-        textColor=HexColor("#333333"),
-        spaceAfter=8,
-    ))
-    styles.add(ParagraphStyle(
-        "DocBullet",
-        parent=styles["BodyText"],
-        fontSize=11,
-        leading=16,
-        textColor=HexColor("#333333"),
-        leftIndent=20,
-        bulletIndent=10,
-        spaceAfter=4,
-    ))
-    styles.add(ParagraphStyle(
-        "DocTableCell",
-        parent=styles["BodyText"],
-        fontSize=10,
-        leading=14,
-        textColor=HexColor("#333333"),
-    ))
+    brand_eyebrow = ParagraphStyle(
+        "MSBrandEyebrow", parent=base["Normal"],
+        fontSize=9, textColor=TEXT_MUTED, fontName="Helvetica", spaceAfter=2,
+    )
+    doc_title = ParagraphStyle(
+        "MSDocTitle", parent=base["Title"],
+        fontSize=22, textColor=TEXT_DARK, fontName="Helvetica-Bold",
+        alignment=TA_LEFT, leading=26, spaceAfter=2,
+    )
+    doc_subtitle = ParagraphStyle(
+        "MSDocSubtitle", parent=base["Normal"],
+        fontSize=9.5, textColor=TEXT_MUTED, fontName="Helvetica", spaceAfter=10,
+    )
+    doc_h1 = ParagraphStyle(
+        "MSDocH1", parent=base["Heading1"],
+        fontSize=14, textColor=PINK, fontName="Helvetica-Bold",
+        spaceBefore=16, spaceAfter=4,
+    )
+    doc_h2 = ParagraphStyle(
+        "MSDocH2", parent=base["Heading2"],
+        fontSize=12, textColor=PINK, fontName="Helvetica-Bold",
+        spaceBefore=14, spaceAfter=4,
+    )
+    doc_h3 = ParagraphStyle(
+        "MSDocH3", parent=base["Heading3"],
+        fontSize=11, textColor=TEXT_DARK, fontName="Helvetica-Bold",
+        spaceBefore=10, spaceAfter=3,
+    )
+    doc_h4 = ParagraphStyle(
+        "MSDocH4", parent=base["Heading4"],
+        fontSize=10.5, textColor=TEXT_DARK, fontName="Helvetica-Bold",
+        spaceBefore=8, spaceAfter=2,
+    )
+    doc_body = ParagraphStyle(
+        "MSDocBody", parent=base["BodyText"],
+        fontSize=10.5, leading=15, textColor=TEXT_DARK, spaceAfter=6,
+    )
+    doc_bullet = ParagraphStyle(
+        "MSDocBullet", parent=base["BodyText"],
+        fontSize=10.5, leading=15, textColor=TEXT_DARK,
+        leftIndent=16, bulletIndent=6, spaceAfter=3,
+    )
+    doc_table_cell = ParagraphStyle(
+        "MSDocTableCell", parent=base["BodyText"],
+        fontSize=9.5, leading=13, textColor=TEXT_DARK,
+    )
 
     story = []
 
-    # ── Header with Logo ───────────────────────────────────────
-    try:
-        # Use the MindState logo as a base for branding
-        logo_path = "/home/ubuntu/mindstate_app/ai/src/generic_agents/templates/logo_mindstate.png"
-        if os.path.exists(logo_path):
-            img = Image(logo_path, width=25*mm, height=10*mm)
-            img.hAlign = 'LEFT'
+    # ── En-tête : logo MindState + ligne de marque
+    logo_path = Path(__file__).resolve().parent.parent / "templates" / "logo_mindstate.png"
+    if logo_path.exists():
+        try:
+            img = Image(str(logo_path), width=24 * mm, height=9 * mm)
+            img.hAlign = "LEFT"
             story.append(img)
-    except Exception:
-        pass
+            story.append(Spacer(1, 4))
+        except Exception:
+            pass
 
-    # Intelligo! Brand Text (Simulating the gradient with Rose/Magenta)
-    brand_text = f'<font color="{ROSE.hexval()}"><b>Intelligo!</b></font> <font color="#666666" size="9">by MindState AI</font>'
-    story.append(Paragraph(brand_text, styles["Normal"]))
-    story.append(Spacer(1, 10))
+    brand_line = (
+        f'<font color="{PINK.hexval()}"><b>Intelligo!</b></font> '
+        f'<font color="{TEXT_MUTED.hexval()}" size="9"> \u00b7 by MindState AI</font>'
+    )
+    story.append(Paragraph(brand_line, brand_eyebrow))
+    story.append(Spacer(1, 8))
 
-    # Title
-    story.append(Paragraph(title, styles["DocTitle"]))
-    # Signature Gradient Line (Orange -> Rose -> Magenta)
-    story.append(HRFlowable(width="100%", thickness=2, color=ROSE, spaceAfter=12))
-    story.append(Spacer(1, 12))
+    # ── Bloc titre + date
+    story.append(Paragraph(title, doc_title))
+    today = datetime.now().strftime("%d/%m/%Y")
+    story.append(Paragraph(f"Document g\u00e9n\u00e9r\u00e9 le {today}", doc_subtitle))
+    # Hairline rose sous le titre (signature MindState)
+    story.append(HRFlowable(width="100%", thickness=0.6, color=PINK, spaceBefore=0, spaceAfter=12))
 
-    # Parse content
+    def _strip_emphasis(s: str) -> str:
+        """Retire les marqueurs **bold** / *italic* — utilisé pour les titres
+        de section (déjà rendus en gras visuellement)."""
+        s = re.sub(r"\*\*(.*?)\*\*", r"\1", s)
+        s = re.sub(r"\*(.*?)\*", r"\1", s)
+        return s
+
+    def _emit_section_title(text: str, style: ParagraphStyle):
+        story.append(Paragraph(text, style))
+        # Soulignement rose pâle — rappel du style Salle des Marchés
+        story.append(HRFlowable(
+            width="100%", thickness=0.4, color=PINK,
+            spaceBefore=0, spaceAfter=6,
+        ))
+
+    # ── Parsing markdown
     lines = content.split("\n")
     i = 0
     while i < len(lines):
         line = lines[i]
         stripped = line.strip()
-        
+
         if not stripped:
-            story.append(Spacer(1, 6))
+            story.append(Spacer(1, 4))
             i += 1
             continue
 
-        # Convert markdown bold/italic to reportlab tags
+        # Markdown bold/italic → ReportLab inline tags (pour body / bullets / cellules)
         text = stripped
         text = re.sub(r"\*\*(.*?)\*\*", r"<b>\1</b>", text)
         text = re.sub(r"\*(.*?)\*", r"<i>\1</i>", text)
 
-        # Table detection (markdown format: | ... | ... |)
+        # Tables (format markdown : | ... | ... |)
         if stripped.startswith("|") and "|" in stripped[1:]:
             table_rows = []
             while i < len(lines) and lines[i].strip().startswith("|"):
                 row_line = lines[i].strip()
-                # Skip separator line (|---|---| or |:---|---:|)
                 if re.match(r"^\|[\s\-:|]+\|$", row_line):
                     i += 1
                     continue
                 cells = [c.strip() for c in row_line.split("|")[1:-1]]
-                # Double check it's not a separator line that escaped the regex
                 if all(re.match(r"^[\s\-:]+$", c) for c in cells if c):
                     i += 1
                     continue
@@ -287,64 +348,67 @@ def _markdown_to_pdf(title: str, content: str, filepath: str):
                 i += 1
 
             if table_rows:
-                # Determine column widths (first column slightly wider for labels)
                 n_cols = max(len(r) for r in table_rows) if table_rows else 1
-                available_width = A4[0] - 5 * cm
+                available_width = A4[0] - 4 * cm  # marges L/R 2 cm
                 if n_cols > 1:
-                    col_widths = [available_width * 0.35] + [available_width * 0.65 / (n_cols - 1)] * (n_cols - 1)
+                    col_widths = (
+                        [available_width * 0.32]
+                        + [available_width * 0.68 / (n_cols - 1)] * (n_cols - 1)
+                    )
                 else:
                     col_widths = [available_width]
 
-                # Build table data with Paragraphs
                 t_data = []
                 for row in table_rows:
                     while len(row) < n_cols:
                         row.append("")
-                    t_data.append([Paragraph(c, styles["DocTableCell"]) for c in row])
+                    t_data.append([Paragraph(c, doc_table_cell) for c in row])
 
-                # Create table with styling
-                t = Table(t_data, colWidths=col_widths)
-                t_style = [
-                    ("BACKGROUND", (0, 0), (-1, 0), ROSE),
+                t = Table(t_data, colWidths=col_widths, repeatRows=1)
+                t.setStyle(TableStyle([
+                    # En-tête : fond rose MindState
+                    ("BACKGROUND", (0, 0), (-1, 0), PINK),
                     ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
                     ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
-                    ("FONTSIZE", (0, 0), (-1, 0), 10),
-                    ("BOTTOMPADDING", (0, 0), (-1, 0), 8),
+                    ("FONTSIZE", (0, 0), (-1, 0), 9.5),
                     ("TOPPADDING", (0, 0), (-1, 0), 8),
-                    ("GRID", (0, 0), (-1, -1), 0.5, HexColor("#e5e7eb")),
-                    ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, HexColor("#f9fafb")]),
+                    ("BOTTOMPADDING", (0, 0), (-1, 0), 8),
+                    # Corps : alternance subtile
+                    ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, BG_SUBTLE]),
+                    ("FONTSIZE", (0, 1), (-1, -1), 9.5),
                     ("TOPPADDING", (0, 1), (-1, -1), 6),
                     ("BOTTOMPADDING", (0, 1), (-1, -1), 6),
+                    # Global
                     ("LEFTPADDING", (0, 0), (-1, -1), 8),
                     ("RIGHTPADDING", (0, 0), (-1, -1), 8),
                     ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-                ]
-                t.setStyle(TableStyle(t_style))
+                    ("LINEBELOW", (0, 0), (-1, -1), 0.3, BORDER_LIGHT),
+                    ("BOX", (0, 0), (-1, -1), 0.3, BORDER_LIGHT),
+                ]))
                 story.append(Spacer(1, 6))
                 story.append(t)
-                story.append(Spacer(1, 6))
+                story.append(Spacer(1, 8))
             continue
 
-        # Regular content parsing
+        # Titres & paragraphes
         if stripped.startswith("#### "):
-            story.append(Paragraph(text[5:], styles["Heading4"]))
+            story.append(Paragraph(text[5:], doc_h4))
         elif stripped.startswith("### "):
-            story.append(Paragraph(text[4:], styles["Heading3"]))
+            story.append(Paragraph(text[4:], doc_h3))
         elif stripped.startswith("## "):
-            story.append(Paragraph(text[3:], styles["DocHeading2"]))
+            _emit_section_title(_strip_emphasis(stripped[3:]).upper(), doc_h2)
         elif stripped.startswith("# "):
-            story.append(Paragraph(text[2:], styles["Heading1"]))
+            _emit_section_title(_strip_emphasis(stripped[2:]).upper(), doc_h1)
         elif stripped.startswith("- ") or stripped.startswith("* "):
-            bullet_text = text[2:]
-            story.append(Paragraph(f"• {bullet_text}", styles["DocBullet"]))
+            story.append(Paragraph(f"\u2022 {text[2:]}", doc_bullet))
         elif re.match(r"^\d+\.\s", stripped):
-            story.append(Paragraph(text, styles["DocBody"]))
+            story.append(Paragraph(text, doc_body))
         else:
-            story.append(Paragraph(text, styles["DocBody"]))
+            story.append(Paragraph(text, doc_body))
 
         i += 1
 
-    doc.build(story)
+    doc.build(story, onFirstPage=_decorate, onLaterPages=_decorate)
 
 
 
