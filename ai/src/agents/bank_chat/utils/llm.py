@@ -13,7 +13,7 @@ load_dotenv()
 ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY_BANK_CHAT")
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY_BANK_CHAT")
 NEBIUS_API_KEY = os.getenv("NEBIUS_API_KEY")
-provider = (os.getenv("LLM_PROVIDER") or "nebius").lower()
+provider = (os.getenv("LLM_PROVIDER") or "openai").lower()
 
 # Nebius Token Factory — hosts Qwen & other open-weight models
 NEBIUS_BASE_URL = "https://api.tokenfactory.nebius.com/v1/"
