@@ -460,7 +460,8 @@ async def get_conversation_report(
             db=db,
         )
 
-        filename = f"rapport-discussion-{conversation_id[:8]}.pdf"
+        from datetime import datetime as _dt
+        filename = f"Rapport_Discussion_MindStateAI_{_dt.now().strftime('%Y-%m-%d')}.pdf"
 
         return Response(
             content=pdf_bytes,

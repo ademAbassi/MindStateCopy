@@ -168,20 +168,34 @@ def _simple_md_to_html(text: str) -> str:
 
 
 def _build_tools_html(tools: list[dict]) -> str:
-    """Build the tools grid HTML."""
+    """Build the tools grid HTML (SDM-style cards, brand-gradient icon)."""
     if not tools:
-        return '<p style="color: #64748b; font-style: italic;">Aucun outil externe utilisé dans cette discussion.</p>'
+        return (
+            '<div class="content-block">'
+            '<p style="color:#8C8C8C;font-style:italic;margin:0;">'
+            'Aucun outil externe utilisé dans cette discussion.'
+            '</p></div>'
+        )
 
     cards = []
     for tool in tools:
-        count_badge = f'<div class="tool-badge">Utilisé {tool["count"]}x</div>' if tool["count"] > 1 else ''
-        cards.append(f'''<div class="tool-card">
-    <div class="tool-name">
-        <div class="tool-icon"><svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></div>
-        {tool["display_name"]}
-    </div>
-    {count_badge}
-</div>''')
+        count_badge = (
+            f'<span class="tool-badge">×{tool["count"]}</span>'
+            if tool["count"] > 1 else ''
+        )
+        cards.append(
+            f'<div class="tool-card">'
+            f'<div class="tool-name">'
+            f'<span class="tool-icon">'
+            f'<svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
+            f'<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>'
+            f'</svg>'
+            f'</span>'
+            f'{tool["display_name"]}'
+            f'</div>'
+            f'{count_badge}'
+            f'</div>'
+        )
 
     return f'<div class="tools-grid">{"".join(cards)}</div>'
 
@@ -249,23 +263,23 @@ async def generate_discussion_report(
     # 6. Build the HTML
     template_html = _REPORT_TEMPLATE.read_text(encoding="utf-8")
 
-    # Stats bar
+    # KPI cards — SDM-style (label uppercase muted + big bold value)
     stats_html = f'''
-    <div class="stat-item">
-        <div class="stat-value">{len(display_messages)}</div>
-        <div class="stat-label">Messages</div>
+    <div class="kpi-card">
+        <div class="kpi-label">Messages total</div>
+        <div class="kpi-value">{len(display_messages)}</div>
     </div>
-    <div class="stat-item">
-        <div class="stat-value">{human_count}</div>
-        <div class="stat-label">Questions</div>
+    <div class="kpi-card">
+        <div class="kpi-label">Questions utilisateur</div>
+        <div class="kpi-value">{human_count}</div>
     </div>
-    <div class="stat-item">
-        <div class="stat-value">{ai_count}</div>
-        <div class="stat-label">Réponses</div>
+    <div class="kpi-card">
+        <div class="kpi-label">Réponses assistant</div>
+        <div class="kpi-value">{ai_count}</div>
     </div>
-    <div class="stat-item">
-        <div class="stat-value">{len(tools_used)}</div>
-        <div class="stat-label">Outils</div>
+    <div class="kpi-card{' is-green' if tools_used else ''}">
+        <div class="kpi-label">Outils mobilisés</div>
+        <div class="kpi-value{' is-green' if tools_used else ''}">{len(tools_used)}</div>
     </div>
     '''
 
@@ -320,25 +334,29 @@ async def generate_discussion_report_pdf(
         # Small delay for font rendering
         await asyncio.sleep(1)
 
-        # Generate PDF with premium settings — A4 with branded header/footer
+        # Generate PDF — A4, SDM-style visual grammar:
+        # - no Playwright-drawn top header (the body owns the brand gradient band)
+        # - minimal muted footer with page numbers + confidential tag
         pdf_bytes = await page.pdf(
             format="A4",
             print_background=True,
             margin={
-                "top": "25mm",
-                "bottom": "22mm",
-                "left": "18mm",
-                "right": "18mm",
+                "top": "5mm",
+                "bottom": "16mm",
+                "left": "14mm",
+                "right": "14mm",
             },
             display_header_footer=True,
-            header_template='''<div style="width:100%;display:flex;justify-content:space-between;align-items:center;font-size:9px;color:#94a3b8;padding:8px 40px 0 40px;border-bottom:1px solid #e2e8f0;">
-                <span style="font-weight:700;color:#7C3AED;font-size:11px;letter-spacing:-0.3px;">Intelligo! <span style="font-weight:400;color:#94a3b8;font-size:9px;">by MindState AI</span></span>
-                <span style="color:#94a3b8;">Rapport de Discussion</span>
-            </div>''',
-            footer_template='''<div style="width:100%;display:flex;justify-content:space-between;align-items:center;font-size:8px;color:#94a3b8;padding:0 40px 8px 40px;border-top:1px solid #e2e8f0;">
-                <span>Document confidentiel — Intelligo! by MindState AI</span>
-                <span>Page <span class="pageNumber"></span> sur <span class="totalPages"></span></span>
-            </div>''',
+            header_template='<div></div>',
+            footer_template=(
+                '<div style="width:100%;display:flex;justify-content:space-between;'
+                'align-items:center;font-family:\'Inter\',\'Helvetica Neue\',Arial,sans-serif;'
+                'font-size:8pt;color:#8C8C8C;padding:3mm 14mm 0 14mm;'
+                'border-top:0.2mm solid #E5E5E5;">'
+                '<span>Intelligo · Rapport conversationnel — Confidentiel</span>'
+                '<span>Page <span class="pageNumber"></span> / <span class="totalPages"></span></span>'
+                '</div>'
+            ),
         )
 
         await browser.close()
