@@ -16,6 +16,9 @@ const NEBIUS_API_URL = (import.meta.env.VITE_NEBIUS_API_URL as string | undefine
 const NEBIUS_MODEL = (import.meta.env.VITE_NEBIUS_MODEL as string | undefined) ||
     "Qwen/Qwen2.5-72B-Instruct-fast";
 
+const SERPAPI_KEY = import.meta.env.VITE_SERPAPI_KEY as string | undefined;
+const SERPAPI_URL = "https://serpapi.com/search.json";
+
 // ──────────────────────────────────────────────────────────────────────────────
 // FX rates
 // ──────────────────────────────────────────────────────────────────────────────
@@ -302,4 +305,181 @@ export async function chatSalleMarches(
         );
     }
     return rawContent.trim();
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+// SerpAPI — Google News for live market headlines
+// ──────────────────────────────────────────────────────────────────────────────
+
+export type MarketNews = {
+    title: string;
+    source: string;
+    date: string;          // ISO if we can parse it, else raw string from SerpAPI
+    link: string;
+    snippet?: string;
+    thumbnail?: string;
+};
+
+// Curated queries tuned for Amen Bank's Tunisian trading-floor context.
+const NEWS_QUERIES_FR: string[] = [
+    '"BCT" OR "Banque Centrale de Tunisie"',
+    '"dinar tunisien" OR "TND"',
+    '"taux directeur" Tunisie',
+    '"bons du Trésor" Tunisie',
+    'BVMT OR "TUNINDEX"',
+    'inflation Tunisie',
+    'Fed OR "taux directeurs" BCE',
+];
+
+const NEWS_CACHE_KEY = "sdm:market-news:v1";
+const NEWS_CACHE_TTL_MS = 15 * 60 * 1000; // 15 minutes
+
+type NewsCacheEntry = { fetchedAt: number; items: MarketNews[] };
+
+const MOCK_NEWS: MarketNews[] = [
+    {
+        title: "La BCT maintient son taux directeur à 8,00 %",
+        source: "La Presse de Tunisie",
+        date: new Date().toISOString(),
+        link: "https://www.bct.gov.tn/bct/siteprod/actualites.jsp",
+        snippet: "Le Conseil d'administration de la Banque Centrale de Tunisie a décidé de maintenir le taux directeur inchangé pour soutenir la désinflation.",
+    },
+    {
+        title: "Dinar tunisien : légère appréciation face à l'euro cette semaine",
+        source: "L'Economiste Maghrébin",
+        date: new Date().toISOString(),
+        link: "https://www.leconomistemaghrebin.com/",
+        snippet: "Le TND gagne 0,3 % face à l'EUR sur la semaine, porté par les rapatriements de devises et une inflation maîtrisée.",
+    },
+    {
+        title: "BVMT : TUNINDEX en hausse portée par les valeurs bancaires",
+        source: "African Manager",
+        date: new Date().toISOString(),
+        link: "https://www.africanmanager.com/",
+        snippet: "L'indice TUNINDEX termine la séance en hausse de 0,45 %, tiré par Amen Bank, BIAT et Attijari Bank.",
+    },
+    {
+        title: "Bons du Trésor : adjudication en forte demande",
+        source: "Tustex",
+        date: new Date().toISOString(),
+        link: "https://www.tustex.com/",
+        snippet: "L'adjudication du 13 semaines s'est soldée par un taux moyen pondéré de 7,95 %, en légère baisse.",
+    },
+    {
+        title: "Fed : la BCE scrute le prochain CPI avant d'amorcer la détente",
+        source: "Reuters",
+        date: new Date().toISOString(),
+        link: "https://www.reuters.com/",
+        snippet: "La désinflation américaine ralentit ; les marchés anticipent désormais la première baisse de taux sur la zone euro dès juin.",
+    },
+];
+
+function readNewsCache(): NewsCacheEntry | null {
+    try {
+        const raw = sessionStorage.getItem(NEWS_CACHE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw) as NewsCacheEntry;
+        if (!parsed?.fetchedAt || !Array.isArray(parsed.items)) return null;
+        if (Date.now() - parsed.fetchedAt > NEWS_CACHE_TTL_MS) return null;
+        return parsed;
+    } catch {
+        return null;
+    }
+}
+
+function writeNewsCache(items: MarketNews[]): void {
+    try {
+        const entry: NewsCacheEntry = { fetchedAt: Date.now(), items };
+        sessionStorage.setItem(NEWS_CACHE_KEY, JSON.stringify(entry));
+    } catch {
+        // quota / SSR — non-blocking
+    }
+}
+
+/**
+ * Normalise one SerpAPI google_news item → MarketNews. Defensive on every
+ * field because SerpAPI payloads vary by query / region.
+ */
+function mapSerpNewsItem(raw: Record<string, unknown>): MarketNews | null {
+    const title = typeof raw.title === "string" ? raw.title.trim() : "";
+    const link = typeof raw.link === "string" ? raw.link : "";
+    if (!title || !link) return null;
+
+    // `source` can be a string or { name, icon }
+    let source = "";
+    const rawSource = raw.source;
+    if (typeof rawSource === "string") source = rawSource;
+    else if (rawSource && typeof rawSource === "object") {
+        const s = rawSource as { name?: unknown };
+        if (typeof s.name === "string") source = s.name;
+    }
+
+    // SerpAPI returns a relative string like "2 hours ago" OR an absolute date.
+    // We keep it as-is for display; the UI renders it verbatim.
+    const date = typeof raw.date === "string" ? raw.date : "";
+
+    const snippet = typeof raw.snippet === "string" ? raw.snippet : undefined;
+    const thumbnail = typeof raw.thumbnail === "string" ? raw.thumbnail : undefined;
+
+    return { title, source: source || "Source inconnue", date, link, snippet, thumbnail };
+}
+
+/**
+ * Fetch live market headlines via SerpAPI (engine=google_news).
+ *
+ * - Cached for 15 min in sessionStorage to save API quota.
+ * - Falls back to a curated mock basket if the key is missing, the request
+ *   fails, or SerpAPI returns an empty result set.
+ * - Multiple queries are batched in parallel and de-duplicated by title.
+ *
+ * Note: SerpAPI supports CORS on the standard search endpoint, so this works
+ * from the browser without a backend proxy.
+ */
+export async function fetchMarketNews(maxItems: number = 8): Promise<MarketNews[]> {
+    const cached = readNewsCache();
+    if (cached) return cached.items.slice(0, maxItems);
+
+    if (!SERPAPI_KEY) return MOCK_NEWS.slice(0, maxItems);
+
+    try {
+        const results = await Promise.all(
+            NEWS_QUERIES_FR.map(async (q) => {
+                const url = new URL(SERPAPI_URL);
+                url.searchParams.set("engine", "google_news");
+                url.searchParams.set("q", q);
+                url.searchParams.set("hl", "fr");
+                url.searchParams.set("gl", "tn");
+                url.searchParams.set("api_key", SERPAPI_KEY);
+                const res = await fetch(url.toString(), {
+                    headers: { Accept: "application/json" },
+                });
+                if (!res.ok) return [] as MarketNews[];
+                const data = await res.json().catch(() => null);
+                const arr = Array.isArray(data?.news_results) ? data.news_results : [];
+                return arr
+                    .map((x: unknown) => mapSerpNewsItem(x as Record<string, unknown>))
+                    .filter((x: MarketNews | null): x is MarketNews => x !== null);
+            }),
+        );
+
+        // Flatten, deduplicate by title, prefer items with snippet/thumbnail.
+        const byTitle = new Map<string, MarketNews>();
+        for (const batch of results) {
+            for (const item of batch) {
+                const key = item.title.toLowerCase();
+                const existing = byTitle.get(key);
+                if (!existing || (!existing.snippet && item.snippet) || (!existing.thumbnail && item.thumbnail)) {
+                    byTitle.set(key, item);
+                }
+            }
+        }
+
+        const merged = Array.from(byTitle.values()).slice(0, maxItems);
+        if (merged.length === 0) return MOCK_NEWS.slice(0, maxItems);
+
+        writeNewsCache(merged);
+        return merged;
+    } catch {
+        return MOCK_NEWS.slice(0, maxItems);
+    }
 }

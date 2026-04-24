@@ -909,6 +909,171 @@
     border-color: #F2B5CF;
 }
 
+/* ───────────────────────── News widget (SerpAPI live feed) ───────────────────────── */
+.sdm-dash-news {
+    padding: 0;
+    overflow: hidden;
+}
+.sdm-dash-news-head {
+    padding: 12px 16px;
+    border-bottom: 1px solid #F0F0F0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+.sdm-dash-news-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #262626;
+}
+.sdm-dash-news-live {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 8px;
+    background: rgba(239, 77, 122, 0.08);
+    color: #C43A92;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    border-radius: 10px;
+    margin-left: 4px;
+}
+.sdm-dash-news-live-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #EF4D7A;
+    animation: sdm-news-pulse 1.6s infinite;
+}
+@keyframes sdm-news-pulse {
+    0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(239, 77, 122, 0.5); }
+    50%      { opacity: 0.6; box-shadow: 0 0 0 5px rgba(239, 77, 122, 0); }
+}
+.sdm-dash-news-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.sdm-dash-news-refresh {
+    width: 26px;
+    height: 26px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    background: #fff;
+    border: 1px solid #E5E5E5;
+    color: #8C8C8C;
+    cursor: pointer;
+    transition: background .1s ease, color .1s ease, border-color .1s ease;
+}
+.sdm-dash-news-refresh:hover:not(:disabled) {
+    background: #FFF0F5;
+    color: #C43A92;
+    border-color: #F2B5CF;
+}
+.sdm-dash-news-refresh:disabled {
+    opacity: 0.55;
+    cursor: wait;
+}
+.sdm-dash-spin {
+    animation: sdm-spin 1s linear infinite;
+}
+@keyframes sdm-spin {
+    to { transform: rotate(360deg); }
+}
+.sdm-dash-news-list {
+    max-height: 340px;
+    overflow-y: auto;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0;
+}
+.sdm-dash-news-empty {
+    grid-column: 1 / -1;
+    padding: 24px 16px;
+    text-align: center;
+    font-size: 12px;
+    color: #8C8C8C;
+}
+.sdm-dash-news-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px 16px;
+    border-bottom: 1px solid #F5F5F5;
+    border-right: 1px solid #F5F5F5;
+    text-decoration: none;
+    color: inherit;
+    transition: background .1s ease;
+    cursor: pointer;
+}
+.sdm-dash-news-item:nth-child(2n) {
+    border-right: none;
+}
+.sdm-dash-news-item:hover {
+    background: #FFF7FB;
+}
+.sdm-dash-news-item-body {
+    flex: 1;
+    min-width: 0;
+}
+.sdm-dash-news-item-source {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 10px;
+    color: #8C8C8C;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    margin-bottom: 4px;
+    font-weight: 600;
+}
+.sdm-dash-news-item-source-name {
+    color: #C43A92;
+}
+.sdm-dash-news-item-date {
+    color: #BFBFBF;
+    font-weight: 500;
+    text-transform: none;
+    letter-spacing: 0;
+}
+.sdm-dash-news-item-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: #262626;
+    line-height: 1.35;
+    margin-bottom: 4px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+.sdm-dash-news-item-snippet {
+    font-size: 11.5px;
+    color: #595959;
+    line-height: 1.45;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+.sdm-dash-news-item-link {
+    color: #BFBFBF;
+    flex-shrink: 0;
+    margin-top: 2px;
+    transition: color .1s ease;
+}
+.sdm-dash-news-item:hover .sdm-dash-news-item-link {
+    color: #C43A92;
+}
+
 /* ───────────────────────── Responsive ───────────────────────── */
 @media (max-width: 1280px) {
     .sdm-grid { grid-template-columns: 300px 1fr 320px; }
@@ -919,6 +1084,8 @@
 @media (max-width: 1080px) {
     .sdm-grid { grid-template-columns: 1fr; overflow: auto; }
     .sdm-col-chat .sdm-chat-panel { height: 520px; flex: none; }
+    .sdm-dash-news-list { grid-template-columns: 1fr; }
+    .sdm-dash-news-item { border-right: none; }
 }
 @media (max-width: 640px) {
     .sdm-header { flex-direction: column; height: auto; gap: 8px; padding: 10px 14px; }

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
     Area,
     AreaChart,
@@ -22,6 +22,9 @@ import {
     Activity as ActivityIcon,
     FileSignature,
     Filter,
+    Newspaper,
+    ExternalLink,
+    RefreshCw,
 } from "lucide-react";
 import type {
     TradeBlotterEntry,
@@ -32,6 +35,7 @@ import type {
     VolumeByProduct,
 } from "./demoData";
 import { exportDealTicketPdf } from "./exports";
+import { fetchMarketNews, type MarketNews } from "../../../api/salleMarches";
 
 type Period = "Jour" | "Semaine" | "Mois" | "Trimestre";
 type ProductFilter = "Tout" | "Spot" | "Forward" | "Swap" | "Option";
@@ -82,6 +86,26 @@ const SalleDesMarchesDashboard: React.FC<DashboardProps> = ({
         if (productFilter === "Tout") return blotter;
         return blotter.filter((b) => b.product === productFilter);
     }, [blotter, productFilter]);
+
+    // ── Live news (SerpAPI → Google News, cached 15 min) ─────────────────
+    const [news, setNews] = useState<MarketNews[]>([]);
+    const [newsLoading, setNewsLoading] = useState<boolean>(true);
+    const [newsRefreshedAt, setNewsRefreshedAt] = useState<Date | null>(null);
+
+    const loadNews = useCallback(async () => {
+        setNewsLoading(true);
+        try {
+            const items = await fetchMarketNews(8);
+            setNews(items);
+            setNewsRefreshedAt(new Date());
+        } finally {
+            setNewsLoading(false);
+        }
+    }, []);
+
+    useEffect(() => {
+        void loadNews();
+    }, [loadNews]);
 
     const handleTicket = (entry: TradeBlotterEntry) => {
         exportDealTicketPdf({
@@ -286,6 +310,68 @@ const SalleDesMarchesDashboard: React.FC<DashboardProps> = ({
                             </BarChart>
                         </ResponsiveContainer>
                     </div>
+                </div>
+            </div>
+
+            {/* ── Live news feed (SerpAPI → Google News Tunisie/FR) ── */}
+            <div className="sdm-dash-card sdm-dash-news">
+                <div className="sdm-dash-card-head sdm-dash-news-head">
+                    <div className="sdm-dash-news-title">
+                        <Newspaper size={14} strokeWidth={2} />
+                        <span>Revue de presse marchés</span>
+                        <span className="sdm-dash-news-live">
+                            <span className="sdm-dash-news-live-dot" />
+                            LIVE
+                        </span>
+                    </div>
+                    <div className="sdm-dash-news-meta">
+                        {newsRefreshedAt && (
+                            <span className="sdm-dash-card-sub">
+                                Mis à jour {newsRefreshedAt.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
+                            </span>
+                        )}
+                        <button
+                            className="sdm-dash-news-refresh"
+                            onClick={() => {
+                                try { sessionStorage.removeItem("sdm:market-news:v1"); } catch { /* noop */ }
+                                void loadNews();
+                            }}
+                            disabled={newsLoading}
+                            title="Rafraîchir les actualités"
+                            aria-label="Rafraîchir les actualités"
+                        >
+                            <RefreshCw size={12} strokeWidth={2.2} className={newsLoading ? "sdm-dash-spin" : ""} />
+                        </button>
+                    </div>
+                </div>
+                <div className="sdm-dash-news-list">
+                    {newsLoading && news.length === 0 && (
+                        <div className="sdm-dash-news-empty">Chargement des actualités…</div>
+                    )}
+                    {!newsLoading && news.length === 0 && (
+                        <div className="sdm-dash-news-empty">Aucune actualité disponible.</div>
+                    )}
+                    {news.map((n, i) => (
+                        <a
+                            key={`${n.link}-${i}`}
+                            className="sdm-dash-news-item"
+                            href={n.link}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
+                            <div className="sdm-dash-news-item-body">
+                                <div className="sdm-dash-news-item-source">
+                                    <span className="sdm-dash-news-item-source-name">{n.source}</span>
+                                    {n.date && <span className="sdm-dash-news-item-date">· {n.date}</span>}
+                                </div>
+                                <div className="sdm-dash-news-item-title">{n.title}</div>
+                                {n.snippet && (
+                                    <div className="sdm-dash-news-item-snippet">{n.snippet}</div>
+                                )}
+                            </div>
+                            <ExternalLink size={12} strokeWidth={2} className="sdm-dash-news-item-link" />
+                        </a>
+                    ))}
                 </div>
             </div>
 
