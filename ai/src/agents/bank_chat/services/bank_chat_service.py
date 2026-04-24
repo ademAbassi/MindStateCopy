@@ -196,32 +196,62 @@ async def stream_agent_response(
     else:
         chat_history.add_user_message(message)
     
-    # Create streaming agent
-    agent = create_bank_agent(streaming=True)
-    
+    # Create streaming agent (any build-time error surfaces here)
+    try:
+        agent = create_bank_agent(streaming=True)
+    except Exception as e:
+        log.error(f"[BANK_CHAT_SERVICE] Failed to build agent: {e}", exc_info=True)
+        err_msg = (
+            f"\u26a0\ufe0f Le service de chat est momentan\u00e9ment indisponible "
+            f"(init LLM). D\u00e9tail technique : {type(e).__name__} \u2014 {e}"
+        )
+        chat_history.add_ai_message(err_msg)
+        yield err_msg
+        return
+
     # Accumulate full response for DB save
     full_response = ""
-    
-    # Stream tokens using astream_events
-    async for event in agent.astream_events(
-        {"messages": all_messages},
-        version="v2"
-    ):
-        if event["event"] == "on_chat_model_stream":
-            chunk = event["data"].get("chunk")
-            if chunk and hasattr(chunk, "content") and chunk.content:
-                # Anthropic returns content as list of blocks, OpenAI as str
-                if isinstance(chunk.content, list):
-                    text = "".join(
-                        block.get("text", "") for block in chunk.content if isinstance(block, dict)
-                    )
-                else:
-                    text = chunk.content
 
-                if text:
-                    full_response += text
-                    yield text
-    
+    # Stream tokens using astream_events — wrap so any LLM/network error
+    # surfaces to the UI instead of closing the connection silently.
+    try:
+        async for event in agent.astream_events(
+            {"messages": all_messages},
+            version="v2"
+        ):
+            if event["event"] == "on_chat_model_stream":
+                chunk = event["data"].get("chunk")
+                if chunk and hasattr(chunk, "content") and chunk.content:
+                    # Anthropic returns content as list of blocks, OpenAI as str
+                    if isinstance(chunk.content, list):
+                        text = "".join(
+                            block.get("text", "") for block in chunk.content if isinstance(block, dict)
+                        )
+                    else:
+                        text = chunk.content
+
+                    if text:
+                        full_response += text
+                        yield text
+    except Exception as e:
+        log.error(f"[BANK_CHAT_SERVICE] Streaming error: {e}", exc_info=True)
+        err_msg = (
+            f"\n\n\u26a0\ufe0f Une erreur est survenue pendant la g\u00e9n\u00e9ration "
+            f"de la r\u00e9ponse : {type(e).__name__} \u2014 {e}"
+        )
+        full_response += err_msg
+        yield err_msg
+
+    # If the stream yielded zero tokens, tell the user explicitly rather than hang
+    if not full_response.strip():
+        hint = (
+            "\u26a0\ufe0f Aucune r\u00e9ponse re\u00e7ue du mod\u00e8le. "
+            "V\u00e9rifiez LLM_PROVIDER / la cl\u00e9 API correspondante dans le secret Kubernetes."
+        )
+        log.warning(f"[BANK_CHAT_SERVICE] {hint}")
+        full_response = hint
+        yield hint
+
     # Save AI response after streaming completes
     if full_response:
         chat_history.add_ai_message(full_response)
