@@ -87,6 +87,7 @@ const AgentsList: React.FC = () => {
             },
             Recruiter: "Recruteur",
             BankChat: "Agent Bancaire",
+            AmennetBeta: "Amennet (Beta)",
             InsuranceChat: "Assurance",
             QaTester: "QA Testeur",
             Travel: "Agent de voyage",
@@ -104,6 +105,7 @@ const AgentsList: React.FC = () => {
             govFlowDescription: "Automatiser vos obligations TVA et IS, analyser vos documents fiscaux et audits en toute sérénité.",
             qaTesterDescription: "Générer vos suites de tests unitaires, d'intégration et E2E tout en maximisant votre couverture de code automatiquement.",
             bankChatDescription: "Analyser vos flux bancaires et simuler vos emprunts via une assistance intelligente.",
+            amennetBetaDescription: "Espace client @mennet d'Amen Bank avec assistant IA conversationnel : virements, soldes, RIB, cartes — conforme BCT 2021-05.",
             insuranceChatDescription: "Gérer vos contrats d'assurance, obtenir des devis personnalisés et simuler vos garanties.",
             travelDescription: "Réserver vos transports et trouver les meilleurs logements pour vos clients en quelques clics.",
             scrapperDescription: "Scraper et analyser automatiquement les appels d'offres publics, suivre les opportunités et recevoir des alertes personnalisées.", // NOUVEAU
@@ -112,6 +114,7 @@ const AgentsList: React.FC = () => {
             recruiterSubtitle: "Matcher vos opportunités et talents",
             qaTesterSubtitle: "Optimiser votre code et qualité",
             bankChatSubtitle: "Gérer vos flux bancaires",
+            amennetBetaSubtitle: "Espace client @mennet — Amen Bank",
             insuranceChatSubtitle: "Gestion de vos assurances",
             smartDocsSubtitle: "Automatiser vos documents et signatures",
             legalSubtitle: "Valider votre conformité et contrats",
@@ -182,6 +185,7 @@ const AgentsList: React.FC = () => {
             },
             Recruiter: "Recruiter",
             BankChat: "Bank Agent",
+            AmennetBeta: "Amennet (Beta)",
             InsuranceChat: "Insurance",
             QaTester: "QA Tester",
             Travel: "Travel Agent",
@@ -199,6 +203,7 @@ const AgentsList: React.FC = () => {
             govFlowDescription: "Automate your VAT and IS obligations, analyze your tax documents and audits with peace of mind.",
             qaTesterDescription: "Generate your unit, integration and E2E test suites while maximizing your code coverage automatically.",
             bankChatDescription: "Analyze your banking flows and simulate your loans with intelligent assistance.",
+            amennetBetaDescription: "Amen Bank's @mennet customer portal with conversational AI assistant: transfers, balances, IBAN, cards — BCT 2021-05 compliant.",
             insuranceChatDescription: "Manage your insurance contracts, get personalized quotes and simulate your coverage.",
             travelDescription: "Book your transport and find the best accommodation for your clients in a few clicks.",
             scrapperDescription: "Automatically scrape and analyze public tenders, track opportunities and receive personalized alerts.", // NEW
@@ -207,6 +212,7 @@ const AgentsList: React.FC = () => {
             recruiterSubtitle: "Match opportunities and talents",
             qaTesterSubtitle: "Optimize your code and quality",
             bankChatSubtitle: "Manage your banking flows",
+            amennetBetaSubtitle: "@mennet customer portal — Amen Bank",
             insuranceChatSubtitle: "Insurance management",
             smartDocsSubtitle: "Automate your documents and signatures",
             legalSubtitle: "Validate your compliance and contracts",
@@ -277,6 +283,7 @@ const AgentsList: React.FC = () => {
             },
             Recruiter: "Reclutador",
             BankChat: "Agente Bancario",
+            AmennetBeta: "Amennet (Beta)",
             InsuranceChat: "Seguros",
             QaTester: "Probador QA",
             Travel: "Agente de viajes",
@@ -294,6 +301,7 @@ const AgentsList: React.FC = () => {
             govFlowDescription: "Automatice sus obligaciones de IVA e IS, analice sus documentos fiscales y auditorías con tranquilidad.",
             qaTesterDescription: "Genere sus suites de pruebas unitarias, de integración y E2E mientras maximiza su cobertura de código automáticamente.",
             bankChatDescription: "Analice sus flujos bancarios y simule sus préstamos con asistencia inteligente.",
+            amennetBetaDescription: "Portal de cliente @mennet de Amen Bank con asistente IA conversacional: transferencias, saldos, IBAN, tarjetas — conforme BCT 2021-05.",
             insuranceChatDescription: "Gestione sus contratos de seguro, obtenga presupuestos personalizados y simule sus coberturas.",
             travelDescription: "Reserve sus transportes y encuentre los mejores alojamientos para sus clientes en pocos clics.",
             scrapperDescription: "Scrapear y analizar automáticamente licitaciones públicas, rastrear oportunidades y recibir alertas personalizadas.",
@@ -302,6 +310,7 @@ const AgentsList: React.FC = () => {
             recruiterSubtitle: "Emparejar oportunidades y talentos",
             qaTesterSubtitle: "Optimizar su código y calidad",
             bankChatSubtitle: "Gestionar sus flujos bancarios",
+            amennetBetaSubtitle: "Portal de cliente @mennet — Amen Bank",
             insuranceChatSubtitle: "Gestión de sus seguros",
             smartDocsSubtitle: "Automatizar sus documentos y firmas",
             legalSubtitle: "Validar su cumplimiento y contratos",
@@ -372,6 +381,7 @@ const AgentsList: React.FC = () => {
             },
             Recruiter: "Personalvermittler",
             BankChat: "Bankagent",
+            AmennetBeta: "Amennet (Beta)",
             InsuranceChat: "Versicherung",
             QaTester: "QA-Tester",
             Travel: "Reiseagent",
@@ -389,6 +399,7 @@ const AgentsList: React.FC = () => {
             govFlowDescription: "Automatisieren Sie Ihre Mehrwertsteuer- und IS-Pflichten, analysieren Sie Ihre Steuerdokumente und Prüfungen mit Gelassenheit.",
             qaTesterDescription: "Generieren Sie Ihre Unit-, Integrations- und E2E-Testsuiten und maximieren Sie automatisch Ihre Codeabdeckung.",
             bankChatDescription: "Analysieren Sie Ihre Bankbewegungen und simulieren Sie Ihre Kredite mit intelligenter Unterstützung.",
+            amennetBetaDescription: "Amen Bank @mennet Kundenportal mit konversationellem KI-Assistenten: Überweisungen, Salden, IBAN, Karten — BCT 2021-05 konform.",
             insuranceChatDescription: "Verwalten Sie Ihre Versicherungsverträge, erhalten Sie personalisierte Angebote und simulieren Sie Ihre Deckungen.",
             travelDescription: "Buchen Sie Ihre Transportmittel und finden Sie die besten Unterkünfte für Ihre Kunden mit wenigen Klicks.",
             scrapperDescription: "Automatisches Scrapen und Analysieren öffentlicher Ausschreibungen, Verfolgen von Chancen und Erhalten personalisierter Benachrichtigungen.",
@@ -397,6 +408,7 @@ const AgentsList: React.FC = () => {
             recruiterSubtitle: "Chancen und Talente zusammenbringen",
             qaTesterSubtitle: "Optimieren Sie Ihren Code und Ihre Qualität",
             bankChatSubtitle: "Verwalten Sie Ihre Bankbewegungen",
+            amennetBetaSubtitle: "@mennet Kundenportal — Amen Bank",
             insuranceChatSubtitle: "Verwaltung Ihrer Versicherungen",
             smartDocsSubtitle: "Automatisieren Sie Ihre Dokumente und Signaturen",
             legalSubtitle: "Validieren Sie Ihre Compliance und Verträge",
@@ -499,7 +511,7 @@ const AgentsList: React.FC = () => {
 
     const agentCategories: Record<string, string[]> = {
         "Tout": [],
-        "Banque et Assurances": ["bankChat", "insuranceChat", "finance", "salleMarches"],
+        "Banque et Assurances": ["bankChat", "amennetBeta", "insuranceChat", "finance", "salleMarches"],
         "Gouvernance": ["govFlow", "legal", "smartDocs"],
         "Service": ["recruiter", "travel"],
         "Support": ["qaTester"],
@@ -517,6 +529,8 @@ const AgentsList: React.FC = () => {
                 return { ...agent, name: t.QaTester, description: t.qaTesterDescription };
             case "bankChat":
                 return { ...agent, name: t.BankChat, description: t.bankChatDescription };
+            case "amennetBeta":
+                return { ...agent, name: t.AmennetBeta, description: t.amennetBetaDescription };
             case "insuranceChat":
                 return { ...agent, name: t.InsuranceChat, description: t.insuranceChatDescription };
             case "smartDocs":
@@ -634,6 +648,21 @@ const AgentsList: React.FC = () => {
                         </clipPath>
                     </defs>
                 </svg>
+            ),
+        },
+        amennetBeta: {
+            iconBgColor: "bg-emerald-50",
+            iconColor: "text-emerald-700",
+            buttonBg: "bg-emerald-50",
+            buttonHoverBg: "hover:bg-emerald-100",
+            icon: (
+                <img
+                    src="/amen_bank_logo.png"
+                    alt="Amen Bank"
+                    width={28}
+                    height={28}
+                    style={{ objectFit: "contain" }}
+                />
             ),
         },
         insuranceChat: {
@@ -893,6 +922,9 @@ const AgentsList: React.FC = () => {
             case "bankChat":
                 navigate("/bank-agent");
                 break;
+            case "amennetBeta":
+                navigate("/amennet");
+                break;
             case "insuranceChat":
                 navigate("/insurance-agent");
                 break;
@@ -1039,6 +1071,8 @@ const AgentsList: React.FC = () => {
                 return t.qaTesterSubtitle;
             case "bankChat":
                 return t.bankChatSubtitle;
+            case "amennetBeta":
+                return t.amennetBetaSubtitle;
             case "insuranceChat":
                 return t.insuranceChatSubtitle;
             case "smartDocs":

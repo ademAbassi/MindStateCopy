@@ -23,6 +23,7 @@ export interface AgentConfig {
     | "recruiter"
     | "qaTester"
     | "bankChat"
+    | "amennetBeta"
     | "insuranceChat"
     | "smartDocs"
     | "legal"

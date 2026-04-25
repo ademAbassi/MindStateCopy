@@ -29,6 +29,7 @@ import QATester from "./components/Specialized/QATester/QATester";
 import BankAgentLayout from "./components/Specialized/BankChat/Bankagentlayout";
 import BankAgentChat from "./components/Specialized/BankChat/Bankagentchat";
 import BankAgentWorkspace from "./components/Specialized/BankChat/Bankagentworkspace";
+import AmennetAgent from "./components/Specialized/Amennet/AmennetAgent";
 import keycloak from "./auth/keycloak";
 import Home from "./components/home/home";
 import WorkspaceDefault from "./components/Workspace/WorkspaceDefault";
@@ -496,6 +497,18 @@ const AnimatedRoutes: React.FC = () => {
               {/* /bank-agent/workspace */}
               <Route path="workspace" element={<BankAgentWorkspace />} />
             </Route>
+
+            {/* Amennet (Version Beta) — Amen Bank online banking AI assistant */}
+            <Route
+              path="/amennet"
+              element={
+                <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
+                <PageTransition>
+                  <AmennetAgent />
+                </PageTransition>
+                </ProtectedRoute>
+              }
+            />
 
             <Route
               path="*"
