@@ -2,8 +2,10 @@
 from __future__ import annotations
 import secrets
 import time
+from datetime import datetime
 from . import _load
 from .accounts import accounts_service
+from .transactions import transactions_service
 
 
 class TransferError(Exception):
@@ -117,10 +119,26 @@ class TransfersService:
         self._completed.append(pending)
         del self._pending[tx_ref]
 
+        # Materialize a debit transaction so the UI table & history reflect the
+        # transfer immediately. Same shape as data/transactions.json entries.
+        beneficiary_name = pending["beneficiary"]["name"]
+        new_tx = {
+            "tx_id": f"TX-{secrets.token_hex(4).upper()}",
+            "date": datetime.now().strftime("%Y-%m-%d"),
+            "label": f"VIR {beneficiary_name}" + (f" — {pending['reason']}" if pending.get("reason") else ""),
+            "category": "virements",
+            "amount": -float(pending["amount"]),
+            "balance_after": source["balance"],
+            "type": "virement",
+        }
+        # Insert at the front (most recent first) — list_for_account already
+        # returns these in insertion order.
+        transactions_service._tx.setdefault(source["account_id"], []).insert(0, new_tx)
+
         return {
             "tx_ref": tx_ref,
             "status": "completed",
-            "beneficiary_name": pending["beneficiary"]["name"],
+            "beneficiary_name": beneficiary_name,
             "amount": pending["amount"],
             "currency": pending["currency"],
             "new_balance": source["balance"],

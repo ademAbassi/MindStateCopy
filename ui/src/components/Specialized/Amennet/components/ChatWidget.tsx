@@ -12,10 +12,21 @@ const QUICK = [
   "Simule un crédit auto 30 000 TND sur 60 mois",
 ];
 
-export function ChatWidget({ token, userName }: { token: string; userName: string }) {
+type ChatWidgetProps = {
+  token: string;
+  userName: string;
+  /**
+   * Fires after a mutating banking tool (transfer, bill payment, card block,
+   * etc.) returns a result. The host should re-fetch accounts/transactions so
+   * the UI (balance, history table) reflects the chatbot's action.
+   */
+  onMutation?: (toolName: string) => void;
+};
+
+export function ChatWidget({ token, userName, onMutation }: ChatWidgetProps) {
   const [open, setOpen] = useState(false);
   const [unread, setUnread] = useState(0);
-  const { messages, busy, send } = useChat(token);
+  const { messages, busy, send } = useChat(token, { onMutation });
   const [input, setInput] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -97,7 +108,7 @@ export function ChatWidget({ token, userName }: { token: string; userName: strin
             )}
 
             {messages.map((m) => (
-              <MessageBubble key={m.id} msg={m} />
+              <MessageBubble key={m.id} msg={m} token={token} />
             ))}
 
             {busy && messages[messages.length - 1]?.role !== "assistant" && (

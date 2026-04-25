@@ -2,30 +2,53 @@ import { Fragment } from "react";
 import type { ReactNode } from "react";
 import { Icon } from "./Icons";
 import type { Message as Msg } from "../hooks/useChat";
+import { buildDownloadUrl } from "../services/api";
 
 /* ----------------------------------------------------------------------------
  * Tiny inline markdown renderer
  *  - **bold** / *italic*
  *  - `code`
+ *  - [label](url)        — Markdown links. URLs targeting /ai/api/amennet/ get
+ *                          a ?token=... query param injected so plain browser
+ *                          navigation can authenticate (the backend accepts
+ *                          either Authorization header or ?token= for download
+ *                          endpoints — see require_user_flex).
  *  - Tables: |col|col|  with separator |---|---|
  *  - Bullet lists ("- item" / "* item")
  *  - Paragraph breaks on empty lines, line breaks on \n inside a paragraph
  * No external dependencies. Safe (no innerHTML).
  * -------------------------------------------------------------------------- */
 
-function renderInline(text: string, baseKey = ""): ReactNode[] {
-  // Tokenize into [text, **bold**, *italic*, `code`] segments
+function renderInline(text: string, baseKey = "", token?: string): ReactNode[] {
+  // Tokenize into [text, [label](url), **bold**, *italic*, `code`] segments.
+  // Markdown link comes FIRST so that "[a](b)" is not chewed by another rule.
   const out: ReactNode[] = [];
-  // Combined regex: bold first (greedy guard), then italic, then inline code
-  const re = /(\*\*([^*]+?)\*\*)|(\*([^*]+?)\*)|(`([^`]+?)`)/g;
+  const re =
+    /(\[([^\]]+)\]\(([^)]+)\))|(\*\*([^*]+?)\*\*)|(\*([^*]+?)\*)|(`([^`]+?)`)/g;
   let last = 0;
   let m: RegExpExecArray | null;
   let i = 0;
   while ((m = re.exec(text)) !== null) {
     if (m.index > last) out.push(text.slice(last, m.index));
-    if (m[1]) out.push(<strong key={`${baseKey}b${i++}`}>{m[2]}</strong>);
-    else if (m[3]) out.push(<em key={`${baseKey}i${i++}`}>{m[4]}</em>);
-    else if (m[5]) out.push(<code key={`${baseKey}c${i++}`}>{m[6]}</code>);
+    if (m[1]) {
+      const label = m[2];
+      const rawUrl = m[3];
+      const href = token ? buildDownloadUrl(rawUrl, token) : rawUrl;
+      const isAmennet = rawUrl.startsWith("/ai/api/amennet/");
+      out.push(
+        <a
+          key={`${baseKey}lk${i++}`}
+          href={href}
+          target={isAmennet ? "_blank" : undefined}
+          rel="noopener noreferrer"
+          className="md-link"
+        >
+          {label}
+        </a>
+      );
+    } else if (m[4]) out.push(<strong key={`${baseKey}b${i++}`}>{m[5]}</strong>);
+    else if (m[6]) out.push(<em key={`${baseKey}i${i++}`}>{m[7]}</em>);
+    else if (m[8]) out.push(<code key={`${baseKey}c${i++}`}>{m[9]}</code>);
     last = m.index + m[0].length;
   }
   if (last < text.length) out.push(text.slice(last));
@@ -36,7 +59,7 @@ function parseRow(line: string): string[] {
   return line.replace(/^\s*\|/, "").replace(/\|\s*$/, "").split("|").map((c) => c.trim());
 }
 
-function renderMarkdown(text: string): ReactNode {
+function renderMarkdown(text: string, token?: string): ReactNode {
   const lines = text.split("\n");
   const blocks: ReactNode[] = [];
   let para: string[] = [];
@@ -48,7 +71,7 @@ function renderMarkdown(text: string): ReactNode {
       <p key={`p${blocks.length}`} className="md-p">
         {para.map((l, j) => (
           <Fragment key={j}>
-            {renderInline(l, `p${blocks.length}-${j}-`)}
+            {renderInline(l, `p${blocks.length}-${j}-`, token)}
             {j < para.length - 1 && <br />}
           </Fragment>
         ))}
@@ -62,7 +85,7 @@ function renderMarkdown(text: string): ReactNode {
     blocks.push(
       <ul key={`u${blocks.length}`} className="md-ul">
         {bullets.map((b, j) => (
-          <li key={j}>{renderInline(b, `u${blocks.length}-${j}-`)}</li>
+          <li key={j}>{renderInline(b, `u${blocks.length}-${j}-`, token)}</li>
         ))}
       </ul>
     );
@@ -94,7 +117,7 @@ function renderMarkdown(text: string): ReactNode {
             <thead>
               <tr>
                 {headers.map((h, k) => (
-                  <th key={k}>{renderInline(h, `th${k}-`)}</th>
+                  <th key={k}>{renderInline(h, `th${k}-`, token)}</th>
                 ))}
               </tr>
             </thead>
@@ -102,7 +125,7 @@ function renderMarkdown(text: string): ReactNode {
               {rows.map((r, k) => (
                 <tr key={k}>
                   {r.map((c, m2) => (
-                    <td key={m2}>{renderInline(c, `td${k}-${m2}-`)}</td>
+                    <td key={m2}>{renderInline(c, `td${k}-${m2}-`, token)}</td>
                   ))}
                 </tr>
               ))}
@@ -139,7 +162,7 @@ function renderMarkdown(text: string): ReactNode {
   return <>{blocks}</>;
 }
 
-export function MessageBubble({ msg }: { msg: Msg }) {
+export function MessageBubble({ msg, token }: { msg: Msg; token?: string }) {
   const isUser = msg.role === "user";
   return (
     <div className={`msg-row ${isUser ? "msg-user" : "msg-asst"}`}>
@@ -165,7 +188,7 @@ export function MessageBubble({ msg }: { msg: Msg }) {
           </div>
         )}
         <div className="msg-text">
-          {isUser ? msg.text : renderMarkdown(msg.text)}
+          {isUser ? msg.text : renderMarkdown(msg.text, token)}
           {msg.streaming && <span className="caret" />}
         </div>
         {msg.lang && !isUser && (

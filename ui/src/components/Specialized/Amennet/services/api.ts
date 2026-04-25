@@ -7,6 +7,77 @@
  */
 const API_BASE = "/ai/api/amennet";
 
+const authHeader = (token: string) => ({ Authorization: `Bearer ${token}` });
+
+/**
+ * Build a download URL with the demo JWT injected as a `?token=` query param.
+ *
+ * Use this for plain `<a href>` navigations or markdown links rendered by the
+ * chat assistant — those cannot send the `Authorization` header. The backend
+ * accepts both header and query token for download endpoints
+ * (see `require_user_flex`).
+ *
+ * If the path is already a full /ai/api/amennet/ URL, the token is injected.
+ * Otherwise the path is returned untouched.
+ */
+export function buildDownloadUrl(path: string, token: string): string {
+  if (!path) return path;
+  // Only sign URLs that target our amennet backend; leave anything else alone.
+  if (!path.startsWith("/ai/api/amennet/") && !path.startsWith(API_BASE)) {
+    return path;
+  }
+  const sep = path.includes("?") ? "&" : "?";
+  return `${path}${sep}token=${encodeURIComponent(token)}`;
+}
+
+/** Trigger a browser download for the given URL using the auth header. */
+export async function downloadFile(token: string, url: string, filename: string): Promise<void> {
+  const r = await fetch(url, { headers: authHeader(token) });
+  if (!r.ok) throw new Error(`Téléchargement échoué (${r.status})`);
+  const blob = await r.blob();
+  const objectUrl = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = objectUrl;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  // Slight delay before revoking — Safari sometimes needs it.
+  setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+}
+
+export async function downloadRib(token: string, accountId: string): Promise<void> {
+  return downloadFile(
+    token,
+    `${API_BASE}/banking/rib/${accountId}.pdf`,
+    `RIB_${accountId}.pdf`,
+  );
+}
+
+export async function downloadStatementPdf(
+  token: string,
+  accountId: string,
+  period: "30d" | "90d" | "all" = "30d",
+): Promise<void> {
+  return downloadFile(
+    token,
+    `${API_BASE}/banking/statements/${accountId}.pdf?period=${period}`,
+    `releve_${accountId}_${period}.pdf`,
+  );
+}
+
+export async function downloadStatementCsv(
+  token: string,
+  accountId: string,
+  period: "30d" | "90d" | "all" = "30d",
+): Promise<void> {
+  return downloadFile(
+    token,
+    `${API_BASE}/banking/statements/${accountId}.csv?period=${period}`,
+    `releve_${accountId}_${period}.csv`,
+  );
+}
+
 export type ChatEvent =
   | { type: "language"; data: { lang: string } }
   | { type: "tool_call"; data: { name: string; args: Record<string, unknown> } }
@@ -59,8 +130,6 @@ export type Transaction = {
   balance_after: number;
   type: string;
 };
-
-const authHeader = (token: string) => ({ Authorization: `Bearer ${token}` });
 
 export async function fetchAccounts(token: string): Promise<Account[]> {
   const r = await fetch(`${API_BASE}/banking/accounts`, { headers: authHeader(token) });

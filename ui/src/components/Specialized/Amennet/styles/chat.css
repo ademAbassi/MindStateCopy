@@ -898,6 +898,20 @@
 .amen-info-row { display: flex; flex-direction: column; gap: 2px; }
 .amen-info-key { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
 .amen-info-val { font-size: 13.5px; color: #111; font-weight: 500; }
+.amen-info-actions {
+  grid-column: 1 / -1;
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.amen-info-actions .amen-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.amen-info-err { color: var(--danger); font-size: 12px; }
 
 .amen-balance-block {
   background: linear-gradient(135deg, var(--amen-primary) 0%, var(--amen-primary-dark) 100%);
@@ -992,6 +1006,13 @@
   padding: 9px 12px;
   border-bottom: 1px solid #f1f4f1;
   vertical-align: middle;
+}
+/* Numeric columns (Débit / Crédit / Solde) are right-aligned in both head
+   and body. We set this explicitly so the Solde column header stays aligned
+   with its values (was visually drifting left before). */
+.amen-tx-table th:nth-last-child(-n + 3),
+.amen-tx-table td:nth-last-child(-n + 3) {
+  text-align: right;
 }
 .amen-tx-table tbody tr:hover { background: #f7faf7; }
 
@@ -1331,6 +1352,14 @@
 .msg-text .md-table strong {
   color: var(--amen-dark);
   font-weight: 600;
+}
+.msg-text .md-link {
+  color: var(--amen-primary-dark);
+  text-decoration: underline;
+  font-weight: 600;
+}
+.msg-text .md-link:hover {
+  color: var(--amen-primary);
 }
 
 /* Streaming caret indicator */

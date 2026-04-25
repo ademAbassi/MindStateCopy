@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Sidebar } from "./Sidebar";
 import { AccountHeader } from "./AccountHeader";
 import { TransactionTable } from "./TransactionTable";
@@ -16,23 +16,27 @@ export function BankApp({ token, userName, onLogout }: Props) {
   const [txs, setTxs] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
+  // Bumping this counter forces both the accounts and transactions effects to
+  // re-run. Used after the chat assistant performs a mutating action so the
+  // displayed balance + history reflect the change.
+  const [refreshTick, setRefreshTick] = useState(0);
 
-  // Load accounts on mount
+  // Load accounts on mount and after every refresh tick.
   useEffect(() => {
     let alive = true;
     fetchAccounts(token)
       .then((a) => {
         if (!alive) return;
         setAccounts(a);
-        if (a.length > 0) setSelectedAcc(a[0].account_id);
+        setSelectedAcc((cur) => (cur && a.some((x) => x.account_id === cur) ? cur : a[0]?.account_id || ""));
       })
       .catch((e) => alive && setErr(e.message));
     return () => {
       alive = false;
     };
-  }, [token]);
+  }, [token, refreshTick]);
 
-  // Load transactions when selected account changes
+  // Load transactions when selected account changes (or refresh tick bumps).
   useEffect(() => {
     if (!selectedAcc) return;
     let alive = true;
@@ -47,7 +51,12 @@ export function BankApp({ token, userName, onLogout }: Props) {
     return () => {
       alive = false;
     };
-  }, [token, selectedAcc]);
+  }, [token, selectedAcc, refreshTick]);
+
+  const handleMutation = useCallback((_toolName: string) => {
+    // Slight delay to let the backend finalize state before we re-read.
+    setTimeout(() => setRefreshTick((t) => t + 1), 250);
+  }, []);
 
   return (
     <div className="amen-app">
@@ -60,6 +69,7 @@ export function BankApp({ token, userName, onLogout }: Props) {
           onSelect={setSelectedAcc}
           userName={userName}
           onLogout={onLogout}
+          token={token}
         />
 
         <div className="amen-content">
@@ -70,7 +80,12 @@ export function BankApp({ token, userName, onLogout }: Props) {
           )}
 
           {activeMenu === "compte" && (
-            <TransactionTable txs={txs} loading={loading} />
+            <TransactionTable
+              txs={txs}
+              loading={loading}
+              token={token}
+              accountId={selectedAcc}
+            />
           )}
 
           {activeMenu !== "compte" && (
@@ -107,7 +122,7 @@ export function BankApp({ token, userName, onLogout }: Props) {
         </footer>
       </main>
 
-      <ChatWidget token={token} userName={userName} />
+      <ChatWidget token={token} userName={userName} onMutation={handleMutation} />
     </div>
   );
 }

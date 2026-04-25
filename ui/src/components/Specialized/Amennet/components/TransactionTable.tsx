@@ -1,5 +1,7 @@
 import { useMemo, useState } from "react";
+import { downloadStatementPdf, downloadStatementCsv } from "../services/api";
 import type { Transaction } from "../services/api";
+import { Icon } from "./Icons";
 
 const fmt = (n: number) =>
   new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(n);
@@ -18,11 +20,18 @@ const TYPE_TAG: Record<string, string> = {
   retrait: "RET",
 };
 
-type Props = { txs: Transaction[]; loading: boolean };
+type Props = {
+  txs: Transaction[];
+  loading: boolean;
+  token: string;
+  accountId: string;
+};
 
-export function TransactionTable({ txs, loading }: Props) {
+export function TransactionTable({ txs, loading, token, accountId }: Props) {
   const [filter, setFilter] = useState<"all" | "debit" | "credit">("all");
   const [period, setPeriod] = useState<"30" | "90" | "all">("30");
+  const [downloading, setDownloading] = useState<"pdf" | "csv" | null>(null);
+  const [downloadErr, setDownloadErr] = useState<string | null>(null);
 
   const visible = useMemo(() => {
     let out = txs;
@@ -41,6 +50,26 @@ export function TransactionTable({ txs, loading }: Props) {
     const credit = visible.filter((t) => t.amount > 0).reduce((s, t) => s + t.amount, 0);
     return { debit, credit, count: visible.length };
   }, [visible]);
+
+  const apiPeriod: "30d" | "90d" | "all" =
+    period === "30" ? "30d" : period === "90" ? "90d" : "all";
+
+  const handleDownload = async (kind: "pdf" | "csv") => {
+    if (!accountId || downloading) return;
+    setDownloadErr(null);
+    setDownloading(kind);
+    try {
+      if (kind === "pdf") {
+        await downloadStatementPdf(token, accountId, apiPeriod);
+      } else {
+        await downloadStatementCsv(token, accountId, apiPeriod);
+      }
+    } catch (e) {
+      setDownloadErr((e as Error).message || "Téléchargement échoué");
+    } finally {
+      setDownloading(null);
+    }
+  };
 
   return (
     <section className="amen-tx-section">
@@ -63,10 +92,30 @@ export function TransactionTable({ txs, loading }: Props) {
               <option value="credit">Crédits</option>
             </select>
           </div>
-          <button className="amen-btn-ghost" title="Exporter">⤓ PDF</button>
-          <button className="amen-btn-ghost" title="Exporter">⤓ CSV</button>
+          <button
+            className="amen-btn-ghost"
+            title="Exporter en PDF"
+            onClick={() => handleDownload("pdf")}
+            disabled={!accountId || downloading !== null}
+          >
+            {downloading === "pdf" ? <Icon.Loader size={14} className="spin" /> : "⤓"} PDF
+          </button>
+          <button
+            className="amen-btn-ghost"
+            title="Exporter en CSV"
+            onClick={() => handleDownload("csv")}
+            disabled={!accountId || downloading !== null}
+          >
+            {downloading === "csv" ? <Icon.Loader size={14} className="spin" /> : "⤓"} CSV
+          </button>
         </div>
       </div>
+
+      {downloadErr && (
+        <div className="amen-err-banner" style={{ margin: "0 0 12px" }}>
+          <Icon.Alert size={14} /> {downloadErr}
+        </div>
+      )}
 
       {loading ? (
         <div className="amen-tx-empty">Chargement…</div>
@@ -95,13 +144,16 @@ export function TransactionTable({ txs, loading }: Props) {
                     </span>
                   </td>
                   <td className="amen-tx-label">{t.label}</td>
-                  <td className="amen-tx-debit mono">
+                  <td className="amen-tx-debit mono" style={{ textAlign: "right" }}>
                     {t.amount < 0 ? fmt(Math.abs(t.amount)) : ""}
                   </td>
-                  <td className="amen-tx-credit mono">
+                  <td className="amen-tx-credit mono" style={{ textAlign: "right" }}>
                     {t.amount > 0 ? fmt(t.amount) : ""}
                   </td>
-                  <td className={`mono ${t.balance_after < 0 ? "neg" : ""}`}>
+                  <td
+                    className={`mono ${t.balance_after < 0 ? "neg" : ""}`}
+                    style={{ textAlign: "right" }}
+                  >
                     {fmt(t.balance_after)}
                   </td>
                 </tr>
@@ -112,8 +164,12 @@ export function TransactionTable({ txs, loading }: Props) {
                 <td colSpan={3} style={{ textAlign: "right", fontWeight: 600 }}>
                   Totaux ({totals.count} opérations)
                 </td>
-                <td className="amen-tx-debit mono"><strong>{fmt(Math.abs(totals.debit))}</strong></td>
-                <td className="amen-tx-credit mono"><strong>{fmt(totals.credit)}</strong></td>
+                <td className="amen-tx-debit mono" style={{ textAlign: "right" }}>
+                  <strong>{fmt(Math.abs(totals.debit))}</strong>
+                </td>
+                <td className="amen-tx-credit mono" style={{ textAlign: "right" }}>
+                  <strong>{fmt(totals.credit)}</strong>
+                </td>
                 <td></td>
               </tr>
             </tfoot>

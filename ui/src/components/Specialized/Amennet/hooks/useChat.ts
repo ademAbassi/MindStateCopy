@@ -11,10 +11,32 @@ export type Message = {
   streaming?: boolean;
 };
 
-export function useChat(token: string) {
+/**
+ * Tool calls that change banking state. After any of these returns a result,
+ * the host (BankApp) should re-fetch accounts + transactions so the UI
+ * (balance, history table) reflects what the chatbot just did.
+ */
+const MUTATING_TOOLS = new Set([
+  "transfer_money",
+  "confirm_transfer",
+  "pay_bill",
+  "recharge_mobile",
+  "block_card",
+  "oppose_cheque",
+  "create_standing_order",
+]);
+
+type UseChatOptions = {
+  /** Called once with the tool name when a mutating tool resolves successfully. */
+  onMutation?: (toolName: string) => void;
+};
+
+export function useChat(token: string, options: UseChatOptions = {}) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [busy, setBusy] = useState(false);
   const idRef = useRef(0);
+  const onMutationRef = useRef(options.onMutation);
+  onMutationRef.current = options.onMutation;
 
   const nextId = () => `m-${++idRef.current}`;
 
@@ -61,6 +83,11 @@ export function useChat(token: string) {
                   : msg
               )
             );
+            // Notify host so it can re-fetch its data.
+            const name = ev.data.name;
+            if (name && MUTATING_TOOLS.has(name)) {
+              onMutationRef.current?.(name);
+            }
           } else if (ev.type === "language") {
             setMessages((m) => m.map((msg) => (msg.id === asstId ? { ...msg, lang: ev.data.lang } : msg)));
           } else if (ev.type === "done") {

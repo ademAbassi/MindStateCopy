@@ -64,7 +64,7 @@ class AccountsService:
             "rib": acc["rib"],
             "bic": "CFCTTNTT",
             "bank_name": "Amen Bank",
-            "pdf_url": f"/api/banking/rib/{acc['account_id']}.pdf",
+            "pdf_url": f"/ai/api/amennet/banking/rib/{acc['account_id']}.pdf",
         }
 
     @staticmethod

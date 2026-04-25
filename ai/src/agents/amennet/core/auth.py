@@ -2,7 +2,7 @@
 from __future__ import annotations
 import secrets
 import time
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Query, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from ..config import settings
@@ -78,6 +78,32 @@ async def require_user(creds: HTTPAuthorizationCredentials = Depends(security_sc
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Token manquant")
     try:
         payload = decode_token(creds.credentials)
+    except ValueError as e:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, str(e))
+    return {"user_id": payload["sub"], "session_id": payload["sid"]}
+
+
+async def require_user_flex(
+    request: Request,
+    creds: HTTPAuthorizationCredentials = Depends(security_scheme),
+    token: str | None = Query(default=None, description="JWT for direct <a href> downloads"),
+) -> dict:
+    """Auth that accepts either an Authorization header OR a ?token= query param.
+
+    Used by file download endpoints — the browser cannot attach custom headers
+    when navigating to <a href> links, so we fall back to a query param. Both
+    paths still go through the same demo JWT validation.
+    """
+    raw_token: str | None = None
+    if creds and creds.credentials:
+        raw_token = creds.credentials
+    elif token:
+        raw_token = token
+
+    if not raw_token:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Token manquant")
+    try:
+        payload = decode_token(raw_token)
     except ValueError as e:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, str(e))
     return {"user_id": payload["sub"], "session_id": payload["sid"]}

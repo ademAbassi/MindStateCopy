@@ -1,4 +1,6 @@
+import { useState } from "react";
 import { Icon } from "./Icons";
+import { downloadRib } from "../services/api";
 import type { Account } from "../services/api";
 
 const fmtTND = (n: number) =>
@@ -10,16 +12,33 @@ type Props = {
   onSelect: (id: string) => void;
   userName: string;
   onLogout: () => void;
+  token: string;
 };
 
-export function AccountHeader({ accounts, selected, onSelect, userName, onLogout }: Props) {
+export function AccountHeader({ accounts, selected, onSelect, userName, onLogout, token }: Props) {
   const acc = accounts.find((a) => a.account_id === selected);
+  const [ribLoading, setRibLoading] = useState(false);
+  const [ribErr, setRibErr] = useState<string | null>(null);
+
   const today = new Date().toLocaleDateString("fr-FR", {
     weekday: "long",
     day: "2-digit",
     month: "long",
     year: "numeric",
   });
+
+  const handleRib = async () => {
+    if (!acc || ribLoading) return;
+    setRibErr(null);
+    setRibLoading(true);
+    try {
+      await downloadRib(token, acc.account_id);
+    } catch (e) {
+      setRibErr((e as Error).message || "Téléchargement échoué");
+    } finally {
+      setRibLoading(false);
+    }
+  };
 
   return (
     <div className="amen-app-header">
@@ -73,6 +92,22 @@ export function AccountHeader({ accounts, selected, onSelect, userName, onLogout
               <div className="amen-info-row">
                 <span className="amen-info-key">IBAN</span>
                 <span className="amen-info-val mono">{acc.iban}</span>
+              </div>
+              <div className="amen-info-actions">
+                <button
+                  className="amen-btn-ghost"
+                  onClick={handleRib}
+                  disabled={ribLoading}
+                  title="Télécharger le RIB en PDF"
+                >
+                  {ribLoading ? (
+                    <Icon.Loader size={13} className="spin" />
+                  ) : (
+                    <Icon.Download size={13} />
+                  )}{" "}
+                  Télécharger RIB (PDF)
+                </button>
+                {ribErr && <span className="amen-info-err">{ribErr}</span>}
               </div>
             </div>
             <div className="amen-balance-block">
