@@ -1,0 +1,11 @@
+{
+  "CLT-AMEN-001": [
+    {"beneficiary_id": "BEN-001", "name": "Mohamed Ben Ali", "iban": "TN5904018123456789012345", "bank": "Amen Bank", "masked_iban": "TN59 **** **** **** 2345", "relation": "frère"},
+    {"beneficiary_id": "BEN-002", "name": "Mohamed Trabelsi", "iban": "TN5907011987654321098765", "bank": "BIAT", "masked_iban": "TN59 **** **** **** 8765", "relation": "collègue"},
+    {"beneficiary_id": "BEN-003", "name": "Fatma Gara", "iban": "TN5910006000111222333444", "bank": "Amen Bank", "masked_iban": "TN59 **** **** **** 3444", "relation": "mère"},
+    {"beneficiary_id": "BEN-004", "name": "Ahmed Khelifi", "iban": "TN5914023456789012345678", "bank": "STB", "masked_iban": "TN59 **** **** **** 5678", "relation": "fournisseur"}
+  ],
+  "CLT-AMEN-002": [
+    {"beneficiary_id": "BEN-101", "name": "Youssef Mansouri", "iban": "TN5905099887766554433221", "bank": "BNA", "masked_iban": "TN59 **** **** **** 3221", "relation": "ami"}
+  ]
+}

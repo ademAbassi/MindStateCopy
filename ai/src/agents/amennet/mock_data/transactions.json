@@ -1,0 +1,32 @@
+{
+  "ACC-001": [
+    {"tx_id": "TXN-001", "date": "2026-04-25", "label": "VIREMENT EMIS BENEFICIAIRE FATMA GARA", "category": "virement", "amount": -120.000, "balance_after": 3620.450, "type": "virement"},
+    {"tx_id": "TXN-002", "date": "2026-04-24", "label": "PAIEMENT CB CARREFOUR LAC 2", "category": "alimentation", "amount": -145.300, "balance_after": 3740.450, "type": "card"},
+    {"tx_id": "TXN-003", "date": "2026-04-23", "label": "RESTAURANT DAR EL JELD TUNIS", "category": "restaurant", "amount": -89.000, "balance_after": 3885.750, "type": "card"},
+    {"tx_id": "TXN-004", "date": "2026-04-22", "label": "PRELEVEMENT STEG ELECTRICITE", "category": "factures", "amount": -112.400, "balance_after": 3974.750, "type": "prelevement"},
+    {"tx_id": "TXN-005", "date": "2026-04-20", "label": "VIREMENT RECU SALAIRE SOCIETE XYZ", "category": "salaire", "amount": 4200.000, "balance_after": 4087.150, "type": "virement"},
+    {"tx_id": "TXN-006", "date": "2026-04-19", "label": "RESTAURANT LE GOLFE", "category": "restaurant", "amount": -156.500, "balance_after": -112.850, "type": "card"},
+    {"tx_id": "TXN-007", "date": "2026-04-18", "label": "STATION SHELL LAC 2", "category": "transport", "amount": -80.000, "balance_after": 43.650, "type": "card"},
+    {"tx_id": "TXN-008", "date": "2026-04-17", "label": "MONOPRIX MENZAH", "category": "alimentation", "amount": -210.750, "balance_after": 123.650, "type": "card"},
+    {"tx_id": "TXN-009", "date": "2026-04-16", "label": "VIREMENT RECU MAMAN", "category": "virement", "amount": 500.000, "balance_after": 334.400, "type": "virement"},
+    {"tx_id": "TXN-010", "date": "2026-04-15", "label": "PHARMACIE CENTRALE", "category": "sante", "amount": -48.200, "balance_after": -165.600, "type": "card"},
+    {"tx_id": "TXN-011", "date": "2026-04-14", "label": "RESTAURANT ZINC", "category": "restaurant", "amount": -72.000, "balance_after": -117.400, "type": "card"},
+    {"tx_id": "TXN-012", "date": "2026-04-13", "label": "TAXI BOLT TUNIS", "category": "transport", "amount": -22.500, "balance_after": -45.400, "type": "card"},
+    {"tx_id": "TXN-013", "date": "2026-04-12", "label": "PRELEVEMENT SONEDE EAU", "category": "factures", "amount": -34.800, "balance_after": -22.900, "type": "prelevement"},
+    {"tx_id": "TXN-014", "date": "2026-04-10", "label": "PAIEMENT CB AMAZON FR", "category": "shopping", "amount": -185.400, "balance_after": 11.900, "type": "card"},
+    {"tx_id": "TXN-015", "date": "2026-04-08", "label": "RESTAURANT LE GRAND BLEU", "category": "restaurant", "amount": -128.000, "balance_after": 197.300, "type": "card"},
+    {"tx_id": "TXN-016", "date": "2026-04-05", "label": "PRELEVEMENT NETFLIX ABONNEMENT", "category": "abonnements", "amount": -35.900, "balance_after": 325.300, "type": "prelevement"},
+    {"tx_id": "TXN-017", "date": "2026-04-03", "label": "VERSEMENT ESPECES AGENCE LAC 2", "category": "versement", "amount": 800.000, "balance_after": 361.200, "type": "versement"},
+    {"tx_id": "TXN-018", "date": "2026-04-01", "label": "PAIEMENT CB ORANGE TELECOM", "category": "factures", "amount": -89.500, "balance_after": -438.800, "type": "card"}
+  ],
+  "ACC-002": [
+    {"tx_id": "TXN-101", "date": "2026-04-20", "label": "VIREMENT INTERNE EPARGNE MENSUELLE", "category": "epargne", "amount": 500.000, "balance_after": 12850.000, "type": "virement"},
+    {"tx_id": "TXN-102", "date": "2026-03-20", "label": "VIREMENT INTERNE EPARGNE MENSUELLE", "category": "epargne", "amount": 500.000, "balance_after": 12350.000, "type": "virement"},
+    {"tx_id": "TXN-103", "date": "2026-02-20", "label": "VIREMENT INTERNE EPARGNE MENSUELLE", "category": "epargne", "amount": 500.000, "balance_after": 11850.000, "type": "virement"},
+    {"tx_id": "TXN-104", "date": "2026-01-20", "label": "VIREMENT INTERNE EPARGNE MENSUELLE", "category": "epargne", "amount": 500.000, "balance_after": 11350.000, "type": "virement"}
+  ],
+  "ACC-003": [
+    {"tx_id": "TXN-201", "date": "2026-04-23", "label": "PAIEMENT CB MONOPRIX SOUSSE", "category": "alimentation", "amount": -95.200, "balance_after": 1420.750, "type": "card"},
+    {"tx_id": "TXN-202", "date": "2026-04-15", "label": "VIREMENT RECU SALAIRE", "category": "salaire", "amount": 2800.000, "balance_after": 1515.950, "type": "virement"}
+  ]
+}

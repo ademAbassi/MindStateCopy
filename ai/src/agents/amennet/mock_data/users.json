@@ -1,0 +1,28 @@
+{
+  "CLT-AMEN-001": {
+    "user_id": "CLT-AMEN-001",
+    "full_name": "Hassen Gara",
+    "email": "hassen.gara@example.tn",
+    "phone": "+216 22 345 678",
+    "cin": "09876543",
+    "password_hash": "$2b$12$KIXq0yHqRJ5Kb8P7FpF9hO9JxQ4a8rZ/Ux3N0oYqW7/WkI.g0f6Yu",
+    "language_pref": "fr",
+    "accounts": ["ACC-001", "ACC-002"],
+    "cards": ["CARD-001"],
+    "roles": ["customer"],
+    "address": "12 Avenue Habib Bourguiba, Tunis 1000"
+  },
+  "CLT-AMEN-002": {
+    "user_id": "CLT-AMEN-002",
+    "full_name": "Leila Ben Salah",
+    "email": "leila.bensalah@example.tn",
+    "phone": "+216 98 765 432",
+    "cin": "01234567",
+    "password_hash": "$2b$12$KIXq0yHqRJ5Kb8P7FpF9hO9JxQ4a8rZ/Ux3N0oYqW7/WkI.g0f6Yu",
+    "language_pref": "fr",
+    "accounts": ["ACC-003"],
+    "cards": ["CARD-002"],
+    "roles": ["customer"],
+    "address": "5 Rue de Marseille, Sousse 4000"
+  }
+}

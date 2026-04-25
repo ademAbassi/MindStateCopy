@@ -1,0 +1,26 @@
+{
+  "CARD-001": {
+    "card_id": "CARD-001",
+    "user_id": "CLT-AMEN-001",
+    "account_id": "ACC-001",
+    "masked_number": "**** **** **** 4521",
+    "holder": "Hassen Gara",
+    "type": "Visa Gold",
+    "expiry": "09/28",
+    "status": "active",
+    "daily_limit": 2000.000,
+    "monthly_limit": 15000.000
+  },
+  "CARD-002": {
+    "card_id": "CARD-002",
+    "user_id": "CLT-AMEN-002",
+    "account_id": "ACC-003",
+    "masked_number": "**** **** **** 7892",
+    "holder": "Leila Ben Salah",
+    "type": "Mastercard Classic",
+    "expiry": "03/27",
+    "status": "active",
+    "daily_limit": 1000.000,
+    "monthly_limit": 8000.000
+  }
+}

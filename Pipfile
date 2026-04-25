@@ -68,6 +68,8 @@ browserforge = "*"
 msgspec = "*"
 voyageai = "*"
 tokenizers = "*"
+sse-starlette = "*"
+pyjwt = "*"
 
 [dev-packages]
 pytest = "*"

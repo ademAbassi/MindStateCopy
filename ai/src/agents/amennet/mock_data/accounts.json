@@ -1,0 +1,44 @@
+{
+  "ACC-001": {
+    "account_id": "ACC-001",
+    "account_number": "000110123456",
+    "user_id": "CLT-AMEN-001",
+    "type": "current",
+    "label": "COMPTE CHEQUES PARTICULIER",
+    "agency": "AGENCE TUNIS LAC 2",
+    "iban": "TN59 1000 6035 0501 2345 6789",
+    "rib": "10 006 0350500123456 78",
+    "balance": 3620.450,
+    "currency": "TND",
+    "opened_at": "2019-03-14",
+    "status": "active"
+  },
+  "ACC-002": {
+    "account_id": "ACC-002",
+    "account_number": "081150543314",
+    "user_id": "CLT-AMEN-001",
+    "type": "savings",
+    "label": "COMPTE EPARGNE AMEN PLUS",
+    "agency": "AGENCE TUNIS LAC 2",
+    "iban": "TN59 1000 6035 0509 8765 4321",
+    "rib": "10 006 0350509876543 21",
+    "balance": 12850.000,
+    "currency": "TND",
+    "opened_at": "2021-07-02",
+    "status": "active"
+  },
+  "ACC-003": {
+    "account_id": "ACC-003",
+    "account_number": "000220789456",
+    "user_id": "CLT-AMEN-002",
+    "type": "current",
+    "label": "COMPTE CHEQUES PARTICULIER",
+    "agency": "AGENCE SOUSSE CENTRE",
+    "iban": "TN59 1000 6035 0505 5566 6777",
+    "rib": "10 006 0350505556667 77",
+    "balance": 1420.750,
+    "currency": "TND",
+    "opened_at": "2020-11-20",
+    "status": "active"
+  }
+}

@@ -39,6 +39,9 @@ from .translator.api.routes import router as translator
 from .agents.fatoora.api.routes.fatoora import router as fatoora_router
 from .agents.playbook.api.routes.playbook import router as playbook_router
 from .agents.slides.api.routes.slides import router as slides_router
+from .agents.amennet.api.auth import router as amennet_auth_router
+from .agents.amennet.api.chat import router as amennet_chat_router
+from .agents.amennet.api.banking import router as amennet_banking_router
 
 from .utils.logger import log
 
@@ -191,6 +194,12 @@ log.info("Playbook AI API initialized")
 # Slides AI — AI-generated slide decks (PDF + PPTX export on client)
 api_router.include_router(slides_router)
 log.info("Slides AI API initialized")
+
+# Amennet (Beta) — Amen Bank AI assistant (demo with own JWT auth, whitelisted in introspection)
+api_router.include_router(amennet_auth_router)
+api_router.include_router(amennet_chat_router)
+api_router.include_router(amennet_banking_router)
+log.info("Amennet (Beta) API initialized")
 
 
 app.include_router(api_router)
