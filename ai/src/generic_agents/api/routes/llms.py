@@ -23,6 +23,7 @@ AVAILABLE_MODELS = [
     # ── OpenAI ──
     "gpt-5.2",
     "gpt-5.4",
+    "gpt-5.5",
     # ── Anthropic Claude ──
     "claude-opus-4-6",
     # ── xAI Grok ──
