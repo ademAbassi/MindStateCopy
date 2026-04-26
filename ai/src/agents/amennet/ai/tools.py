@@ -6,8 +6,10 @@ Each tool has:
 - Optional step-up auth requirement (enforced by orchestrator)
 """
 from __future__ import annotations
+from datetime import datetime, timedelta
 from typing import Any, Callable
 
+from ..banking import _load
 from ..banking.accounts import accounts_service, AccountNotFound
 from ..banking.transactions import transactions_service
 from ..banking.cards import cards_service, CardNotFound
@@ -19,6 +21,15 @@ from ..banking.cheques import cheques_service
 from ..banking.documents import documents_service, ATTESTATION_TYPES
 from ..banking.fx import fx_service, FX_RATES
 from ..banking.standing_orders import standing_orders_service
+from ..banking.pdf import (
+    build_rib_pdf,
+    build_attestation_pdf,
+    build_statement_pdf,
+    build_statement_csv,
+)
+from ..services.graph_mail import send_email_with_attachments, Attachment
+
+_USERS = _load("users.json")
 
 
 Handler = Callable[..., Any]
@@ -528,6 +539,229 @@ def _rdv(user_id: str, branch: str, date: str, time_slot: str, reason: str) -> d
 )
 def _escalate(user_id: str, context: str) -> dict:
     return support_service.escalate_to_human(user_id, context)
+
+
+# ========== Email ==========
+
+# Document type IDs accepted by send_documents_by_email.
+# Each maps to a generator that produces (filename, content_bytes, content_type).
+_DOC_KIND_LABELS = {
+    "rib": "RIB (Relevé d'Identité Bancaire)",
+    "statement_pdf_30d": "Relevé de compte PDF — 30 derniers jours",
+    "statement_pdf_90d": "Relevé de compte PDF — 3 derniers mois",
+    "statement_pdf_all": "Relevé de compte PDF — historique complet",
+    "statement_csv_30d": "Relevé de compte CSV — 30 derniers jours",
+    "statement_csv_90d": "Relevé de compte CSV — 3 derniers mois",
+    "statement_csv_all": "Relevé de compte CSV — historique complet",
+    "attestation_rib": "Attestation de RIB",
+    "attestation_solde": "Attestation de solde",
+    "attestation_compte": "Attestation d'existence de compte",
+    "attestation_non_engagement": "Attestation de non-engagement",
+}
+
+
+def _filter_txs_by_period(txs: list[dict], period: str) -> tuple[list[dict], str]:
+    """period: '30d' | '90d' | 'all' → (filtered, human label)."""
+    if period == "all":
+        return txs, "tout l'historique"
+    days = 30 if period == "30d" else 90
+    cutoff = (datetime.now() - timedelta(days=days)).date().isoformat()
+    return [t for t in txs if t.get("date", "") >= cutoff], f"{days} derniers jours"
+
+
+def _build_attachment_for(kind: str, user_id: str, account: dict, holder: str) -> Attachment | dict:
+    """Generate one attachment for the given document kind. Returns {error: ...} on failure."""
+    acc_id = account["account_id"]
+
+    if kind == "rib":
+        return Attachment(
+            filename=f"RIB_{acc_id}.pdf",
+            content_bytes=build_rib_pdf(account, holder),
+            content_type="application/pdf",
+        )
+
+    if kind.startswith("statement_pdf_") or kind.startswith("statement_csv_"):
+        period = kind.rsplit("_", 1)[-1]  # 30d / 90d / all
+        all_tx = transactions_service.list_for_account(acc_id, limit=500)
+        filtered, label = _filter_txs_by_period(all_tx, period)
+        if kind.startswith("statement_pdf_"):
+            return Attachment(
+                filename=f"releve_{acc_id}_{period}.pdf",
+                content_bytes=build_statement_pdf(account, holder, filtered, label),
+                content_type="application/pdf",
+            )
+        # CSV branch
+        csv_str = build_statement_csv(account, filtered)
+        return Attachment(
+            filename=f"releve_{acc_id}_{period}.csv",
+            content_bytes=csv_str.encode("utf-8"),
+            content_type="text/csv; charset=utf-8",
+        )
+
+    if kind in ATTESTATION_TYPES:
+        # Persist a doc_id so the user could also re-download via the web UI.
+        meta = documents_service.generate_attestation(user_id, kind, acc_id)
+        pdf_bytes = build_attestation_pdf(
+            attestation_type=kind,
+            document_id=meta["document_id"],
+            account=account,
+            holder_full_name=holder,
+        )
+        return Attachment(
+            filename=f"{meta['document_id']}.pdf",
+            content_bytes=pdf_bytes,
+            content_type="application/pdf",
+        )
+
+    return {"error": f"Type de document inconnu: {kind!r}"}
+
+
+@tool(
+    name="send_documents_by_email",
+    description=(
+        "Envoie un ou plusieurs documents bancaires (RIB, attestations, relevés PDF/CSV) "
+        "par e-mail au client. Par défaut, l'e-mail est envoyé à l'adresse enregistrée "
+        "du client; un autre destinataire peut être précisé. Utilisez ce tool quand le "
+        "client demande explicitement de recevoir un document par e-mail. "
+        "Confirmez le destinataire avec le client avant l'envoi si vous l'envoyez à une "
+        "adresse autre que la sienne."
+    ),
+    schema={
+        "type": "object",
+        "properties": {
+            "document_types": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 6,
+                "items": {
+                    "type": "string",
+                    "enum": list(_DOC_KIND_LABELS.keys()),
+                },
+                "description": (
+                    "Liste des documents à joindre. Valeurs possibles: "
+                    "rib, statement_pdf_30d, statement_pdf_90d, statement_pdf_all, "
+                    "statement_csv_30d, statement_csv_90d, statement_csv_all, "
+                    "attestation_rib, attestation_solde, attestation_compte, "
+                    "attestation_non_engagement."
+                ),
+            },
+            "account_id": {
+                "type": "string",
+                "description": "Compte source (optionnel — défaut: compte principal du client).",
+            },
+            "recipient_email": {
+                "type": "string",
+                "description": (
+                    "Adresse e-mail destinataire (optionnel — défaut: e-mail du client). "
+                    "Utilisez l'adresse fournie par le client si différent."
+                ),
+            },
+            "subject": {
+                "type": "string",
+                "description": "Sujet personnalisé de l'e-mail (optionnel).",
+            },
+            "message": {
+                "type": "string",
+                "description": (
+                    "Corps personnalisé de l'e-mail en français (optionnel). "
+                    "Si omis, un message courtois par défaut est utilisé."
+                ),
+            },
+        },
+        "required": ["document_types"],
+    },
+)
+def _send_documents_by_email(
+    user_id: str,
+    document_types: list[str],
+    account_id: str | None = None,
+    recipient_email: str | None = None,
+    subject: str | None = None,
+    message: str | None = None,
+) -> dict:
+    # Resolve account
+    try:
+        if account_id:
+            acc = accounts_service.get(account_id)
+            if acc.get("user_id") != user_id:
+                return {"status": "error", "message": "Compte non autorisé."}
+        else:
+            acc = accounts_service.get_primary(user_id)
+            if not acc:
+                return {"status": "error", "message": "Aucun compte trouvé pour ce client."}
+    except AccountNotFound:
+        return {"status": "error", "message": "Compte introuvable."}
+
+    # Resolve user info (full name + default e-mail)
+    user = _USERS.get(user_id) or {}
+    holder = user.get("full_name", user_id)
+    default_email = user.get("email")
+
+    to = (recipient_email or default_email or "").strip()
+    if not to or "@" not in to:
+        return {
+            "status": "error",
+            "message": (
+                "Aucune adresse e-mail valide. Veuillez préciser l'adresse du destinataire."
+            ),
+        }
+
+    # Build attachments
+    attachments: list[Attachment] = []
+    labels: list[str] = []
+    for kind in document_types:
+        result = _build_attachment_for(kind, user_id, acc, holder)
+        if isinstance(result, dict) and result.get("error"):
+            return {"status": "error", "message": result["error"]}
+        attachments.append(result)  # type: ignore[arg-type]
+        labels.append(_DOC_KIND_LABELS.get(kind, kind))
+
+    # Compose subject + body
+    final_subject = subject or (
+        f"Vos documents Amen Bank — {holder}"
+        if len(attachments) > 1
+        else f"Votre document Amen Bank — {labels[0]}"
+    )
+
+    if message:
+        body = message
+    else:
+        body_lines = [
+            f"Bonjour {holder.split()[0] if holder else ''},",
+            "",
+            "Veuillez trouver ci-joint le document que vous avez demandé:"
+            if len(attachments) == 1
+            else "Veuillez trouver ci-joint les documents que vous avez demandés:",
+            "",
+        ]
+        for label in labels:
+            body_lines.append(f"• {label}")
+        body_lines += [
+            "",
+            "Pour toute question concernant ces documents, n'hésitez pas à me contacter via "
+            "votre Espace client Amennet.",
+            "",
+            "Cordialement,",
+            "Amen Assistant",
+        ]
+        body = "\n".join(body_lines)
+
+    result = send_email_with_attachments(
+        to=to,
+        subject=final_subject,
+        body=body,
+        attachments=attachments,
+    )
+
+    # Surface a stable shape for the LLM regardless of success/failure.
+    return {
+        "status": result.get("status"),
+        "sent_to": result.get("sent_to", to),
+        "subject": final_subject,
+        "documents": labels,
+        "message": result.get("message"),
+        **({"code": result["code"]} if "code" in result else {}),
+    }
 
 
 # ========== Registry helpers ==========
