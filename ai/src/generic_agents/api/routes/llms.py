@@ -31,7 +31,6 @@ AVAILABLE_MODELS = [
     # ── Autres Nebius Token Factory (open-source) ──
     "deepseek-ai/DeepSeek-V3.2",
     "deepseek-ai/DeepSeek-R1-0528",
-    "meta-llama/Llama-3.3-70B-Instruct",
     "MiniMaxAI/MiniMax-M2.5",
     "moonshotai/Kimi-K2.5",
     "nvidia/Llama-3_1-Nemotron-Ultra-253B-v1",
