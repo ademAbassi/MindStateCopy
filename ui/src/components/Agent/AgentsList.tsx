@@ -83,7 +83,8 @@ const AgentsList: React.FC = () => {
                 gouvernance: "Gouvernance",
                 service: "Service",
                 support: "Support",
-                veille: "Veille et Analyse" // NOUVELLE CATÉGORIE
+                veille: "Veille et Analyse", // NOUVELLE CATÉGORIE
+                productivite: "Productivité"
             },
             Recruiter: "Recruteur",
             BankChat: "Agent Bancaire",
@@ -98,6 +99,7 @@ const AgentsList: React.FC = () => {
             Scrapper: "Agent Scrapper", // NOUVEAU
             SalleMarches: "Salle des Marchés",
             Slides: "Slides AI",
+            CodeBuilder: "Code Builder",
             legalDescription: "Analyser instantanément vos contrats, identifier les risques juridiques cachés et obtenir des conseils d'expert.",
             recruiterDescription: "Analyser les CV et les descriptions des offres pour assurer une adéquation précise entre les candidats et les postes.",
             financeDescription: "Analyser vos bilans complexes, suivre vos KPIs stratégiques et automatiser vos rapports d'audit et de risques en un clic.",
@@ -111,6 +113,7 @@ const AgentsList: React.FC = () => {
             scrapperDescription: "Scraper et analyser automatiquement les appels d'offres publics, suivre les opportunités et recevoir des alertes personnalisées.", // NOUVEAU
             salleMarchesDescription: "Piloter la salle des marchés : cotations FX live, simulateur de couverture, conseil corporate et veille BCT / Fed / BCE en temps réel.",
             slidesDescription: "Générer des présentations professionnelles à partir d'un simple prompt : structure, design, visuels et export prêt à présenter.",
+            codeBuilderDescription: "Générer un projet complet (site, composant React, script, API) à partir d'un prompt : code prêt à copier, télécharger ou exporter en .zip.",
             recruiterSubtitle: "Matcher vos opportunités et talents",
             qaTesterSubtitle: "Optimiser votre code et qualité",
             bankChatSubtitle: "Gérer vos flux bancaires",
@@ -124,6 +127,7 @@ const AgentsList: React.FC = () => {
             scrapperSubtitle: "Veille automatisée des appels d'offres",
             salleMarchesSubtitle: "FX, couverture et trésorerie bancaire",
             slidesSubtitle: "Créer des présentations par IA",
+            codeBuilderSubtitle: "Coder à partir d'un prompt",
             customAgentSubtitle: "Agent IA personnalisé",
 
             // Traductions pour le formulaire
@@ -181,7 +185,8 @@ const AgentsList: React.FC = () => {
                 gouvernance: "Governance",
                 service: "Service",
                 support: "Support",
-                veille: "Monitoring and Analysis" // NEW CATEGORY
+                veille: "Monitoring and Analysis", // NEW CATEGORY
+                productivite: "Productivity"
             },
             Recruiter: "Recruiter",
             BankChat: "Bank Agent",
@@ -196,6 +201,7 @@ const AgentsList: React.FC = () => {
             Scrapper: "Scrapper Agent", // NEW
             SalleMarches: "Trading Floor",
             Slides: "Slides AI",
+            CodeBuilder: "Code Builder",
             legalDescription: "Instantly analyze your contracts, identify hidden legal risks and get expert advice.",
             recruiterDescription: "Analyze CVs and job descriptions to ensure accurate matching between candidates and positions.",
             financeDescription: "Analyze your complex financial statements, track your strategic KPIs and automate your audit and risk reports with one click.",
@@ -209,6 +215,7 @@ const AgentsList: React.FC = () => {
             scrapperDescription: "Automatically scrape and analyze public tenders, track opportunities and receive personalized alerts.", // NEW
             salleMarchesDescription: "Run the trading floor: live FX quotes, hedging simulator, corporate advisory and real-time BCT / Fed / ECB market watch.",
             slidesDescription: "Generate professional presentations from a single prompt: outline, design, visuals and ready-to-present export.",
+            codeBuilderDescription: "Generate a complete project (website, React component, script, API) from a prompt: code ready to copy, download or export as .zip.",
             recruiterSubtitle: "Match opportunities and talents",
             qaTesterSubtitle: "Optimize your code and quality",
             bankChatSubtitle: "Manage your banking flows",
@@ -222,6 +229,7 @@ const AgentsList: React.FC = () => {
             scrapperSubtitle: "Automated tender monitoring",
             salleMarchesSubtitle: "FX, hedging and bank treasury",
             slidesSubtitle: "AI-built presentations",
+            codeBuilderSubtitle: "Ship code from a prompt",
             customAgentSubtitle: "Custom AI Agent",
 
             // Form translations
@@ -279,7 +287,8 @@ const AgentsList: React.FC = () => {
                 gouvernance: "Gobernanza",
                 service: "Servicio",
                 support: "Soporte",
-                veille: "Monitoreo y Análisis"
+                veille: "Monitoreo y Análisis",
+                productivite: "Productividad"
             },
             Recruiter: "Reclutador",
             BankChat: "Agente Bancario",
@@ -294,6 +303,7 @@ const AgentsList: React.FC = () => {
             Scrapper: "Agente Scrapper",
             SalleMarches: "Sala de Mercados",
             Slides: "Slides IA",
+            CodeBuilder: "Code Builder",
             legalDescription: "Analice instantáneamente sus contratos, identifique riesgos legales ocultos y obtenga asesoramiento experto.",
             recruiterDescription: "Analice CVs y descripciones de puestos para asegurar una coincidencia precisa entre candidatos y posiciones.",
             financeDescription: "Analice sus balances complejos, siga sus KPIs estratégicos y automatice sus informes de auditoría y riesgos con un clic.",
@@ -307,6 +317,7 @@ const AgentsList: React.FC = () => {
             scrapperDescription: "Scrapear y analizar automáticamente licitaciones públicas, rastrear oportunidades y recibir alertas personalizadas.",
             salleMarchesDescription: "Opere la sala de mercados: cotizaciones FX en vivo, simulador de cobertura, asesoría corporativa y monitoreo BCT / Fed / BCE en tiempo real.",
             slidesDescription: "Genere presentaciones profesionales a partir de un simple prompt: estructura, diseño, visuales y exportación lista para presentar.",
+            codeBuilderDescription: "Genere un proyecto completo (sitio web, componente React, script, API) desde un prompt: código listo para copiar, descargar o exportar en .zip.",
             recruiterSubtitle: "Emparejar oportunidades y talentos",
             qaTesterSubtitle: "Optimizar su código y calidad",
             bankChatSubtitle: "Gestionar sus flujos bancarios",
@@ -320,6 +331,7 @@ const AgentsList: React.FC = () => {
             scrapperSubtitle: "Monitoreo automatizado de licitaciones",
             salleMarchesSubtitle: "FX, cobertura y tesorería bancaria",
             slidesSubtitle: "Presentaciones creadas por IA",
+            codeBuilderSubtitle: "Codifica desde un prompt",
             customAgentSubtitle: "Agente IA personalizado",
 
             // Traductions pour le formulaire
@@ -377,7 +389,8 @@ const AgentsList: React.FC = () => {
                 gouvernance: "Governance",
                 service: "Service",
                 support: "Support",
-                veille: "Überwachung und Analyse"
+                veille: "Überwachung und Analyse",
+                productivite: "Produktivität"
             },
             Recruiter: "Personalvermittler",
             BankChat: "Bankagent",
@@ -392,6 +405,7 @@ const AgentsList: React.FC = () => {
             Scrapper: "Scrapper-Agent",
             SalleMarches: "Handelsraum",
             Slides: "Slides KI",
+            CodeBuilder: "Code Builder",
             legalDescription: "Analysieren Sie sofort Ihre Verträge, identifizieren Sie versteckte rechtliche Risiken und erhalten Sie Expertenrat.",
             recruiterDescription: "Analysieren Sie Lebensläufe und Stellenbeschreibungen, um eine genaue Übereinstimmung zwischen Kandidaten und Positionen sicherzustellen.",
             financeDescription: "Analysieren Sie Ihre komplexen Bilanzen, verfolgen Sie Ihre strategischen KPIs und automatisieren Sie Ihre Prüfungs- und Risikoberichte mit einem Klick.",
@@ -405,6 +419,7 @@ const AgentsList: React.FC = () => {
             scrapperDescription: "Automatisches Scrapen und Analysieren öffentlicher Ausschreibungen, Verfolgen von Chancen und Erhalten personalisierter Benachrichtigungen.",
             salleMarchesDescription: "Steuern Sie den Handelsraum: Live-FX-Kurse, Hedging-Simulator, Firmenkundenberatung und Echtzeit-Marktbeobachtung BCT / Fed / EZB.",
             slidesDescription: "Erstellen Sie professionelle Präsentationen aus einem einfachen Prompt: Struktur, Design, Visuals und präsentationsfertiger Export.",
+            codeBuilderDescription: "Generieren Sie ein komplettes Projekt (Website, React-Komponente, Skript, API) aus einem Prompt: Code zum Kopieren, Herunterladen oder als .zip exportieren.",
             recruiterSubtitle: "Chancen und Talente zusammenbringen",
             qaTesterSubtitle: "Optimieren Sie Ihren Code und Ihre Qualität",
             bankChatSubtitle: "Verwalten Sie Ihre Bankbewegungen",
@@ -418,6 +433,7 @@ const AgentsList: React.FC = () => {
             scrapperSubtitle: "Automatisierte Ausschreibungsüberwachung",
             salleMarchesSubtitle: "FX, Hedging und Bank-Treasury",
             slidesSubtitle: "KI-generierte Präsentationen",
+            codeBuilderSubtitle: "Code aus einem Prompt",
             customAgentSubtitle: "Benutzerdefinierter KI-Agent",
 
             // Form translations
@@ -516,7 +532,7 @@ const AgentsList: React.FC = () => {
         "Service": ["recruiter", "travel"],
         "Support": ["qaTester"],
         "Veille et Analyse": ["scrapper"], // NOUVELLE CATÉGORIE
-        "Productivité": ["slides"],
+        "Productivité": ["slides", "codeBuilder"],
     };
 
     // STATIC_AGENTS_BASE imported from ../../constants/staticAgents
@@ -549,6 +565,8 @@ const AgentsList: React.FC = () => {
                 return { ...agent, name: t.SalleMarches, description: t.salleMarchesDescription };
             case "slides":
                 return { ...agent, name: t.Slides, description: t.slidesDescription };
+            case "codeBuilder":
+                return { ...agent, name: t.CodeBuilder, description: t.codeBuilderDescription };
             default:
                 return agent;
         }
@@ -875,6 +893,15 @@ const AgentsList: React.FC = () => {
                     <path d="M13 13l3-4 3 4" />
                 </svg>
             )
+        },
+        codeBuilder: {
+            iconBgColor: "bg-violet-50",
+            iconColor: "text-violet-700",
+            buttonBg: "bg-violet-50",
+            buttonHoverBg: "hover:bg-violet-100",
+            icon: (
+                <Code2 size={24} strokeWidth={1.8} className="text-violet-700" />
+            )
         }
     };
 
@@ -939,6 +966,9 @@ const AgentsList: React.FC = () => {
                 break;
             case "slides":
                 navigate("/slides");
+                break;
+            case "codeBuilder":
+                navigate("/code-builder");
                 break;
             default:
                 navigate("/convers", { state: { agentId: agent.id, workspaceId: agent.workspaceId } });
@@ -1091,6 +1121,8 @@ const AgentsList: React.FC = () => {
                 return t.salleMarchesSubtitle;
             case "slides":
                 return t.slidesSubtitle;
+            case "codeBuilder":
+                return t.codeBuilderSubtitle;
             default:
                 return t.customAgentSubtitle || "Custom AI Agent";
         }
@@ -1141,7 +1173,7 @@ const AgentsList: React.FC = () => {
             </div>
 
             <div className="w-full flex flex-wrap items-center gap-4 sm:gap-6 overflow-x-auto pb-2">
-                {["Tout", "Banque et Assurances", "Gouvernance", "Service", "Support", "Veille et Analyse"].map((category) => {
+                {["Tout", "Banque et Assurances", "Gouvernance", "Service", "Support", "Veille et Analyse", "Productivité"].map((category) => {
                     let categoryName = category;
                     if (category === "Tout") categoryName = t.categories.tout;
                     else if (category === "Banque et Assurances") categoryName = t.categories.banqueAssurances;
@@ -1149,6 +1181,7 @@ const AgentsList: React.FC = () => {
                     else if (category === "Service") categoryName = t.categories.service;
                     else if (category === "Support") categoryName = t.categories.support;
                     else if (category === "Veille et Analyse") categoryName = t.categories.veille;
+                    else if (category === "Productivité") categoryName = (t.categories as any).productivite || "Productivité";
 
                     return (
                         <button

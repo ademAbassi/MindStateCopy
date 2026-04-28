@@ -32,7 +32,8 @@ export interface AgentConfig {
     | "travel"
     | "scrapper"
     | "salleMarches"
-    | "slides";
+    | "slides"
+    | "codeBuilder";
 }
 
 export interface AgentTeam {

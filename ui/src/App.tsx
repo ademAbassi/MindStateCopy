@@ -49,6 +49,7 @@ import SalleDesMarches from "./components/Specialized/SalleDesMarches/SalleDesMa
 import FatooraAgent from "./components/Fatoora/FatooraAgent";
 import PlaybookAgent from "./components/Playbook/PlaybookAgent";
 import SlidesInterface from "./components/Slides/SlidesInterface";
+import CodeBuilderInterface from "./components/CodeBuilder/CodeBuilderInterface";
 import AgentTeamBuilder from "./components/AgentTeam/AgentTeamBuilder";
 import ComingSoon from "./components/ComingSoon";
 const PageTransition: React.FC<{ children: React.ReactNode }> = ({
@@ -232,6 +233,15 @@ const AnimatedRoutes: React.FC = () => {
               element={
                 <PageTransition>
                   <SlidesInterface />
+                </PageTransition>
+              }
+            />
+
+            <Route
+              path="/code-builder"
+              element={
+                <PageTransition>
+                  <CodeBuilderInterface />
                 </PageTransition>
               }
             />
