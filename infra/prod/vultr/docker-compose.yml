@@ -111,6 +111,9 @@ services:
     container_name: ai
     restart: unless-stopped
     env_file: ../envs/.env.ai
+    environment:
+      # Internal MinIO is plain HTTP — override the env_file value
+      MINIO_SECURE: "false"
     depends_on:
       postgres:
         condition: service_healthy
