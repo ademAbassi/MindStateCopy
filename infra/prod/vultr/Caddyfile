@@ -1,10 +1,16 @@
 # MindState — Caddy reverse proxy with auto Let's Encrypt
 # Edit MINDSTATE_DOMAIN in .env or replace inline if you prefer.
 
-# UI (main app)
-mindstate.tech, www.mindstate.tech {
+# UI (main app — intelligo.mindstate.tech)
+intelligo.mindstate.tech {
     encode zstd gzip
     reverse_proxy ui:80
+}
+
+# Optional: keep mindstate.tech / www redirecting to the UI if the apex
+# also points to this server (DNS records @ and www → 45.76.45.29).
+mindstate.tech, www.mindstate.tech {
+    redir https://intelligo.mindstate.tech{uri} permanent
 }
 
 # AI backend (FastAPI)
