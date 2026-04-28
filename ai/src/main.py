@@ -217,18 +217,29 @@ app.include_router(api_router_public)
 
 app.add_middleware(LlmMonitorMiddleware, db_session_factory=SessionLocal)
 
-origins = [
+import os
+
+# Origins are configurable via the CORS_ORIGINS env var (comma-separated).
+# Defaults cover local Docker Compose dev. In prod, set CORS_ORIGINS to the
+# real public hostnames (e.g. "https://intelligo.mindstate.tech,https://mindstate.tech").
+_default_origins = [
     "http://localhost",
     "http://localhost:80",
     "http://127.0.0.1",
     "http://127.0.0.1:80",
 ]
+_env_origins = os.getenv("CORS_ORIGINS", "").strip()
+origins = (
+    [o.strip() for o in _env_origins.split(",") if o.strip()]
+    if _env_origins
+    else _default_origins
+)
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
-    allow_credentials=True, 
-    expose_headers=["Authorization", "X-Conversation-Id"],        
+    allow_credentials=True,
+    expose_headers=["Authorization", "X-Conversation-Id"],
     allow_methods=["*"],
     allow_headers=["*"],
 )

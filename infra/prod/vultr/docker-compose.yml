@@ -107,13 +107,18 @@ services:
       - mindstate
 
   ai:
-    image: ghcr.io/mindstateai/ai:latest
+    build:
+      context: ../../..
+      dockerfile: ai/Dockerfile
+    image: mindstate/ai:local
     container_name: ai
     restart: unless-stopped
     env_file: ../envs/.env.ai
     environment:
       # Internal MinIO is plain HTTP — override the env_file value
       MINIO_SECURE: "false"
+      # Public-facing origins allowed for CORS (comma-separated)
+      CORS_ORIGINS: "https://intelligo.mindstate.tech,https://mindstate.tech,https://ai.mindstate.tech,https://api.mindstate.tech"
     depends_on:
       postgres:
         condition: service_healthy
