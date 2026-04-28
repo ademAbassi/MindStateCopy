@@ -7,9 +7,9 @@ intelligo.mindstate.tech {
     reverse_proxy ui:80
 }
 
-# Optional: keep mindstate.tech / www redirecting to the UI if the apex
-# also points to this server (DNS records @ and www → 45.76.45.29).
-mindstate.tech, www.mindstate.tech {
+# Apex redirect to the UI (only mindstate.tech here — www points to a
+# legacy Azure Static App and shouldn't try to obtain a cert from us).
+mindstate.tech {
     redir https://intelligo.mindstate.tech{uri} permanent
 }
 
