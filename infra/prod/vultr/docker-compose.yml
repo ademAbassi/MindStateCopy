@@ -124,7 +124,10 @@ services:
       - mindstate
 
   api:
-    image: ghcr.io/mindstateai/api:latest
+    build:
+      context: ../../..
+      dockerfile: api/Dockerfile
+    image: mindstate/api:local
     container_name: api
     restart: unless-stopped
     env_file: ../envs/.env.api
