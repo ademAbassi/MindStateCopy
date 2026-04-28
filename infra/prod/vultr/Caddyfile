@@ -1,0 +1,35 @@
+# MindState — Caddy reverse proxy with auto Let's Encrypt
+# Edit MINDSTATE_DOMAIN in .env or replace inline if you prefer.
+
+# UI (main app)
+mindstate.tech, www.mindstate.tech {
+    encode zstd gzip
+    reverse_proxy ui:80
+}
+
+# AI backend (FastAPI)
+ai.mindstate.tech {
+    encode zstd gzip
+    reverse_proxy ai:8000
+    request_body {
+        max_size 100MB
+    }
+}
+
+# API (NestJS middleware)
+api.mindstate.tech {
+    encode zstd gzip
+    reverse_proxy api:3000
+}
+
+# Keycloak (auth)
+keycloak.mindstate.tech {
+    encode zstd gzip
+    reverse_proxy keycloak:8080
+}
+
+# MinIO console (optional, restrict by IP if exposed)
+# minio.mindstate.tech {
+#     encode zstd gzip
+#     reverse_proxy minio:9001
+# }
