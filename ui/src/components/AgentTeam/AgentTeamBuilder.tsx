@@ -1,5 +1,3 @@
-// 🔥 VERSION CLEAN - SIDEBAR GAUCHE FIXE
-
 import React, { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import {
     ReactFlow,
@@ -48,12 +46,14 @@ const defaultEdgeOptions: DefaultEdgeOptions = {
 };
 
 const getLanguageName = (): string => {
-    return localStorage.getItem("selectedLanguage") || "Français";
+    const stored = localStorage.getItem("selectedLanguage");
+    return stored || "Français";
 };
 
-const translations = {
+const translations: Record<string, Record<string, string>> = {
     Français: {
         title: "Teams d'Agents",
+        subtitle: "Créez des équipes d'agents qui collaborent ensemble",
         newTeam: "Nouvelle Team",
         save: "Sauvegarder",
         delete: "Supprimer",
@@ -72,13 +72,79 @@ const translations = {
         cancel: "Annuler",
         create: "Créer",
     },
+    English: {
+        title: "Agent Teams",
+        subtitle: "Create teams of agents that collaborate together",
+        newTeam: "New Team",
+        save: "Save",
+        delete: "Delete",
+        agents: "Available Agents",
+        searchAgents: "Search agents...",
+        teamName: "Team name",
+        teamDesc: "Description",
+        noTeams: "No teams created",
+        noAgents: "No custom agents found",
+        dragHint: "Drag an agent onto the canvas",
+        selectTeam: "Select or create a team",
+        saved: "Team saved!",
+        deleted: "Team deleted",
+        created: "Team created!",
+        createTeamName: "New team name",
+        cancel: "Cancel",
+        create: "Create",
+    },
+    Español: {
+        title: "Teams de Agentes",
+        subtitle: "Crea equipos de agentes que colaboren juntos",
+        newTeam: "Nuevo Team",
+        save: "Guardar",
+        delete: "Eliminar",
+        agents: "Agentes disponibles",
+        searchAgents: "Buscar un agente...",
+        teamName: "Nombre del team",
+        teamDesc: "Descripción",
+        noTeams: "Ningún team creado",
+        noAgents: "Ningún agente custom encontrado",
+        dragHint: "Arrastra un agente al canvas",
+        selectTeam: "Selecciona o crea un team",
+        saved: "Team guardado!",
+        deleted: "Team eliminado",
+        created: "Team creado!",
+        createTeamName: "Nombre del nuevo team",
+        cancel: "Cancelar",
+        create: "Crear",
+    },
+    Deutsch: {
+        title: "Agenten-Teams",
+        subtitle: "Erstellen Sie Teams von Agenten, die zusammenarbeiten",
+        newTeam: "Neues Team",
+        save: "Speichern",
+        delete: "Löschen",
+        agents: "Verfügbare Agenten",
+        searchAgents: "Agent suchen...",
+        teamName: "Teamname",
+        teamDesc: "Beschreibung",
+        noTeams: "Keine Teams erstellt",
+        noAgents: "Keine benutzerdefinierten Agenten gefunden",
+        dragHint: "Ziehen Sie einen Agenten auf die Leinwand",
+        selectTeam: "Wählen oder erstellen Sie ein Team",
+        saved: "Team gespeichert!",
+        deleted: "Team gelöscht",
+        created: "Team erstellt!",
+        createTeamName: "Neuer Teamname",
+        cancel: "Abbrechen",
+        create: "Erstellen",
+    },
 };
 
+/* ── Inner component that uses useReactFlow (must be inside ReactFlowProvider) ── */
 const AgentTeamBuilderInner: React.FC = () => {
     const { userId } = useKeycloakUser();
-    const t = translations[getLanguageName()] || translations.Français;
+    const lang = getLanguageName();
+    const t = translations[lang] || translations.Français;
     const { screenToFlowPosition } = useReactFlow();
 
+    // State
     const [teams, setTeams] = useState<AgentTeam[]>([]);
     const [selectedTeamId, setSelectedTeamId] = useState<number | null>(null);
     const [selectedTeam, setSelectedTeam] = useState<AgentTeamFull | null>(null);
@@ -87,132 +153,430 @@ const AgentTeamBuilderInner: React.FC = () => {
     const [showCreateModal, setShowCreateModal] = useState(false);
     const [newTeamName, setNewTeamName] = useState("");
     const [newTeamDesc, setNewTeamDesc] = useState("");
+    const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+    const [tooltip, setTooltip] = useState<{text: string; top: number; left: number} | null>(null);
 
+    // React Flow state
     const [nodes, setNodes, onNodesChange] = useNodesState([]);
     const [edges, setEdges, onEdgesChange] = useEdgesState([]);
     const reactFlowWrapper = useRef<HTMLDivElement>(null);
 
+    // Load teams
     useEffect(() => {
         if (!userId) return;
-        getTeamsByUser(userId).then((data) => setTeams(data.teams || data || []));
+        getTeamsByUser(userId).then((data) => {
+            setTeams(data.teams || data || []);
+        }).catch(() => {});
     }, [userId]);
 
+    // Load custom agents (only user-created, no static)
     useEffect(() => {
         if (!userId) return;
         getAgentsByUser(userId).then((raw: any) => {
-            const agents = Array.isArray(raw?.agents) ? raw.agents : raw || [];
+            const agents = Array.isArray(raw?.agents) ? raw.agents : Array.isArray(raw) ? raw : [];
             setCustomAgents(agents.filter((a: AgentConfig) => !a.agentKey));
-        });
+        }).catch(() => {});
     }, [userId]);
 
-    const handleDeleteNode = useCallback((nodeId: string) => {
-        setNodes((nds) => nds.filter((n) => n.id !== nodeId));
-        setEdges((eds) => eds.filter((e) => e.source !== nodeId && e.target !== nodeId));
-    }, []);
+    // Delete node
+    const handleDeleteNode = useCallback(
+        (nodeId: string) => {
+            setNodes((nds) => nds.filter((n) => n.id !== nodeId));
+            setEdges((eds) =>
+                eds.filter((e) => e.source !== nodeId && e.target !== nodeId)
+            );
+        },
+        [setNodes, setEdges]
+    );
 
+    // Load selected team details
     useEffect(() => {
         if (!selectedTeamId) {
+            setSelectedTeam(null);
             setNodes([]);
             setEdges([]);
             return;
         }
-        getTeam(selectedTeamId).then((team) => {
-            const flowNodes = (team.members || []).map((m, idx) => ({
+        getTeam(selectedTeamId).then((team: AgentTeamFull) => {
+            setSelectedTeam(team);
+            // Convert members to nodes
+            const flowNodes: Node[] = (team.members || []).map((m, idx) => ({
                 id: `member-${m.id}`,
                 type: "agentNode",
                 position: { x: m.position_x, y: m.position_y },
                 data: {
                     agentId: m.agent_id,
-                    label: m.agent_name,
-                    role: m.role,
+                    label: m.agent_name || `Agent ${m.agent_id}`,
+                    description: m.agent_description || "",
+                    role: m.role || "",
                     isRoot: idx === 0,
                     onDelete: handleDeleteNode,
-                },
+                } as AgentNodeData,
             }));
-            const flowEdges = (team.connections || []).map((c) => ({
+            // Convert connections to edges
+            const flowEdges: Edge[] = (team.connections || []).map((c) => ({
                 id: `edge-${c.id}`,
                 source: `member-${c.from_member_id}`,
                 target: `member-${c.to_member_id}`,
+                sourceHandle: "source",
+                targetHandle: "target",
+                animated: true,
+                markerEnd: { type: MarkerType.ArrowClosed, color: "#C43A92" },
+                style: { stroke: "#C43A92", strokeWidth: 2 },
             }));
             setNodes(flowNodes);
             setEdges(flowEdges);
-            setSelectedTeam(team);
-        });
-    }, [selectedTeamId]);
+        }).catch(() => {});
+    }, [selectedTeamId, handleDeleteNode]);
 
-    const onConnect = useCallback((params: Connection) => {
-        setEdges((eds) => addEdge(params, eds));
+    // Connect edges
+    const onConnect = useCallback(
+        (params: Connection) => {
+            console.log("🔗 onConnect triggered:", params);
+            setEdges((eds) => addEdge(params, eds));
+        },
+        [setEdges]
+    );
+
+    // Drag & drop agent onto canvas
+    const onDragOver = useCallback((e: React.DragEvent) => {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = "move";
     }, []);
 
-    const onDrop = useCallback((e: React.DragEvent) => {
-        e.preventDefault();
-        const agent = JSON.parse(e.dataTransfer.getData("application/agent"));
-        const position = screenToFlowPosition({ x: e.clientX, y: e.clientY });
+    const onDrop = useCallback(
+        (e: React.DragEvent) => {
+            e.preventDefault();
+            const agentData = e.dataTransfer.getData("application/agent");
+            if (!agentData) return;
 
-        setNodes((nds) => [
-            ...nds,
-            {
-                id: `new-${Date.now()}`,
+            const agent: AgentConfig = JSON.parse(agentData);
+
+            // Use screenToFlowPosition to convert screen coords → flow coords (accounts for zoom/pan)
+            const position = screenToFlowPosition({
+                x: e.clientX,
+                y: e.clientY,
+            });
+
+            const newNode: Node = {
+                id: `new-${agent.id}-${Date.now()}`,
                 type: "agentNode",
                 position,
                 data: {
-                    agentId: agent.id,
-                    label: agent.name,
-                    isRoot: nds.length === 0,
+                    agentId: Number(agent.id),
+                    label: agent.name || `Agent ${agent.id}`,
+                    description: agent.description || "",
+                    role: "",
+                    isRoot: nodes.length === 0,
                     onDelete: handleDeleteNode,
-                },
-            },
-        ]);
-    }, []);
+                } as AgentNodeData,
+            };
 
+            setNodes((nds) => [...nds, newNode]);
+        },
+        [setNodes, handleDeleteNode, screenToFlowPosition, nodes.length]
+    );
+
+    // Auto Layout — arranges nodes top-down in a single column.
+    // For more complex DAGs we'd use dagre; this clean vertical pass
+    // matches the canvas pattern used for chained agent teams.
+    const handleAutoLayout = useCallback(() => {
+        if (!nodes.length) return;
+        const colX = 600;        // horizontal center of the column
+        const startY = 80;       // top padding
+        const stepY = 220;       // vertical gap between cards
+        const updated = nodes.map((n, i) => ({
+            ...n,
+            position: { x: colX, y: startY + i * stepY },
+        }));
+        setNodes(updated);
+    }, [nodes, setNodes]);
+
+    // Revert — reload the team from the backend, dropping unsaved changes.
+    const handleRevert = useCallback(() => {
+        if (!selectedTeamId) return;
+        // Re-trigger the same loader path the useEffect uses on team selection.
+        getTeam(selectedTeamId).then((team: AgentTeamFull) => {
+            setSelectedTeam(team);
+            const flowNodes: Node[] = (team.members || []).map((m, idx) => ({
+                id: `member-${m.id}`,
+                type: "agentNode",
+                position: { x: m.position_x, y: m.position_y },
+                data: {
+                    agentId: m.agent_id,
+                    label: m.agent_name || `Agent ${m.agent_id}`,
+                    description: m.agent_description || "",
+                    role: m.role || "",
+                    isRoot: idx === 0,
+                    onDelete: handleDeleteNode,
+                } as AgentNodeData,
+            }));
+            const flowEdges: Edge[] = (team.connections || []).map((c) => ({
+                id: `edge-${c.id}`,
+                source: `member-${c.from_member_id}`,
+                target: `member-${c.to_member_id}`,
+                sourceHandle: "source",
+                targetHandle: "target",
+                animated: true,
+                markerEnd: { type: MarkerType.ArrowClosed, color: "#C43A92" },
+                style: { stroke: "#C43A92", strokeWidth: 2 },
+            }));
+            setNodes(flowNodes);
+            setEdges(flowEdges);
+            toast.success("Reverted to last saved state");
+        }).catch(() => toast.error("Could not revert"));
+    }, [selectedTeamId, handleDeleteNode, setNodes, setEdges]);
+
+    // Add Agent — picks the first available custom agent and drops it
+    // at the next vertical slot. For a richer UX users can still drag
+    // from the right panel.
+    const handleAddAgentInline = useCallback(() => {
+        if (!customAgents.length) {
+            toast.error("Create a custom agent first.");
+            return;
+        }
+        // Use the most recent custom agent (top of list).
+        const agent = customAgents[0];
+        const lastY = nodes.reduce((max, n) => Math.max(max, n.position.y), 0);
+        const newNode: Node = {
+            id: `new-${agent.id}-${Date.now()}`,
+            type: "agentNode",
+            position: { x: 600, y: lastY ? lastY + 220 : 80 },
+            data: {
+                agentId: Number(agent.id),
+                label: agent.name || `Agent ${agent.id}`,
+                description: agent.description || "",
+                role: "",
+                isRoot: nodes.length === 0,
+                onDelete: handleDeleteNode,
+            } as AgentNodeData,
+        };
+        setNodes((nds) => [...nds, newNode]);
+    }, [customAgents, nodes, setNodes, handleDeleteNode]);
+
+    // Save layout
     const handleSave = async () => {
         if (!selectedTeamId) return;
-        await saveTeamLayout(selectedTeamId, {
-            members: nodes.map((n, i) => ({
-                agentId: n.data.agentId,
-                positionX: n.position.x,
-                positionY: n.position.y,
-                executionOrder: i,
-            })),
-        });
-        toast.success(t.saved);
+        const members = nodes.map((n, i) => ({
+            agentId: (n.data as AgentNodeData).agentId,
+            positionX: n.position.x,
+            positionY: n.position.y,
+            role: (n.data as AgentNodeData).role || null,
+            executionOrder: i,
+        }));
+
+        // Build agent-id-based connections from edge source/target
+        const connections = edges.map((e) => {
+            const fromNode = nodes.find((n) => n.id === e.source);
+            const toNode = nodes.find((n) => n.id === e.target);
+            return {
+                fromAgentId: (fromNode?.data as AgentNodeData)?.agentId || 0,
+                toAgentId: (toNode?.data as AgentNodeData)?.agentId || 0,
+            };
+        }).filter((c) => c.fromAgentId && c.toAgentId);
+
+        try {
+            await saveTeamLayout(selectedTeamId, { members, connections });
+            toast.success(t.saved);
+        } catch {
+            toast.error("Error saving team");
+        }
     };
 
+    // Create team
+    const handleCreateTeam = async () => {
+        if (!newTeamName.trim() || !userId) return;
+        try {
+            const team = await createTeam({
+                name: newTeamName.trim(),
+                description: newTeamDesc.trim() || undefined,
+                userId,
+            });
+            setTeams((prev) => [team, ...prev]);
+            setSelectedTeamId(team.id);
+            setShowCreateModal(false);
+            setNewTeamName("");
+            setNewTeamDesc("");
+            toast.success(t.created);
+        } catch (err: any) {
+            console.error("❌ Create team error:", err?.response?.data || err);
+            toast.error("Error creating team: " + (err?.response?.data?.detail || err?.message || "Unknown"));
+        }
+    };
+
+    // Delete team
+    const handleDeleteTeam = async () => {
+        if (!selectedTeamId) return;
+        if (!window.confirm("Delete this team?")) return;
+        try {
+            await deleteTeam(selectedTeamId);
+            setTeams((prev) => prev.filter((t) => t.id !== selectedTeamId));
+            setSelectedTeamId(null);
+            toast.success(t.deleted);
+        } catch {
+            toast.error("Error deleting team");
+        }
+    };
+
+    // Filtered agents
     const filteredAgents = useMemo(() => {
-        return customAgents.filter(a =>
-            a.name?.toLowerCase().includes(agentSearch.toLowerCase())
+        if (!agentSearch.trim()) return customAgents;
+        const q = agentSearch.toLowerCase();
+        return customAgents.filter(
+            (a) =>
+                a.name?.toLowerCase().includes(q) ||
+                a.description?.toLowerCase().includes(q)
         );
     }, [customAgents, agentSearch]);
 
+    // Tooltip handlers
+    const handleTooltipEnter = (e: React.MouseEvent, text: string) => {
+        if (!sidebarCollapsed) return;
+        const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+        setTooltip({ text, top: rect.top + rect.height / 2, left: rect.right + 12 });
+    };
+
+    const handleTooltipLeave = () => setTooltip(null);
+
     return (
         <div className="team-builder">
-
-            {/* LEFT SIDEBAR FIXE */}
-            <div className="team-builder-sidebar">
+            {/* LEFT: Team list */}
+            <div className={`team-builder-sidebar ${sidebarCollapsed ? "collapsed" : ""}`}>
                 <div className="team-builder-sidebar-header">
-                    <Network size={20} />
-                    <span>{t.title}</span>
+                    <div className="team-builder-sidebar-title">
+                        <Network size={20} />
+                        {!sidebarCollapsed && <span>{t.title}</span>}
+                    </div>
+                    <button
+                        className={`team-builder-new-btn ${sidebarCollapsed ? "collapsed" : ""}`}
+                        onClick={() => setShowCreateModal(true)}
+                        onMouseEnter={(e) => handleTooltipEnter(e, t.newTeam)}
+                        onMouseLeave={handleTooltipLeave}
+                    >
+                        <Plus size={16} />
+                        {!sidebarCollapsed && <span>{t.newTeam}</span>}
+                    </button>
                 </div>
 
-                <button onClick={() => setShowCreateModal(true)}>
-                    <Plus /> {t.newTeam}
-                </button>
+                <div className="team-builder-team-list">
+                    {teams.length === 0 && !sidebarCollapsed && (
+                        <div className="team-builder-empty">{t.noTeams}</div>
+                    )}
+                    {teams.map((team) => (
+                        <div
+                            key={team.id}
+                            className={`team-builder-team-item ${selectedTeamId === team.id ? "active" : ""}`}
+                            onClick={() => setSelectedTeamId(team.id)}
+                            onMouseEnter={(e) => handleTooltipEnter(e, team.name)}
+                            onMouseLeave={handleTooltipLeave}
+                        >
+                            <div className="team-item-icon">
+                                <Network size={16} />
+                            </div>
+                            {!sidebarCollapsed && (
+                                <div className="team-item-info">
+                                    <div className="team-item-name">{team.name}</div>
+                                    {team.member_count !== undefined && (
+                                        <div className="team-item-count">
+                                            {team.member_count} agent{team.member_count !== 1 ? "s" : ""}
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+                        </div>
+                    ))}
+                </div>
 
-                {teams.map((team) => (
-                    <div key={team.id} onClick={() => setSelectedTeamId(team.id)}>
-                        {team.name}
-                    </div>
-                ))}
+                {/* Bouton collapse/expand de la sidebar */}
+                <div className="sidebar-collapse-btn" onClick={() => setSidebarCollapsed(!sidebarCollapsed)}>
+                    <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="20"
+                        height="20"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        style={{ transform: sidebarCollapsed ? 'rotate(180deg)' : 'rotate(0deg)' }}
+                    >
+                        <path d="M11 7L6 12L11 17" stroke="#C43A92" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                        <path d="M17 7L12 12L17 17" stroke="#C43A92" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                    </svg>
+                </div>
             </div>
 
-            {/* CANVAS */}
+            {/* CENTER: Canvas */}
             <div className="team-builder-canvas" ref={reactFlowWrapper}>
                 {selectedTeamId ? (
                     <>
-                        <button onClick={handleSave}>
-                            <Save /> {t.save}
-                        </button>
-
+                        <div className="team-builder-toolbar">
+                            <button
+                                type="button"
+                                className="team-toolbar-back"
+                                onClick={() => setSelectedTeamId(null)}
+                                title="Back"
+                            >
+                                <ArrowLeft size={18} strokeWidth={2} />
+                            </button>
+                            <input
+                                className="team-builder-name-input"
+                                value={selectedTeam?.name || ""}
+                                onChange={(e) =>
+                                    setSelectedTeam((prev) =>
+                                        prev ? { ...prev, name: e.target.value } : null
+                                    )
+                                }
+                                onBlur={() => {
+                                    if (selectedTeam && selectedTeamId) {
+                                        updateTeam(selectedTeamId, { name: selectedTeam.name });
+                                    }
+                                }}
+                                placeholder={t.teamName}
+                            />
+                            <div className="team-builder-toolbar-actions">
+                                <button
+                                    type="button"
+                                    className="team-toolbar-btn ghost"
+                                    onClick={handleAutoLayout}
+                                    title="Auto Layout"
+                                >
+                                    <LayoutGrid size={15} strokeWidth={2} />
+                                    <span>Auto Layout</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    className="team-toolbar-btn ghost"
+                                    onClick={handleAddAgentInline}
+                                    title="Add Agent"
+                                >
+                                    <Plus size={15} strokeWidth={2} />
+                                    <span>Add Agent</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    className="team-toolbar-btn ghost"
+                                    onClick={handleRevert}
+                                    title="Revert"
+                                >
+                                    <RotateCcw size={15} strokeWidth={2} />
+                                    <span>Revert</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    className="team-toolbar-btn save"
+                                    onClick={handleSave}
+                                >
+                                    <Save size={15} strokeWidth={2} />
+                                    <span>{t.save}</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    className="team-toolbar-btn delete"
+                                    onClick={handleDeleteTeam}
+                                    title="Delete team"
+                                >
+                                    <Trash2 size={15} strokeWidth={2} />
+                                </button>
+                            </div>
+                        </div>
                         <ReactFlow
                             nodes={nodes}
                             edges={edges}
@@ -220,48 +584,149 @@ const AgentTeamBuilderInner: React.FC = () => {
                             onEdgesChange={onEdgesChange}
                             onConnect={onConnect}
                             onDrop={onDrop}
-                            onDragOver={(e) => e.preventDefault()}
+                            onDragOver={onDragOver}
                             nodeTypes={nodeTypes}
                             defaultEdgeOptions={defaultEdgeOptions}
                             connectionMode={ConnectionMode.Loose}
+                            connectionLineStyle={{ stroke: "#C43A92", strokeWidth: 2 }}
                             fitView
+                            deleteKeyCode="Delete"
+                            className="team-flow"
                         >
                             <Controls />
-                            <MiniMap />
-                            <Background variant={BackgroundVariant.Dots} />
+                            <MiniMap
+                                nodeColor={() => "#C43A92"}
+                                maskColor="rgba(124, 58, 237, 0.05)"
+                            />
+                            <Background variant={BackgroundVariant.Dots} gap={20} size={1} color="#e5e7eb" />
                         </ReactFlow>
                     </>
                 ) : (
-                    <div>{t.selectTeam}</div>
+                    <div className="team-builder-placeholder">
+                        <Network size={48} strokeWidth={1} />
+                        <p>{t.selectTeam}</p>
+                    </div>
                 )}
             </div>
 
-            {/* RIGHT SIDEBAR */}
+            {/* RIGHT: Agent panel */}
             <div className="team-builder-agents">
-                <input
-                    placeholder={t.searchAgents}
-                    value={agentSearch}
-                    onChange={(e) => setAgentSearch(e.target.value)}
-                />
-
-                {filteredAgents.map((agent) => (
-                    <div
-                        key={agent.id}
-                        draggable
-                        onDragStart={(e) =>
-                            e.dataTransfer.setData("application/agent", JSON.stringify(agent))
-                        }
-                    >
-                        {agent.name}
-                    </div>
-                ))}
+                <div className="team-builder-agents-header">
+                    <Bot size={18} />
+                    <span>{t.agents}</span>
+                </div>
+                <div className="team-builder-agents-search">
+                    <Search size={14} />
+                    <input
+                        type="text"
+                        placeholder={t.searchAgents}
+                        value={agentSearch}
+                        onChange={(e) => setAgentSearch(e.target.value)}
+                    />
+                </div>
+                <div className="team-builder-agents-list">
+                    {filteredAgents.length === 0 && (
+                        <div className="team-builder-empty">{t.noAgents}</div>
+                    )}
+                    {filteredAgents.map((agent) => (
+                        <div
+                            key={String(agent.id)}
+                            className="team-agent-card"
+                            draggable
+                            onDragStart={(e) => {
+                                e.dataTransfer.setData(
+                                    "application/agent",
+                                    JSON.stringify(agent)
+                                );
+                                e.dataTransfer.effectAllowed = "move";
+                            }}
+                        >
+                            <GripVertical size={14} className="team-agent-grip" />
+                            <div className="team-agent-avatar">
+                                {(agent.name || "A")[0].toUpperCase()}
+                            </div>
+                            <div className="team-agent-info">
+                                <div className="team-agent-name">{agent.name}</div>
+                                {agent.description && (
+                                    <div className="team-agent-desc">{agent.description}</div>
+                                )}
+                            </div>
+                        </div>
+                    ))}
+                </div>
+                {filteredAgents.length > 0 && (
+                    <div className="team-builder-drag-hint">{t.dragHint}</div>
+                )}
             </div>
+
+            {/* Tooltip pour mode collapsed */}
+            {tooltip && (
+                <div style={{
+                    position: 'fixed',
+                    top: tooltip.top,
+                    left: tooltip.left,
+                    transform: 'translateY(-50%)',
+                    background: '#fff',
+                    color: '#C43A92',
+                    fontSize: '13px',
+                    fontWeight: 500,
+                    padding: '6px 12px',
+                    borderRadius: '8px',
+                    border: '1px solid #F0F0F0',
+                    boxShadow: '0px 4px 12px rgba(0, 0, 0, 0.08)',
+                    whiteSpace: 'nowrap' as const,
+                    zIndex: 9999,
+                    pointerEvents: 'none' as const,
+                }}>
+                    {tooltip.text}
+                </div>
+            )}
+
+            {/* Create Modal */}
+            {showCreateModal && (
+                <div className="team-modal-overlay" onClick={() => setShowCreateModal(false)}>
+                    <div className="team-modal" onClick={(e) => e.stopPropagation()}>
+                        <h3>{t.newTeam}</h3>
+                        <input
+                            className="team-modal-input"
+                            placeholder={t.createTeamName}
+                            value={newTeamName}
+                            onChange={(e) => setNewTeamName(e.target.value)}
+                            autoFocus
+                        />
+                        <textarea
+                            className="team-modal-textarea"
+                            placeholder={t.teamDesc}
+                            value={newTeamDesc}
+                            onChange={(e) => setNewTeamDesc(e.target.value)}
+                            rows={3}
+                        />
+                        <div className="team-modal-actions">
+                            <button className="team-modal-cancel" onClick={() => setShowCreateModal(false)}>
+                                {t.cancel}
+                            </button>
+                            <button
+                                className="team-modal-create"
+                                onClick={handleCreateTeam}
+                                disabled={!newTeamName.trim()}
+                            >
+                                {t.create}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 };
 
-export default () => (
-    <ReactFlowProvider>
-        <AgentTeamBuilderInner />
-    </ReactFlowProvider>
-);
+/* ── Wrapper with ReactFlowProvider ── */
+const AgentTeamBuilder: React.FC = () => {
+    return (
+        <ReactFlowProvider>
+            <AgentTeamBuilderInner />
+        </ReactFlowProvider>
+    );
+};
+
+export default AgentTeamBuilder;
