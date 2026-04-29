@@ -4,6 +4,9 @@
 # UI (main app — intelligo.mindstate.tech)
 intelligo.mindstate.tech {
     encode zstd gzip
+    # Auto-upgrade any http:// XHR/fetch the SPA might emit (the prebuilt
+    # ui:latest image was baked with VITE_AI_URL=http://... before CI fix).
+    header Content-Security-Policy "upgrade-insecure-requests"
     reverse_proxy ui:80
 }
 
