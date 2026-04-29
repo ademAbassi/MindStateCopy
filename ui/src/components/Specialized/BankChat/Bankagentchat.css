@@ -200,6 +200,54 @@
     white-space: nowrap;
 }
 
+/* Download discussion button — sits next to Live Tracking in the chat header */
+.bank-download-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 12px;
+    background: #ffffff;
+    border: 1px solid rgba(15, 23, 42, 0.10);
+    border-radius: 20px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    font-size: 13px;
+    font-weight: 600;
+    color: #404040;
+    font-family: inherit;
+    line-height: 1;
+}
+.bank-download-btn:hover:not(:disabled) {
+    background: linear-gradient(135deg, rgba(245, 130, 46, 0.06), rgba(196, 58, 146, 0.08));
+    border-color: rgba(196, 58, 146, 0.35);
+    color: #C43A92;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 10px rgba(196, 58, 146, 0.10);
+}
+.bank-download-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+.bank-download-btn-label {
+    white-space: nowrap;
+}
+
+[data-theme="dark"] .bank-download-btn {
+    background: rgba(255, 255, 255, 0.04);
+    border-color: rgba(255, 255, 255, 0.10);
+    color: #DDE2EC;
+}
+[data-theme="dark"] .bank-download-btn:hover:not(:disabled) {
+    background: rgba(196, 58, 146, 0.14);
+    border-color: rgba(196, 58, 146, 0.45);
+    color: #FF7BC8;
+}
+
+@media (max-width: 640px) {
+    .bank-download-btn { padding: 6px 10px; }
+    .bank-download-btn-label { display: none; }
+}
+
 /* Live tracking panel overlay */
 .bank-live-panel-overlay {
     position: fixed;
