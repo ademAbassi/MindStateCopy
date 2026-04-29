@@ -1,6 +1,7 @@
 import React, {createContext, useContext, useEffect, useState} from "react";
 import keycloak from "./keycloak";
 import { apiClient } from "../api/client/apiClient";
+import BootSplash from "../components/BootSplash/BootSplash";
 interface KeycloakContextType {
     keycloak: any;
     isAuthenticated: boolean;
@@ -109,7 +110,7 @@ export const KeycloakProvider: React.FC<{ children: React.ReactNode }> = ({child
             roles,
             plan
         }}>
-            {children}
+            {isAuthenticated ? children : <BootSplash />}
         </KeycloakContext.Provider>
     );
 };
