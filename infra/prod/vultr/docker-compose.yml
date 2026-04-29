@@ -144,7 +144,14 @@ services:
       - mindstate
 
   ui:
-    image: ghcr.io/mindstateai/ui:latest
+    build:
+      context: ../../../ui
+      args:
+        VITE_AI_URL: https://ai.mindstate.tech/ai
+        VITE_KEYCLOAK_URL: https://auth.mindstate.tech
+        VITE_KEYCLOAK_REALM: mindstate
+        VITE_KEYCLOAK_CLIENT_ID: mindstate-ui
+    image: mindstate/ui:local
     container_name: ui
     restart: unless-stopped
     env_file: ../envs/.env.ui
