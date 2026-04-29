@@ -146,11 +146,19 @@ def build_agent_context(
         log.info(f"[CHAT_SERVICE] Added summary to context ({len(conversation.summary)} chars)")
     
     # 2. Add only last N messages as live buffer (raw recent history)
-    live_messages = all_messages[-LIVE_BUFFER_SIZE:]
+    # Strip any SystemMessage from the live buffer — providers like Nebius
+    # require system messages strictly at index 0, otherwise the request
+    # is rejected with "System message must be at the beginning."
+    live_raw = all_messages[-LIVE_BUFFER_SIZE:]
+    live_messages = [m for m in live_raw if getattr(m, "type", None) != "system"]
     context.extend(live_messages)
-    
-    log.info(f"[CHAT_SERVICE] Built context: summary={bool(conversation.summary)}, live_messages={len(live_messages)}, total_in_db={len(all_messages)}")
-    
+
+    log.info(
+        f"[CHAT_SERVICE] Built context: summary={bool(conversation.summary)}, "
+        f"live_messages={len(live_messages)} (filtered {len(live_raw) - len(live_messages)} system msgs), "
+        f"total_in_db={len(all_messages)}"
+    )
+
     return context
 
 
