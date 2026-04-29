@@ -353,6 +353,24 @@ async def create_agent_instance(
     enable_teams_mcp = conversation.enable_teams_mcp if conversation else False
     enable_sharepoint_mcp = conversation.enable_sharepoint_mcp if conversation else False
     github_repo_url = conversation.github_repo_url if conversation else None
+
+    # Auto-enable Microsoft 365 MCP servers when the user has connected their
+    # account via /profile (microsoft_access_token persisted on UserProfile).
+    # The OAuth itself is the consent — no need for a separate per-conversation
+    # toggle. Matches ChatGPT/Claude UX: connect once, it works everywhere.
+    if conversation and conversation.user_id:
+        try:
+            from ai.src.platform_core.db.models import UserProfileModel
+            profile = db.query(UserProfileModel).filter(
+                UserProfileModel.user_id == conversation.user_id
+            ).first()
+            if profile and profile.microsoft_access_token:
+                enable_outlook_mcp = True
+                enable_teams_mcp = True
+                enable_sharepoint_mcp = True
+                log.info(f"[CHAT_SERVICE] Auto-enabled M365 MCPs (user has connected 365)")
+        except Exception as e:
+            log.warning(f"[CHAT_SERVICE] Could not check M365 connection: {e}")
     
     log.info(f"[CHAT_SERVICE] Creating agent with tools - Web:{enable_web_search}, Code:{enable_code_interpreter}, Files:{enable_file_search}, GitHub_MCP:{enable_github_mcp}, Outlook_MCP:{enable_outlook_mcp}, Teams_MCP:{enable_teams_mcp}, SharePoint_MCP:{enable_sharepoint_mcp}, Streaming:{streaming}")
 
