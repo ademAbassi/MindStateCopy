@@ -4049,8 +4049,19 @@ export default function ChatInterface({
             return;
         }
 
-        // NEW: choose agent id to send
-        const agentIdToUse = String(selectedAgent || "0");
+        // Detect team mention: selectedAgent looks like "team-123".
+        // When a team is tagged, the backend resolves the root agent from
+        // team_id and augments its prompt with the team description, so we
+        // can pass any placeholder for the path agent_id — backend ignores it.
+        let teamIdToSend: number | null = null;
+        let agentIdToUse = String(selectedAgent || "0");
+        if (selectedAgent && String(selectedAgent).startsWith("team-")) {
+            const parsed = parseInt(String(selectedAgent).slice(5), 10);
+            if (!Number.isNaN(parsed)) {
+                teamIdToSend = parsed;
+                agentIdToUse = "1"; // placeholder — backend uses team's root agent
+            }
+        }
 
         // NEW: workspace can be null/empty → backend auto-creates workspace
         const workspaceIdToUse = effectiveWorkspaceId ?? null;
@@ -4176,6 +4187,7 @@ export default function ChatInterface({
                     setPendingSuggestionMessage(textToSend);
                     setPendingSuggestionFile(fileToSend);
                 },
+                teamIdToSend,  // Pass tagged team id so backend can load team context
             );
 
             // If tool suggestions were returned, don't process as a normal response

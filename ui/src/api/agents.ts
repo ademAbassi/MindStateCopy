@@ -75,6 +75,7 @@ export async function sendMessage(
     onActivityStep?: (step: ActivityStep) => void,
     skipSuggestions?: boolean,
     onToolSuggestion?: (suggestion: ToolSuggestion) => void,
+    teamId?: number | null,
 ) {
     const form = new FormData();
 
@@ -93,6 +94,9 @@ export async function sendMessage(
     }
     form.append("streaming", String(streaming ?? false));
     form.append("skip_suggestions", String(skipSuggestions ?? false));
+    if (teamId != null) {
+        form.append("team_id", String(teamId));
+    }
 
     if (workspaceId) {
         form.append("workspace_id", workspaceId);

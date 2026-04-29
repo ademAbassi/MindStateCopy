@@ -11,6 +11,7 @@ from ...db.models import Conversation
 from ...services import agent_service, chat_service_v2
 from ...services.summarizer import maybe_summarize_conversation
 from ...services.llm_factory import is_claude_model, is_grok_model, is_nebius_model
+from ...services.team_context import build_team_prompt, resolve_team_root_agent_id
 from ...tools.email_tool import set_sender_context
 from ...utils.logger import log
 
@@ -107,6 +108,7 @@ async def start_chat(
     enable_outlook_mcp: Optional[bool] = Form(False),
     enable_teams_mcp: Optional[bool] = Form(False),
     enable_sharepoint_mcp: Optional[bool] = Form(False),
+    team_id: Optional[int] = Form(None),
     streaming: Optional[bool] = Form(True),
     skip_suggestions: Optional[bool] = Form(False),
     background_tasks: BackgroundTasks = None,
@@ -133,9 +135,26 @@ async def start_chat(
         workspace = workspace_service.ensure_workspace(db, workspace_id, user_id, message)
         log.info(f"[CHAT] Using workspace: {workspace.id}")
         
-        # 2. Ensure agent exists
+        # 2a. If a team is tagged, resolve the root agent and build the team prompt
+        team_prompt: Optional[str] = None
+        if team_id:
+            team_prompt, root_agent_id = build_team_prompt(db, team_id)
+            if root_agent_id:
+                log.info(f"[CHAT] Team #{team_id} tagged → using root agent {root_agent_id}")
+                agent_id = str(root_agent_id)
+            else:
+                log.warning(f"[CHAT] Team #{team_id} has no members — falling back to {agent_id}")
+
+        # 2b. Ensure agent exists
         agent = agent_service.ensure_agent(db, agent_id, workspace.id, user_id)
         log.info(f"[CHAT] Using agent: {agent.id}")
+
+        # 2c. Augment the agent's base_prompt with the team context (in-memory only).
+        if team_prompt:
+            try:
+                agent.base_prompt = (agent.base_prompt or "") + team_prompt
+            except Exception:
+                pass  # transient mutation; not persisted to DB
         
         # 3. Create new conversation
         conversation = Conversation(
@@ -265,6 +284,7 @@ async def continue_chat(
     enable_outlook_mcp: Optional[bool] = Form(False),
     enable_teams_mcp: Optional[bool] = Form(False),
     enable_sharepoint_mcp: Optional[bool] = Form(False),
+    team_id: Optional[int] = Form(None),
     streaming: Optional[bool] = Form(True),
     skip_suggestions: Optional[bool] = Form(False),
     background_tasks: BackgroundTasks = None,
@@ -304,10 +324,31 @@ async def continue_chat(
         db.commit()
         db.refresh(conversation)
         
-        # 3. Get agent from conversation (ignore path agent_id - backend handles it)
-        agent = db.get(Agent, int(conversation.agent_id))
+        # 3. Get agent from conversation. If a team is tagged on this turn,
+        # switch the active agent to the team's root and augment its prompt.
+        team_prompt: Optional[str] = None
+        active_agent_id: Optional[int] = None
+        if team_id:
+            team_prompt, root_agent_id = build_team_prompt(db, team_id)
+            if root_agent_id:
+                active_agent_id = root_agent_id
+                log.info(f"[CHAT] Team #{team_id} tagged on continue → using root agent {root_agent_id}")
+
+        if active_agent_id is None:
+            try:
+                active_agent_id = int(conversation.agent_id)
+            except (TypeError, ValueError):
+                raise HTTPException(status_code=400, detail="Invalid agent_id on conversation")
+
+        agent = db.get(Agent, active_agent_id)
         if not agent:
             raise HTTPException(status_code=404, detail="Agent not found")
+
+        if team_prompt:
+            try:
+                agent.base_prompt = (agent.base_prompt or "") + team_prompt
+            except Exception:
+                pass
         
         # 4. Handle file upload (if provided)
         file_metadata = None
