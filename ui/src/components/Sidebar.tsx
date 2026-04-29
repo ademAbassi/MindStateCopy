@@ -613,9 +613,11 @@ const Sidebar: React.FC = () => {
                         )}
                     </div>
 
-                    {/* Bouton Créer un agent — admin/legacy only */}
+                    {/* Bouton Créer un agent — admin/legacy only.
+                        Routes to /agents?create=1 so AgentsList auto-opens
+                        the polished creation modal (templates + live preview). */}
                     {showInternalFeatures && (
-                        <button onClick={() => navigate("/agent")} className="create-agent-btn">
+                        <button onClick={() => navigate("/agents?create=1")} className="create-agent-btn">
                             <Plus size={20}/>
                             <span className="create-text">{translatedText.createAgent}</span>
                         </button>
