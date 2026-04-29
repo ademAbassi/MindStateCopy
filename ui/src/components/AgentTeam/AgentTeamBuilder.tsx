@@ -19,7 +19,7 @@ import {
     type DefaultEdgeOptions,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
-import { Plus, Save, Trash2, Bot, Network, GripVertical, Search } from "lucide-react";
+import { Plus, Save, Trash2, Bot, Network, GripVertical, Search, ArrowLeft, LayoutGrid, RotateCcw } from "lucide-react";
 import toast from "react-hot-toast";
 
 import AgentNode, { type AgentNodeData } from "./AgentNode";
@@ -39,9 +39,10 @@ import "./AgentTeamBuilder.css";
 const nodeTypes: NodeTypes = { agentNode: AgentNode as any };
 
 const defaultEdgeOptions: DefaultEdgeOptions = {
+    type: "smoothstep",
     animated: true,
-    style: { stroke: "#C43A92", strokeWidth: 2 },
-    markerEnd: { type: MarkerType.ArrowClosed, color: "#C43A92", width: 20, height: 20 },
+    style: { stroke: "#C43A92", strokeWidth: 1.5 },
+    markerEnd: { type: MarkerType.ArrowClosed, color: "#C43A92", width: 18, height: 18 },
 };
 
 const getLanguageName = (): string => {
@@ -199,7 +200,7 @@ const AgentTeamBuilderInner: React.FC = () => {
         getTeam(selectedTeamId).then((team: AgentTeamFull) => {
             setSelectedTeam(team);
             // Convert members to nodes
-            const flowNodes: Node[] = (team.members || []).map((m) => ({
+            const flowNodes: Node[] = (team.members || []).map((m, idx) => ({
                 id: `member-${m.id}`,
                 type: "agentNode",
                 position: { x: m.position_x, y: m.position_y },
@@ -208,6 +209,7 @@ const AgentTeamBuilderInner: React.FC = () => {
                     label: m.agent_name || `Agent ${m.agent_id}`,
                     description: m.agent_description || "",
                     role: m.role || "",
+                    isRoot: idx === 0,
                     onDelete: handleDeleteNode,
                 } as AgentNodeData,
             }));
@@ -265,14 +267,92 @@ const AgentTeamBuilderInner: React.FC = () => {
                     label: agent.name || `Agent ${agent.id}`,
                     description: agent.description || "",
                     role: "",
+                    isRoot: nodes.length === 0,
                     onDelete: handleDeleteNode,
                 } as AgentNodeData,
             };
 
             setNodes((nds) => [...nds, newNode]);
         },
-        [setNodes, handleDeleteNode, screenToFlowPosition]
+        [setNodes, handleDeleteNode, screenToFlowPosition, nodes.length]
     );
+
+    // Auto Layout — arranges nodes top-down in a single column.
+    // For more complex DAGs we'd use dagre; this clean vertical pass
+    // matches the canvas pattern used for chained agent teams.
+    const handleAutoLayout = useCallback(() => {
+        if (!nodes.length) return;
+        const colX = 600;        // horizontal center of the column
+        const startY = 80;       // top padding
+        const stepY = 220;       // vertical gap between cards
+        const updated = nodes.map((n, i) => ({
+            ...n,
+            position: { x: colX, y: startY + i * stepY },
+        }));
+        setNodes(updated);
+    }, [nodes, setNodes]);
+
+    // Revert — reload the team from the backend, dropping unsaved changes.
+    const handleRevert = useCallback(() => {
+        if (!selectedTeamId) return;
+        // Re-trigger the same loader path the useEffect uses on team selection.
+        getTeam(selectedTeamId).then((team: AgentTeamFull) => {
+            setSelectedTeam(team);
+            const flowNodes: Node[] = (team.members || []).map((m, idx) => ({
+                id: `member-${m.id}`,
+                type: "agentNode",
+                position: { x: m.position_x, y: m.position_y },
+                data: {
+                    agentId: m.agent_id,
+                    label: m.agent_name || `Agent ${m.agent_id}`,
+                    description: m.agent_description || "",
+                    role: m.role || "",
+                    isRoot: idx === 0,
+                    onDelete: handleDeleteNode,
+                } as AgentNodeData,
+            }));
+            const flowEdges: Edge[] = (team.connections || []).map((c) => ({
+                id: `edge-${c.id}`,
+                source: `member-${c.from_member_id}`,
+                target: `member-${c.to_member_id}`,
+                sourceHandle: "source",
+                targetHandle: "target",
+                animated: true,
+                markerEnd: { type: MarkerType.ArrowClosed, color: "#C43A92" },
+                style: { stroke: "#C43A92", strokeWidth: 2 },
+            }));
+            setNodes(flowNodes);
+            setEdges(flowEdges);
+            toast.success("Reverted to last saved state");
+        }).catch(() => toast.error("Could not revert"));
+    }, [selectedTeamId, handleDeleteNode, setNodes, setEdges]);
+
+    // Add Agent — picks the first available custom agent and drops it
+    // at the next vertical slot. For a richer UX users can still drag
+    // from the right panel.
+    const handleAddAgentInline = useCallback(() => {
+        if (!customAgents.length) {
+            toast.error("Create a custom agent first.");
+            return;
+        }
+        // Use the most recent custom agent (top of list).
+        const agent = customAgents[0];
+        const lastY = nodes.reduce((max, n) => Math.max(max, n.position.y), 0);
+        const newNode: Node = {
+            id: `new-${agent.id}-${Date.now()}`,
+            type: "agentNode",
+            position: { x: 600, y: lastY ? lastY + 220 : 80 },
+            data: {
+                agentId: Number(agent.id),
+                label: agent.name || `Agent ${agent.id}`,
+                description: agent.description || "",
+                role: "",
+                isRoot: nodes.length === 0,
+                onDelete: handleDeleteNode,
+            } as AgentNodeData,
+        };
+        setNodes((nds) => [...nds, newNode]);
+    }, [customAgents, nodes, setNodes, handleDeleteNode]);
 
     // Save layout
     const handleSave = async () => {
@@ -428,6 +508,14 @@ const AgentTeamBuilderInner: React.FC = () => {
                 {selectedTeamId ? (
                     <>
                         <div className="team-builder-toolbar">
+                            <button
+                                type="button"
+                                className="team-toolbar-back"
+                                onClick={() => setSelectedTeamId(null)}
+                                title="Back"
+                            >
+                                <ArrowLeft size={18} strokeWidth={2} />
+                            </button>
                             <input
                                 className="team-builder-name-input"
                                 value={selectedTeam?.name || ""}
@@ -444,12 +532,48 @@ const AgentTeamBuilderInner: React.FC = () => {
                                 placeholder={t.teamName}
                             />
                             <div className="team-builder-toolbar-actions">
-                                <button className="team-toolbar-btn save" onClick={handleSave}>
-                                    <Save size={16} />
+                                <button
+                                    type="button"
+                                    className="team-toolbar-btn ghost"
+                                    onClick={handleAutoLayout}
+                                    title="Auto Layout"
+                                >
+                                    <LayoutGrid size={15} strokeWidth={2} />
+                                    <span>Auto Layout</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    className="team-toolbar-btn ghost"
+                                    onClick={handleAddAgentInline}
+                                    title="Add Agent"
+                                >
+                                    <Plus size={15} strokeWidth={2} />
+                                    <span>Add Agent</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    className="team-toolbar-btn ghost"
+                                    onClick={handleRevert}
+                                    title="Revert"
+                                >
+                                    <RotateCcw size={15} strokeWidth={2} />
+                                    <span>Revert</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    className="team-toolbar-btn save"
+                                    onClick={handleSave}
+                                >
+                                    <Save size={15} strokeWidth={2} />
                                     <span>{t.save}</span>
                                 </button>
-                                <button className="team-toolbar-btn delete" onClick={handleDeleteTeam}>
-                                    <Trash2 size={16} />
+                                <button
+                                    type="button"
+                                    className="team-toolbar-btn delete"
+                                    onClick={handleDeleteTeam}
+                                    title="Delete team"
+                                >
+                                    <Trash2 size={15} strokeWidth={2} />
                                 </button>
                             </div>
                         </div>

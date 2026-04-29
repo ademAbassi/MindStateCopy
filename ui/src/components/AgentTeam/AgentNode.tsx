@@ -1,25 +1,25 @@
 import React, { memo } from "react";
 import { Handle, Position, type NodeProps } from "@xyflow/react";
-import { X } from "lucide-react";
+import { X, Crown } from "lucide-react";
 
 export interface AgentNodeData {
     agentId: number;
     label: string;
     description?: string;
     role?: string;
+    isRoot?: boolean;
     onDelete?: (nodeId: string) => void;
     [key: string]: unknown;
 }
 
 const AgentNode = memo(({ id, data }: NodeProps) => {
     const d = data as AgentNodeData;
-    const initial = (d.label || "A")[0].toUpperCase();
 
     return (
         <div className="agent-node">
             <Handle
                 type="target"
-                position={Position.Left}
+                position={Position.Top}
                 id="target"
                 isConnectable={true}
                 className="agent-node-handle agent-node-handle-target"
@@ -33,21 +33,34 @@ const AgentNode = memo(({ id, data }: NodeProps) => {
                 }}
                 title="Remove"
             >
-                <X size={12} />
+                <X size={11} strokeWidth={2.5} />
             </button>
 
-            <div className="agent-node-avatar">{initial}</div>
-            <div className="agent-node-info">
-                <div className="agent-node-name">{d.label}</div>
-                {d.role && <div className="agent-node-role">{d.role}</div>}
-                {d.description && !d.role && (
-                    <div className="agent-node-desc">{d.description}</div>
+            {/* Header — icon + name */}
+            <div className="agent-node-header">
+                <span className="agent-node-icon" aria-hidden>
+                    <Crown size={15} strokeWidth={2} />
+                </span>
+                <div className="agent-node-name" title={d.label}>{d.label}</div>
+            </div>
+
+            {/* Badges row */}
+            <div className="agent-node-badges">
+                <span className="agent-node-badge">Simple</span>
+                {d.isRoot && <span className="agent-node-badge agent-node-badge-root">Root</span>}
+                {d.role && d.role.toLowerCase() !== "simple" && (
+                    <span className="agent-node-badge">{d.role}</span>
                 )}
+            </div>
+
+            {/* Description */}
+            <div className={`agent-node-desc ${!d.description ? "agent-node-desc-empty" : ""}`}>
+                {d.description || "No description"}
             </div>
 
             <Handle
                 type="source"
-                position={Position.Right}
+                position={Position.Bottom}
                 id="source"
                 isConnectable={true}
                 className="agent-node-handle agent-node-handle-source"
