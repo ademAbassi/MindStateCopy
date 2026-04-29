@@ -12,8 +12,10 @@ import {
     Plus,
     History,
     FileUp,
-    Scan
+    Scan,
+    Download,
 } from "lucide-react";
+import html2pdf from "html2pdf.js";
 import { useNavigate } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -498,6 +500,9 @@ const BankAgentChat: React.FC = () => {
             deleteConversation: "Voulez-vous vraiment supprimer cette conversation ?",
             agentTitle: "Agent Bancaire",
             ragActive: "RAG actif",
+            downloadDiscussion: "Télécharger",
+            downloadEmpty: "Aucun message à télécharger",
+            downloadFilename: "discussion-bancaire",
             manageDocuments: "Gérer les documents",
             thinking: "Analyse de votre demande...",
             processing: "Traitement en cours...",
@@ -573,6 +578,9 @@ const BankAgentChat: React.FC = () => {
             deleteConversation: "Do you really want to delete this conversation?",
             agentTitle: "Banking Agent",
             ragActive: "RAG active",
+            downloadDiscussion: "Download",
+            downloadEmpty: "Nothing to download yet",
+            downloadFilename: "banking-discussion",
             manageDocuments: "Manage documents",
             thinking: "Analyzing your request...",
             processing: "Processing...",
@@ -648,6 +656,9 @@ const BankAgentChat: React.FC = () => {
             deleteConversation: "¿Realmente desea eliminar esta conversación?",
             agentTitle: "Agente Bancario",
             ragActive: "RAG activo",
+            downloadDiscussion: "Descargar",
+            downloadEmpty: "Nada que descargar aún",
+            downloadFilename: "discusion-bancaria",
             manageDocuments: "Gestionar documentos",
             thinking: "Analizando su solicitud...",
             processing: "Procesando...",
@@ -723,6 +734,9 @@ const BankAgentChat: React.FC = () => {
             deleteConversation: "Möchten Sie diese Konversation wirklich löschen?",
             agentTitle: "Bank-Agent",
             ragActive: "RAG aktiv",
+            downloadDiscussion: "Herunterladen",
+            downloadEmpty: "Nichts zum Herunterladen",
+            downloadFilename: "bank-konversation",
             manageDocuments: "Dokumente verwalten",
             thinking: "Analyse Ihrer Anfrage...",
             processing: "Verarbeitung...",
@@ -765,6 +779,106 @@ const BankAgentChat: React.FC = () => {
 
     // Fonction pour obtenir les traductions
     const t = translations[currentLanguage as keyof typeof translations] || translations.Français;
+
+    // ── Download discussion as PDF ───────────────────────────────────────
+    // Builds a clean printable HTML from the messages state (not from the
+    // live DOM, so streaming cursors / scroll state don't leak into the PDF)
+    // and renders it via html2pdf.
+    const handleDownloadDiscussion = async () => {
+        const realMessages = messages.filter(
+            m => !(m.role === "assistant" && m.content === t.welcomeMessage)
+        );
+        if (realMessages.length === 0) {
+            window.alert(t.downloadEmpty);
+            return;
+        }
+
+        const escape = (s: string) =>
+            (s || "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/\n/g, "<br>");
+
+        const userName =
+            [userProfile.firstName, userProfile.lastName].filter(Boolean).join(" ") || "User";
+
+        const now = new Date();
+        const dateStr = now.toLocaleDateString(
+            currentLanguage === "English" ? "en-US"
+            : currentLanguage === "Espagnol" ? "es-ES"
+            : currentLanguage === "Deutsch" ? "de-DE"
+            : "fr-FR",
+            { day: "2-digit", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }
+        );
+
+        const messagesHtml = realMessages.map(m => {
+            const isUser = m.role === "user";
+            const label = isUser ? userName : t.agentTitle;
+            const fileLine = m.file
+                ? `<div style="font-size:11px;color:#6b7280;margin-bottom:4px;">📎 ${escape((m.file as any).name || "")}</div>`
+                : "";
+            return `
+                <div style="margin:14px 0;page-break-inside:avoid;break-inside:avoid;">
+                    <div style="font-size:11px;font-weight:700;color:${isUser ? "#0f172a" : "#C43A92"};letter-spacing:.04em;text-transform:uppercase;margin-bottom:4px;">
+                        ${escape(label)}
+                    </div>
+                    ${fileLine}
+                    <div style="font-size:13px;line-height:1.55;color:#1f2937;background:${isUser ? "#f8fafc" : "#fff7fb"};border:1px solid ${isUser ? "#e2e8f0" : "#fbcfe8"};border-radius:10px;padding:12px 14px;white-space:pre-wrap;">
+                        ${escape(m.content || "")}
+                    </div>
+                </div>
+            `;
+        }).join("");
+
+        const wrapper = document.createElement("div");
+        wrapper.style.padding = "24px";
+        wrapper.style.fontFamily = "'Inter', 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+        wrapper.style.color = "#1f2937";
+        wrapper.style.background = "#ffffff";
+        wrapper.style.maxWidth = "800px";
+        wrapper.innerHTML = `
+            <div style="border-bottom:2px solid #C43A92;padding-bottom:12px;margin-bottom:18px;">
+                <div style="font-family:'Syne','Inter',sans-serif;font-weight:800;font-size:22px;letter-spacing:-.5px;color:#0f172a;">
+                    ${escape(t.agentTitle)}
+                </div>
+                <div style="font-size:11.5px;color:#64748b;margin-top:4px;">
+                    ${escape(dateStr)} · ${realMessages.length} message${realMessages.length > 1 ? "s" : ""}
+                </div>
+            </div>
+            ${messagesHtml}
+            <div style="margin-top:24px;padding-top:10px;border-top:1px solid #e5e7eb;text-align:center;font-size:10px;color:#9ca3af;">
+                © ${now.getFullYear()} MindState AI — Intelligo! The Agentic AI Platform
+            </div>
+        `;
+
+        // Render off-screen so html2canvas can capture it
+        const off = document.createElement("div");
+        off.style.position = "fixed";
+        off.style.left = "-99999px";
+        off.style.top = "0";
+        off.appendChild(wrapper);
+        document.body.appendChild(off);
+
+        try {
+            await html2pdf()
+                .set({
+                    margin: [12, 12, 16, 12],
+                    filename: `${t.downloadFilename}-${(conversationId || "session").slice(0, 8)}.pdf`,
+                    image: { type: "jpeg", quality: 0.95 },
+                    html2canvas: { scale: 2, useCORS: true, backgroundColor: "#ffffff" },
+                    jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
+                    pagebreak: { mode: ["css", "legacy"], avoid: ["div"] },
+                })
+                .from(wrapper)
+                .save();
+        } catch (err) {
+            console.error("[BankChat] PDF generation failed", err);
+            window.alert("PDF generation failed");
+        } finally {
+            document.body.removeChild(off);
+        }
+    };
 
     useEffect(() => {
         if (messages.length === 0) {
@@ -3350,14 +3464,28 @@ const BankAgentChat: React.FC = () => {
                                         </div>
                                     </div>
                                 </div>
-                                {/* Live Tracking Button */}
-                                <button
-                                    className="bank-live-tracking"
-                                    onClick={() => setShowLiveTracking(true)}
-                                >
-                                    <span className="bank-live-tracking-dot" />
-                                    <span className="bank-live-tracking-label">Live Tracking</span>
-                                </button>
+                                <div className="flex items-center gap-2">
+                                    {/* Download discussion as PDF */}
+                                    <button
+                                        type="button"
+                                        className="bank-download-btn"
+                                        onClick={handleDownloadDiscussion}
+                                        title={t.downloadDiscussion}
+                                        disabled={messages.filter(m => m.role === "user").length === 0}
+                                    >
+                                        <Download size={15} strokeWidth={2} />
+                                        <span className="bank-download-btn-label">{t.downloadDiscussion}</span>
+                                    </button>
+
+                                    {/* Live Tracking Button */}
+                                    <button
+                                        className="bank-live-tracking"
+                                        onClick={() => setShowLiveTracking(true)}
+                                    >
+                                        <span className="bank-live-tracking-dot" />
+                                        <span className="bank-live-tracking-label">Live Tracking</span>
+                                    </button>
+                                </div>
                             </div>
                         </div>
 
