@@ -13,6 +13,7 @@ from ai.src.platform_core.api.schema.users import AdminCreateUser, AdminUpdateUs
 from ai.src.platform_core.db.models import UserModel , Client , Workspace
 from ai.src.platform_core.utils.logger import log
 from fastapi import UploadFile, File
+from fastapi.responses import StreamingResponse
 from io import BytesIO
 from ai.src.clients.object.minio_storage import (
     minio_client,
@@ -26,11 +27,20 @@ USERS_IMAGES_PREFIX = "users_images"
 
 router = APIRouter(prefix="/users", tags=["Users"])
 
+def build_profile_image_url(user_id: str) -> str:
+    """
+    Return a backend-proxied URL for the user's profile image. The browser
+    can't reach MinIO directly (internal docker hostname), so we serve the
+    bytes through this API instead.
+    """
+    return f"/users/{user_id}/image"
+
+
 def build_profile_image_url_from_object(object_name: str, expires: int = 3600) -> str:
     """
-    Return a presigned URL if object exists. Uses get_presigned_url from your minio_storage.
+    Legacy helper kept for back-compat. Returns a (broken on prod) presigned
+    URL. Prefer build_profile_image_url(user_id).
     """
-    # get_presigned_url expects object_name without bucket in your helper; adapt as needed
     return get_presigned_url(object_name, expires=expires, bucket_name=MINIO_BUCKET)
 
 # file: app/.../routes/users.py (or wherever serialize_user is)
@@ -56,15 +66,11 @@ def serialize_user(record: UserModel, db_session: Session) -> dict:
         "plan": record.plan,
     }
 
-    # If profile_image is present, always try to build a presigned URL
+    # If profile_image is present, return the backend-proxied URL the
+    # browser can actually reach (presigned URLs point at the internal
+    # docker hostname `minio:9000` and don't resolve from the browser).
     if record.profile_image:
-        object_name = f"users_images/{record.profile_image}"
-        try:
-            # get_presigned_url returns a presigned URL (uses your minio helper)
-            obj["profile_image_url"] = get_presigned_url(object_name, expires=3600, bucket_name=MINIO_BUCKET)
-        except Exception:
-            # fallback to None if presign fails, but don't skip just because object_exists returned false
-            obj["profile_image_url"] = None
+        obj["profile_image_url"] = build_profile_image_url(record.id)
 
     # default workspace minimal info (unchanged)
     if record.default_workspace_id:
@@ -800,6 +806,38 @@ def update_own_profile(user_id: str, payload: AdminUpdateUser, request: Request,
 
 
 
+@router.get("/{user_id}/image")
+def get_user_image(user_id: str, db: Session = Depends(get_db)):
+    """
+    Stream the user's profile image from MinIO. Public on purpose: profile
+    images are non-sensitive and the SPA needs them in <img src=...> without
+    custom auth headers (browsers can't attach auth to image requests).
+    """
+    record = db.get(UserModel, user_id)
+    if not record or not record.profile_image:
+        raise HTTPException(status_code=404, detail="No profile image")
+
+    object_name = f"{USERS_IMAGES_PREFIX}/{record.profile_image}"
+    try:
+        obj = minio_client.get_object(MINIO_BUCKET, object_name)
+        data = obj.read()
+        obj.close()
+        obj.release_conn()
+    except Exception as e:
+        raise HTTPException(status_code=404, detail=f"Image not found in storage: {e}")
+
+    ext = (record.profile_image.rsplit(".", 1)[-1] if "." in record.profile_image else "jpg").lower()
+    mime_map = {"png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg",
+                "webp": "image/webp", "gif": "image/gif"}
+    media_type = mime_map.get(ext, "application/octet-stream")
+
+    return StreamingResponse(
+        BytesIO(data),
+        media_type=media_type,
+        headers={"Cache-Control": "private, max-age=300"},
+    )
+
+
 @router.put("/{user_id}/image")
 async def upload_user_image(user_id: str, file: UploadFile = File(...), request: Request = None, db: Session = Depends(get_db)):
     # Only allow the user themself or an admin to upload image.
@@ -843,10 +881,10 @@ async def upload_user_image(user_id: str, file: UploadFile = File(...), request:
     db.commit()
     db.refresh(record)
 
-    # Return presigned URL
-    try:
-        profile_image_url = build_profile_image_url_from_object(object_name)
-    except Exception:
-        profile_image_url = None
-
-    return {"profile_image": filename, "profile_image_url": profile_image_url}
+    # Return the backend-proxied URL (browser-reachable). Append a cache-bust
+    # token so the <img> reloads even when the URL string is unchanged.
+    cache_bust = filename.split(".")[0][:8]
+    return {
+        "profile_image": filename,
+        "profile_image_url": f"{build_profile_image_url(user_id)}?v={cache_bust}",
+    }
