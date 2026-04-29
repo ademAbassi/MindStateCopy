@@ -123,6 +123,9 @@ services:
       PUBLIC_AI_URL: "https://ai.mindstate.tech/ai"
       # Bank Chat LLM provider — Nebius Qwen (avoids OpenAI rate-limit/billing).
       LLM_PROVIDER: "nebius"
+      # Microsoft 365 OAuth — must include the /ai prefix because the route
+      # is mounted there. Must match the redirect URI registered on Azure AD.
+      MICROSOFT_REDIRECT_URI: "https://ai.mindstate.tech/ai/auth/microsoft/callback"
     depends_on:
       postgres:
         condition: service_healthy
