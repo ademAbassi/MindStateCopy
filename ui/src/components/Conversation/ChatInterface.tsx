@@ -1,4 +1,6 @@
 import React, { ChangeEvent, JSX, KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState, } from "react";
+import { useNavigate } from "react-router-dom";
+import ChatContextMenu, { type ChatContextMenuAction } from "./ChatContextMenu";
 import grokIcon from "/icons/grok.png";
 import claudeIcon from "/icons/claude.png";
 import openaiIcon from "/icons/openai.png";
@@ -2498,6 +2500,8 @@ export default function ChatInterface({
     const [isVoiceOverlayOpen, setIsVoiceOverlayOpen] = useState(false);
 
     const [input, setInput] = useState("");
+    const [contextMenu, setContextMenu] = useState<{ x: number; y: number; hasSelection: boolean } | null>(null);
+    const navigate = useNavigate();
     const [isSending, setIsSending] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [isAssistantTyping, setIsAssistantTyping] = useState(false);
@@ -3844,6 +3848,61 @@ export default function ChatInterface({
         const name = getAgentNameById(selectedAgent);
         return name ? "" : null; // `@${name}`
     };
+
+    // Custom right-click context menu actions on the chat textarea.
+    const handleContextMenuAction = useCallback(async (action: ChatContextMenuAction) => {
+        const ta = inputRef.current;
+        if (!ta) return;
+        const start = ta.selectionStart ?? 0;
+        const end = ta.selectionEnd ?? 0;
+        const value = ta.value;
+
+        const insertAtCursor = (text: string) => {
+            const next = value.slice(0, start) + text + value.slice(end);
+            setInput(next);
+            const pos = start + text.length;
+            window.requestAnimationFrame(() => {
+                ta.focus();
+                ta.setSelectionRange(pos, pos);
+            });
+        };
+
+        switch (action) {
+            case "cut": {
+                if (start === end) return;
+                try { await navigator.clipboard.writeText(value.slice(start, end)); } catch {}
+                setInput(value.slice(0, start) + value.slice(end));
+                window.requestAnimationFrame(() => {
+                    ta.focus();
+                    ta.setSelectionRange(start, start);
+                });
+                break;
+            }
+            case "copy": {
+                if (start === end) return;
+                try { await navigator.clipboard.writeText(value.slice(start, end)); } catch {}
+                break;
+            }
+            case "paste": {
+                try {
+                    const txt = await navigator.clipboard.readText();
+                    if (txt) insertAtCursor(txt);
+                } catch {}
+                break;
+            }
+            case "mention-agent": {
+                // Insert "@" at cursor — the existing input handler picks it up
+                // and opens the mention dropdown.
+                const needsSpace = start > 0 && !/\s/.test(value[start - 1] || "");
+                insertAtCursor(needsSpace ? " @" : "@");
+                break;
+            }
+            case "create-agent": {
+                navigate("/agents?create=1");
+                break;
+            }
+        }
+    }, [navigate]);
 
     const handleInputChange = (e: ChangeEvent<HTMLTextAreaElement>) => {
         const value = e.target.value;
@@ -5441,10 +5500,26 @@ export default function ChatInterface({
                                     onChange={handleInputChange}
                                     onKeyDown={handleInputKeyDown}
                                     onInput={handleTextareaInput}
+                                    onContextMenu={(e) => {
+                                        // Custom right-click menu (cut/copy/paste/mention/create)
+                                        e.preventDefault();
+                                        const ta = e.currentTarget;
+                                        const hasSelection = ta.selectionStart !== ta.selectionEnd;
+                                        setContextMenu({ x: e.clientX, y: e.clientY, hasSelection });
+                                    }}
                                     className="message-input-new"
                                     disabled={isSending || isReadOnly}
                                     rows={1}
                                 />
+                                {contextMenu && (
+                                    <ChatContextMenu
+                                        x={contextMenu.x}
+                                        y={contextMenu.y}
+                                        hasSelection={contextMenu.hasSelection}
+                                        onClose={() => setContextMenu(null)}
+                                        onAction={handleContextMenuAction}
+                                    />
+                                )}
                             </div>
 
                             {/* Bottom Controls */}

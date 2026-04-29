@@ -1,0 +1,118 @@
+/* Custom right-click context menu for the chat composer */
+
+.ccm {
+    position: fixed;
+    z-index: 9999;
+    min-width: 220px;
+    padding: 6px;
+    background: #ffffff;
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    border-radius: 12px;
+    box-shadow:
+        0 24px 48px -12px rgba(15, 23, 42, 0.18),
+        0 4px 14px -4px rgba(15, 23, 42, 0.10);
+    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    animation: ccm-pop 120ms cubic-bezier(0.22, 1, 0.36, 1);
+    transform-origin: top left;
+}
+
+@keyframes ccm-pop {
+    from { opacity: 0; transform: scale(0.96) translateY(-2px); }
+    to   { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.ccm-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 8px 12px;
+    border: none;
+    background: transparent;
+    color: #1f2937;
+    font-size: 13.5px;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+    border-radius: 8px;
+    transition: background 0.10s ease, color 0.10s ease;
+    font-family: inherit;
+    line-height: 1.2;
+}
+
+.ccm-item:hover:not(.ccm-item-disabled) {
+    background: #f3f4f6;
+    color: #0f172a;
+}
+
+.ccm-item:active:not(.ccm-item-disabled) {
+    background: #e5e7eb;
+}
+
+.ccm-item-disabled {
+    color: #9ca3af;
+    cursor: not-allowed;
+}
+
+.ccm-item-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    color: #6b7280;
+    flex-shrink: 0;
+}
+
+.ccm-item:hover:not(.ccm-item-disabled) .ccm-item-icon {
+    color: #C43A92;
+}
+
+.ccm-item-disabled .ccm-item-icon {
+    color: #d1d5db;
+}
+
+.ccm-item-label {
+    flex: 1;
+    min-width: 0;
+}
+
+.ccm-divider {
+    height: 1px;
+    margin: 4px 0;
+    background: rgba(15, 23, 42, 0.06);
+}
+
+/* Dark mode */
+[data-theme="dark"] .ccm {
+    background: #14151B;
+    border-color: rgba(255, 255, 255, 0.08);
+    box-shadow:
+        0 24px 48px -12px rgba(0, 0, 0, 0.6),
+        0 4px 14px -4px rgba(0, 0, 0, 0.4);
+}
+
+[data-theme="dark"] .ccm-item {
+    color: #DDE2EC;
+}
+
+[data-theme="dark"] .ccm-item:hover:not(.ccm-item-disabled) {
+    background: rgba(255, 255, 255, 0.06);
+    color: #ffffff;
+}
+
+[data-theme="dark"] .ccm-item:active:not(.ccm-item-disabled) {
+    background: rgba(255, 255, 255, 0.10);
+}
+
+[data-theme="dark"] .ccm-item-icon {
+    color: #94A3B8;
+}
+
+[data-theme="dark"] .ccm-item-disabled {
+    color: #4b5563;
+}
+
+[data-theme="dark"] .ccm-divider {
+    background: rgba(255, 255, 255, 0.08);
+}
