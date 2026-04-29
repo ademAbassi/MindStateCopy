@@ -83,7 +83,14 @@ services:
     image: quay.io/keycloak/keycloak:26.0
     container_name: keycloak
     restart: unless-stopped
-    command: ["start", "--import-realm"]
+    command:
+      - "start"
+      - "--import-realm"
+      # Disable theme cache so /infra/themes/mindstate/* edits show up
+      # immediately on container restart (small perf hit, fine for our scale).
+      - "--spi-theme-cache-themes=false"
+      - "--spi-theme-cache-templates=false"
+      - "--spi-theme-static-max-age=-1"
     environment:
       KC_DB: postgres
       KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
