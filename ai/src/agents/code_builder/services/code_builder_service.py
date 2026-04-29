@@ -181,16 +181,24 @@ def generate_code(req: GenerateCodeRequest) -> GenerateCodeResponse:
             {"role": "user", "content": _build_user_prompt(req)},
         ],
         temperature=0.25,
-        max_tokens=12288,
+        max_tokens=32768,
         top_p=0.9,
-        timeout=180,
+        timeout=240,
         response_format={"type": "json_object"},
     )
 
     raw = (resp.choices[0].message.content or "").strip()
+    finish_reason = getattr(resp.choices[0], "finish_reason", "unknown")
     data = _extract_json(raw)
     if not data:
-        log.error(f"[CODE_BUILDER] Model returned unparseable output: {raw[:500]}")
+        truncated = finish_reason == "length"
+        log.error(
+            f"[CODE_BUILDER] Unparseable output | finish_reason={finish_reason} | len={len(raw)} | head={raw[:300]} | tail={raw[-300:]}"
+        )
+        if truncated:
+            raise ValueError(
+                "Output was truncated before completing the JSON. Try a smaller / more focused prompt, or split the project into pieces."
+            )
         raise ValueError("LLM returned unparseable JSON")
 
     files_in = data.get("files") or []
