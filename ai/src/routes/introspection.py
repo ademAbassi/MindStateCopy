@@ -208,6 +208,16 @@ class KeycloakIntrospectionMiddleware(BaseHTTPMiddleware):
         if any(path.startswith(w) for w in WHITELIST):
             return await call_next(request)
 
+        # Profile image proxy — public on purpose: <img> tags can't carry
+        # auth headers and profile images are non-sensitive.
+        # Matches GET /ai/users/{id}/image (and ignores query strings).
+        if (
+            request.method == "GET"
+            and path.startswith("/ai/users/")
+            and path.endswith("/image")
+        ):
+            return await call_next(request)
+
         # Signed URLs (skip ABAC + auth)
         if path in SIGNED_URL_PATHS:
             conversation_id = request.query_params.get("conversation_id")
