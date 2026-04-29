@@ -64,9 +64,9 @@ COPY ./Pipfile.lock /app
 
 RUN pip install --upgrade pip setuptools wheel
 RUN pip install --no-cache-dir pipenv
-# Install numpy/pandas explicitly first — Python 3.14 + Pipfile.lock can leave
-# pandas without its numpy dep on this lock generation.
-RUN pip install --no-cache-dir "numpy>=2.0" "pandas>=2.2"
+# Install runtime deps explicitly first — the committed Pipfile.lock is
+# stale on Python 3.14 and skips packages added after the last lock run.
+RUN pip install --no-cache-dir "numpy>=2.0" "pandas>=2.2" voyageai
 RUN PIPENV_PIPFILE=/app/Pipfile pipenv install --system
 
 # -----------------------------
