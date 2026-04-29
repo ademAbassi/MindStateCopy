@@ -53,23 +53,34 @@ def get_conversation_messages(
         chat_history = get_chat_history(conversation_id)
         messages = chat_history.messages
         
-        # 4. Format messages for response (exclude system messages from UI)
+        # 4. Format messages for response (exclude system + hidden context messages)
         formatted_messages = []
         for msg in messages:
             # Skip system messages - they're for agent context only, not for display
             if msg.type == "system":
                 continue
-            
+
+            # Skip hidden messages (e.g. file-context HumanMessage that we
+            # inject for non-OpenAI providers — it carries the extracted PDF
+            # text, the user shouldn't see that in the visible thread).
+            extra = getattr(msg, "additional_kwargs", {}) or {}
+            if extra.get("hidden") or extra.get("file_context"):
+                # If it has a filename, surface it as a "file attached" marker
+                # on the next visible user message rather than dropping silently.
+                # For now we just drop — the SPA already shows the upload chip
+                # at send time, so the user visibly attached something.
+                continue
+
             # Build message object
             msg_obj = {
                 "role": msg.type,  # "human" or "ai"
                 "content": msg.content,
             }
-            
+
             # Add file metadata if present (backward compatible)
-            if hasattr(msg, "additional_kwargs") and msg.additional_kwargs.get("file"):
-                msg_obj["file"] = msg.additional_kwargs["file"]
-            
+            if extra.get("file"):
+                msg_obj["file"] = extra["file"]
+
             formatted_messages.append(msg_obj)
         
         log.info(f"[CONVERSATIONS] Retrieved {len(formatted_messages)} messages (read_only={read_only})")

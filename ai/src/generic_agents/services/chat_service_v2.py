@@ -248,13 +248,16 @@ async def handle_file_upload_to_conversation(
         chat_history = get_chat_history(conversation_id)
         # Use HumanMessage (not SystemMessage) so it survives the "system at
         # index 0 only" filter applied to the live buffer for Nebius/Qwen.
-        # The chronological position is correct: user uploads -> user asks.
+        # `hidden=True` lets the conversations API skip it when streaming
+        # history back to the SPA — the user shouldn't see the raw extracted
+        # text in their chat (ChatGPT/Claude UX), only the agent does.
         file_context_msg = HumanMessage(
             content=(
                 f"[Attached file: {file.filename}]\n\n"
                 f"```\n{extracted_text}\n```\n\n"
                 f"(Use this file content to answer my next question.)"
-            )
+            ),
+            additional_kwargs={"hidden": True, "file_context": True, "filename": file.filename},
         )
         chat_history.add_message(file_context_msg)
 
@@ -280,13 +283,13 @@ async def handle_file_upload_to_conversation(
     )
 
     chat_history = get_chat_history(conversation_id)
-    # HumanMessage so it survives the live-buffer system filter for
-    # non-OpenAI providers; harmless on OpenAI which honors any role.
+    # HumanMessage with hidden flag — see comment above for non-OpenAI branch.
     chat_history.add_message(HumanMessage(
         content=(
             f"[Attached file: {file.filename}] — uploaded to this conversation's "
             f"vector store. Use the file_search tool to answer questions about it."
-        )
+        ),
+        additional_kwargs={"hidden": True, "file_context": True, "filename": file.filename},
     ))
 
     log.info(f"[CHAT_SERVICE] File uploaded and added to conversation vector store")
