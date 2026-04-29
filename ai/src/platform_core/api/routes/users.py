@@ -27,13 +27,18 @@ USERS_IMAGES_PREFIX = "users_images"
 
 router = APIRouter(prefix="/users", tags=["Users"])
 
+_PUBLIC_AI_URL = os.getenv("PUBLIC_AI_URL", "").rstrip("/")
+
+
 def build_profile_image_url(user_id: str) -> str:
     """
     Return a backend-proxied URL for the user's profile image. The browser
     can't reach MinIO directly (internal docker hostname), so we serve the
-    bytes through this API instead.
+    bytes through this API instead. Absolute URL when PUBLIC_AI_URL is set
+    (prod), relative path otherwise (local dev with same-origin proxy).
     """
-    return f"/users/{user_id}/image"
+    path = f"/users/{user_id}/image"
+    return f"{_PUBLIC_AI_URL}{path}" if _PUBLIC_AI_URL else path
 
 
 def build_profile_image_url_from_object(object_name: str, expires: int = 3600) -> str:

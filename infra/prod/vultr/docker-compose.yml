@@ -119,6 +119,8 @@ services:
       MINIO_SECURE: "false"
       # Public-facing origins allowed for CORS (comma-separated)
       CORS_ORIGINS: "https://intelligo.mindstate.tech,https://mindstate.tech,https://ai.mindstate.tech,https://api.mindstate.tech"
+      # Used to build absolute URLs to backend-proxied resources (profile images, etc.)
+      PUBLIC_AI_URL: "https://ai.mindstate.tech/ai"
     depends_on:
       postgres:
         condition: service_healthy
