@@ -781,9 +781,9 @@ const BankAgentChat: React.FC = () => {
     const t = translations[currentLanguage as keyof typeof translations] || translations.Français;
 
     // ── Download discussion as PDF ───────────────────────────────────────
-    // Builds a clean printable HTML from the messages state (not from the
-    // live DOM, so streaming cursors / scroll state don't leak into the PDF)
-    // and renders it via html2pdf.
+    // Clones the live `.bank-messages-container` (where ReactMarkdown has
+    // already rendered headings, lists, tables, code blocks, …) and feeds
+    // it to html2pdf, so the export is faithful to what the user sees.
     const handleDownloadDiscussion = async () => {
         const realMessages = messages.filter(
             m => !(m.role === "assistant" && m.content === t.welcomeMessage)
@@ -793,90 +793,168 @@ const BankAgentChat: React.FC = () => {
             return;
         }
 
-        const escape = (s: string) =>
-            (s || "")
-                .replace(/&/g, "&amp;")
-                .replace(/</g, "&lt;")
-                .replace(/>/g, "&gt;")
-                .replace(/\n/g, "<br>");
+        const original = document.querySelector(".bank-messages-container");
+        if (!original) {
+            window.alert("Messages not found");
+            return;
+        }
 
         const userName =
             [userProfile.firstName, userProfile.lastName].filter(Boolean).join(" ") || "User";
 
         const now = new Date();
-        const dateStr = now.toLocaleDateString(
+        const locale =
             currentLanguage === "English" ? "en-US"
             : currentLanguage === "Espagnol" ? "es-ES"
             : currentLanguage === "Deutsch" ? "de-DE"
-            : "fr-FR",
-            { day: "2-digit", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }
-        );
+            : "fr-FR";
+        const dateStr = now.toLocaleDateString(locale, {
+            day: "2-digit", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit",
+        });
 
-        const messagesHtml = realMessages.map(m => {
-            const isUser = m.role === "user";
-            const label = isUser ? userName : t.agentTitle;
-            const fileLine = m.file
-                ? `<div style="font-size:11px;color:#6b7280;margin-bottom:4px;">📎 ${escape((m.file as any).name || "")}</div>`
-                : "";
-            return `
-                <div style="margin:14px 0;page-break-inside:avoid;break-inside:avoid;">
-                    <div style="font-size:11px;font-weight:700;color:${isUser ? "#0f172a" : "#C43A92"};letter-spacing:.04em;text-transform:uppercase;margin-bottom:4px;">
-                        ${escape(label)}
-                    </div>
-                    ${fileLine}
-                    <div style="font-size:13px;line-height:1.55;color:#1f2937;background:${isUser ? "#f8fafc" : "#fff7fb"};border:1px solid ${isUser ? "#e2e8f0" : "#fbcfe8"};border-radius:10px;padding:12px 14px;white-space:pre-wrap;">
-                        ${escape(m.content || "")}
-                    </div>
-                </div>
-            `;
-        }).join("");
+        // Force light mode globally during capture so html2canvas resolves
+        // CSS variables to light values (matches ChatInterface approach).
+        const htmlEl = document.documentElement;
+        const savedTheme = htmlEl.getAttribute("data-theme");
+        const savedBodyClass = document.body.className;
+        htmlEl.setAttribute("data-theme", "light");
+        document.body.classList.remove("dark");
 
+        // Load Syne for the title
+        const fontLink = document.createElement("link");
+        fontLink.href = "https://fonts.googleapis.com/css2?family=Syne:wght@700;800&display=swap";
+        fontLink.rel = "stylesheet";
+        document.head.appendChild(fontLink);
+        await new Promise(r => setTimeout(r, 400));
+
+        // Clone the messages container
+        const clone = original.cloneNode(true) as HTMLElement;
+
+        // Drop the welcome bubble (first assistant message, generic)
+        const firstWrapper = clone.querySelector(".bank-message-wrapper");
+        if (firstWrapper && realMessages.length < messages.length) {
+            firstWrapper.remove();
+        }
+
+        // Strip animations, transforms, transitions, streaming cursors, scrollbars
+        clone.querySelectorAll("*").forEach(el => {
+            const e = el as HTMLElement;
+            e.style.animation = "none";
+            e.style.transition = "none";
+            e.style.transform = "none";
+        });
+        clone.querySelectorAll(".streaming-cursor, .bank-stop-button, .bank-message-actions, button[type='button']").forEach(el => el.remove());
+
+        // Container becomes a static document
+        clone.style.height = "auto";
+        clone.style.maxHeight = "none";
+        clone.style.overflow = "visible";
+        clone.style.padding = "0";
+        clone.style.background = "#ffffff";
+        clone.style.color = "#1f2937";
+        clone.setAttribute("data-theme", "light");
+
+        // Force light backgrounds on dark-mode bubbles
+        clone.querySelectorAll<HTMLElement>(".bank-user-message-bubble, .bank-assistant-message-bubble, .bank-user-message-content, .bank-assistant-content").forEach(e => {
+            e.style.color = "#1f2937";
+        });
+
+        // Build the wrapper (cover header + messages + footer)
         const wrapper = document.createElement("div");
-        wrapper.style.padding = "24px";
+        wrapper.style.padding = "24px 28px 32px";
         wrapper.style.fontFamily = "'Inter', 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
         wrapper.style.color = "#1f2937";
         wrapper.style.background = "#ffffff";
-        wrapper.style.maxWidth = "800px";
-        wrapper.innerHTML = `
-            <div style="border-bottom:2px solid #C43A92;padding-bottom:12px;margin-bottom:18px;">
-                <div style="font-family:'Syne','Inter',sans-serif;font-weight:800;font-size:22px;letter-spacing:-.5px;color:#0f172a;">
-                    ${escape(t.agentTitle)}
-                </div>
-                <div style="font-size:11.5px;color:#64748b;margin-top:4px;">
-                    ${escape(dateStr)} · ${realMessages.length} message${realMessages.length > 1 ? "s" : ""}
-                </div>
+        wrapper.style.maxWidth = "820px";
+        wrapper.style.boxSizing = "border-box";
+
+        const header = document.createElement("div");
+        header.style.borderBottom = "2px solid #C43A92";
+        header.style.paddingBottom = "12px";
+        header.style.marginBottom = "20px";
+        header.style.pageBreakInside = "avoid";
+        header.innerHTML = `
+            <div style="font-family:'Syne','Inter',sans-serif;font-weight:800;font-size:22px;letter-spacing:-.5px;color:#0f172a;">
+                ${t.agentTitle}
             </div>
-            ${messagesHtml}
-            <div style="margin-top:24px;padding-top:10px;border-top:1px solid #e5e7eb;text-align:center;font-size:10px;color:#9ca3af;">
-                © ${now.getFullYear()} MindState AI — Intelligo! The Agentic AI Platform
+            <div style="font-size:11.5px;color:#64748b;margin-top:6px;">
+                ${dateStr} · ${realMessages.length} message${realMessages.length > 1 ? "s" : ""} · ${userName}
             </div>
         `;
+        wrapper.appendChild(header);
+        wrapper.appendChild(clone);
 
-        // Render off-screen so html2canvas can capture it
+        const footer = document.createElement("div");
+        footer.style.marginTop = "28px";
+        footer.style.paddingTop = "10px";
+        footer.style.borderTop = "1px solid #e5e7eb";
+        footer.style.textAlign = "center";
+        footer.style.fontSize = "10px";
+        footer.style.color = "#9ca3af";
+        footer.style.pageBreakInside = "avoid";
+        footer.textContent = `© ${now.getFullYear()} MindState AI — Intelligo! The Agentic AI Platform`;
+        wrapper.appendChild(footer);
+
+        // Render off-screen
         const off = document.createElement("div");
         off.style.position = "fixed";
         off.style.left = "-99999px";
         off.style.top = "0";
+        off.style.background = "#ffffff";
         off.appendChild(wrapper);
         document.body.appendChild(off);
 
         try {
-            await html2pdf()
-                .set({
-                    margin: [12, 12, 16, 12],
-                    filename: `${t.downloadFilename}-${(conversationId || "session").slice(0, 8)}.pdf`,
-                    image: { type: "jpeg", quality: 0.95 },
-                    html2canvas: { scale: 2, useCORS: true, backgroundColor: "#ffffff" },
-                    jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
-                    pagebreak: { mode: ["css", "legacy"], avoid: ["div"] },
-                })
-                .from(wrapper)
-                .save();
+            const opt: any = {
+                margin: [14, 12, 18, 12],
+                filename: `${t.downloadFilename}-${(conversationId || "session").slice(0, 8)}.pdf`,
+                image: { type: "jpeg", quality: 0.98 },
+                html2canvas: {
+                    scale: 2,
+                    useCORS: true,
+                    logging: false,
+                    backgroundColor: "#ffffff",
+                    windowWidth: 900,
+                },
+                jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
+                pagebreak: {
+                    mode: ["css", "legacy"],
+                    avoid: [
+                        ".bank-message-wrapper",
+                        ".bank-message-content",
+                        ".bank-user-message-bubble",
+                        ".bank-assistant-message-bubble",
+                        "table", "tr",
+                        "pre", "code",
+                        "img", "svg",
+                        "h1", "h2", "h3", "h4", "li",
+                    ],
+                },
+            };
+
+            const worker = html2pdf().set(opt).from(wrapper);
+            await worker.toPdf().get("pdf").then((pdf: any) => {
+                const totalPages = pdf.internal.getNumberOfPages();
+                const pageWidth = pdf.internal.pageSize.getWidth();
+                const pageHeight = pdf.internal.pageSize.getHeight();
+                for (let i = 1; i <= totalPages; i++) {
+                    pdf.setPage(i);
+                    pdf.setFontSize(9);
+                    pdf.setTextColor(156, 163, 175);
+                    pdf.text(`${i} / ${totalPages}`, pageWidth / 2, pageHeight - 8, { align: "center" });
+                    pdf.setFontSize(8);
+                    pdf.text("Intelligo! by MindState AI", 12, pageHeight - 8);
+                }
+            }).save();
         } catch (err) {
             console.error("[BankChat] PDF generation failed", err);
             window.alert("PDF generation failed");
         } finally {
             document.body.removeChild(off);
+            fontLink.remove();
+            if (savedTheme) htmlEl.setAttribute("data-theme", savedTheme);
+            else htmlEl.removeAttribute("data-theme");
+            document.body.className = savedBodyClass;
         }
     };
 
