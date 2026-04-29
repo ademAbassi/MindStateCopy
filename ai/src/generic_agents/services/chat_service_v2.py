@@ -246,15 +246,17 @@ async def handle_file_upload_to_conversation(
         log.info(f"[CHAT_SERVICE] Extracted {len(extracted_text)} chars from {file.filename} for non-OpenAI model")
 
         chat_history = get_chat_history(conversation_id)
-        system_message = SystemMessage(
+        # Use HumanMessage (not SystemMessage) so it survives the "system at
+        # index 0 only" filter applied to the live buffer for Nebius/Qwen.
+        # The chronological position is correct: user uploads -> user asks.
+        file_context_msg = HumanMessage(
             content=(
-                f"[SYSTEM] The user uploaded file '{file.filename}'. "
-                f"Here is its content:\n\n"
+                f"[Attached file: {file.filename}]\n\n"
                 f"```\n{extracted_text}\n```\n\n"
-                f"Use this content to answer the user's questions about the file."
+                f"(Use this file content to answer my next question.)"
             )
         )
-        chat_history.add_message(system_message)
+        chat_history.add_message(file_context_msg)
 
         return {
             "filename": file.filename,
@@ -278,11 +280,14 @@ async def handle_file_upload_to_conversation(
     )
 
     chat_history = get_chat_history(conversation_id)
-    system_message = SystemMessage(
-        content=f"[SYSTEM] File '{file.filename}' has been uploaded and is now available for search. "
-                f"Use the file_search tool to answer questions about this document."
-    )
-    chat_history.add_message(system_message)
+    # HumanMessage so it survives the live-buffer system filter for
+    # non-OpenAI providers; harmless on OpenAI which honors any role.
+    chat_history.add_message(HumanMessage(
+        content=(
+            f"[Attached file: {file.filename}] — uploaded to this conversation's "
+            f"vector store. Use the file_search tool to answer questions about it."
+        )
+    ))
 
     log.info(f"[CHAT_SERVICE] File uploaded and added to conversation vector store")
 
