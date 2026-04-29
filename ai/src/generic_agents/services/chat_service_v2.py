@@ -361,6 +361,7 @@ async def create_agent_instance(
     if conversation and conversation.user_id:
         try:
             from ai.src.platform_core.db.models import UserProfileModel
+            from ..tools.microsoft_graph_tools import set_graph_user_context
             profile = db.query(UserProfileModel).filter(
                 UserProfileModel.user_id == conversation.user_id
             ).first()
@@ -368,7 +369,12 @@ async def create_agent_instance(
                 enable_outlook_mcp = True
                 enable_teams_mcp = True
                 enable_sharepoint_mcp = True
-                log.info(f"[CHAT_SERVICE] Auto-enabled M365 MCPs (user has connected 365)")
+                # Bind the user_id into a contextvar so the Graph tools
+                # know whose delegated token to use when invoked.
+                set_graph_user_context(conversation.user_id)
+                log.info(f"[CHAT_SERVICE] Auto-enabled M365 tools (user {conversation.user_id} has connected 365)")
+            else:
+                set_graph_user_context(None)
         except Exception as e:
             log.warning(f"[CHAT_SERVICE] Could not check M365 connection: {e}")
     

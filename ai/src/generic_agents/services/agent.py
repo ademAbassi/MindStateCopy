@@ -61,32 +61,14 @@ async def create_generic_agent(
             tools.extend(mcp_tools)
             log.info(f"[AGENT] Added {len(mcp_tools)} GitHub MCP tools")
 
-    # Add Outlook MCP tools if enabled
-    if enable_outlook_mcp and conversation_id:
-        from ..tools.outlook_mcp import get_outlook_mcp_tools_async
-        log.info(f"[AGENT] Loading Outlook MCP tools for conversation: {conversation_id}")
-        outlook_mcp_tools = await get_outlook_mcp_tools_async(conversation_id)
-        if outlook_mcp_tools:
-            tools.extend(outlook_mcp_tools)
-            log.info(f"[AGENT] Added {len(outlook_mcp_tools)} Outlook MCP tools")
-
-    # Add Teams MCP tools if enabled
-    if enable_teams_mcp and conversation_id:
-        from ..tools.teams_mcp import get_teams_mcp_tools_async
-        log.info(f"[AGENT] Loading Teams MCP tools for conversation: {conversation_id}")
-        teams_mcp_tools = await get_teams_mcp_tools_async(conversation_id)
-        if teams_mcp_tools:
-            tools.extend(teams_mcp_tools)
-            log.info(f"[AGENT] Added {len(teams_mcp_tools)} Teams MCP tools")
-
-    # Add SharePoint MCP tools if enabled
-    if enable_sharepoint_mcp and conversation_id:
-        from ..tools.sharepoint_mcp import get_sharepoint_mcp_tools_async
-        log.info(f"[AGENT] Loading SharePoint MCP tools for conversation: {conversation_id}")
-        sharepoint_mcp_tools = await get_sharepoint_mcp_tools_async(conversation_id)
-        if sharepoint_mcp_tools:
-            tools.extend(sharepoint_mcp_tools)
-            log.info(f"[AGENT] Added {len(sharepoint_mcp_tools)} SharePoint MCP tools")
+    # Microsoft 365 tools — native LangChain tools that hit Graph directly
+    # using the user's delegated access_token (auto-refreshed). Replaces
+    # the broken stdio MCP loaders that depended on a non-existent npm
+    # package and used app-level credentials.
+    if (enable_outlook_mcp or enable_teams_mcp or enable_sharepoint_mcp):
+        from ..tools.microsoft_graph_tools import MICROSOFT_GRAPH_TOOLS
+        tools.extend(MICROSOFT_GRAPH_TOOLS)
+        log.info(f"[AGENT] Added {len(MICROSOFT_GRAPH_TOOLS)} Microsoft Graph tools (Outlook/Teams/SharePoint)")
 
     # Web search works with all providers
     if enable_web_search:
