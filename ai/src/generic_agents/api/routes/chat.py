@@ -5,13 +5,17 @@ from fastapi import APIRouter, BackgroundTasks, Depends, File, UploadFile, Form,
 from fastapi.responses import StreamingResponse
 from sqlalchemy import func
 from sqlalchemy.orm import Session
-from typing import Optional
+from typing import List, Optional
 
 from ...db.models import Conversation
 from ...services import agent_service, chat_service_v2
 from ...services.summarizer import maybe_summarize_conversation
 from ...services.llm_factory import is_claude_model, is_grok_model, is_nebius_model
-from ...services.team_context import build_team_prompt, resolve_team_root_agent_id
+from ...services.team_context import (
+    build_team_prompt,
+    resolve_team_root_agent_id,
+    build_multi_agent_prompt,
+)
 from ...tools.email_tool import set_sender_context
 from ...utils.logger import log
 
@@ -109,6 +113,7 @@ async def start_chat(
     enable_teams_mcp: Optional[bool] = Form(False),
     enable_sharepoint_mcp: Optional[bool] = Form(False),
     team_id: Optional[int] = Form(None),
+    extra_agent_ids: Optional[List[int]] = Form(None),
     streaming: Optional[bool] = Form(True),
     skip_suggestions: Optional[bool] = Form(False),
     background_tasks: BackgroundTasks = None,
@@ -147,7 +152,12 @@ async def start_chat(
 
         # 2b. Ensure agent exists
         agent = agent_service.ensure_agent(db, agent_id, workspace.id, user_id)
-        log.info(f"[CHAT] Using agent: {agent.id}")
+        bp_preview = (agent.base_prompt or "")[:200].replace("\n", " ⏎ ")
+        log.info(
+            f"[CHAT] Using agent: id={agent.id} name={agent.name!r} "
+            f"base_prompt_len={len(agent.base_prompt or '')} "
+            f"base_prompt_preview={bp_preview!r}"
+        )
 
         # 2c. Augment the agent's base_prompt with the team context (in-memory only).
         if team_prompt:
@@ -155,6 +165,21 @@ async def start_chat(
                 agent.base_prompt = (agent.base_prompt or "") + team_prompt
             except Exception:
                 pass  # transient mutation; not persisted to DB
+
+        # 2d. Multi-agent ad-hoc tagging: when several @AgentName are mentioned
+        # in the same turn (and no team is explicitly tagged), give the LLM a
+        # short context block describing the other tagged specialists.
+        if not team_id and extra_agent_ids:
+            multi_prompt = build_multi_agent_prompt(db, int(agent.id), extra_agent_ids)
+            if multi_prompt:
+                try:
+                    agent.base_prompt = (agent.base_prompt or "") + multi_prompt
+                    log.info(
+                        f"[CHAT] Multi-agent ad-hoc context added "
+                        f"(primary={agent.id}, extras={extra_agent_ids})"
+                    )
+                except Exception:
+                    pass
         
         # 3. Create new conversation
         conversation = Conversation(
@@ -286,6 +311,7 @@ async def continue_chat(
     enable_teams_mcp: Optional[bool] = Form(False),
     enable_sharepoint_mcp: Optional[bool] = Form(False),
     team_id: Optional[int] = Form(None),
+    extra_agent_ids: Optional[List[int]] = Form(None),
     streaming: Optional[bool] = Form(True),
     skip_suggestions: Optional[bool] = Form(False),
     background_tasks: BackgroundTasks = None,
@@ -371,12 +397,32 @@ async def continue_chat(
             db.commit()
             db.refresh(conversation)
 
+        bp_preview = (agent.base_prompt or "")[:200].replace("\n", " ⏎ ")
+        log.info(
+            f"[CHAT] Continue agent: id={agent.id} name={agent.name!r} "
+            f"base_prompt_len={len(agent.base_prompt or '')} "
+            f"base_prompt_preview={bp_preview!r}"
+        )
+
         if team_prompt:
             try:
                 agent.base_prompt = (agent.base_prompt or "") + team_prompt
             except Exception:
                 pass
-        
+
+        # Multi-agent ad-hoc tagging on continue (mirrors start_chat).
+        if not team_id and extra_agent_ids:
+            multi_prompt = build_multi_agent_prompt(db, int(agent.id), extra_agent_ids)
+            if multi_prompt:
+                try:
+                    agent.base_prompt = (agent.base_prompt or "") + multi_prompt
+                    log.info(
+                        f"[CHAT] Multi-agent ad-hoc context added on continue "
+                        f"(primary={agent.id}, extras={extra_agent_ids})"
+                    )
+                except Exception:
+                    pass
+
         # 4. Handle file upload (if provided)
         file_metadata = None
         non_openai = is_claude_model(model) or is_grok_model(model) or is_nebius_model(model)

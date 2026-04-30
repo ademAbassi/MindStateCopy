@@ -3810,36 +3810,43 @@ export default function ChatInterface({
         setShowAgentDropdown(false);
         inputRef.current?.focus();
     };
-    // updated selectAgent: ensures only one selection and removes any previous mention
+    // selectAgent: inserts the literal "@AgentName " into the textarea at the
+    // position the user typed "@". The previous chip-only mode hid the tag in
+    // a pinned chip above the input — now the tag lives in the input itself
+    // so the user can also tag several agents (just type "@" again to add
+    // another one). The "selectedAgent" state is kept in sync purely as a
+    // convenience pointer to the most-recently-picked agent; the source of
+    // truth for what's actually tagged is the input text itself, parsed at
+    // send time (see parseTaggedAgentIds).
     const selectAgent = (agent: Agent) => {
         const rawName = agent.name || `Agent ${agent.id}`;
         // Normalize: remove any leading @ in the agent name (defensive)
         const agentName = rawName.replace(/^@+/, '').trim();
 
-        // Remove any previously inserted agent mention (if exists)
-        if (selectedAgent) {
-            const prevName = getAgentNameById(selectedAgent) || `Agent ${selectedAgent}`;
-            const prevPattern = new RegExp(`@${escapeRegExp(prevName)}\\s?`, 'g');
-            setInput(prev => prev.replace(prevPattern, ''));
-        }
-
-        // Insert mention where user typed '@' (mentionStartIndex), otherwise append at end
+        // Replace the "@search..." the user typed with "@AgentName ".
+        // If we don't know the start index (e.g. selected from a UI list
+        // without typing @), append at the end with a leading space.
         setInput(prev => {
+            const insertion = `@${agentName} `;
             if (mentionStartIndex >= 0) {
-                const before = prev.slice(0, mentionStartIndex); // up to the '@'
-                const after = prev.slice(mentionStartIndex + (mentionSearch.length + 1)); // after '@search'
-                // Insert exactly one '@' + name + space
-                return `${before} ${after}`.replace(/\s{2,}/g, ' ').trimStart();
+                const before = prev.slice(0, mentionStartIndex);
+                const after = prev.slice(mentionStartIndex + (mentionSearch.length + 1));
+                return (before + insertion + after).replace(/[ \t]{2,}/g, ' ');
             }
-            // fallback append at the end
-            return `${prev.trimEnd()} `.trimStart();
+            const sep = prev && !prev.endsWith(' ') ? ' ' : '';
+            return prev + sep + insertion;
         });
 
         setSelectedAgent(String(agent.id));
         setShowAgentDropdown(false);
         setMentionSearch('');
-        // keep focus on input
-        inputRef.current?.focus();
+        setMentionStartIndex(-1);
+        // Place caret right after the inserted mention so the user can keep typing.
+        window.requestAnimationFrame(() => {
+            const ta = inputRef.current;
+            if (!ta) return;
+            ta.focus();
+        });
     };
 
     const getLockedAgentMention = () => {
@@ -4051,18 +4058,52 @@ export default function ChatInterface({
             return;
         }
 
-        // Detect team mention: selectedAgent looks like "team-123".
-        // When a team is tagged, the backend resolves the root agent from
-        // team_id and augments its prompt with the team description, so we
-        // can pass any placeholder for the path agent_id — backend ignores it.
-        let teamIdToSend: number | null = null;
-        let agentIdToUse = String(selectedAgent || "0");
-        if (selectedAgent && String(selectedAgent).startsWith("team-")) {
-            const parsed = parseInt(String(selectedAgent).slice(5), 10);
-            if (!Number.isNaN(parsed)) {
-                teamIdToSend = parsed;
-                agentIdToUse = "1"; // placeholder — backend uses team's root agent
+        // Parse @mentions out of the input text. The source of truth for
+        // tagging is now the textarea itself: every "@AgentName" matched
+        // against the agents list becomes a tag. This natively supports
+        // multi-agent ("@A1 plan, @A2 code, @A3 review") and team mentions.
+        // Order is preserved so the first mention drives the path agent_id;
+        // any extras are forwarded as `extra_agent_ids` to the backend.
+        const taggedIds: string[] = (() => {
+            const out: string[] = [];
+            for (const a of agents) {
+                const name = (a.name || "").trim();
+                if (!name) continue;
+                const re = new RegExp(`@${escapeRegExp(name)}(?![\\w-])`, "g");
+                if (re.test(textToSend)) out.push(String(a.id));
             }
+            // Fallback: if user picked an agent from the dropdown but the
+            // mention parsing didn't catch it (e.g. unicode quirks), still
+            // honor the explicit selection.
+            if (selectedAgent && !out.includes(String(selectedAgent))) {
+                out.unshift(String(selectedAgent));
+            }
+            return out;
+        })();
+
+        // Detect team mention: any tagged id looking like "team-123".
+        let teamIdToSend: number | null = null;
+        let primaryTagId: string | null = null;
+        const extraAgentIds: number[] = [];
+        for (const id of taggedIds) {
+            if (id.startsWith("team-")) {
+                if (teamIdToSend == null) {
+                    const parsed = parseInt(id.slice(5), 10);
+                    if (!Number.isNaN(parsed)) teamIdToSend = parsed;
+                }
+                continue;
+            }
+            const numeric = parseInt(id, 10);
+            if (Number.isNaN(numeric)) continue; // skip static-* placeholder ids
+            if (primaryTagId == null) primaryTagId = String(numeric);
+            else extraAgentIds.push(numeric);
+        }
+
+        let agentIdToUse: string;
+        if (teamIdToSend != null) {
+            agentIdToUse = "1"; // placeholder — backend uses team's root agent
+        } else {
+            agentIdToUse = primaryTagId ?? "0";
         }
 
         // NEW: workspace can be null/empty → backend auto-creates workspace
@@ -4190,6 +4231,7 @@ export default function ChatInterface({
                     setPendingSuggestionFile(fileToSend);
                 },
                 teamIdToSend,  // Pass tagged team id so backend can load team context
+                extraAgentIds,  // Additional @-tagged agents (multi-tag)
             );
 
             // If tool suggestions were returned, don't process as a normal response
@@ -5478,28 +5520,9 @@ export default function ChatInterface({
                                     </div>
                                 )}
 
-                                {selectedAgent && (
-                                    <div className="selected-agent-chip">
-                                        <span className="agent-avatar-chip">
-                                            {(getAgentNameById(selectedAgent) || 'A')[0].toUpperCase()}
-                                        </span>
-
-                                        <span className="agent-name-chip">
-                                            {getAgentNameById(selectedAgent)}
-                                        </span>
-
-                                        {/* X is always shown so the user can swap the
-                                            active agent / team mid-conversation. */}
-                                        <button
-                                            type="button"
-                                            className="agent-remove-btn"
-                                            onClick={removeSelectedAgent}
-                                            aria-label={t.removeAgentAria}
-                                        >
-                                            <FaTimes />
-                                        </button>
-                                    </div>
-                                )}
+                                {/* The selected agent is now rendered inline in the
+                                    textarea as "@AgentName" (see selectAgent). No
+                                    pinned chip above the input. */}
 
                                 <textarea
                                     ref={inputRef}

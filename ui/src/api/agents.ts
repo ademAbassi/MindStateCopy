@@ -76,6 +76,7 @@ export async function sendMessage(
     skipSuggestions?: boolean,
     onToolSuggestion?: (suggestion: ToolSuggestion) => void,
     teamId?: number | null,
+    extraAgentIds?: number[],
 ) {
     const form = new FormData();
 
@@ -96,6 +97,13 @@ export async function sendMessage(
     form.append("skip_suggestions", String(skipSuggestions ?? false));
     if (teamId != null) {
         form.append("team_id", String(teamId));
+    }
+    // Multi-tag: send each extra agent id under the same key so FastAPI
+    // collects them as `List[int]` (extra_agent_ids: int = Form(...)).
+    if (extraAgentIds && extraAgentIds.length > 0) {
+        for (const id of extraAgentIds) {
+            form.append("extra_agent_ids", String(id));
+        }
     }
 
     if (workspaceId) {

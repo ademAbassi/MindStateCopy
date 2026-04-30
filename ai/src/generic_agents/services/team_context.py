@@ -39,6 +39,60 @@ def resolve_team_root_agent_id(db: Session, team_id: int) -> Optional[int]:
     return members[0].agent_id if members else None
 
 
+def build_multi_agent_prompt(
+    db: Session,
+    primary_agent_id: int,
+    extra_agent_ids: list[int],
+) -> Optional[str]:
+    """
+    Build a prompt fragment describing a set of ad-hoc tagged agents.
+    Used when the user mentions several @AgentName in the same chat
+    composer turn — the primary agent acts as coordinator, and the
+    others are listed as specialists it can delegate to mentally.
+    Returns None if there's nothing to add (no extras).
+    """
+    extra_agent_ids = [int(i) for i in extra_agent_ids if i and int(i) != int(primary_agent_id)]
+    if not extra_agent_ids:
+        return None
+
+    primary = db.get(AgentModel, int(primary_agent_id))
+    extras = []
+    for aid in extra_agent_ids:
+        a = db.get(AgentModel, aid)
+        if a:
+            extras.append(a)
+    if not extras:
+        return None
+
+    lines: list[str] = []
+    lines.append("\n\n## Multi-Agent Context (ad-hoc)")
+    lines.append(
+        "The user tagged several agents in this turn. You are the primary "
+        "agent and act as coordinator. The other tagged specialists are "
+        "listed below — when relevant, describe their specialties to the "
+        "user, delegate sub-tasks mentally, or combine their expertise to "
+        "give a coherent, multi-perspective answer."
+    )
+    if primary:
+        prim_desc = (primary.description or "").strip() or (
+            (primary.base_prompt or "").strip()[:200] or "(no description)"
+        )
+        lines.append(f"\n**You — {primary.name}** (coordinator)\n  {prim_desc[:400]}")
+
+    lines.append("\nOther tagged specialists:")
+    for i, a in enumerate(extras, 1):
+        desc = (a.description or "").strip()
+        if not desc:
+            desc = (a.base_prompt or "").strip()[:200] or "(no description)"
+        lines.append(f"{i}. **{a.name}**\n   {desc[:400]}")
+
+    lines.append(
+        "\nWhen the user asks what you/this group can do, summarize each "
+        "specialist's expertise in one sentence."
+    )
+    return "\n".join(lines)
+
+
 def build_team_prompt(db: Session, team_id: int) -> Tuple[Optional[str], Optional[int]]:
     """
     Returns (prompt_fragment, root_agent_id).
