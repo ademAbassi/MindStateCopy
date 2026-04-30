@@ -217,15 +217,12 @@
 }
 
 /* ================================================
-   SECTION PROFIL EN BAS (comme Claude)
+   PROFIL UTILISATEUR
    ================================================ */
 .profile-section {
     position: relative;
     width: 100%;
-    margin-top: auto;
-    margin-bottom: 0;
-    padding-top: 12px;
-    border-top: 1px solid var(--border-color);
+    margin-bottom: 4px;
 }
 
 .user-profile-container {
@@ -247,12 +244,6 @@
 .user-profile-container:hover {
     background: var(--hover-bg);
     border-color: var(--primary-purple);
-}
-
-.sidebar.collapsed .profile-section {
-    margin-top: auto;
-    padding-top: 12px;
-    border-top: 1px solid var(--border-color);
 }
 
 .sidebar.collapsed .user-profile-container {
@@ -288,7 +279,6 @@
     flex-shrink: 0;
     transition: border-color var(--sidebar-duration) var(--sidebar-easing),
     background var(--sidebar-duration) var(--sidebar-easing);
-    overflow: hidden;
 }
 
 .sidebar.collapsed .user-avatar {
@@ -307,17 +297,6 @@
 
 .sidebar.collapsed .user-avatar .avatar-text {
     display: flex;
-}
-
-.avatar-image-sidebar {
-    width: 100%;
-    height: 100%;
-    border-radius: 50%;
-    object-fit: cover;
-    position: absolute;
-    top: 0;
-    left: 0;
-    background-color: white;
 }
 
 /* ================================================
@@ -577,7 +556,7 @@
 .sidebar-nav {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 4px;                    /* ← augmenté de 2px à 4px */
     width: 100%;
     align-items: stretch;
     margin-top: 0;
@@ -600,7 +579,7 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 10px 12px;
+    padding: 10px 12px;          /* ← augmenté de 6px 8px à 10px 12px */
     color: var(--text-secondary);
     text-decoration: none;
     font-size: 14px;
@@ -674,7 +653,7 @@
 .sidebar-link.active {
     display: flex;
     width: 100%;
-    padding: 10px 12px;
+    padding: 10px 12px;          /* ← cohérent avec le padding normal */
     align-items: center;
     gap: 8px;
     border-radius: 10px;
@@ -971,6 +950,29 @@ html {
 }
 
 /* ================================================
+   AVATAR AVEC IMAGE
+   ================================================ */
+.avatar-image-sidebar {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+    position: absolute;
+    top: 0;
+    left: 0;
+    background-color: white;
+}
+
+.sidebar.collapsed .user-avatar:not(:has(.avatar-image-sidebar)) {
+    background: var(--avatar-bg) !important;
+    border: 1px solid transparent;
+}
+
+.sidebar.collapsed .user-avatar .avatar-text {
+    display: flex;
+}
+
+/* ================================================
    DARK MODE OVERRIDES
    ================================================ */
 [data-theme="dark"] .sidebar-logo-container {
@@ -1159,4 +1161,147 @@ html {
     justify-content: center;
     gap: 8px;
     width: 100%;
-    padding: 10
+    padding: 10px 14px;
+    background: var(--button-purple);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    font-family: 'Inter', sans-serif;
+    cursor: pointer;
+    transition: background 0.2s ease, transform 0.1s ease;
+    flex-shrink: 0;
+}
+
+.conversation-panel__new-btn:hover {
+    background: #6818A8;
+    transform: translateY(-1px);
+}
+
+/* Status / Error / Empty */
+.conversation-panel__status,
+.conversation-panel__empty {
+    color: var(--text-muted);
+    font-size: 12px;
+    text-align: center;
+    padding: 8px;
+}
+
+.conversation-panel__error {
+    color: #ff4d4f;
+    font-size: 12px;
+    text-align: center;
+    padding: 8px;
+}
+
+/* List container */
+.conversation-panel__list {
+    flex: 1;
+    overflow-y: auto;
+    min-height: 0;
+    padding-right: 2px;
+}
+
+.conversation-panel__list::-webkit-scrollbar {
+    width: 4px;
+}
+
+.conversation-panel__list::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.conversation-panel__list::-webkit-scrollbar-thumb {
+    background: var(--Foundation-Black-black-5);
+    border-radius: 2px;
+}
+
+/* Groups */
+.conversation-panel__groups {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.conversation-panel__group {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.conversation-panel__group-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 8px;
+    cursor: pointer;
+    border-radius: 6px;
+    transition: background 0.15s ease;
+}
+
+.conversation-panel__group-header:hover {
+    background: var(--hover-bg);
+}
+
+.conversation-panel__group-title {
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    font-family: 'Inter', sans-serif;
+}
+
+.conversation-panel__group-toggle {
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    color: var(--text-muted);
+}
+
+.conversation-panel__group-items {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+}
+
+.conversation-panel .conversation-history__item {
+    padding: 8px;
+    border-radius: 8px;
+    font-size: 13px;
+}
+
+.conversation-panel .conversation-history__item-title {
+    font-size: 13px;
+}
+
+/* Responsive: conversation panel in mobile drawer */
+@media (max-width: 768px) {
+    .sidebar.sidebar--conversations {
+        width: 280px !important;
+        min-width: 280px !important;
+    }
+}
+
+/* ================================================
+   LIGHT MODE: transparent sidebar elements
+   (blend with beige sidebar background)
+   ================================================ */
+html:not([data-theme="dark"]) .user-profile-container,
+html:not([data-theme="dark"]) .sidebar-link.active,
+html:not([data-theme="dark"]) .sidebar-collapse-toggle,
+html:not([data-theme="dark"]) .conversation-panel__search {
+    background: transparent !important;
+}
+
+html:not([data-theme="dark"]) .sidebar-link.active {
+    border: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+html:not([data-theme="dark"]) .user-profile-container:hover,
+html:not([data-theme="dark"]) .sidebar-collapse-toggle:hover {
+    background: rgba(0, 0, 0, 0.04) !important;
+}
