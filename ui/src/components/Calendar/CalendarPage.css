@@ -72,8 +72,7 @@
     /* Version transparente - seule la couleur du texte reste visible */
     color: rgba(100, 116, 139, 0.85);
 }
-
-.cal-subtitle::before {
+ {
     content: "";
     font-size: 0px;
     opacity: 0;
