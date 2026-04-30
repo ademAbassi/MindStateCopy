@@ -1296,20 +1296,27 @@ html[data-design-mode="legacy"][data-theme="dark"] .message-input-new.chat-input
     caret-color: #e5e7eb;
 }
 
+/* CRITICAL: the pill MUST NOT change the rendered width/height of the
+   characters it wraps — otherwise the mirror text drifts away from the
+   real <textarea> metrics and the caret lands in the wrong place after
+   the mention. So: no padding, no margin, no font-weight change, no
+   letter-spacing change. The mention is identified purely by color +
+   a subtle background tint that snaps to the glyph box. */
 .chat-mention-pill {
     display: inline;
-    padding: 1px 6px;
-    margin: 0 1px;
-    border-radius: 6px;
-    background: linear-gradient(100deg, rgba(245, 130, 46, 0.16) 0%, rgba(239, 77, 122, 0.16) 50%, rgba(196, 58, 146, 0.18) 100%);
+    padding: 0;
+    margin: 0;
+    border-radius: 4px;
+    background: linear-gradient(100deg, rgba(245, 130, 46, 0.18) 0%, rgba(239, 77, 122, 0.18) 50%, rgba(196, 58, 146, 0.22) 100%);
     color: #C43A92;
-    font-weight: 600;
+    font-weight: inherit;
+    letter-spacing: inherit;
     box-decoration-break: clone;
     -webkit-box-decoration-break: clone;
 }
 
 [data-theme="dark"] .chat-mention-pill {
-    background: linear-gradient(100deg, rgba(245, 130, 46, 0.22) 0%, rgba(239, 77, 122, 0.22) 50%, rgba(196, 58, 146, 0.28) 100%);
+    background: linear-gradient(100deg, rgba(245, 130, 46, 0.24) 0%, rgba(239, 77, 122, 0.26) 50%, rgba(196, 58, 146, 0.32) 100%);
     color: #F8A8D5;
 }
 
