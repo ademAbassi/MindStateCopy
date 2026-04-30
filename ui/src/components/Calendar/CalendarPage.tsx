@@ -31,7 +31,7 @@ const getLang = () => localStorage.getItem("selectedLanguage") || "Français";
 const T = {
     Français: {
         title: "Calendrier",
-        subtitle: "SSynchronisation active avec Microsoft 365",
+        subtitle: "Synchronisation active avec Microsoft 365",
         today: "Aujourd'hui",
         refresh: "Rafraîchir",
         connect: "Connecter Microsoft 365",
