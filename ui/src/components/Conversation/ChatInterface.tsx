@@ -2828,6 +2828,63 @@ export default function ChatInterface({
     const [newContactEmail, setNewContactEmail] = useState("");
     const [mentionStartIndex, setMentionStartIndex] = useState(-1);
 
+    // Animated placeholder — rotates through evocative prompts when the
+    // composer is empty so a fresh conversation feels alive instead of
+    // staring at a blank box. Suggestions are localized to the active
+    // language; adding a new translation only needs a new entry below.
+    const ANIMATED_PLACEHOLDER_SUGGESTIONS: Record<string, string[]> = {
+        Français: [
+            "Posez votre question…",
+            "Que souhaitez-vous explorer aujourd'hui ?",
+            "Mentionnez un agent avec @ pour démarrer…",
+            "Une idée, un défi, un projet ?",
+            "Demandez-moi n'importe quoi.",
+            "Décrivez votre besoin en une phrase…",
+            "Que puis-je faire pour vous ?",
+            "Lancez une mission à votre agent…",
+        ],
+        English: [
+            "Ask anything…",
+            "What would you like to explore today?",
+            "Mention an agent with @ to get started…",
+            "An idea, a challenge, a project?",
+            "Describe your need in one sentence…",
+            "How can I help you?",
+            "Brief your agent with a mission…",
+            "Type to begin — your assistants are ready.",
+        ],
+        Español: [
+            "Pregunta lo que quieras…",
+            "¿Qué te gustaría explorar hoy?",
+            "Menciona un agente con @ para empezar…",
+            "¿Una idea, un reto, un proyecto?",
+            "Describe tu necesidad en una frase…",
+            "¿En qué puedo ayudarte?",
+            "Asigna una misión a tu agente…",
+        ],
+        Deutsch: [
+            "Frag, was du willst…",
+            "Was möchtest du heute erkunden?",
+            "Erwähne einen Agenten mit @, um zu starten…",
+            "Eine Idee, eine Herausforderung, ein Projekt?",
+            "Beschreibe dein Anliegen in einem Satz…",
+            "Wie kann ich dir helfen?",
+            "Beauftrage deinen Agenten…",
+        ],
+    };
+    const [placeholderIdx, setPlaceholderIdx] = useState(0);
+
+    useEffect(() => {
+        // Pause the rotation while the user is typing or while there's any
+        // pending content — the placeholder is invisible anyway and we don't
+        // want to burn timers needlessly.
+        if (input && input.length > 0) return;
+        const id = setInterval(() => {
+            setPlaceholderIdx(i => i + 1);
+        }, 3500);
+        return () => clearInterval(id);
+    }, [input]);
+
     const messagesEndRef = useRef<HTMLDivElement | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -5584,14 +5641,29 @@ export default function ChatInterface({
                                             the same trailing-space layout as the textarea. */}
                                         {"​"}
                                     </div>
+                                    {/* Rotating animated placeholder — only when empty
+                                        and not in a read-only conversation. Each
+                                        suggestion fades+slides in/out via CSS keyed by
+                                        placeholderIdx so React remounts the node. */}
+                                    {!isReadOnly && (!input || input.length === 0) && (() => {
+                                        const list = ANIMATED_PLACEHOLDER_SUGGESTIONS[currentLanguage] || ANIMATED_PLACEHOLDER_SUGGESTIONS.Français;
+                                        const text = list[placeholderIdx % list.length];
+                                        return (
+                                            <div
+                                                key={placeholderIdx}
+                                                className="chat-input-animated-placeholder"
+                                                aria-hidden="true"
+                                            >
+                                                {text}
+                                            </div>
+                                        );
+                                    })()}
                                     <textarea
                                         ref={inputRef}
                                         placeholder={
                                             isReadOnly
                                                 ? 'This conversation is read-only. Fork it to continue.'
-                                                : selectedAgent
-                                                    ? t.inputPlaceholderWithAgent
-                                                    : t.inputPlaceholderNoAgent
+                                                : ''  /* animated overlay above renders the placeholder */
                                         }
                                         value={input}
                                         onChange={handleInputChange}

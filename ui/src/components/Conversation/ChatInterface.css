@@ -1320,6 +1320,71 @@ html[data-design-mode="legacy"][data-theme="dark"] .message-input-new.chat-input
     color: #F8A8D5;
 }
 
+/* ───────── Animated placeholder ─────────
+   Sits in the same wrap as the textarea+mirror, fades+slides in each
+   time React remounts it (key = current suggestion index). Only visible
+   when input is empty so it never overlaps user content. */
+.chat-input-animated-placeholder {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    padding: 0;
+    pointer-events: none;
+    display: flex;
+    align-items: flex-start;
+    font-family: 'Inter', sans-serif;
+    font-size: 15px;
+    font-weight: 400;
+    line-height: 1.4;
+    background: linear-gradient(100deg, #F5822E 0%, #EF4D7A 55%, #C43A92 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    will-change: opacity, transform;
+    animation: chatPlaceholderInOut 3.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+    z-index: 1;
+    /* Above the mirror so suggestions read clearly even though the
+       mirror is empty when input is empty. */
+}
+
+@keyframes chatPlaceholderInOut {
+    0%   { opacity: 0; transform: translateY(8px); filter: blur(2px); }
+    14%  { opacity: 0.95; transform: translateY(0); filter: blur(0); }
+    78%  { opacity: 0.95; transform: translateY(0); filter: blur(0); }
+    100% { opacity: 0; transform: translateY(-8px); filter: blur(2px); }
+}
+
+[data-theme="dark"] .chat-input-animated-placeholder {
+    background: linear-gradient(100deg, #FBB86A 0%, #F587A8 55%, #E07AC4 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .chat-input-animated-placeholder {
+        animation: chatPlaceholderInOut 3.5s linear both;
+    }
+    .chat-input-animated-placeholder * { animation-duration: 0s !important; }
+}
+
+/* Match the same padding the textarea uses in legacy design mode so the
+   placeholder text and the user's caret start at the exact same x/y. */
+html[data-design-mode="legacy"] .chat-input-animated-placeholder {
+    padding: 8px 4px;
+}
+
+/* Mobile: smaller placeholder text matches mobile message-input-new font. */
+@media (max-width: 768px) {
+    .chat-input-animated-placeholder { font-size: 14px; }
+}
+@media (max-width: 480px) {
+    .chat-input-animated-placeholder { font-size: 14px; }
+}
+
 .message-input-new:disabled {
     color: #BFBFBF;
     cursor: not-allowed;
