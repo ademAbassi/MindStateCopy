@@ -42,7 +42,7 @@
 /* MindState brand logo in the page header — sized to feel pro,
    slight drop shadow to lift it from the background. */
 .cal-brand-logo {
-    height: 44px;
+    height: 56px;
     width: auto;
     object-fit: contain;
     user-select: none;
