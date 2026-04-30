@@ -74,9 +74,9 @@
 }
 
 .cal-subtitle::before {
-    content: "🔄";
-    font-size: 11px;
-    opacity: 0.7;
+    content: "";
+    font-size: 0px;
+    opacity: 0;
 }
 
 /* ========== BOUTONS TRANSPARENTS ========== */
