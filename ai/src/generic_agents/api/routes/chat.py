@@ -272,6 +272,7 @@ async def start_chat(
 async def continue_chat(
     conversation_id: str,
     request: Request,
+    agent_id: str = "0",
     user_id: str = Form(...),
     message: str = Form(""),
     model: str = Form(...),
@@ -326,6 +327,10 @@ async def continue_chat(
         
         # 3. Get agent from conversation. If a team is tagged on this turn,
         # switch the active agent to the team's root and augment its prompt.
+        # If a *different* custom agent is tagged on this turn (path agent_id
+        # ≠ conversation.agent_id), switch to it so its base_prompt drives
+        # the answer — otherwise mentioning @AnotherAgent mid-conversation
+        # would silently keep the original agent.
         team_prompt: Optional[str] = None
         active_agent_id: Optional[int] = None
         if team_id:
@@ -333,6 +338,19 @@ async def continue_chat(
             if root_agent_id:
                 active_agent_id = root_agent_id
                 log.info(f"[CHAT] Team #{team_id} tagged on continue → using root agent {root_agent_id}")
+
+        if active_agent_id is None and agent_id and agent_id not in ("0", "null", "None", ""):
+            try:
+                path_agent_id = int(agent_id)
+                if str(path_agent_id) != str(conversation.agent_id):
+                    if db.get(Agent, path_agent_id):
+                        active_agent_id = path_agent_id
+                        log.info(
+                            f"[CHAT] Agent #{path_agent_id} tagged on continue "
+                            f"(was {conversation.agent_id}) → switching active agent"
+                        )
+            except (TypeError, ValueError):
+                pass
 
         if active_agent_id is None:
             try:
@@ -343,6 +361,15 @@ async def continue_chat(
         agent = db.get(Agent, active_agent_id)
         if not agent:
             raise HTTPException(status_code=404, detail="Agent not found")
+
+        # Persist the agent switch on the conversation so subsequent turns
+        # keep using the newly tagged agent even if the user doesn't re-mention.
+        # Skip when a team is tagged: team-driven turns shouldn't overwrite the
+        # underlying conversation agent.
+        if not team_id and str(agent.id) != str(conversation.agent_id):
+            conversation.agent_id = str(agent.id)
+            db.commit()
+            db.refresh(conversation)
 
         if team_prompt:
             try:

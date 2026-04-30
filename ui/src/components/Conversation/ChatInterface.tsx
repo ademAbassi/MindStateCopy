@@ -3797,10 +3797,9 @@ export default function ChatInterface({
 
     // call this to remove the visual selection and remove the mention from textarea
     const removeSelectedAgent = () => {
-        if (agentLocked) {
-            return;
-        }
-
+        // NB: we no longer early-return on agentLocked — the user must be able
+        // to switch the active agent or team mid-conversation by removing the
+        // current chip and tagging a new one.
         if (!selectedAgent) return;
         const name = getAgentNameById(selectedAgent);
         if (name) {
@@ -3949,7 +3948,10 @@ export default function ChatInterface({
         const lastAtIndex = textBeforeCursor.lastIndexOf("@");
 
 
-        if (lastAtIndex !== -1 && !agentLocked) {
+        // Always allow the @-dropdown to open, even when an agent is already
+        // locked into the conversation — the user can switch to a different
+        // agent or team without starting a new conversation.
+        if (lastAtIndex !== -1) {
             const afterAt = textBeforeCursor.slice(lastAtIndex + 1);
 
             // Only show dropdown if there's no space after @
@@ -5486,16 +5488,16 @@ export default function ChatInterface({
                                             {getAgentNameById(selectedAgent)}
                                         </span>
 
-                                        {!agentLocked && (
-                                            <button
-                                                type="button"
-                                                className="agent-remove-btn"
-                                                onClick={removeSelectedAgent}
-                                                aria-label={t.removeAgentAria}
-                                            >
-                                                <FaTimes />
-                                            </button>
-                                        )}
+                                        {/* X is always shown so the user can swap the
+                                            active agent / team mid-conversation. */}
+                                        <button
+                                            type="button"
+                                            className="agent-remove-btn"
+                                            onClick={removeSelectedAgent}
+                                            aria-label={t.removeAgentAria}
+                                        >
+                                            <FaTimes />
+                                        </button>
                                     </div>
                                 )}
 
