@@ -216,7 +216,7 @@ def _normalize_event(ev: dict, fallback_tz: str) -> dict:
 @router.post("/me/calendar/events")
 async def create_calendar_event(
     request: Request,
-    payload: EventInput,
+    payload: EventInput = Body(...),
     db: Session = Depends(get_db),
 ):
     """Create a new event in the user's primary M365 calendar."""
@@ -248,7 +248,7 @@ async def create_calendar_event(
 async def update_calendar_event(
     event_id: str,
     request: Request,
-    payload: EventPatch,
+    payload: EventPatch = Body(...),
     db: Session = Depends(get_db),
 ):
     user_id = _user_id(request)
