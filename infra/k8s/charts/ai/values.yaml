@@ -9,7 +9,7 @@ strategy:
 
 image:
   repository: ghcr.io/mindstateai/ai
-  tag: sha-45d4fc7
+  tag: sha-6460f04
   pullPolicy: Always
 
 imagePullSecrets:
