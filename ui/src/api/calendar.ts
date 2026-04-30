@@ -40,3 +40,37 @@ export const getCalendarEvents = async (
     const res = await apiClient.get<CalendarEventsResponse>("/me/calendar/events", { params });
     return res.data;
 };
+
+export interface CalendarEventInput {
+    subject: string;
+    body?: string;
+    start: string;        // ISO 8601 with offset
+    end: string;
+    timezone_name?: string;
+    location?: string;
+    is_online?: boolean;
+    all_day?: boolean;
+    attendees?: string[];
+    categories?: string[];
+    reminder_minutes?: number;
+}
+
+export const createCalendarEvent = async (payload: CalendarEventInput) => {
+    const res = await apiClient.post<{ event: CalendarEvent }>("/me/calendar/events", payload);
+    return res.data.event;
+};
+
+export const updateCalendarEvent = async (id: string, payload: Partial<CalendarEventInput>) => {
+    const res = await apiClient.patch<{ event: CalendarEvent }>(
+        `/me/calendar/events/${encodeURIComponent(id)}`,
+        payload,
+    );
+    return res.data.event;
+};
+
+export const deleteCalendarEvent = async (id: string) => {
+    const res = await apiClient.delete<{ ok: boolean; id: string }>(
+        `/me/calendar/events/${encodeURIComponent(id)}`,
+    );
+    return res.data;
+};

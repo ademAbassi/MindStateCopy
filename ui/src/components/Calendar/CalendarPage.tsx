@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState, useCallback } from "react";
 import {
-    Calendar as CalendarIcon,
     ChevronLeft,
     ChevronRight,
     Clock,
@@ -11,8 +10,20 @@ import {
     RefreshCw,
     Loader2,
     PlugZap,
+    Plus,
+    X,
+    Trash2,
+    Save,
 } from "lucide-react";
-import { getCalendarConnection, getCalendarEvents, type CalendarEvent } from "../../api/calendar";
+import {
+    getCalendarConnection,
+    getCalendarEvents,
+    createCalendarEvent,
+    updateCalendarEvent,
+    deleteCalendarEvent,
+    type CalendarEvent,
+    type CalendarEventInput,
+} from "../../api/calendar";
 import "./CalendarPage.css";
 
 /* ── i18n (light, just labels) ───────────────────────────────────── */
@@ -36,6 +47,30 @@ const T = {
         retry: "Réessayer",
         weekdays: ["L", "M", "M", "J", "V", "S", "D"],
         months: ["Janvier","Février","Mars","Avril","Mai","Juin","Juillet","Août","Septembre","Octobre","Novembre","Décembre"],
+        // New event / memo
+        newEvent: "Nouvel événement",
+        newEventTitle: "Créer un événement",
+        editEventTitle: "Modifier l'événement",
+        fieldSubject: "Titre",
+        fieldSubjectPh: "Réunion produit, déjeuner client…",
+        fieldStart: "Début",
+        fieldEnd: "Fin",
+        fieldAllDay: "Toute la journée",
+        fieldOnline: "Réunion Teams en ligne",
+        fieldLocation: "Lieu",
+        fieldLocationPh: "Salle Paris, Café du coin…",
+        fieldAttendees: "Participants",
+        fieldAttendeesPh: "email1@…, email2@…",
+        fieldNotes: "Notes / mémo",
+        fieldNotesPh: "Ordre du jour, points clés…",
+        cancel: "Annuler",
+        save: "Enregistrer",
+        delete: "Supprimer",
+        deleteConfirm: "Supprimer cet événement ?",
+        savedToast: "Événement enregistré",
+        deletedToast: "Événement supprimé",
+        saveError: "Échec de l'enregistrement",
+        deleteError: "Échec de la suppression",
     },
     English: {
         title: "Calendar",
@@ -55,6 +90,29 @@ const T = {
         retry: "Retry",
         weekdays: ["M", "T", "W", "T", "F", "S", "S"],
         months: ["January","February","March","April","May","June","July","August","September","October","November","December"],
+        newEvent: "New event",
+        newEventTitle: "Create event",
+        editEventTitle: "Edit event",
+        fieldSubject: "Title",
+        fieldSubjectPh: "Product review, client lunch…",
+        fieldStart: "Start",
+        fieldEnd: "End",
+        fieldAllDay: "All day",
+        fieldOnline: "Teams online meeting",
+        fieldLocation: "Location",
+        fieldLocationPh: "Room Paris, Café…",
+        fieldAttendees: "Attendees",
+        fieldAttendeesPh: "email1@…, email2@…",
+        fieldNotes: "Notes / memo",
+        fieldNotesPh: "Agenda, key points…",
+        cancel: "Cancel",
+        save: "Save",
+        delete: "Delete",
+        deleteConfirm: "Delete this event?",
+        savedToast: "Event saved",
+        deletedToast: "Event deleted",
+        saveError: "Save failed",
+        deleteError: "Delete failed",
     },
 } as const;
 type LangKey = keyof typeof T;
@@ -88,6 +146,9 @@ const CalendarPage: React.FC = () => {
     const [connected, setConnected] = useState<boolean | null>(null);
     const [loading, setLoading] = useState(false);
     const [err, setErr] = useState<string | null>(null);
+
+    // Editor modal — null when closed; { ev: null, ... } for create; { ev: <event>, ... } for edit.
+    const [editor, setEditor] = useState<{ ev: CalendarEvent | null; defaultDate: Date } | null>(null);
 
     const load = useCallback(async (anchor: Date) => {
         setLoading(true);
@@ -162,9 +223,12 @@ const CalendarPage: React.FC = () => {
         <div className="cal-page">
             <header className="cal-header">
                 <div className="cal-title-block">
-                    <div className="cal-title-icon">
-                        <CalendarIcon size={22} strokeWidth={1.7} />
-                    </div>
+                    <img
+                        src="/mindstate-logo.png"
+                        alt="MindState"
+                        className="cal-brand-logo"
+                        draggable={false}
+                    />
                     <div>
                         <h1 className="cal-title">{t.title}</h1>
                         <p className="cal-subtitle">{t.subtitle}</p>
@@ -172,6 +236,14 @@ const CalendarPage: React.FC = () => {
                 </div>
 
                 <div className="cal-header-actions">
+                    <button
+                        className="cal-btn primary"
+                        onClick={() => setEditor({ ev: null, defaultDate: selected })}
+                        disabled={connected === false}
+                    >
+                        <Plus size={14} />
+                        <span>{t.newEvent}</span>
+                    </button>
                     <button className="cal-btn ghost" onClick={() => { setCursor(startOfMonth(new Date())); setSelected(new Date()); }}>
                         {t.today}
                     </button>
@@ -245,6 +317,7 @@ const CalendarPage: React.FC = () => {
                             <SelectedDayList
                                 events={(eventsByDay.get(selected.toISOString().slice(0, 10)) || [])}
                                 t={t}
+                                onEdit={(ev) => setEditor({ ev, defaultDate: new Date(ev.start) })}
                             />
                         </div>
 
@@ -257,7 +330,12 @@ const CalendarPage: React.FC = () => {
                             ) : (
                                 <ul className="cal-event-list">
                                     {upcoming.map(ev => (
-                                        <EventRow key={ev.id} ev={ev} t={t} />
+                                        <EventRow
+                                            key={ev.id}
+                                            ev={ev}
+                                            t={t}
+                                            onEdit={() => setEditor({ ev, defaultDate: new Date(ev.start) })}
+                                        />
                                     ))}
                                 </ul>
                             )}
@@ -272,6 +350,17 @@ const CalendarPage: React.FC = () => {
                     <span>— {err}</span>
                     <button className="cal-btn ghost small" onClick={() => load(cursor)}>{t.retry}</button>
                 </div>
+            )}
+
+            {editor && (
+                <EventEditorModal
+                    t={t}
+                    initial={editor.ev}
+                    defaultDate={editor.defaultDate}
+                    onClose={() => setEditor(null)}
+                    onSaved={() => { setEditor(null); load(cursor); }}
+                    onDeleted={() => { setEditor(null); load(cursor); }}
+                />
             )}
         </div>
     );
@@ -300,26 +389,40 @@ function monthGrid(anchor: Date): Date[] {
     return out;
 }
 
-const SelectedDayList: React.FC<{ events: CalendarEvent[]; t: typeof T["Français"] }> = ({ events, t }) => {
+const SelectedDayList: React.FC<{
+    events: CalendarEvent[];
+    t: typeof T["Français"];
+    onEdit?: (ev: CalendarEvent) => void;
+}> = ({ events, t, onEdit }) => {
     if (events.length === 0) {
         return <div className="cal-empty small">{t.noEvents}</div>;
     }
     const sorted = [...events].sort((a, b) => new Date(a.start).getTime() - new Date(b.start).getTime());
     return (
         <ul className="cal-event-list">
-            {sorted.map(ev => <EventRow key={ev.id} ev={ev} t={t} />)}
+            {sorted.map(ev => <EventRow key={ev.id} ev={ev} t={t} onEdit={onEdit ? () => onEdit(ev) : undefined} />)}
         </ul>
     );
 };
 
-const EventRow: React.FC<{ ev: CalendarEvent; t: typeof T["Français"] }> = ({ ev, t }) => {
+const EventRow: React.FC<{
+    ev: CalendarEvent;
+    t: typeof T["Français"];
+    onEdit?: () => void;
+}> = ({ ev, t, onEdit }) => {
     const startStr = ev.all_day ? t.allDay : fmtTime(ev.start, ev.tz);
     const endStr = ev.all_day ? "" : fmtTime(ev.end, ev.tz);
     const accent = showAsAccent(ev.show_as);
     return (
         <li className="cal-event">
             <span className={`cal-event-bar ${accent}`} />
-            <div className="cal-event-body">
+            <button
+                type="button"
+                className="cal-event-body cal-event-clickable"
+                onClick={onEdit}
+                disabled={!onEdit}
+                title={onEdit ? t.editEventTitle : undefined}
+            >
                 <div className="cal-event-top">
                     <span className="cal-event-time">
                         <Clock size={11} />
@@ -338,15 +441,15 @@ const EventRow: React.FC<{ ev: CalendarEvent; t: typeof T["Français"] }> = ({ e
                         <span className="cal-event-chip"><Users size={11} /> {ev.attendees_count}</span>
                     )}
                 </div>
-            </div>
+            </button>
             <div className="cal-event-actions">
                 {ev.online_url && (
-                    <a href={ev.online_url} target="_blank" rel="noreferrer" className="cal-btn primary tiny">
+                    <a href={ev.online_url} target="_blank" rel="noreferrer" className="cal-btn primary tiny" onClick={(e) => e.stopPropagation()}>
                         {t.join}
                     </a>
                 )}
                 {ev.web_link && (
-                    <a href={ev.web_link} target="_blank" rel="noreferrer" className="cal-btn ghost tiny" title={t.details}>
+                    <a href={ev.web_link} target="_blank" rel="noreferrer" className="cal-btn ghost tiny" title={t.details} onClick={(e) => e.stopPropagation()}>
                         <ExternalLink size={12} />
                     </a>
                 )}
@@ -354,6 +457,261 @@ const EventRow: React.FC<{ ev: CalendarEvent; t: typeof T["Français"] }> = ({ e
         </li>
     );
 };
+
+/* ── Editor modal ─────────────────────────────────────────────────
+   Used both for creating a new event and editing an existing one.
+   Lets the user pick start/end via native datetime-local inputs
+   (lighter than a full datepicker, locale-aware on every browser),
+   toggle "all day" / "Teams online", and add attendees as comma-
+   separated emails. On save we hit POST or PATCH; delete is only
+   available when initial !== null.
+─────────────────────────────────────────────────────────────────── */
+const EventEditorModal: React.FC<{
+    t: typeof T["Français"];
+    initial: CalendarEvent | null;
+    defaultDate: Date;
+    onClose: () => void;
+    onSaved: (ev: CalendarEvent) => void;
+    onDeleted: (id: string) => void;
+}> = ({ t, initial, defaultDate, onClose, onSaved, onDeleted }) => {
+    const isEdit = initial !== null;
+
+    const initStart = useMemo(() => {
+        if (initial?.start) return new Date(initial.start);
+        // Default to next round 30-min slot on the selected day
+        const d = new Date(defaultDate);
+        const now = new Date();
+        d.setHours(now.getHours(), now.getMinutes() < 30 ? 30 : 0, 0, 0);
+        if (now.getMinutes() >= 30) d.setHours(d.getHours() + 1);
+        return d;
+    }, [initial, defaultDate]);
+    const initEnd = useMemo(() => {
+        if (initial?.end) return new Date(initial.end);
+        const d = new Date(initStart);
+        d.setHours(d.getHours() + 1);
+        return d;
+    }, [initial, initStart]);
+
+    const [subject, setSubject] = useState(initial?.subject || "");
+    const [start, setStart] = useState(toLocalDatetimeInput(initStart));
+    const [end, setEnd] = useState(toLocalDatetimeInput(initEnd));
+    const [allDay, setAllDay] = useState(!!initial?.all_day);
+    const [isOnline, setIsOnline] = useState(!!initial?.is_online);
+    const [location, setLocation] = useState(initial?.location || "");
+    const [attendees, setAttendees] = useState(""); // not exposed in GET (count only) — fresh field on edit
+    const [body, setBody] = useState(initial?.preview || "");
+    const [busy, setBusy] = useState(false);
+    const [errMsg, setErrMsg] = useState<string | null>(null);
+
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+
+    const close = useCallback(() => { if (!busy) onClose(); }, [busy, onClose]);
+
+    useEffect(() => {
+        const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
+        window.addEventListener("keydown", onKey);
+        return () => window.removeEventListener("keydown", onKey);
+    }, [close]);
+
+    const submit = async () => {
+        setErrMsg(null);
+        if (!subject.trim()) {
+            setErrMsg(t.fieldSubject);
+            return;
+        }
+        const payload: CalendarEventInput = {
+            subject: subject.trim(),
+            body: body.trim() || undefined,
+            start: fromLocalDatetimeInput(start, allDay, false),
+            end: fromLocalDatetimeInput(end, allDay, true),
+            timezone_name: tz,
+            location: location.trim() || undefined,
+            is_online: isOnline,
+            all_day: allDay,
+            attendees: attendees
+                .split(/[,\n;]/)
+                .map(s => s.trim())
+                .filter(Boolean),
+        };
+        setBusy(true);
+        try {
+            const ev = isEdit
+                ? await updateCalendarEvent(initial!.id, payload)
+                : await createCalendarEvent(payload);
+            onSaved(ev);
+        } catch (e: any) {
+            setErrMsg(e?.response?.data?.detail || e?.message || t.saveError);
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    const remove = async () => {
+        if (!initial) return;
+        if (!window.confirm(t.deleteConfirm)) return;
+        setBusy(true);
+        try {
+            await deleteCalendarEvent(initial.id);
+            onDeleted(initial.id);
+        } catch (e: any) {
+            setErrMsg(e?.response?.data?.detail || e?.message || t.deleteError);
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    return (
+        <div className="cal-modal-overlay" onClick={close}>
+            <div
+                className="cal-modal"
+                role="dialog"
+                aria-modal="true"
+                onClick={(e) => e.stopPropagation()}
+            >
+                <header className="cal-modal-header">
+                    <h2>{isEdit ? t.editEventTitle : t.newEventTitle}</h2>
+                    <button className="cal-icon-btn" onClick={close} aria-label="close" disabled={busy}>
+                        <X size={16} />
+                    </button>
+                </header>
+
+                <div className="cal-modal-body">
+                    <label className="cal-field">
+                        <span className="cal-field-label">{t.fieldSubject}</span>
+                        <input
+                            type="text"
+                            className="cal-input"
+                            value={subject}
+                            onChange={(e) => setSubject(e.target.value)}
+                            placeholder={t.fieldSubjectPh}
+                            autoFocus
+                            disabled={busy}
+                        />
+                    </label>
+
+                    <div className="cal-field-row">
+                        <label className="cal-field">
+                            <span className="cal-field-label">{t.fieldStart}</span>
+                            <input
+                                type={allDay ? "date" : "datetime-local"}
+                                className="cal-input"
+                                value={allDay ? start.slice(0, 10) : start}
+                                onChange={(e) => setStart(allDay ? `${e.target.value}T00:00` : e.target.value)}
+                                disabled={busy}
+                            />
+                        </label>
+                        <label className="cal-field">
+                            <span className="cal-field-label">{t.fieldEnd}</span>
+                            <input
+                                type={allDay ? "date" : "datetime-local"}
+                                className="cal-input"
+                                value={allDay ? end.slice(0, 10) : end}
+                                onChange={(e) => setEnd(allDay ? `${e.target.value}T00:00` : e.target.value)}
+                                disabled={busy}
+                            />
+                        </label>
+                    </div>
+
+                    <div className="cal-toggle-row">
+                        <label className="cal-toggle">
+                            <input
+                                type="checkbox"
+                                checked={allDay}
+                                onChange={(e) => setAllDay(e.target.checked)}
+                                disabled={busy}
+                            />
+                            <span>{t.fieldAllDay}</span>
+                        </label>
+                        <label className="cal-toggle">
+                            <input
+                                type="checkbox"
+                                checked={isOnline}
+                                onChange={(e) => setIsOnline(e.target.checked)}
+                                disabled={busy}
+                            />
+                            <span>{t.fieldOnline}</span>
+                        </label>
+                    </div>
+
+                    <label className="cal-field">
+                        <span className="cal-field-label">{t.fieldLocation}</span>
+                        <input
+                            type="text"
+                            className="cal-input"
+                            value={location}
+                            onChange={(e) => setLocation(e.target.value)}
+                            placeholder={t.fieldLocationPh}
+                            disabled={busy}
+                        />
+                    </label>
+
+                    <label className="cal-field">
+                        <span className="cal-field-label">{t.fieldAttendees}</span>
+                        <input
+                            type="text"
+                            className="cal-input"
+                            value={attendees}
+                            onChange={(e) => setAttendees(e.target.value)}
+                            placeholder={t.fieldAttendeesPh}
+                            disabled={busy}
+                        />
+                    </label>
+
+                    <label className="cal-field">
+                        <span className="cal-field-label">{t.fieldNotes}</span>
+                        <textarea
+                            className="cal-input cal-textarea"
+                            value={body}
+                            onChange={(e) => setBody(e.target.value)}
+                            placeholder={t.fieldNotesPh}
+                            rows={4}
+                            disabled={busy}
+                        />
+                    </label>
+
+                    {errMsg && <div className="cal-modal-error">{errMsg}</div>}
+                </div>
+
+                <footer className="cal-modal-footer">
+                    {isEdit ? (
+                        <button
+                            className="cal-btn ghost cal-btn-danger"
+                            onClick={remove}
+                            disabled={busy}
+                        >
+                            <Trash2 size={14} /> <span>{t.delete}</span>
+                        </button>
+                    ) : <span />}
+                    <div className="cal-modal-actions">
+                        <button className="cal-btn ghost" onClick={close} disabled={busy}>{t.cancel}</button>
+                        <button className="cal-btn primary" onClick={submit} disabled={busy}>
+                            {busy ? <Loader2 size={14} className="cal-spin" /> : <Save size={14} />}
+                            <span>{t.save}</span>
+                        </button>
+                    </div>
+                </footer>
+            </div>
+        </div>
+    );
+};
+
+// "2026-04-30T14:30" — what <input type="datetime-local"> needs.
+function toLocalDatetimeInput(d: Date): string {
+    const pad = (n: number) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+// Convert "2026-04-30T14:30" (local) back to ISO 8601 with UTC offset.
+// For all-day events, set the time to 00:00 (start) or 00:00 next day (end).
+function fromLocalDatetimeInput(s: string, allDay: boolean, isEnd: boolean): string {
+    const date = s.length === 10 ? new Date(`${s}T00:00`) : new Date(s);
+    if (allDay) {
+        const base = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 0, 0, 0, 0);
+        if (isEnd) base.setDate(base.getDate() + 1);
+        return base.toISOString();
+    }
+    return date.toISOString();
+}
 
 function showAsAccent(showAs: string | null | undefined): string {
     switch ((showAs || "").toLowerCase()) {
