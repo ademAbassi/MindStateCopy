@@ -1271,22 +1271,30 @@
     background: transparent;
 }
 
-.chat-input-with-mirror {
+/* Use .message-input-new.chat-input-with-mirror so this rule wins over the
+   global "html[data-design-mode='legacy'] .message-input-new" override
+   that would otherwise paint the text in #0D0D0D and bleed it through
+   the highlighted mirror underneath. */
+.message-input-new.chat-input-with-mirror,
+html[data-design-mode="legacy"] .message-input-new.chat-input-with-mirror {
     position: relative;
-    color: transparent;
-    -webkit-text-fill-color: transparent;
+    color: transparent !important;
+    -webkit-text-fill-color: transparent !important;
     caret-color: #262626;
     background: transparent;
 }
 
-.chat-input-with-mirror::selection {
+.message-input-new.chat-input-with-mirror::selection {
     background: rgba(196, 58, 146, 0.18);
     color: transparent;
     -webkit-text-fill-color: transparent;
 }
 
 [data-theme="dark"] .chat-input-mirror { color: #e5e7eb; }
-[data-theme="dark"] .chat-input-with-mirror { caret-color: #e5e7eb; }
+[data-theme="dark"] .message-input-new.chat-input-with-mirror,
+html[data-design-mode="legacy"][data-theme="dark"] .message-input-new.chat-input-with-mirror {
+    caret-color: #e5e7eb;
+}
 
 .chat-mention-pill {
     display: inline;
