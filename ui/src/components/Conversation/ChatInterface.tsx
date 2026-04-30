@@ -5436,21 +5436,21 @@ export default function ChatInterface({
                                                 className={`agent-dropdown-tab ${dropdownTab === "agents" ? "active" : ""}`}
                                                 onClick={() => setDropdownTab("agents")}
                                             >
-                                                <FaRobot size={11} />
+                                                <FaRobot size={13} />
                                                 Agents
                                             </button>
                                             <button
                                                 className={`agent-dropdown-tab ${dropdownTab === "teams" ? "active" : ""}`}
                                                 onClick={() => setDropdownTab("teams")}
                                             >
-                                                <FaUsers size={11} />
+                                                <FaUsers size={13} />
                                                 Teams
                                             </button>
                                             <button
                                                 className={`agent-dropdown-tab ${dropdownTab === "contacts" ? "active" : ""}`}
                                                 onClick={() => { setDropdownTab("contacts"); setShowAddContact(false); }}
                                             >
-                                                <FaAddressBook size={11} />
+                                                <FaAddressBook size={13} />
                                                 Contacts
                                             </button>
                                         </div>
