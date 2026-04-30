@@ -1249,6 +1249,62 @@
     color: #8C8C8C;
 }
 
+/* ───────── Highlight overlay for @-mentions in the chat composer ─────────
+   The textarea stays the input element (so caret, selection and IME work),
+   but its rendered text is transparent. A sibling <div> with the same
+   typography mirrors the content and wraps every "@AgentName" in a pill. */
+.chat-input-mirror-wrap {
+    position: relative;
+    width: 100%;
+}
+
+.chat-input-mirror {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    pointer-events: none;
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+    word-break: break-word;
+    overflow: hidden;
+    color: #262626;
+    background: transparent;
+}
+
+.chat-input-with-mirror {
+    position: relative;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    caret-color: #262626;
+    background: transparent;
+}
+
+.chat-input-with-mirror::selection {
+    background: rgba(196, 58, 146, 0.18);
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+}
+
+[data-theme="dark"] .chat-input-mirror { color: #e5e7eb; }
+[data-theme="dark"] .chat-input-with-mirror { caret-color: #e5e7eb; }
+
+.chat-mention-pill {
+    display: inline;
+    padding: 1px 6px;
+    margin: 0 1px;
+    border-radius: 6px;
+    background: linear-gradient(100deg, rgba(245, 130, 46, 0.16) 0%, rgba(239, 77, 122, 0.16) 50%, rgba(196, 58, 146, 0.18) 100%);
+    color: #C43A92;
+    font-weight: 600;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+}
+
+[data-theme="dark"] .chat-mention-pill {
+    background: linear-gradient(100deg, rgba(245, 130, 46, 0.22) 0%, rgba(239, 77, 122, 0.22) 50%, rgba(196, 58, 146, 0.28) 100%);
+    color: #F8A8D5;
+}
+
 .message-input-new:disabled {
     color: #BFBFBF;
     cursor: not-allowed;

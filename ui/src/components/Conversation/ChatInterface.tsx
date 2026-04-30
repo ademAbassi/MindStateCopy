@@ -2831,6 +2831,7 @@ export default function ChatInterface({
     const messagesEndRef = useRef<HTMLDivElement | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const inputRef = useRef<HTMLTextAreaElement>(null);
+    const mirrorRef = useRef<HTMLDivElement>(null);
     const plusMenuRef = useRef<HTMLDivElement>(null);
     const integrationsMenuRef = useRef<HTMLDivElement>(null);
     const llmDropdownRef = useRef<HTMLDivElement>(null);
@@ -4512,6 +4513,52 @@ export default function ChatInterface({
         target.style.height = 'auto';
         const maxHeight = Math.min(window.innerHeight * 0.4, 300); // 40vh or 300px max
         target.style.height = Math.min(target.scrollHeight, maxHeight) + 'px';
+        // Keep the highlight overlay sized in sync with the textarea so its
+        // background tags remain anchored on top of the right line.
+        if (mirrorRef.current) {
+            mirrorRef.current.style.height = target.style.height;
+            mirrorRef.current.scrollTop = target.scrollTop;
+        }
+    };
+
+    // Render the textarea content with @AgentName mentions wrapped in a
+    // styled <span>. Used by the mirror overlay below the textarea so the
+    // tag is visually highlighted while the user types in plain text.
+    const renderHighlightedInput = (text: string): React.ReactNode[] => {
+        if (!text) return [];
+        // Build one regex that matches any known agent/team name preceded by '@'.
+        // Sort by descending length so "@Master AI" wins over "@Master".
+        const names = (agents || [])
+            .map(a => (a.name || "").trim())
+            .filter(Boolean)
+            .sort((a, b) => b.length - a.length);
+        if (!names.length) {
+            // No agents loaded yet — render plain text (preserve newlines).
+            return [text];
+        }
+        const pattern = new RegExp(
+            `@(?:${names.map(escapeRegExp).join("|")})(?![\\w-])`,
+            "g"
+        );
+        const out: React.ReactNode[] = [];
+        let lastIndex = 0;
+        let match: RegExpExecArray | null;
+        let key = 0;
+        while ((match = pattern.exec(text)) !== null) {
+            if (match.index > lastIndex) {
+                out.push(text.slice(lastIndex, match.index));
+            }
+            out.push(
+                <span key={`mention-${key++}`} className="chat-mention-pill">
+                    {match[0]}
+                </span>
+            );
+            lastIndex = match.index + match[0].length;
+        }
+        if (lastIndex < text.length) {
+            out.push(text.slice(lastIndex));
+        }
+        return out;
     };
 
     // Override display names for rebranded models
@@ -5520,34 +5567,53 @@ export default function ChatInterface({
                                     </div>
                                 )}
 
-                                {/* The selected agent is now rendered inline in the
-                                    textarea as "@AgentName" (see selectAgent). No
-                                    pinned chip above the input. */}
-
-                                <textarea
-                                    ref={inputRef}
-                                    placeholder={
-                                        isReadOnly
-                                            ? 'This conversation is read-only. Fork it to continue.'
-                                            : selectedAgent
-                                                ? t.inputPlaceholderWithAgent
-                                                : t.inputPlaceholderNoAgent
-                                    }
-                                    value={input}
-                                    onChange={handleInputChange}
-                                    onKeyDown={handleInputKeyDown}
-                                    onInput={handleTextareaInput}
-                                    onContextMenu={(e) => {
-                                        // Custom right-click menu (cut/copy/paste/mention/create)
-                                        e.preventDefault();
-                                        const ta = e.currentTarget;
-                                        const hasSelection = ta.selectionStart !== ta.selectionEnd;
-                                        setContextMenu({ x: e.clientX, y: e.clientY, hasSelection });
-                                    }}
-                                    className="message-input-new"
-                                    disabled={isSending || isReadOnly}
-                                    rows={1}
-                                />
+                                {/* The selected agent is rendered inline in the
+                                    textarea as "@AgentName". A mirror <div>
+                                    sitting behind the textarea highlights every
+                                    @mention as a colored pill while the textarea
+                                    itself keeps the caret/selection but renders
+                                    its own text transparent (see CSS). */}
+                                <div className="chat-input-mirror-wrap">
+                                    <div
+                                        ref={mirrorRef}
+                                        className="message-input-new chat-input-mirror"
+                                        aria-hidden="true"
+                                    >
+                                        {renderHighlightedInput(input)}
+                                        {/* Trailing zero-width char so the mirror keeps
+                                            the same trailing-space layout as the textarea. */}
+                                        {"​"}
+                                    </div>
+                                    <textarea
+                                        ref={inputRef}
+                                        placeholder={
+                                            isReadOnly
+                                                ? 'This conversation is read-only. Fork it to continue.'
+                                                : selectedAgent
+                                                    ? t.inputPlaceholderWithAgent
+                                                    : t.inputPlaceholderNoAgent
+                                        }
+                                        value={input}
+                                        onChange={handleInputChange}
+                                        onKeyDown={handleInputKeyDown}
+                                        onInput={handleTextareaInput}
+                                        onScroll={(e) => {
+                                            if (mirrorRef.current) {
+                                                mirrorRef.current.scrollTop = (e.currentTarget as HTMLTextAreaElement).scrollTop;
+                                            }
+                                        }}
+                                        onContextMenu={(e) => {
+                                            // Custom right-click menu (cut/copy/paste/mention/create)
+                                            e.preventDefault();
+                                            const ta = e.currentTarget;
+                                            const hasSelection = ta.selectionStart !== ta.selectionEnd;
+                                            setContextMenu({ x: e.clientX, y: e.clientY, hasSelection });
+                                        }}
+                                        className="message-input-new chat-input-with-mirror"
+                                        disabled={isSending || isReadOnly}
+                                        rows={1}
+                                    />
+                                </div>
                                 {contextMenu && (
                                     <ChatContextMenu
                                         x={contextMenu.x}
