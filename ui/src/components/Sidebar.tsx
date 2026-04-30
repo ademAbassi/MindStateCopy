@@ -272,6 +272,7 @@ const Sidebar: React.FC = () => {
                 languageHeader: "Language",
                 dashboard: "Dashboard",
                 marketAnalysis: "Market Analysis",
+                calendar: "Calendar",
             },
             es: {
                 profile: "Perfil",
@@ -289,6 +290,7 @@ const Sidebar: React.FC = () => {
                 languageHeader: "Idioma",
                 dashboard: "Tablero",
                 marketAnalysis: "Análisis de Mercado",
+                calendar: "Calendario",
             },
             de: {
                 profile: "Profil",
@@ -306,6 +308,7 @@ const Sidebar: React.FC = () => {
                 languageHeader: "Sprache",
                 dashboard: "Dashboard",
                 marketAnalysis: "Marktanalyse",
+                calendar: "Kalender",
             },
             fr: {
                 profile: "Profil",
@@ -323,6 +326,7 @@ const Sidebar: React.FC = () => {
                 languageHeader: "Langue",
                 dashboard: "Tableau de bord",
                 marketAnalysis: "Analyse de Marché",
+                calendar: "Calendrier",
             },
         };
 
@@ -823,18 +827,27 @@ const Sidebar: React.FC = () => {
                             <span>{translatedText.translator}</span>
                         </Link>
 
-                        {/* Fatoora AI — e-invoicing (BETA, admin/internal only, trial sees Coming Soon) */}
-                        {(hasFullAccess || isTrial) && <Link to={isTrial ? "/coming-soon" : "/fatoora"} className={`sidebar-link ${isActive("/fatoora") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, "Fatoora AI")} onMouseLeave={handleTooltipLeave}>
+                        {/* Fatoora AI moved to the agent catalogue (/agents) — see AgentsList. */}
+
+                        {/* Calendar — Microsoft 365 events for the current user.
+                            Available to every authenticated plan; the page shows a
+                            "Connect Microsoft 365" CTA if the user hasn't linked
+                            their account yet from /profile. */}
+                        <Link
+                            to="/calendar"
+                            className={`sidebar-link ${isActive("/calendar") ? "active" : ""}`}
+                            onClick={handleMobileNavClick}
+                            onMouseEnter={(e) => handleTooltipEnter(e, translatedText.calendar)}
+                            onMouseLeave={handleTooltipLeave}
+                        >
                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" className="nav-icon">
-                                <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                                <polyline points="14 2 14 8 20 8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                                <line x1="16" y1="13" x2="8" y2="13" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
-                                <line x1="16" y1="17" x2="8" y2="17" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
-                                <polyline points="10 9 9 9 8 9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                                <rect x="3" y="4" width="18" height="18" rx="2" ry="2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                                <line x1="16" y1="2" x2="16" y2="6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+                                <line x1="8" y1="2" x2="8" y2="6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+                                <line x1="3" y1="10" x2="21" y2="10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
                             </svg>
-                            <span>Fatoora AI</span>
-                            {!effectiveCollapsed && <span style={{ marginLeft: 'auto', fontSize: 10, fontWeight: 700, background: isTrial ? 'linear-gradient(135deg, #C43A92, #EF4D7A)' : 'linear-gradient(135deg, #f59e0b, #d97706)', color: 'white', padding: '2px 8px', borderRadius: 12, letterSpacing: 0.5, textTransform: 'uppercase' as const }}>{isTrial ? "Soon" : "Beta"}</span>}
-                        </Link>}
+                            <span>{translatedText.calendar}</span>
+                        </Link>
 
                         {canSeeAdmin && (
                             <Link to="/admin" className={`sidebar-link ${isActive("/admin") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.admin)} onMouseLeave={handleTooltipLeave}>

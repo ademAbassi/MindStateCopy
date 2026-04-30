@@ -128,6 +128,9 @@ const AgentsList: React.FC = () => {
             salleMarchesSubtitle: "FX, couverture et trésorerie bancaire",
             slidesSubtitle: "Créer des présentations par IA",
             codeBuilderSubtitle: "Coder à partir d'un prompt",
+            Fatoora: "Fatoora AI",
+            fatooraDescription: "Émettre, valider et soumettre vos factures électroniques tunisiennes (TTN) en quelques clics, avec contrôles fiscaux automatiques.",
+            fatooraSubtitle: "E-facturation Tunisie (TTN)",
             customAgentSubtitle: "Agent IA personnalisé",
 
             // Traductions pour le formulaire
@@ -230,6 +233,9 @@ const AgentsList: React.FC = () => {
             salleMarchesSubtitle: "FX, hedging and bank treasury",
             slidesSubtitle: "AI-built presentations",
             codeBuilderSubtitle: "Ship code from a prompt",
+            Fatoora: "Fatoora AI",
+            fatooraDescription: "Issue, validate and submit your Tunisian e-invoices (TTN) in a few clicks, with automated fiscal checks.",
+            fatooraSubtitle: "Tunisia e-invoicing (TTN)",
             customAgentSubtitle: "Custom AI Agent",
 
             // Form translations
@@ -332,6 +338,9 @@ const AgentsList: React.FC = () => {
             salleMarchesSubtitle: "FX, cobertura y tesorería bancaria",
             slidesSubtitle: "Presentaciones creadas por IA",
             codeBuilderSubtitle: "Codifica desde un prompt",
+            Fatoora: "Fatoora AI",
+            fatooraDescription: "Emite, valida y envía tus facturas electrónicas tunecinas (TTN) en pocos clics, con controles fiscales automáticos.",
+            fatooraSubtitle: "Facturación electrónica Túnez (TTN)",
             customAgentSubtitle: "Agente IA personalizado",
 
             // Traductions pour le formulaire
@@ -434,6 +443,9 @@ const AgentsList: React.FC = () => {
             salleMarchesSubtitle: "FX, Hedging und Bank-Treasury",
             slidesSubtitle: "KI-generierte Präsentationen",
             codeBuilderSubtitle: "Code aus einem Prompt",
+            Fatoora: "Fatoora AI",
+            fatooraDescription: "Erstelle, validiere und übermittle deine tunesischen E-Rechnungen (TTN) mit wenigen Klicks und automatisierten Fiskalprüfungen.",
+            fatooraSubtitle: "E-Rechnung Tunesien (TTN)",
             customAgentSubtitle: "Benutzerdefinierter KI-Agent",
 
             // Form translations
@@ -528,7 +540,7 @@ const AgentsList: React.FC = () => {
     const agentCategories: Record<string, string[]> = {
         "Tout": [],
         "Banque et Assurances": ["bankChat", "amennetBeta", "insuranceChat", "finance", "salleMarches"],
-        "Gouvernance": ["govFlow", "legal", "smartDocs"],
+        "Gouvernance": ["govFlow", "legal", "smartDocs", "fatoora"],
         "Service": ["recruiter", "travel"],
         "Support": ["qaTester"],
         "Veille et Analyse": ["scrapper"], // NOUVELLE CATÉGORIE
@@ -567,6 +579,8 @@ const AgentsList: React.FC = () => {
                 return { ...agent, name: t.Slides, description: t.slidesDescription };
             case "codeBuilder":
                 return { ...agent, name: t.CodeBuilder, description: t.codeBuilderDescription };
+            case "fatoora":
+                return { ...agent, name: t.Fatoora, description: t.fatooraDescription };
             default:
                 return agent;
         }
@@ -902,7 +916,22 @@ const AgentsList: React.FC = () => {
             icon: (
                 <Code2 size={24} strokeWidth={1.8} className="text-violet-700" />
             )
-        }
+        },
+        fatoora: {
+            iconBgColor: "bg-amber-50",
+            iconColor: "text-amber-700",
+            buttonBg: "bg-amber-50",
+            buttonHoverBg: "hover:bg-amber-100",
+            icon: (
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="text-amber-700">
+                    <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
+                    <polyline points="14 2 14 8 20 8" />
+                    <line x1="16" y1="13" x2="8" y2="13" />
+                    <line x1="16" y1="17" x2="8" y2="17" />
+                    <polyline points="10 9 9 9 8 9" />
+                </svg>
+            )
+        },
     };
 
     const CREATE_AGENT_CONFIG = {
@@ -969,6 +998,9 @@ const AgentsList: React.FC = () => {
                 break;
             case "codeBuilder":
                 navigate("/code-builder");
+                break;
+            case "fatoora":
+                navigate("/fatoora");
                 break;
             default:
                 navigate("/convers", { state: { agentId: agent.id, workspaceId: agent.workspaceId } });
@@ -1123,6 +1155,8 @@ const AgentsList: React.FC = () => {
                 return t.slidesSubtitle;
             case "codeBuilder":
                 return t.codeBuilderSubtitle;
+            case "fatoora":
+                return t.fatooraSubtitle;
             default:
                 return t.customAgentSubtitle || "Custom AI Agent";
         }

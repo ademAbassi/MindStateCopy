@@ -30,6 +30,7 @@ from .generic_agents.api.routes import llms, files_v2, agents, chat, conversatio
 from .platform_core.api.routes import profile
 from .platform_core.api.routes import clients, users, workspaces
 from .platform_core.api.routes import microsoft_auth
+from .platform_core.api.routes import calendar as calendar_routes
 
 from .routes import documents, email_relay, notifications, embed, usage, registration_emails, admin_registrations
 from .routes.introspection import KeycloakIntrospectionMiddleware
@@ -102,6 +103,7 @@ api_router.include_router(users.router)
 api_router.include_router(workspaces.router)
 api_router.include_router(clients.router)
 api_router.include_router(profile.router)
+api_router.include_router(calendar_routes.router)
 log.info("Platform core API initialized")
 
 

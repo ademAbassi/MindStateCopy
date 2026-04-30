@@ -33,7 +33,8 @@ export interface AgentConfig {
     | "scrapper"
     | "salleMarches"
     | "slides"
-    | "codeBuilder";
+    | "codeBuilder"
+    | "fatoora";
 }
 
 export interface AgentTeam {

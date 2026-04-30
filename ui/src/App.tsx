@@ -47,6 +47,7 @@ import OCRScannerPage from "./components/Specialized/OCRCardScanner";
 import ScrapperAgentInterface from "./components/Specialized/Scrapper/ScrapperAgentInterface";
 import SalleDesMarches from "./components/Specialized/SalleDesMarches/SalleDesMarches";
 import FatooraAgent from "./components/Fatoora/FatooraAgent";
+import CalendarPage from "./components/Calendar/CalendarPage";
 import PlaybookAgent from "./components/Playbook/PlaybookAgent";
 import SlidesInterface from "./components/Slides/SlidesInterface";
 import CodeBuilderInterface from "./components/CodeBuilder/CodeBuilderInterface";
@@ -461,6 +462,19 @@ const AnimatedRoutes: React.FC = () => {
                 <PageTransition>
                   <FatooraAgent />
                 </PageTransition>
+                </ProtectedRoute>
+              }
+            />
+
+            {/* Calendar — Microsoft 365 events (any authenticated user; falls back to a
+                connect CTA if M365 isn't linked from /profile yet) */}
+            <Route
+              path="/calendar"
+              element={
+                <ProtectedRoute allowedRoles={["admin", "super_admin", "user", "starter", "pro", "enterprise", "trial"]}>
+                  <PageTransition>
+                    <CalendarPage />
+                  </PageTransition>
                 </ProtectedRoute>
               }
             />
