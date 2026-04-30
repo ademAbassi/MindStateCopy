@@ -224,7 +224,7 @@ const CalendarPage: React.FC = () => {
             <header className="cal-header">
                 <div className="cal-title-block">
                     <img
-                        src="/mindstate-logo.png"
+                        src="/mindstate-logo.jpg"
                         alt="MindState"
                         className="cal-brand-logo"
                         draggable={false}
