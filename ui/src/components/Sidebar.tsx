@@ -371,7 +371,7 @@ const Sidebar: React.FC = () => {
 
             {/* Sidebar */}
             <aside className={`sidebar ${effectiveCollapsed ? "collapsed" : ""} ${isConversationRoute && !effectiveCollapsed ? "sidebar--conversations" : ""} ${isMobile && mobileDrawerOpen ? "mobile-drawer-open" : ""}`}>
-                {/* Container du logo - EN HAUT */}
+                {/* Container du logo */}
                 <div className={`sidebar-logo-container ${effectiveCollapsed ? "collapsed" : ""}`}>
                     {effectiveCollapsed ? (
                         <div
@@ -395,9 +395,231 @@ const Sidebar: React.FC = () => {
                         </div>
                     )}
                 </div>
-
                 <div className="sidebar-main-content">
-                    {/* Bouton Créer un agent — admin/legacy only */}
+                    {/* Profil avec dropdown */}
+                    <div className="profile-section" ref={profileSectionRef}>
+                        <div
+                            className="user-profile-container"
+                            onClick={handleProfileClick}
+                        >
+                            <div className="user-avatar">
+                                {profileImage ? (
+                                    <img
+                                        src={profileImage}
+                                        alt="Profile"
+                                        className="avatar-image-sidebar"
+                                    />
+                                ) : (
+                                    <span className="avatar-text">{getInitials()}</span>
+                                )}
+                            </div>
+                            <div className="user-info">
+                                <div className="user-name">{getFullName()}</div>
+                                <div className="user-role">{getRole()}</div>
+                            </div>
+                        </div>
+
+                        {/* Dropdown Profil et Paramètres → AFFICHÉ DANS LES DEUX CAS */}
+                        {showProfileDropdown && (
+                            <div className="profile-dropdown" style={getDropdownPosition()}>
+                                <div className="profile-dropdown-container">
+                                    <div className="dropdown-content">
+                                        <div
+                                            className="dropdown-item"
+                                            onClick={handleNavigateToProfile}
+                                        >
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"
+                                                 viewBox="0 0 24 24" fill="none" className="profile-icon">
+                                                <g clipPath="url(#clip0_334_260)">
+                                                    <path
+                                                        d="M3 12C3 13.1819 3.23279 14.3522 3.68508 15.4442C4.13738 16.5361 4.80031 17.5282 5.63604 18.364C6.47177 19.1997 7.46392 19.8626 8.55585 20.3149C9.64778 20.7672 10.8181 21 12 21C13.1819 21 14.3522 20.7672 15.4442 20.3149C16.5361 19.8626 17.5282 19.1997 18.364 18.364C19.1997 17.5282 19.8626 16.5361 20.3149 15.4442C20.7672 14.3522 21 13.1819 21 12C21 10.8181 20.7672 9.64778 20.3149 8.55585C19.8626 7.46392 19.1997 6.47177 18.364 5.63604C17.5282 4.80031 16.5361 4.13738 15.4442 3.68508C14.3522 3.23279 13.1819 3 12 3C10.8181 3 9.64778 3.23279 8.55585 3.68508C7.46392 4.13738 6.47177 4.80031 5.63604 5.63604C4.80031 6.47177 4.13738 7.46392 3.68508 8.55585C3.23279 9.64778 3 10.8181 3 12Z"
+                                                        stroke="#454545" strokeWidth="1.5" strokeLinecap="round"
+                                                        strokeLinejoin="round"/>
+                                                    <path
+                                                        d="M9 10C9 10.7956 9.31607 11.5587 9.87868 12.1213C10.4413 12.6839 11.2044 13 12 13C12.7956 13 13.5587 12.6839 14.1213 12.1213C14.6839 11.5587 15 10.7956 15 10C15 9.20435 14.6839 8.44129 14.1213 7.87868C13.5587 7.31607 12.7956 7 12 7C11.2044 7 10.4413 7.31607 9.87868 7.87868C9.31607 8.44129 9 9.20435 9 10Z"
+                                                        stroke="#454545" strokeWidth="1.5" strokeLinecap="round"
+                                                        strokeLinejoin="round"/>
+                                                    <path
+                                                        d="M6.16797 18.849C6.41548 18.0252 6.92194 17.3032 7.61222 16.79C8.30249 16.2768 9.13982 15.9997 9.99997 16H14C14.8612 15.9997 15.6996 16.2774 16.3904 16.7918C17.0811 17.3062 17.5874 18.0298 17.834 18.855"
+                                                        stroke="#454545" strokeWidth="1.5" strokeLinecap="round"
+                                                        strokeLinejoin="round"/>
+                                                </g>
+                                                <defs>
+                                                    <clipPath id="clip0_334_260">
+                                                        <rect width="24" height="24" fill="white"/>
+                                                    </clipPath>
+                                                </defs>
+                                            </svg>
+                                            <span>{translatedText.profile}</span>
+                                        </div>
+
+                                        <div className="dropdown-item with-submenu" onClick={handleLanguageClick}>
+                                            <div className="item-content">
+                                                <div className="item-text">
+                                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"
+                                                         viewBox="0 0 24 24" fill="none">
+                                                        <g clipPath="url(#clip0_332_1132)">
+                                                            <path d="M9 6.371C9 10.789 6.761 13 4 13" stroke="#262626"
+                                                                  strokeWidth="1.5" strokeLinecap="round"
+                                                                  strokeLinejoin="round"/>
+                                                            <path d="M4 6.371H11" stroke="#262626" strokeWidth="1.5"
+                                                                  strokeLinecap="round" strokeLinejoin="round"/>
+                                                            <path d="M5 9C5 11.144 7.252 12.908 11 13" stroke="#262626"
+                                                                  strokeWidth="1.5" strokeLinecap="round"
+                                                                  strokeLinejoin="round"/>
+                                                            <path d="M12 20L16 11L20 20" stroke="#262626"
+                                                                  strokeWidth="1.5" strokeLinecap="round"
+                                                                  strokeLinejoin="round"/>
+                                                            <path d="M19.1004 18H12.9004" stroke="#262626"
+                                                                  strokeWidth="1.5" strokeLinecap="round"
+                                                                  strokeLinejoin="round"/>
+                                                            <path d="M6.69434 3L7.48734 3.582" stroke="#262626"
+                                                                  strokeWidth="1.5" strokeLinecap="round"
+                                                                  strokeLinejoin="round"/>
+                                                        </g>
+                                                        <defs>
+                                                            <clipPath id="clip0_332_1132">
+                                                                <rect width="24" height="24" fill="white"/>
+                                                            </clipPath>
+                                                        </defs>
+                                                    </svg>
+                                                    <span>{selectedLanguage}</span>
+                                                </div>
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+                                                     viewBox="0 0 24 24" fill="none" className="chevron-icon">
+                                                    <path d="M9 18L15 12L9 6" stroke="#666666" strokeWidth="1.5"
+                                                          strokeLinecap="round" strokeLinejoin="round"/>
+                                                </svg>
+                                            </div>
+                                        </div>
+
+                                        {/* Dark Mode Toggle */}
+                                        <div className="dropdown-item" onClick={toggleTheme} style={{ justifyContent: 'space-between' }}>
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                                                {theme === 'dark' ? (
+                                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                                                        <circle cx="12" cy="12" r="5"/>
+                                                        <line x1="12" y1="1" x2="12" y2="3"/>
+                                                        <line x1="12" y1="21" x2="12" y2="23"/>
+                                                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
+                                                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+                                                        <line x1="1" y1="12" x2="3" y2="12"/>
+                                                        <line x1="21" y1="12" x2="23" y2="12"/>
+                                                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/>
+                                                        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+                                                    </svg>
+                                                ) : (
+                                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                                                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                                                    </svg>
+                                                )}
+                                                <span>{theme === 'dark' ? 'Light Mode' : 'Dark Mode'}</span>
+                                            </div>
+                                            <div style={{
+                                                width: 40, height: 22, borderRadius: 11,
+                                                background: theme === 'dark' ? '#EF4D7A' : '#d1d5db',
+                                                position: 'relative', transition: 'background 0.3s ease',
+                                                flexShrink: 0
+                                            }}>
+                                                <div style={{
+                                                    width: 18, height: 18, borderRadius: '50%',
+                                                    background: '#fff', position: 'absolute', top: 2,
+                                                    left: theme === 'dark' ? 20 : 2,
+                                                    transition: 'left 0.3s ease',
+                                                    boxShadow: '0 1px 3px rgba(0,0,0,0.2)'
+                                                }}/>
+                                            </div>
+                                        </div>
+
+                                        {/* Design Mode Toggle — Nouveau design v2 */}
+                                        <div className="dropdown-item" onClick={toggleDesignMode} style={{ justifyContent: 'space-between' }}>
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                                                    <rect x="3" y="3" width="18" height="18" rx="2"/>
+                                                    <path d="M3 9h18"/>
+                                                    <path d="M9 21V9"/>
+                                                </svg>
+                                                <span style={{ fontSize: 13 }}>
+                                                    {designMode === 'new' ? 'Design Classique' : 'Nouveau Design'}
+                                                </span>
+                                                {designMode === 'new' && (
+                                                    <span style={{ fontSize: 9, fontWeight: 700, background: 'linear-gradient(135deg, #C43A92, #EF4D7A)', color: 'white', padding: '1px 6px', borderRadius: 6, letterSpacing: 0.5, textTransform: 'uppercase' as const }}>ACTIF</span>
+                                                )}
+                                            </div>
+                                            <div style={{
+                                                width: 40, height: 22, borderRadius: 11,
+                                                background: designMode === 'new' ? '#EF4D7A' : '#d1d5db',
+                                                position: 'relative', transition: 'background 0.3s ease',
+                                                flexShrink: 0
+                                            }}>
+                                                <div style={{
+                                                    width: 18, height: 18, borderRadius: '50%',
+                                                    background: '#fff', position: 'absolute', top: 2,
+                                                    left: designMode === 'new' ? 20 : 2,
+                                                    transition: 'left 0.3s ease',
+                                                    boxShadow: '0 1px 3px rgba(0,0,0,0.2)'
+                                                }}/>
+                                            </div>
+                                        </div>
+
+                                        <div className="dropdown-item logout-item" onClick={handleLogout}>
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"
+                                                 viewBox="0 0 24 24" fill="none">
+                                                <g clipPath="url(#clip0_332_1144)">
+                                                    <path
+                                                        d="M10 8V6C10 5.46957 10.2107 4.96086 10.5858 4.58579C10.9609 4.21071 11.4696 4 12 4H19C19.5304 4 20.0391 4.21071 20.4142 4.58579C20.7893 4.96086 21 5.46957 21 6V18C21 18.5304 20.7893 19.0391 20.4142 19.4142C20.0391 19.7893 19.5304 20 19 20H12C11.4696 20 10.9609 19.7893 10.5858 19.4142C10.2107 19.0391 10 18.5304 10 18V16"
+                                                        stroke="#FF6A52" strokeWidth="1.5" strokeLinecap="round"
+                                                        strokeLinejoin="round"/>
+                                                    <path d="M15 12H3L6 9" stroke="#FF6A52" strokeWidth="1.5"
+                                                          strokeLinecap="round" strokeLinejoin="round"/>
+                                                    <path d="M6 15L3 12" stroke="#FF6A52" strokeWidth="1.5"
+                                                          strokeLinecap="round" strokeLinejoin="round"/>
+                                                </g>
+                                                <defs>
+                                                    <clipPath id="clip0_332_1144">
+                                                        <rect width="24" height="24" fill="white"/>
+                                                    </clipPath>
+                                                </defs>
+                                            </svg>
+                                            <span>{translatedText.logout}</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Sous-menu langue → AFFICHÉ DANS LES DEUX CAS */}
+                                {showLanguageDropdown && (
+                                    <div className="language-dropdown">
+                                        <div className="dropdown-header">{translatedText.languageHeader}</div>
+                                        <div className="dropdown-content">
+                                            {languages.map((language) => (
+                                                <div
+                                                    key={language.code}
+                                                    className={`dropdown-item ${selectedLanguage === language.name ? "selected" : ""}`}
+                                                    onClick={() => handleLanguageSelect(language.name)}
+                                                >
+                                                    <span>{language.displayName}</span>
+                                                    {selectedLanguage === language.name && (
+                                                        <div className="selected-indicator">
+                                                            <svg xmlns="http://www.w3.org/2000/svg" width="16"
+                                                                 height="16" viewBox="0 0 24 24" fill="none">
+                                                                <path d="M20 6L9 17L4 12" stroke="#C43A92"
+                                                                      strokeWidth="2" strokeLinecap="round"
+                                                                      strokeLinejoin="round"/>
+                                                            </svg>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+                    </div>
+
+                    {/* Bouton Créer un agent — admin/legacy only.
+                        Routes to /agents?create=1 so AgentsList auto-opens
+                        the polished creation modal (templates + live preview). */}
                     {showInternalFeatures && (
                         <button onClick={() => navigate("/agents?create=1")} className="create-agent-btn">
                             <Plus size={20}/>
@@ -536,4 +758,232 @@ const Sidebar: React.FC = () => {
                                         stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"
                                         strokeLinejoin="round"/>
                                     <path
-                                        d="M17.5 16C18.4283 16 19.3185 15.6313 19.9749 14.9749C20.6313 14.3185 21 13.4283 21 12.5C21 11.5717 20.6313 10.6815 19.9749 10.0251C19.3185 9.36875 18.428
+                                        d="M17.5 16C18.4283 16 19.3185 15.6313 19.9749 14.9749C20.6313 14.3185 21 13.4283 21 12.5C21 11.5717 20.6313 10.6815 19.9749 10.0251C19.3185 9.36875 18.4283 9 17.5 9H17"
+                                        stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"
+                                        strokeLinejoin="round"/>
+                                    <path
+                                        d="M19 9.3V6.5C19 5.57174 18.6313 4.6815 17.9749 4.02513C17.3185 3.36875 16.4283 3 15.5 3C14.5717 3 13.6815 3.36875 13.0251 4.02513C12.3687 4.6815 12 5.57174 12 6.5"
+                                        stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"
+                                        strokeLinejoin="round"/>
+                                    <path
+                                        d="M6.5 16C5.57174 16 4.6815 15.6313 4.02513 14.9749C3.36875 14.3185 3 13.4283 3 12.5C3 11.5717 3.36875 10.6815 4.02513 10.0251C4.6815 9.36875 5.57174 9 6.5 9H7"
+                                        stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"
+                                        strokeLinejoin="round"/>
+                                    <path
+                                        d="M5 9.3V6.5C5 5.57174 5.36875 4.6815 6.02513 4.02513C6.6815 3.36875 7.57174 3 8.5 3C9.42826 3 10.3185 3.36875 10.9749 4.02513C11.6313 4.6815 12 5.57174 12 6.5V16.5"
+                                        stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"
+                                        strokeLinejoin="round"/>
+                                </g>
+                                <defs>
+                                    <clipPath id="clip0_82_1747">
+                                        <rect width="24" height="24" fill="white"/>
+                                    </clipPath>
+                                </defs>
+                            </svg>
+                            <span>{translatedText.agents}</span>
+                        </Link>}
+
+                        {showInternalFeatures && <Link to="/agent-teams" className={`sidebar-link ${isActive("/agent-teams") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.agentTeams)} onMouseLeave={handleTooltipLeave}>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
+                                 fill="none" className="nav-icon" stroke="currentColor" strokeWidth="1.5"
+                                 strokeLinecap="round" strokeLinejoin="round">
+                                <circle cx="12" cy="5" r="2" />
+                                <circle cx="5" cy="19" r="2" />
+                                <circle cx="19" cy="19" r="2" />
+                                <line x1="12" y1="7" x2="5" y2="17" />
+                                <line x1="12" y1="7" x2="19" y2="17" />
+                                <line x1="5" y1="19" x2="19" y2="19" />
+                            </svg>
+                            <span>{translatedText.agentTeams}</span>
+                        </Link>}
+
+                        <Link to="/translate" className={`sidebar-link ${isActive("/translate") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.translator)} onMouseLeave={handleTooltipLeave}>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
+                                 fill="none" className="nav-icon">
+                                <g clipPath="url(#clip0_82_1757)">
+                                    <path
+                                        d="M3 12C3 13.1819 3.23279 14.3522 3.68508 15.4442C4.13738 16.5361 4.80031 17.5282 5.63604 18.364C6.47177 19.1997 7.46392 19.8626 8.55585 20.3149C9.64778 20.7672 10.8181 21 12 21C13.1819 21 14.3522 20.7672 15.4442 20.3149C16.5361 19.8626 17.5282 19.1997 18.364 18.364C19.1997 17.5282 19.8626 16.5361 20.3149 15.4442C20.7672 14.3522 21 13.1819 21 12C21 9.61305 20.0518 7.32387 18.364 5.63604C16.6761 3.94821 14.3869 3 12 3C9.61305 3 7.32387 3.94821 5.63604 5.63604C3.94821 7.32387 3 9.61305 3 12Z"
+                                        stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"
+                                        strokeLinejoin="round"/>
+                                    <path d="M3.6001 9H20.4001" stroke="currentColor" strokeWidth="1.7"
+                                          strokeLinecap="round" strokeLinejoin="round"/>
+                                    <path d="M3.6001 15H20.4001" stroke="currentColor" strokeWidth="1.7"
+                                          strokeLinecap="round" strokeLinejoin="round"/>
+                                    <path
+                                        d="M11.5002 3C9.8155 5.69961 8.92236 8.81787 8.92236 12C8.92236 15.1821 9.8155 18.3004 11.5002 21"
+                                        stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"
+                                        strokeLinejoin="round"/>
+                                    <path
+                                        d="M12.5 3C14.1847 5.69961 15.0778 8.81787 15.0778 12C15.0778 15.1821 14.1847 18.3004 12.5 21"
+                                        stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"
+                                        strokeLinejoin="round"/>
+                                </g>
+                                <defs>
+                                    <clipPath id="clip0_82_1757">
+                                        <rect width="24" height="24" fill="white"/>
+                                    </clipPath>
+                                </defs>
+                            </svg>
+                            <span>{translatedText.translator}</span>
+                        </Link>
+
+                        {/* Fatoora AI moved to the agent catalogue (/agents) — see AgentsList. */}
+
+                        {/* Calendar — Microsoft 365 events for the current user.
+                            Available to every authenticated plan; the page shows a
+                            "Connect Microsoft 365" CTA if the user hasn't linked
+                            their account yet from /profile. */}
+                        <Link
+                            to="/calendar"
+                            className={`sidebar-link ${isActive("/calendar") ? "active" : ""}`}
+                            onClick={handleMobileNavClick}
+                            onMouseEnter={(e) => handleTooltipEnter(e, translatedText.calendar)}
+                            onMouseLeave={handleTooltipLeave}
+                        >
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" className="nav-icon">
+                                <rect x="3" y="4" width="18" height="18" rx="2" ry="2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                                <line x1="16" y1="2" x2="16" y2="6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+                                <line x1="8" y1="2" x2="8" y2="6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+                                <line x1="3" y1="10" x2="21" y2="10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+                            </svg>
+                            <span>{translatedText.calendar}</span>
+                        </Link>
+
+                        {canSeeAdmin && (
+                            <Link to="/admin" className={`sidebar-link ${isActive("/admin") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.admin)} onMouseLeave={handleTooltipLeave}>
+                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
+                                     fill="none" className="nav-icon">
+                                    <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"
+                                          stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"
+                                          strokeLinejoin="round"/>
+                                </svg>
+                                <span>{translatedText.admin}</span>
+                            </Link>
+                        )}
+
+                        {canSeeAdmin && (
+                            <Link to="/admin/registrations" className={`sidebar-link ${isActive("/admin/registrations") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, "Inscriptions SaaS")} onMouseLeave={handleTooltipLeave}>
+                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
+                                     fill="none" className="nav-icon">
+                                    <path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                                    <circle cx="9" cy="7" r="4" stroke="currentColor" strokeWidth="1.5"/>
+                                    <path d="M19 8v6M22 11h-6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                                </svg>
+                                <span>Inscriptions</span>
+                            </Link>
+                        )}
+
+                        {isSuperAdmin && (
+                            <Link to="/superadmin"
+                                  className={`sidebar-link ${isActive("/superadmin") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.superAdmin)} onMouseLeave={handleTooltipLeave}>
+                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
+                                     fill="none" className="nav-icon">
+                                    <path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5z" stroke="currentColor"
+                                          strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                                </svg>
+                                <span>{translatedText.superAdmin}</span>
+                            </Link>
+                        )}
+
+                        {/* Bouton de collapse */}
+                    </nav>
+
+                    {/* Resizable splitter + Conversation panel — only on conversation routes */}
+                    {isConversationRoute && !effectiveCollapsed && (
+                        <>
+                            <div
+                                className="sidebar-splitter"
+                                onMouseDown={(e) => {
+                                    e.preventDefault();
+                                    const startY = e.clientY;
+                                    const nav = e.currentTarget.previousElementSibling as HTMLElement;
+                                    const startHeight = nav.getBoundingClientRect().height;
+
+                                    const onMouseMove = (ev: MouseEvent) => {
+                                        const delta = ev.clientY - startY;
+                                        const newHeight = Math.max(80, Math.min(startHeight + delta, window.innerHeight * 0.6));
+                                        nav.style.maxHeight = `${newHeight}px`;
+                                        nav.style.minHeight = `${newHeight}px`;
+                                    };
+
+                                    const onMouseUp = () => {
+                                        document.removeEventListener('mousemove', onMouseMove);
+                                        document.removeEventListener('mouseup', onMouseUp);
+                                        document.body.style.cursor = '';
+                                        document.body.style.userSelect = '';
+                                    };
+
+                                    document.body.style.cursor = 'row-resize';
+                                    document.body.style.userSelect = 'none';
+                                    document.addEventListener('mousemove', onMouseMove);
+                                    document.addEventListener('mouseup', onMouseUp);
+                                }}
+                            >
+                                <div className="sidebar-splitter__handle" />
+                            </div>
+                            <ConversationPanel
+                                onSelectConversation={() => {
+                                    if (isMobile) {
+                                        setMobileDrawerOpen(false);
+                                        setIsCollapsed(true);
+                                    }
+                                }}
+                            />
+                        </>
+                    )}
+                </div>
+
+                {/* Collapse toggle — outside scrollable area so always visible */}
+                {!isMobile && (
+                    <div className="sidebar-collapse-toggle" onClick={() => setIsCollapsed(!isCollapsed)}>
+                        <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            width="24"
+                            height="24"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            style={{transform: effectiveCollapsed ? 'rotate(180deg)' : 'rotate(0deg)'}}
+                        >
+                            <g clipPath="url(#clip0_290_2847)">
+                                <path d="M11 7L6 12L11 17" stroke="#C43A92" strokeWidth="1.5"
+                                      strokeLinecap="round" strokeLinejoin="round"/>
+                                <path d="M17 7L12 12L17 17" stroke="#C43A92" strokeWidth="1.5"
+                                      strokeLinecap="round" strokeLinejoin="round"/>
+                            </g>
+                            <defs>
+                                <clipPath id="clip0_290_2847">
+                                    <rect width="24" height="24" fill="white"/>
+                                </clipPath>
+                            </defs>
+                        </svg>
+                    </div>
+                )}
+
+                {/* Fixed tooltip for collapsed sidebar */}
+                {tooltip && (
+                    <div style={{
+                        position: 'fixed',
+                        top: tooltip.top,
+                        left: tooltip.left,
+                        transform: 'translateY(-50%)',
+                        background: '#fff',
+                        color: '#C43A92',
+                        fontSize: '13px',
+                        fontWeight: 500,
+                        padding: '6px 12px',
+                        borderRadius: '8px',
+                        border: '1px solid #F0F0F0',
+                        boxShadow: '0px 4px 12px rgba(0, 0, 0, 0.08)',
+                        whiteSpace: 'nowrap' as const,
+                        zIndex: 9999,
+                        pointerEvents: 'none' as const,
+                    }}>
+                        {tooltip.text}
+                    </div>
+                )}
+            </aside>
+        </>
+    );
+};
+
+export default Sidebar;
