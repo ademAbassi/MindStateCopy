@@ -11,18 +11,22 @@
     color: #0f172a;
 }
 
+/* ========== HEADER COMPLÈTEMENT TRANSPARENT ========== */
 .cal-header {
     display: flex;
     align-items: flex-end;
     justify-content: space-between;
     gap: 16px;
     margin-bottom: 24px;
+    background: transparent;
+    /* Pas de fond, pas de blur, complètement transparent */
 }
 
 .cal-title-block {
     display: flex;
     align-items: center;
     gap: 14px;
+    background: transparent;
 }
 
 .cal-title-icon {
@@ -39,8 +43,7 @@
         0 8px 22px -4px rgba(196,58,146,0.35);
 }
 
-/* MindState brand logo in the page header — sized to feel pro,
-   slight drop shadow to lift it from the background. */
+/* MindState brand logo in the page header */
 .cal-brand-logo {
     height: 90px;
     width: auto;
@@ -62,36 +65,67 @@
 
 .cal-subtitle {
     font-size: 13px;
-    color: #64748b;
     margin: 2px 0 0;
     display: flex;
     align-items: center;
     gap: 8px;
+    /* Version transparente - seule la couleur du texte reste visible */
+    color: rgba(100, 116, 139, 0.85);
 }
 
-/* Nouveau style plus transparent pour le message de synchronisation */
 .cal-subtitle::before {
     content: "🔄";
     font-size: 11px;
     opacity: 0.7;
 }
 
+/* ========== BOUTONS TRANSPARENTS ========== */
 .cal-header-actions {
     display: inline-flex;
     gap: 8px;
+    background: transparent;
 }
 
-/* ── Buttons (version plus transparente et intégrée) ───────────────── */
-.cal-btn {
+/* Bouton Nouvel événement - transparent */
+.cal-btn.primary {
     display: inline-flex;
     align-items: center;
     gap: 6px;
     padding: 8px 14px;
     border-radius: 10px;
-    border: 1px solid rgba(15, 23, 42, 0.10);
-    background: rgba(255, 255, 255, 0.7);
+    background: rgba(196, 58, 146, 0.75);
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    font-family: inherit;
+    line-height: 1;
+    text-decoration: none;
+    white-space: nowrap;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.cal-btn.primary:hover {
+    background: linear-gradient(100deg, #F5822E 0%, #EF4D7A 55%, #C43A92 100%);
+    transform: translateY(-1px);
+    box-shadow: 0 8px 20px -6px rgba(196, 58, 146, 0.5);
+}
+
+/* Boutons Aujourd'hui et Rafraîchir - transparents */
+.cal-btn.ghost {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.5);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.6);
     color: #334155;
     font-size: 13px;
     font-weight: 600;
@@ -104,26 +138,12 @@
 }
 
 .cal-btn.ghost:hover {
-    background: rgba(255, 255, 255, 0.9);
-    border-color: rgba(196, 58, 146, 0.30);
+    background: rgba(255, 255, 255, 0.8);
+    backdrop-filter: blur(12px);
+    border-color: rgba(196, 58, 146, 0.3);
     color: #0f172a;
     transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-}
-
-.cal-btn.primary {
-    background: linear-gradient(100deg, rgba(245, 130, 46, 0.85) 0%, rgba(239, 77, 122, 0.85) 55%, rgba(196, 58, 146, 0.85) 100%);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    color: #ffffff;
-    border-color: rgba(255, 255, 255, 0.2);
-    box-shadow: 0 6px 18px -4px rgba(196, 58, 146, 0.35);
-}
-
-.cal-btn.primary:hover {
-    transform: translateY(-1px);
-    background: linear-gradient(100deg, #F5822E 0%, #EF4D7A 55%, #C43A92 100%);
-    box-shadow: 0 12px 30px -6px rgba(196, 58, 146, 0.55);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
 }
 
 .cal-btn.tiny {
@@ -161,7 +181,7 @@
 .cal-spin { animation: cal-spin 1s linear infinite; }
 @keyframes cal-spin { to { transform: rotate(360deg); } }
 
-/* ── Disconnected state (version plus transparente) ──────────────── */
+/* ── Disconnected state (version transparente) ──────────────── */
 .cal-disconnected-card {
     display: flex;
     align-items: center;
@@ -330,7 +350,7 @@
     color: #64748b;
 }
 
-/* ── Side cards (version plus transparente) ─────────────────────── */
+/* ── Side cards ─────────────────────────────────────────── */
 .cal-side {
     display: flex;
     flex-direction: column;
@@ -400,9 +420,6 @@
 
 .cal-event-body { flex: 1; min-width: 0; }
 
-/* Clickable variant — used on the upcoming list & day list to open
-   the editor modal. Reset native button defaults so the click target
-   is just the existing layout. */
 .cal-event-clickable {
     appearance: none;
     border: none;
@@ -512,8 +529,25 @@
     gap: 8px;
 }
 
-/* ── Dark mode (version transparente adaptée) ───────────────────── */
+/* ════════════════════════════════════════════════════════════════
+   Dark mode - version transparente adaptée
+   ════════════════════════════════════════════════════════════════ */
 [data-theme="dark"] .cal-page { color: #e5e7eb; }
+
+[data-theme="dark"] .cal-header {
+    background: transparent;
+}
+
+[data-theme="dark"] .cal-title {
+    background: linear-gradient(135deg, #f1f5f9 0%, #cbd5e1 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+[data-theme="dark"] .cal-subtitle {
+    color: rgba(148, 163, 184, 0.8);
+}
 
 [data-theme="dark"] .cal-month-card,
 [data-theme="dark"] .cal-side-card {
@@ -534,10 +568,8 @@
 
 [data-theme="dark"] .cal-month-label,
 [data-theme="dark"] .cal-side-card-header h3,
-[data-theme="dark"] .cal-event-subject,
-[data-theme="dark"] .cal-title { color: #f1f5f9; }
+[data-theme="dark"] .cal-event-subject { color: #f1f5f9; }
 
-[data-theme="dark"] .cal-subtitle,
 [data-theme="dark"] .cal-weekday { color: #94a3b8; }
 
 [data-theme="dark"] .cal-event-chip {
@@ -546,17 +578,30 @@
     color: #cbd5e1;
 }
 
-[data-theme="dark"] .cal-icon-btn,
-[data-theme="dark"] .cal-btn {
+[data-theme="dark"] .cal-icon-btn {
     background: rgba(255, 255, 255, 0.08);
     backdrop-filter: blur(8px);
     border-color: rgba(255, 255, 255, 0.12);
     color: #DDE2EC;
 }
 
+/* Version sombre des boutons */
+[data-theme="dark"] .cal-btn.ghost {
+    background: rgba(0, 0, 0, 0.4);
+    backdrop-filter: blur(8px);
+    border-color: rgba(255, 255, 255, 0.15);
+    color: #e5e7eb;
+}
+
 [data-theme="dark"] .cal-btn.ghost:hover {
-    background: rgba(255, 255, 255, 0.15);
+    background: rgba(255, 255, 255, 0.12);
     color: #fff;
+    border-color: rgba(196, 58, 146, 0.3);
+}
+
+[data-theme="dark"] .cal-btn.primary {
+    background: rgba(196, 58, 146, 0.8);
+    backdrop-filter: blur(8px);
 }
 
 [data-theme="dark"] .cal-disconnected-card {
@@ -778,7 +823,6 @@
     color: #dc2626 !important;
 }
 
-/* Dark mode pour le modal */
 [data-theme="dark"] .cal-modal {
     background: rgba(20, 21, 27, 0.92);
     backdrop-filter: blur(20px);
