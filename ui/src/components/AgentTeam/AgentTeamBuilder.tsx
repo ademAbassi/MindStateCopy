@@ -154,6 +154,7 @@ const AgentTeamBuilderInner: React.FC = () => {
     const [newTeamName, setNewTeamName] = useState("");
     const [newTeamDesc, setNewTeamDesc] = useState("");
     const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+    const [agentsPanelCollapsed, setAgentsPanelCollapsed] = useState(false);
     const [tooltip, setTooltip] = useState<{text: string; top: number; left: number} | null>(null);
 
     // React Flow state
@@ -610,53 +611,76 @@ const AgentTeamBuilderInner: React.FC = () => {
             </div>
 
             {/* RIGHT: Agent panel */}
-            <div className="team-builder-agents">
+            <div className={`team-builder-agents ${agentsPanelCollapsed ? "collapsed" : ""}`}>
                 <div className="team-builder-agents-header">
                     <Bot size={18} />
-                    <span>{t.agents}</span>
+                    {!agentsPanelCollapsed && <span>{t.agents}</span>}
                 </div>
-                <div className="team-builder-agents-search">
-                    <Search size={14} />
-                    <input
-                        type="text"
-                        placeholder={t.searchAgents}
-                        value={agentSearch}
-                        onChange={(e) => setAgentSearch(e.target.value)}
-                    />
-                </div>
-                <div className="team-builder-agents-list">
-                    {filteredAgents.length === 0 && (
-                        <div className="team-builder-empty">{t.noAgents}</div>
-                    )}
-                    {filteredAgents.map((agent) => (
-                        <div
-                            key={String(agent.id)}
-                            className="team-agent-card"
-                            draggable
-                            onDragStart={(e) => {
-                                e.dataTransfer.setData(
-                                    "application/agent",
-                                    JSON.stringify(agent)
-                                );
-                                e.dataTransfer.effectAllowed = "move";
-                            }}
-                        >
-                            <GripVertical size={14} className="team-agent-grip" />
-                            <div className="team-agent-avatar">
-                                {(agent.name || "A")[0].toUpperCase()}
-                            </div>
-                            <div className="team-agent-info">
-                                <div className="team-agent-name">{agent.name}</div>
-                                {agent.description && (
-                                    <div className="team-agent-desc">{agent.description}</div>
-                                )}
-                            </div>
+                {!agentsPanelCollapsed && (
+                    <>
+                        <div className="team-builder-agents-search">
+                            <Search size={14} />
+                            <input
+                                type="text"
+                                placeholder={t.searchAgents}
+                                value={agentSearch}
+                                onChange={(e) => setAgentSearch(e.target.value)}
+                            />
                         </div>
-                    ))}
-                </div>
-                {filteredAgents.length > 0 && (
-                    <div className="team-builder-drag-hint">{t.dragHint}</div>
+                        <div className="team-builder-agents-list">
+                            {filteredAgents.length === 0 && (
+                                <div className="team-builder-empty">{t.noAgents}</div>
+                            )}
+                            {filteredAgents.map((agent) => (
+                                <div
+                                    key={String(agent.id)}
+                                    className="team-agent-card"
+                                    draggable
+                                    onDragStart={(e) => {
+                                        e.dataTransfer.setData(
+                                            "application/agent",
+                                            JSON.stringify(agent)
+                                        );
+                                        e.dataTransfer.effectAllowed = "move";
+                                    }}
+                                >
+                                    <GripVertical size={14} className="team-agent-grip" />
+                                    <div className="team-agent-avatar">
+                                        {(agent.name || "A")[0].toUpperCase()}
+                                    </div>
+                                    <div className="team-agent-info">
+                                        <div className="team-agent-name">{agent.name}</div>
+                                        {agent.description && (
+                                            <div className="team-agent-desc">{agent.description}</div>
+                                        )}
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                        {filteredAgents.length > 0 && (
+                            <div className="team-builder-drag-hint">{t.dragHint}</div>
+                        )}
+                    </>
                 )}
+
+                {/* Bouton collapse/expand de la barre des agents */}
+                <div
+                    className="agents-collapse-btn"
+                    onClick={() => setAgentsPanelCollapsed(!agentsPanelCollapsed)}
+                    title={agentsPanelCollapsed ? t.agents : ""}
+                >
+                    <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="20"
+                        height="20"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        style={{ transform: agentsPanelCollapsed ? 'rotate(0deg)' : 'rotate(180deg)' }}
+                    >
+                        <path d="M11 7L6 12L11 17" stroke="#C43A92" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                        <path d="M17 7L12 12L17 17" stroke="#C43A92" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                    </svg>
+                </div>
             </div>
 
             {/* Tooltip pour mode collapsed */}
