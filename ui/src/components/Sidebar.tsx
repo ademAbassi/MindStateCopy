@@ -382,7 +382,7 @@ const Sidebar: React.FC = () => {
                     ) : (
                         <div
                             className="intelligo-logo-expanded"
-                            onClick={() => window.open("https://intelligo.space", "_blank")}
+                            onClick={() => window.open("https://www.mindstate.tech/", "_blank")}
                             style={{cursor: "pointer"}}
                         >
                             <span className="intelligo-logo-name">intelligo</span>
