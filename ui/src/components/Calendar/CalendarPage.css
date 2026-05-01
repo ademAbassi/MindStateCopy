@@ -370,6 +370,9 @@
     padding: 0 4px 10px;
     border-bottom: 1px dashed rgba(15, 23, 42, 0.08);
     margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
 }
 
 .cal-side-card-header h3 {
@@ -857,6 +860,64 @@
     color: #cbd5e1;
 }
 
-[data-theme="dark"] .cal-toggle:hover {
-    background: rgba(255, 255, 255, 0.08);
+.cal-side-card.cal-sticky-note-card {
+    background: #FFF0F5;
+    border: 1px solid rgba(196, 58, 146, 0.15);
+}
+
+.cal-sticky-note-textarea {
+    width: 100%;
+    padding: 10px 14px;
+    border-radius: 11px;
+    border: 1.5px solid rgba(196, 58, 146, 0.20);
+    background: rgba(255, 255, 255, 0.8);
+    color: #0f172a;
+    font-size: 14px;
+    font-family: inherit;
+    outline: none;
+    transition: all 0.15s ease;
+    box-sizing: border-box;
+    resize: vertical;
+    min-height: 80px;
+    line-height: 1.4;
+}
+
+.cal-sticky-note-textarea:hover {
+    border-color: rgba(196, 58, 146, 0.30);
+    background: rgba(255, 255, 255, 0.95);
+}
+
+.cal-sticky-note-textarea:focus {
+    border-color: #C43A92;
+    box-shadow: 0 0 0 4px rgba(196, 58, 146, 0.10);
+    background: #ffffff;
+}
+
+.cal-sticky-note-textarea::placeholder {
+    color: #94a3b8;
+}
+
+/* Sticky note dark mode */
+[data-theme="dark"] .cal-side-card.cal-sticky-note-card {
+    background: rgba(196, 58, 146, 0.08);
+    border-color: rgba(196, 58, 146, 0.25);
+}
+
+[data-theme="dark"] .cal-sticky-note-textarea {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(196, 58, 146, 0.30);
+    color: #f1f5f9;
+}
+
+[data-theme="dark"] .cal-sticky-note-textarea:hover {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: rgba(196, 58, 146, 0.40);
+}
+
+[data-theme="dark"] .cal-sticky-note-textarea:focus {
+    background: rgba(255, 255, 255, 0.15);
+}
+
+[data-theme="dark"] .cal-sticky-note-textarea::placeholder {
+    color: #64748b;
 }

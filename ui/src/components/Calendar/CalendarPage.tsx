@@ -14,6 +14,7 @@ import {
     X,
     Trash2,
     Save,
+    StickyNote,
 } from "lucide-react";
 import {
     getCalendarConnection,
@@ -71,6 +72,9 @@ const T = {
         deletedToast: "Événement supprimé",
         saveError: "Échec de l'enregistrement",
         deleteError: "Échec de la suppression",
+        // Sticky note
+        stickyNote: "Pense-bête",
+        stickyNotePlaceholder: "Écrivez vos notes ici...",
     },
     English: {
         title: "Calendar",
@@ -113,6 +117,9 @@ const T = {
         deletedToast: "Event deleted",
         saveError: "Save failed",
         deleteError: "Delete failed",
+        // Sticky note
+        stickyNote: "Sticky Note",
+        stickyNotePlaceholder: "Write your notes here...",
     },
 } as const;
 type LangKey = keyof typeof T;
@@ -149,6 +156,9 @@ const CalendarPage: React.FC = () => {
 
     // Editor modal — null when closed; { ev: null, ... } for create; { ev: <event>, ... } for edit.
     const [editor, setEditor] = useState<{ ev: CalendarEvent | null; defaultDate: Date } | null>(null);
+
+    // Sticky note
+    const [stickyNote, setStickyNote] = useState(() => localStorage.getItem('calendar-sticky-note') || '');
 
     const load = useCallback(async (anchor: Date) => {
         setLoading(true);
@@ -217,6 +227,11 @@ const CalendarPage: React.FC = () => {
 
     const grid = useMemo(() => monthGrid(cursor), [cursor]);
     const today = new Date();
+
+    const saveStickyNote = useCallback((text: string) => {
+        localStorage.setItem('calendar-sticky-note', text);
+        setStickyNote(text);
+    }, []);
 
     /* ── Render ─────────────────────────────────────────── */
     return (
@@ -339,6 +354,21 @@ const CalendarPage: React.FC = () => {
                                     ))}
                                 </ul>
                             )}
+                        </div>
+
+                        <div className="cal-side-card cal-sticky-note-card">
+                            <div className="cal-side-card-header">
+                                <StickyNote size={16} />
+                                <h3>{t.stickyNote}</h3>
+                            </div>
+                            <textarea
+                                className="cal-sticky-note-textarea"
+                                value={stickyNote}
+                                onChange={(e) => setStickyNote(e.target.value)}
+                                onBlur={() => saveStickyNote(stickyNote)}
+                                placeholder={t.stickyNotePlaceholder}
+                                rows={4}
+                            />
                         </div>
                     </aside>
                 </div>
