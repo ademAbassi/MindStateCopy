@@ -74,7 +74,9 @@ const T = {
         deleteError: "Échec de la suppression",
         // Sticky note
         stickyNote: "Pense-bête",
-        stickyNotePlaceholder: "Écrivez vos notes ici...",
+        stickyTodoPlaceholder: "Ajouter une tâche…",
+        stickyTodoEmpty: "Aucune tâche pour l'instant.",
+        stickyTodoRemove: "Supprimer la tâche",
     },
     English: {
         title: "Calendar",
@@ -118,8 +120,10 @@ const T = {
         saveError: "Save failed",
         deleteError: "Delete failed",
         // Sticky note
-        stickyNote: "Sticky Note",
-        stickyNotePlaceholder: "Write your notes here...",
+        stickyNote: "Sticky note",
+        stickyTodoPlaceholder: "Add a task…",
+        stickyTodoEmpty: "No tasks yet.",
+        stickyTodoRemove: "Remove task",
     },
 } as const;
 type LangKey = keyof typeof T;
@@ -157,8 +161,16 @@ const CalendarPage: React.FC = () => {
     // Editor modal — null when closed; { ev: null, ... } for create; { ev: <event>, ... } for edit.
     const [editor, setEditor] = useState<{ ev: CalendarEvent | null; defaultDate: Date } | null>(null);
 
-    // Sticky note
-    const [stickyNote, setStickyNote] = useState(() => localStorage.getItem('calendar-sticky-note') || '');
+    type StickyTodo = { id: string; text: string; done: boolean };
+    const [stickyTodos, setStickyTodos] = useState<StickyTodo[]>(() => {
+        try {
+            const raw = localStorage.getItem('calendar-sticky-todos');
+            return raw ? JSON.parse(raw) as StickyTodo[] : [];
+        } catch {
+            return [];
+        }
+    });
+    const [newTodoText, setNewTodoText] = useState("");
 
     const load = useCallback(async (anchor: Date) => {
         setLoading(true);
@@ -228,9 +240,30 @@ const CalendarPage: React.FC = () => {
     const grid = useMemo(() => monthGrid(cursor), [cursor]);
     const today = new Date();
 
-    const saveStickyNote = useCallback((text: string) => {
-        localStorage.setItem('calendar-sticky-note', text);
-        setStickyNote(text);
+    useEffect(() => {
+        try {
+            localStorage.setItem('calendar-sticky-todos', JSON.stringify(stickyTodos));
+        } catch {
+            // ignore storage failures
+        }
+    }, [stickyTodos]);
+
+    const addStickyTodo = useCallback(() => {
+        const text = newTodoText.trim();
+        if (!text) return;
+        setStickyTodos(prev => [
+            ...prev,
+            { id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, text, done: false },
+        ]);
+        setNewTodoText("");
+    }, [newTodoText]);
+
+    const toggleStickyTodo = useCallback((id: string) => {
+        setStickyTodos(prev => prev.map(todo => todo.id === id ? { ...todo, done: !todo.done } : todo));
+    }, []);
+
+    const removeStickyTodo = useCallback((id: string) => {
+        setStickyTodos(prev => prev.filter(todo => todo.id !== id));
     }, []);
 
     /* ── Render ─────────────────────────────────────────── */
@@ -321,6 +354,58 @@ const CalendarPage: React.FC = () => {
                                 );
                             })}
                         </div>
+                        <div className="cal-sticky-todo-card">
+                            <div className="cal-side-card-header">
+                                <StickyNote size={16} />
+                                <h3>{t.stickyNote}</h3>
+                            </div>
+                            <div className="cal-sticky-todo-list">
+                                {stickyTodos.length === 0 ? (
+                                    <div className="cal-empty small">{t.stickyTodoEmpty}</div>
+                                ) : (
+                                    <ul>
+                                        {stickyTodos.map(todo => (
+                                            <li key={todo.id} className={`cal-sticky-todo-item ${todo.done ? 'done' : ''}`}>
+                                                <label>
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={todo.done}
+                                                        onChange={() => toggleStickyTodo(todo.id)}
+                                                    />
+                                                    <span>{todo.text}</span>
+                                                </label>
+                                                <button
+                                                    type="button"
+                                                    className="cal-icon-btn small"
+                                                    onClick={() => removeStickyTodo(todo.id)}
+                                                    aria-label={t.stickyTodoRemove}
+                                                >
+                                                    <X size={14} />
+                                                </button>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                )}
+                            </div>
+                            <div className="cal-sticky-todo-input-row">
+                                <input
+                                    type="text"
+                                    className="cal-input cal-sticky-todo-input"
+                                    value={newTodoText}
+                                    onChange={(e) => setNewTodoText(e.target.value)}
+                                    placeholder={t.stickyTodoPlaceholder}
+                                    onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addStickyTodo(); } }}
+                                />
+                                <button
+                                    type="button"
+                                    className="cal-btn primary small"
+                                    onClick={addStickyTodo}
+                                    disabled={!newTodoText.trim()}
+                                >
+                                    <Plus size={14} />
+                                </button>
+                            </div>
+                        </div>
                     </div>
 
                     {/* Right column: selected-day events + upcoming */}
@@ -354,21 +439,6 @@ const CalendarPage: React.FC = () => {
                                     ))}
                                 </ul>
                             )}
-                        </div>
-
-                        <div className="cal-side-card cal-sticky-note-card">
-                            <div className="cal-side-card-header">
-                                <StickyNote size={16} />
-                                <h3>{t.stickyNote}</h3>
-                            </div>
-                            <textarea
-                                className="cal-sticky-note-textarea"
-                                value={stickyNote}
-                                onChange={(e) => setStickyNote(e.target.value)}
-                                onBlur={() => saveStickyNote(stickyNote)}
-                                placeholder={t.stickyNotePlaceholder}
-                                rows={4}
-                            />
                         </div>
                     </aside>
                 </div>

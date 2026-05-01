@@ -366,6 +366,74 @@
     box-shadow: 0 12px 30px -16px rgba(15, 23, 42, 0.10);
 }
 
+.cal-sticky-todo-card {
+    background: #FFF0F5;
+    border: 1px solid rgba(196, 58, 146, 0.15);
+}
+
+.cal-sticky-todo-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-bottom: 10px;
+}
+
+.cal-sticky-todo-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.85);
+    border: 1px solid rgba(196, 58, 146, 0.12);
+}
+
+.cal-sticky-todo-item.done {
+    opacity: 0.72;
+    text-decoration: line-through;
+}
+
+.cal-sticky-todo-item label {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1;
+    cursor: pointer;
+    color: #0f172a;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.cal-sticky-todo-item.done label {
+    color: #64748b;
+}
+
+.cal-sticky-todo-item input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: #C43A92;
+    cursor: pointer;
+}
+
+.cal-sticky-todo-input-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 10px;
+}
+
+.cal-sticky-todo-input {
+    padding: 10px 14px;
+    border-radius: 11px;
+    border: 1.5px solid rgba(196, 58, 146, 0.20);
+    background: rgba(255, 255, 255, 0.85);
+    color: #0f172a;
+}
+
+.cal-sticky-todo-input::placeholder {
+    color: #94a3b8;
+}
+
 .cal-side-card-header {
     padding: 0 4px 10px;
     border-bottom: 1px dashed rgba(15, 23, 42, 0.08);
