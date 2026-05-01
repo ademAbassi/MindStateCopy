@@ -1,8 +1,10 @@
 # ai/src/main.py
 from contextlib import asynccontextmanager
+from pathlib import Path
 from dotenv import load_dotenv
 from fastapi import FastAPI, APIRouter
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from .agents.finance_agent_2.api.routes.chat_routes import router as finance_v2_router
 from .agents.finance_agent_2.api.routes.rag_admin_routes import router as finance_rag_router
@@ -85,6 +87,12 @@ log.info("Adding CORS middleware")
 
 app.add_middleware(KeycloakIntrospectionMiddleware)
 log.info("Adding Keycloak introspection middleware")
+
+# Public static assets (branding logos for email templates, etc.)
+# Whitelisted in introspection.py so <img> tags from emails can fetch without auth.
+_STATIC_DIR = Path(__file__).parent / "platform_core" / "static"
+app.mount("/ai/static", StaticFiles(directory=str(_STATIC_DIR)), name="static")
+log.info(f"Static files mounted at /ai/static from {_STATIC_DIR}")
 
 api_router = APIRouter(prefix="/ai")
 
