@@ -17,9 +17,11 @@ Endpoints:
 """
 from __future__ import annotations
 
+import base64
 import logging
 import os
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from typing import Optional
 
 import httpx
@@ -37,15 +39,41 @@ router = APIRouter(tags=["Calendar"])
 GRAPH_CALENDAR_VIEW = "https://graph.microsoft.com/v1.0/me/calendarView"
 GRAPH_EVENTS = "https://graph.microsoft.com/v1.0/me/events"
 
-# MindState AI Branding Constants
-# Logo servi par /ai/static (whitelisté Keycloak), construit depuis BASE_URL env var.
-_BASE_URL = os.getenv("BASE_URL", "http://localhost:8000").rstrip("/")
-MINDSTATE_LOGO_URL = f"{_BASE_URL}/ai/static/branding/mindstate-logo.png"  # Override possible via payload.custom_logo_url
+# MindState AI Branding — palette officielle (alignée avec ChatInterface).
 MINDSTATE_SLOGAN = "From Strategy to State of Mind"
 MINDSTATE_COMPANY = "MindState AI"
-MINDSTATE_PRIMARY_COLOR = "#6366f1"  # Indigo
-MINDSTATE_SECONDARY_COLOR = "#8b5cf6"  # Violet
-MINDSTATE_ACCENT_COLOR = "#06b6d4"  # Cyan
+MINDSTATE_WEBSITE = "https://www.mindstate.tech"
+MINDSTATE_PRIMARY_COLOR = "#C43A92"   # Magenta — CTA principal de l'app
+MINDSTATE_SECONDARY_COLOR = "#EF4D7A"  # Rose vif
+MINDSTATE_ACCENT_COLOR = "#F5822E"    # Orange (logo)
+MINDSTATE_BG_LIGHT = "#FFF0F5"        # Rose très clair
+MINDSTATE_TEXT_DARK = "#262626"
+MINDSTATE_TEXT_MEDIUM = "#595959"
+MINDSTATE_TEXT_LIGHT = "#BFBFBF"
+
+# Logo: encodé en base64 au load du module pour garantir l'affichage dans
+# les clients email (Outlook Web, Gmail, Apple Mail) sans dépendre d'une URL
+# publique. Outlook Desktop ignore data: URIs — fournir custom_logo_url
+# pointant vers une URL HTTPS publique pour ce cas.
+_LOGO_PATH = Path(__file__).resolve().parents[2] / "static" / "branding" / "mindstate-logo.png"
+
+
+def _load_logo_data_uri() -> str:
+    try:
+        with open(_LOGO_PATH, "rb") as f:
+            data = base64.b64encode(f.read()).decode("ascii")
+        return f"data:image/png;base64,{data}"
+    except Exception as e:  # pragma: no cover
+        log.warning(f"[CALENDAR] could not load branding logo at {_LOGO_PATH}: {e}")
+        return ""
+
+
+_LOGO_DATA_URI = _load_logo_data_uri()
+
+# URL publique gardée comme alternative (utile pour Outlook Desktop).
+# Override per-request via payload.custom_logo_url.
+_BASE_URL = os.getenv("BASE_URL", "http://localhost:8000").rstrip("/")
+MINDSTATE_LOGO_URL = f"{_BASE_URL}/ai/static/branding/mindstate-logo.png"
 
 # Lucide-style inline SVG icons (no emojis — MindState AI design rule).
 # Couleurs hardcodées car certains clients email ne respectent pas currentColor.
@@ -111,16 +139,13 @@ def get_mindstate_email_template(
         except Exception:
             formatted_end = end_time
 
-    logo_url = custom_logo_url or MINDSTATE_LOGO_URL
-    # Logo dans une pastille blanche pour bien ressortir sur le gradient violet.
-    # Fallback texte stylisé si le client email bloque les images distantes.
+    # Priorité au custom_logo_url s'il est fourni (ex: CDN pour Outlook Desktop),
+    # sinon base64 inline (fiable pour Outlook Web/Gmail/Apple Mail/Web clients).
+    logo_src = custom_logo_url or _LOGO_DATA_URI or MINDSTATE_LOGO_URL
     logo_html = (
-        f'<div style="display:inline-block;background:#ffffff;padding:14px 20px;'
-        f'border-radius:16px;line-height:0;">'
-        f'<img src="{logo_url}" alt="MindState AI" '
-        f'style="height:64px;width:auto;display:block;border:0;" />'
-        f'</div>'
-        if logo_url
+        f'<img src="{logo_src}" alt="MindState AI" '
+        f'style="height:88px;width:auto;display:block;border:0;margin:0 auto;" />'
+        if logo_src
         else '<div class="logo-text">MindState <span>AI</span></div>'
     )
 
@@ -130,7 +155,7 @@ def get_mindstate_email_template(
         <div class="info-row">
             <span class="info-icon">{_ICON_MAP_PIN}</span>
             <div class="info-content">
-                <strong>Lieu</strong>
+                <span class="info-label">Lieu</span>
                 {location}
             </div>
         </div>
@@ -142,7 +167,7 @@ def get_mindstate_email_template(
         <div class="info-row">
             <span class="info-icon">{_ICON_VIDEO}</span>
             <div class="info-content">
-                <strong>Réunion en ligne</strong>
+                <span class="info-label">Réunion en ligne</span>
                 <a href="{online_url}" class="meeting-link">Rejoindre la réunion Teams</a>
             </div>
         </div>
@@ -154,11 +179,13 @@ def get_mindstate_email_template(
         <div class="info-row">
             <span class="info-icon">{_ICON_CALENDAR}</span>
             <div class="info-content">
-                <strong>Date et horaire</strong>
+                <span class="info-label">Date et horaire</span>
                 {formatted_start}{f' — {formatted_end}' if formatted_end else ''}
             </div>
         </div>
         """
+
+    website_display = MINDSTATE_WEBSITE.replace("https://", "").replace("http://", "")
 
     return f"""<!DOCTYPE html>
 <html>
@@ -170,53 +197,51 @@ def get_mindstate_email_template(
         body {{
             margin: 0;
             padding: 0;
-            background-color: #f3f4f6;
-            font-family: 'Segoe UI', 'Inter', system-ui, -apple-system, sans-serif;
-            color: #111827;
+            background-color: #FAFAFA;
+            font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+            color: {MINDSTATE_TEXT_DARK};
         }}
         .container {{
             max-width: 600px;
             margin: 0 auto;
             background-color: #ffffff;
-            border-radius: 24px;
+            border-radius: 20px;
             overflow: hidden;
-            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.02);
+            border: 1px solid #F0F0F0;
         }}
         .header {{
-            background: linear-gradient(135deg, {MINDSTATE_PRIMARY_COLOR} 0%, {MINDSTATE_SECONDARY_COLOR} 100%);
-            padding: 40px 32px;
+            background-color: #ffffff;
+            padding: 48px 32px 24px;
             text-align: center;
-            color: #ffffff;
+            border-bottom: 1px solid #F5F5F5;
         }}
         .logo-text {{
-            font-size: 32px;
+            font-size: 28px;
             font-weight: 800;
             letter-spacing: -0.02em;
-            margin-bottom: 8px;
-            color: #ffffff;
+            color: {MINDSTATE_PRIMARY_COLOR};
         }}
         .logo-text span {{
             font-weight: 400;
-            opacity: 0.9;
+            color: {MINDSTATE_TEXT_DARK};
         }}
         .slogan {{
-            font-size: 13px;
-            opacity: 0.95;
-            letter-spacing: 1.5px;
-            font-weight: 500;
+            font-size: 11px;
+            color: {MINDSTATE_TEXT_MEDIUM};
+            letter-spacing: 2px;
+            font-weight: 600;
             text-transform: uppercase;
-            margin-top: 12px;
+            margin-top: 16px;
         }}
         .content {{
-            padding: 40px 32px;
+            padding: 36px 32px 8px;
         }}
         .event-title {{
-            font-size: 24px;
+            font-size: 22px;
             font-weight: 700;
-            color: #111827;
+            color: {MINDSTATE_TEXT_DARK};
             margin-bottom: 28px;
-            padding-bottom: 16px;
-            border-bottom: 3px solid {MINDSTATE_PRIMARY_COLOR};
+            line-height: 1.3;
         }}
         .info-row {{
             display: flex;
@@ -232,62 +257,66 @@ def get_mindstate_email_template(
         .info-content {{
             flex: 1;
             line-height: 1.5;
-            color: #374151;
+            color: {MINDSTATE_TEXT_DARK};
             font-size: 14px;
         }}
-        .info-content strong {{
-            color: #111827;
+        .info-label {{
             display: block;
             margin-bottom: 4px;
-            font-size: 13px;
+            font-size: 11px;
             text-transform: uppercase;
-            letter-spacing: 0.5px;
-            color: #6b7280;
+            letter-spacing: 0.8px;
+            color: {MINDSTATE_TEXT_MEDIUM};
             font-weight: 600;
         }}
         .meeting-link {{
             display: inline-block;
             background-color: {MINDSTATE_PRIMARY_COLOR};
             color: #ffffff !important;
-            padding: 10px 20px;
-            border-radius: 12px;
+            padding: 10px 18px;
+            border-radius: 999px;
             text-decoration: none;
-            font-weight: 500;
-            margin-top: 8px;
-            font-size: 14px;
+            font-weight: 600;
+            margin-top: 6px;
+            font-size: 13px;
         }}
         .body-text {{
-            background-color: #f9fafb;
-            padding: 24px;
-            border-radius: 16px;
-            margin: 28px 0 8px;
+            background-color: {MINDSTATE_BG_LIGHT};
+            padding: 20px 22px;
+            border-radius: 14px;
+            margin: 24px 0 8px;
             line-height: 1.6;
-            color: #374151;
+            color: {MINDSTATE_TEXT_DARK};
             font-size: 14px;
-            border-left: 3px solid {MINDSTATE_ACCENT_COLOR};
         }}
         .footer {{
-            background-color: #f9fafb;
-            padding: 28px 32px;
+            padding: 28px 32px 32px;
             text-align: center;
-            border-top: 1px solid #e5e7eb;
+            border-top: 1px solid #F5F5F5;
+            background-color: #FAFAFA;
+        }}
+        .footer-link {{
+            color: {MINDSTATE_PRIMARY_COLOR};
+            text-decoration: none;
+            font-weight: 600;
         }}
         .footer-text {{
-            color: #6b7280;
+            color: {MINDSTATE_TEXT_MEDIUM};
             font-size: 12px;
-            line-height: 1.6;
+            line-height: 1.7;
         }}
         .mindstate-footer {{
-            margin-top: 12px;
+            margin-top: 14px;
             font-weight: 600;
             color: {MINDSTATE_PRIMARY_COLOR};
-            font-size: 13px;
+            font-size: 12px;
             letter-spacing: 0.5px;
         }}
         @media (max-width: 600px) {{
-            .container {{ border-radius: 0; }}
-            .content {{ padding: 24px 20px; }}
-            .header {{ padding: 32px 24px; }}
+            .container {{ border-radius: 0; border: 0; }}
+            .content {{ padding: 28px 20px 4px; }}
+            .header {{ padding: 36px 20px 20px; }}
+            .footer {{ padding: 24px 20px; }}
         }}
     </style>
 </head>
@@ -308,7 +337,7 @@ def get_mindstate_email_template(
             <div class="info-row">
                 <span class="info-icon">{_ICON_USER}</span>
                 <div class="info-content">
-                    <strong>Organisé par</strong>
+                    <span class="info-label">Organisé par</span>
                     {organizer_name}
                 </div>
             </div>
@@ -320,11 +349,11 @@ def get_mindstate_email_template(
 
         <div class="footer">
             <div class="footer-text">
-                Cette invitation vous est envoyée via {MINDSTATE_COMPANY}.<br>
-                Nous transformons la stratégie en état d'esprit.
+                Invitation propulsée par <strong>{MINDSTATE_COMPANY}</strong> — votre plateforme d'IA collaborative.<br>
+                <a href="{MINDSTATE_WEBSITE}" class="footer-link">{website_display}</a>
             </div>
             <div class="mindstate-footer">
-                {MINDSTATE_COMPANY} — {MINDSTATE_SLOGAN}
+                {MINDSTATE_SLOGAN}
             </div>
         </div>
     </div>
