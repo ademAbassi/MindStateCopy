@@ -100,6 +100,13 @@ _ICON_VIDEO = (
     '<polygon points="23 7 16 12 23 17 23 7"/>'
     '<rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>'
 )
+_ICON_VIDEO_WHITE = (
+    '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" '
+    'stroke="#ffffff" stroke-width="2.2" '
+    'stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;">'
+    '<polygon points="23 7 16 12 23 17 23 7"/>'
+    '<rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>'
+)
 _ICON_USER = (
     '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" '
     f'stroke="{MINDSTATE_PRIMARY_COLOR}" stroke-width="2" '
@@ -164,12 +171,11 @@ def get_mindstate_email_template(
     meeting_html = ""
     if is_online and online_url:
         meeting_html = f"""
-        <div class="info-row">
-            <span class="info-icon">{_ICON_VIDEO}</span>
-            <div class="info-content">
-                <span class="info-label">Réunion en ligne</span>
-                <a href="{online_url}" class="meeting-link">Rejoindre la réunion Teams</a>
-            </div>
+        <div class="meeting-cta-wrap">
+            <a href="{online_url}" class="meeting-cta">
+                <span class="meeting-cta-icon">{_ICON_VIDEO_WHITE}</span>
+                Rejoindre la réunion Teams
+            </a>
         </div>
         """
 
@@ -269,16 +275,26 @@ def get_mindstate_email_template(
             color: {MINDSTATE_TEXT_MEDIUM};
             font-weight: 600;
         }}
-        .meeting-link {{
+        .meeting-cta-wrap {{
+            margin: 28px 0 8px;
+            text-align: center;
+        }}
+        .meeting-cta {{
             display: inline-block;
             background-color: {MINDSTATE_PRIMARY_COLOR};
             color: #ffffff !important;
-            padding: 10px 18px;
+            padding: 14px 28px;
             border-radius: 999px;
             text-decoration: none;
             font-weight: 600;
-            margin-top: 6px;
-            font-size: 13px;
+            font-size: 14px;
+            letter-spacing: 0.2px;
+            box-shadow: 0 4px 12px rgba(196, 58, 146, 0.25);
+        }}
+        .meeting-cta-icon {{
+            display: inline-block;
+            margin-right: 8px;
+            vertical-align: middle;
         }}
         .body-text {{
             background-color: {MINDSTATE_BG_LIGHT};
@@ -332,7 +348,6 @@ def get_mindstate_email_template(
 
             {date_html}
             {location_html}
-            {meeting_html}
 
             <div class="info-row">
                 <span class="info-icon">{_ICON_USER}</span>
@@ -341,6 +356,8 @@ def get_mindstate_email_template(
                     {organizer_name}
                 </div>
             </div>
+
+            {meeting_html}
 
             <div class="body-text">
                 {body_content if body_content else "<em>Aucune description fournie.</em>"}
@@ -630,18 +647,32 @@ async def create_calendar_event(
 ):
     """
     Create a new event in the user's primary M365 calendar.
-    Les emails d'invitation intègrent automatiquement le template MindState AI.
+
+    For Teams meetings with attendees, we use a 2-phase flow so the invitation
+    email contains the "Rejoindre la réunion Teams" CTA in the branded body:
+      1. POST the event without attendees → Outlook does NOT send invites yet,
+         but Graph creates the Teams meeting and returns onlineMeeting.joinUrl.
+      2. PATCH the event with the body regenerated to embed that joinUrl AND
+         the attendees → Outlook now sends the invitations with our CTA inside.
     """
     user_id = _user_id(request)
     token = await get_valid_access_token(db, user_id)
     if not token:
         raise HTTPException(status_code=409, detail="Microsoft 365 not connected")
 
-    # Récupérer le nom de l'utilisateur pour l'organisateur
     user_name = getattr(request.state, "user", {}).get("name", "MindState AI")
+    headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
+    requested_attendees = list(payload.attendees or [])
+    use_two_phase = bool(
+        payload.use_branding
+        and payload.is_online
+        and requested_attendees
+    )
 
     body = _build_graph_payload(payload, organizer_name=user_name)
-    headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
+    if use_two_phase:
+        # Phase 1: drop attendees so the POST doesn't send invitations yet.
+        body["attendees"] = []
 
     try:
         async with httpx.AsyncClient(timeout=15.0) as client:
@@ -651,9 +682,40 @@ async def create_calendar_event(
             resp.raise_for_status()
             ev = resp.json()
 
-            # Si Teams meeting créé, ré-injecter l'URL dans le template HTML
-            if payload.use_branding and payload.is_online and ev.get("onlineMeeting", {}).get("joinUrl"):
-                online_url = ev["onlineMeeting"]["joinUrl"]
+            online_url = (ev.get("onlineMeeting") or {}).get("joinUrl")
+
+            if use_two_phase and online_url:
+                # Phase 2: regenerate body with the Teams URL + attach attendees.
+                # Outlook will now send invitations with the branded body that
+                # includes the "Rejoindre la réunion Teams" CTA.
+                branded_html = get_mindstate_email_template(
+                    subject=payload.subject,
+                    body_content=payload.body or "",
+                    start_time=payload.start,
+                    end_time=payload.end,
+                    location=payload.location,
+                    is_online=True,
+                    online_url=online_url,
+                    organizer_name=user_name,
+                    custom_logo_url=payload.custom_logo_url,
+                )
+                patch_body = {
+                    "body": {"contentType": "HTML", "content": branded_html},
+                    "attendees": [
+                        {"emailAddress": {"address": a, "name": a}, "type": "required"}
+                        for a in requested_attendees
+                    ],
+                }
+                resp2 = await client.patch(
+                    f"{GRAPH_EVENTS}/{ev['id']}",
+                    json=patch_body,
+                    headers=headers,
+                )
+                resp2.raise_for_status()
+                ev = resp2.json()
+            elif payload.use_branding and payload.is_online and online_url:
+                # No attendees but Teams meeting created — still embed URL in body
+                # so the event itself shows the CTA when the organizer reopens it.
                 await _update_event_with_online_meeting_url(
                     event_id=ev["id"],
                     token=token,
@@ -665,9 +727,9 @@ async def create_calendar_event(
                     location=payload.location,
                     custom_logo_url=payload.custom_logo_url,
                 )
-                resp2 = await client.get(f"{GRAPH_EVENTS}/{ev['id']}", headers=headers)
-                if resp2.status_code == 200:
-                    ev = resp2.json()
+                resp3 = await client.get(f"{GRAPH_EVENTS}/{ev['id']}", headers=headers)
+                if resp3.status_code == 200:
+                    ev = resp3.json()
 
     except httpx.HTTPStatusError as e:
         log.warning(f"[CALENDAR] create failed for user {user_id}: {e.response.text}")
