@@ -168,6 +168,7 @@ const AgentsList: React.FC<AgentsListProps> = ({
             fatooraDescription: "Émettre, valider et soumettre vos factures électroniques tunisiennes (TTN) en quelques clics, avec contrôles fiscaux automatiques.",
             fatooraSubtitle: "E-facturation Tunisie (TTN)",
             customAgentSubtitle: "Agent IA personnalisé",
+            autoCreatedLabel: "auto créée",
 
             // Traductions pour le formulaire
             createTitle: "Créer un agent",
@@ -291,6 +292,7 @@ const AgentsList: React.FC<AgentsListProps> = ({
             fatooraDescription: "Issue, validate and submit your Tunisian e-invoices (TTN) in a few clicks, with automated fiscal checks.",
             fatooraSubtitle: "Tunisia e-invoicing (TTN)",
             customAgentSubtitle: "Custom AI Agent",
+            autoCreatedLabel: "auto created",
 
             // Form translations
             createTitle: "Create an agent",
@@ -414,6 +416,7 @@ const AgentsList: React.FC<AgentsListProps> = ({
             fatooraDescription: "Emite, valida y envía tus facturas electrónicas tunecinas (TTN) en pocos clics, con controles fiscales automáticos.",
             fatooraSubtitle: "Facturación electrónica Túnez (TTN)",
             customAgentSubtitle: "Agente IA personalizado",
+            autoCreatedLabel: "auto creada",
 
             // Traductions pour le formulaire
             createTitle: "Crear un agente",
@@ -537,6 +540,7 @@ const AgentsList: React.FC<AgentsListProps> = ({
             fatooraDescription: "Erstelle, validiere und übermittle deine tunesischen E-Rechnungen (TTN) mit wenigen Klicks und automatisierten Fiskalprüfungen.",
             fatooraSubtitle: "E-Rechnung Tunesien (TTN)",
             customAgentSubtitle: "Benutzerdefinierter KI-Agent",
+            autoCreatedLabel: "automatisch erstellt",
 
             // Form translations
             createTitle: "Agent erstellen",
@@ -1679,7 +1683,7 @@ const AgentsList: React.FC<AgentsListProps> = ({
                                                                 </div>
                                                                 <div className="px-1 flex flex-col gap-1">
                                                                     <div className="justify-start text-neutral-800 text-base font-semibold font-['Inter']">
-                                                                        {subtitle}
+                                                                        {agent.name || subtitle}
                                                                     </div>
                                                                     {assignedFolder && (
                                                                         <div className="inline-flex items-center rounded-full bg-[#F5F3FF] px-2 py-1 text-[11px] font-semibold text-[#5B21B6]">
@@ -1701,7 +1705,7 @@ const AgentsList: React.FC<AgentsListProps> = ({
                                                                     }}
                                                                 >
                                                                     <span className="justify-start text-[#595959] text-sm font-semibold font-['Inter'] truncate max-w-[100px] sm:max-w-[120px]">
-                                                                        {agent.name}
+                                                                        {t.autoCreatedLabel}
                                                                     </span>
                                                                 </button>
 
