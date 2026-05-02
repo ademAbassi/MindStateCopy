@@ -44,12 +44,23 @@ export async function updateProfile(userId: string, data: Profile) {
 
 // ── Microsoft 365 OAuth ─────────────────────────────────────────
 
-export async function getMicrosoftConnectUrl(userId: string): Promise<string> {
-    const response = await apiClient.get(`/profile/${userId}/microsoft/connect`);
+export async function getMicrosoftConnectUrl(userId: string, advanced = false): Promise<string> {
+    const response = await apiClient.get(`/profile/${userId}/microsoft/connect`, {
+        params: { advanced },
+    });
     return response.data.auth_url;
 }
 
-export async function getMicrosoftStatus(userId: string): Promise<{ connected: boolean; email?: string }> {
+export async function getMicrosoftAdminConsentUrl(userId: string, tenant?: string): Promise<string> {
+    const response = await apiClient.get(`/profile/${userId}/microsoft/admin-consent-url`, {
+        params: tenant ? { tenant } : {},
+    });
+    return response.data.auth_url;
+}
+
+export async function getMicrosoftStatus(
+    userId: string
+): Promise<{ connected: boolean; email?: string; account_type?: "personal" | "work" | null }> {
     const response = await apiClient.get(`/profile/${userId}/microsoft/status`);
     return response.data;
 }
