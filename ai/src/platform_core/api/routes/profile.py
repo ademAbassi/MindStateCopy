@@ -1,6 +1,7 @@
 # ai/src/platform_core/routes/profile.py
 import logging
 from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import HTMLResponse
 from sqlalchemy.orm import Session
 
 from ai.src.data.db import get_db
@@ -8,7 +9,9 @@ from ai.src.platform_core.api.schema.profile import Profile
 from ai.src.platform_core.db.models import UserModel, UserProfileModel
 from ai.src.platform_core.services.microsoft_oauth import (
     generate_auth_url,
-    generate_admin_consent_url,
+    exchange_code_for_tokens,
+    get_user_email,
+    save_microsoft_tokens,
     disconnect_microsoft,
 )
 
@@ -83,11 +86,7 @@ def update_profile(user_id: str, prof: Profile, db: Session = Depends(get_db)):
 
 
 @router.get("/{user_id}/microsoft/connect")
-def microsoft_connect(
-    user_id: str,
-    advanced: bool = False,
-    db: Session = Depends(get_db)
-):
+def microsoft_connect(user_id: str, db: Session = Depends(get_db)):
     """
     Generate the Microsoft OAuth2 authorization URL.
     Frontend opens this URL in a popup window.
@@ -96,24 +95,8 @@ def microsoft_connect(
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
 
-    auth_url = generate_auth_url(user_id, advanced=advanced)
+    auth_url = generate_auth_url(user_id)
     return {"auth_url": auth_url}
-
-
-@router.get("/{user_id}/microsoft/admin-consent-url")
-def microsoft_admin_consent(
-    user_id: str,
-    tenant: str | None = None,
-    db: Session = Depends(get_db)
-):
-    """
-    Generate an admin-consent URL — for IT admins of an organization
-    to pre-approve MindState AI for their whole tenant.
-    """
-    user = db.get(UserModel, user_id)
-    if not user:
-        raise HTTPException(status_code=404, detail="User not found")
-    return {"auth_url": generate_admin_consent_url(tenant_hint=tenant)}
 
 
 @router.get("/{user_id}/microsoft/status")
@@ -126,7 +109,6 @@ def microsoft_status(user_id: str, db: Session = Depends(get_db)):
     return {
         "connected": bool(profile.microsoft_refresh_token),
         "email": profile.microsoft_email,
-        "account_type": getattr(profile, "microsoft_account_type", None),
     }
 
 

@@ -3,7 +3,7 @@ import "./profile.css";
 import { getUser, updateOwnProfile, uploadUserImage } from "../../api/users";
 import { listWorkspaces } from "../../api/workspaces";
 import { getLLMs, setDefaultLLM, getUserEffectiveDefault } from "../../api/llms";
-import { getProfile, updateProfile, getMicrosoftConnectUrl, getMicrosoftStatus, disconnectMicrosoft, getMicrosoftAdminConsentUrl } from "../../api/profile";
+import { getProfile, updateProfile, getMicrosoftConnectUrl, getMicrosoftStatus, disconnectMicrosoft } from "../../api/profile";
 import { User, Workspace, LLM } from "../../types";
 import { useKeycloakUser } from "../../auth/KeycloakProvider";
 import keycloak from "../../auth/keycloak";
@@ -55,7 +55,6 @@ export default function ProfilePage() {
     // Microsoft 365 OAuth state
     const [microsoftConnected, setMicrosoftConnected] = useState(false);
     const [microsoftEmail, setMicrosoftEmail] = useState<string | null>(null);
-    const [microsoftAccountType, setMicrosoftAccountType] = useState<"personal" | "work" | null>(null);
     const [isConnectingMicrosoft, setIsConnectingMicrosoft] = useState(false);
 
     const workspaceDropdownRef = useRef<HTMLDivElement>(null);
@@ -221,7 +220,7 @@ export default function ProfilePage() {
             defaultWorkspaceLabel: "Standard-Arbeitsbereich",
             selectWorkspacePlaceholder: "-- Arbeitsbereich auswählen --",
             saveChanges: "Änderungen speichern",
-            saving: "Speicherung...",
+            saving: "Speichern...",
             updateSuccess: "Erfolgreich aktualisiert",
             uploadFailed: "Bildupload fehlgeschlagen.",
             updateFailed: "Aktualisierung fehlgeschlagen.",
@@ -334,7 +333,6 @@ export default function ProfilePage() {
                 const msStatus = await getMicrosoftStatus(userId);
                 setMicrosoftConnected(msStatus.connected);
                 setMicrosoftEmail(msStatus.email || null);
-                setMicrosoftAccountType((msStatus.account_type as any) || null);
             } catch { /* ignore */ }
 
             const ws = await listWorkspaces(userId);
@@ -418,17 +416,13 @@ export default function ProfilePage() {
                     if (event.data.success) {
                         setMicrosoftConnected(true);
                         setMicrosoftEmail(event.data.email || null);
-                        setMicrosoftAccountType(event.data.account_type || null);
-                        const isWork = event.data.account_type === "work";
                         setConnectors(prev => ({
                             ...prev,
                             connector_outlook: true,
-                            connector_teams: isWork,
-                            connector_sharepoint: isWork,
+                            connector_teams: true,
+                            connector_sharepoint: true,
                         }));
                         setShowSuccessAlert(true);
-                    } else if (event.data.error) {
-                        alert(event.data.error);
                     }
                 }
             };
@@ -443,14 +437,12 @@ export default function ProfilePage() {
                     getMicrosoftStatus(userId).then(s => {
                         setMicrosoftConnected(s.connected);
                         setMicrosoftEmail(s.email || null);
-                        setMicrosoftAccountType((s.account_type as any) || null);
                         if (s.connected) {
-                            const isWork = s.account_type === "work";
                             setConnectors(prev => ({
                                 ...prev,
                                 connector_outlook: true,
-                                connector_teams: isWork,
-                                connector_sharepoint: isWork,
+                                connector_teams: true,
+                                connector_sharepoint: true,
                             }));
                         }
                     }).catch(() => {});
@@ -468,7 +460,6 @@ export default function ProfilePage() {
             await disconnectMicrosoft(userId);
             setMicrosoftConnected(false);
             setMicrosoftEmail(null);
-            setMicrosoftAccountType(null);
             setConnectors(prev => ({
                 ...prev,
                 connector_outlook: false,
@@ -477,16 +468,6 @@ export default function ProfilePage() {
             }));
         } catch (err) {
             console.error("Microsoft disconnect error:", err);
-        }
-    };
-
-    const handleAdminConsent = async () => {
-        if (!userId) return;
-        try {
-            const url = await getMicrosoftAdminConsentUrl(userId);
-            window.open(url, "ms-admin-consent", "width=600,height=700,scrollbars=yes");
-        } catch (err) {
-            console.error("Admin consent error:", err);
         }
     };
 
@@ -708,48 +689,72 @@ export default function ProfilePage() {
                             <div className="name-email-container">
                                 <div className="name-fields">
                                     <span className="name-value">{givenName || t.firstNamePlaceholder} {familyName || t.lastNamePlaceholder}</span>
-                                    <div className="name-inputs">
-                                        <input
-                                            type="text"
-                                            className="field-input"
-                                            value={givenName}
-                                            onChange={e => setGivenName(e.target.value)}
-                                            placeholder={t.firstNamePlaceholder}
-                                        />
-                                        <input
-                                            type="text"
-                                            className="field-input"
-                                            value={familyName}
-                                            onChange={e => setFamilyName(e.target.value)}
-                                            placeholder={t.lastNamePlaceholder}
-                                        />
-                                    </div>
                                 </div>
-                                <div className="email-value">{email}</div>
+                                <div className="email-display">
+                                    {email || "email@example.com"}
+                                </div>
                             </div>
                         </div>
 
-                        {/* Phone et Job Title */}
-                        <div className="info-row">
-                            <div className="info-col">
-                                <div className="field-label">{t.phoneLabel}</div>
-                                <input
-                                    type="text"
-                                    className="field-input"
-                                    value={phone}
-                                    onChange={e => setPhone(e.target.value)}
-                                    placeholder={t.phonePlaceholder}
-                                />
+                        {/* Champs éditables - Prénom, Nom, Email */}
+                        <div className="editable-fields">
+                            <div className="info-row">
+                                <div className="info-col">
+                                    <div className="field-label">{t.firstNamePlaceholder}</div>
+                                    <input
+                                        type="text"
+                                        className="field-input"
+                                        value={givenName}
+                                        onChange={e => setGivenName(e.target.value)}
+                                        placeholder={t.firstNamePlaceholder}
+                                    />
+                                </div>
+                                <div className="info-col">
+                                    <div className="field-label">{t.lastNamePlaceholder}</div>
+                                    <input
+                                        type="text"
+                                        className="field-input"
+                                        value={familyName}
+                                        onChange={e => setFamilyName(e.target.value)}
+                                        placeholder={t.lastNamePlaceholder}
+                                    />
+                                </div>
                             </div>
-                            <div className="info-col">
-                                <div className="field-label">{t.jobTitleLabel}</div>
-                                <input
-                                    type="text"
-                                    className="field-input"
-                                    value={jobTitle}
-                                    onChange={e => setJobTitle(e.target.value)}
-                                    placeholder={t.jobTitlePlaceholder}
-                                />
+
+                            <div className="info-row">
+                                <div className="info-col">
+                                    <div className="field-label">{t.emailLabel}</div>
+                                    <input
+                                        type="email"
+                                        className="field-input"
+                                        value={email}
+                                        onChange={e => setEmail(e.target.value)}
+                                        placeholder="email@example.com"
+                                    />
+                                </div>
+                                <div className="info-col">
+                                    <div className="field-label">{t.phoneLabel}</div>
+                                    <input
+                                        type="text"
+                                        className="field-input"
+                                        value={phone}
+                                        onChange={e => setPhone(e.target.value)}
+                                        placeholder={t.phonePlaceholder}
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="info-row">
+                                <div className="info-col" style={{ flex: 1 }}>
+                                    <div className="field-label">{t.jobTitleLabel}</div>
+                                    <input
+                                        type="text"
+                                        className="field-input"
+                                        value={jobTitle}
+                                        onChange={e => setJobTitle(e.target.value)}
+                                        placeholder={t.jobTitlePlaceholder}
+                                    />
+                                </div>
                             </div>
                         </div>
 
@@ -798,66 +803,27 @@ export default function ProfilePage() {
                                     <rect x="13" y="13" width="10" height="10" fill="#FFB900" rx="1"/>
                                 </svg>
                                 <div>
-                                    <div className="ms-card-title">
-                                        Microsoft 365
-                                        {microsoftConnected && microsoftAccountType && (
-                                            <span
-                                                style={{
-                                                    marginLeft: 8,
-                                                    fontSize: 11,
-                                                    padding: '2px 8px',
-                                                    borderRadius: 999,
-                                                    background: microsoftAccountType === 'work' ? '#E1F0FF' : '#FFF0E6',
-                                                    color: microsoftAccountType === 'work' ? '#0078D4' : '#D97706',
-                                                    fontWeight: 600,
-                                                    textTransform: 'uppercase',
-                                                    letterSpacing: 0.4,
-                                                }}
-                                            >
-                                                {microsoftAccountType === 'work' ? 'Pro' : 'Perso'}
-                                            </span>
-                                        )}
-                                    </div>
+                                    <div className="ms-card-title">Microsoft 365</div>
                                     {microsoftConnected ? (
                                         <div className="ms-card-email">✅ {microsoftEmail}</div>
                                     ) : (
-                                        <div className="ms-card-desc">
-                                            Compte personnel ou professionnel — Outlook, Teams, SharePoint
-                                        </div>
+                                        <div className="ms-card-desc">Outlook, Teams, SharePoint</div>
                                     )}
                                 </div>
                             </div>
-                            <div className="ms-card-actions" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                                {!microsoftConnected && (
-                                    <button
-                                        onClick={handleAdminConsent}
-                                        style={{
-                                            background: 'none',
-                                            border: 'none',
-                                            color: '#666',
-                                            fontSize: 12,
-                                            textDecoration: 'underline',
-                                            cursor: 'pointer',
-                                            padding: 0
-                                        }}
-                                    >
-                                        Admin IT ? Approuver pour l'organisation
-                                    </button>
-                                )}
-                                {microsoftConnected ? (
-                                    <button className="ms-disconnect-btn" onClick={handleMicrosoftDisconnect}>
-                                        Déconnecter
-                                    </button>
-                                ) : (
-                                    <button
-                                        className="ms-connect-btn"
-                                        onClick={handleMicrosoftConnect}
-                                        disabled={isConnectingMicrosoft}
-                                    >
-                                        {isConnectingMicrosoft ? "Connexion..." : "Connecter"}
-                                    </button>
-                                )}
-                            </div>
+                            {microsoftConnected ? (
+                                <button className="ms-disconnect-btn" onClick={handleMicrosoftDisconnect}>
+                                    Déconnecter
+                                </button>
+                            ) : (
+                                <button
+                                    className="ms-connect-btn"
+                                    onClick={handleMicrosoftConnect}
+                                    disabled={isConnectingMicrosoft}
+                                >
+                                    {isConnectingMicrosoft ? "Connexion..." : "Connecter"}
+                                </button>
+                            )}
                         </div>
 
                         <div className="connectors-grid">

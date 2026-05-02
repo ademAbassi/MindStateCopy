@@ -162,7 +162,6 @@ class UserProfileModel(Base, TimestampMixin):
     microsoft_refresh_token = Column(Text, nullable=True)
     microsoft_token_expiry = Column(DateTime, nullable=True)
     microsoft_email = Column(String, nullable=True)
-    microsoft_account_type = Column(String(16), nullable=True)  # 'personal' | 'work'
 
 
 class UserCreate(BaseModel):
