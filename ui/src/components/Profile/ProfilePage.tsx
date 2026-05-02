@@ -484,7 +484,26 @@ export default function ProfilePage() {
         if (!userId) return;
         try {
             const url = await getMicrosoftAdminConsentUrl(userId);
-            window.open(url, "ms-admin-consent", "width=600,height=700,scrollbars=yes");
+            const popup = window.open(url, "ms-admin-consent", "width=600,height=700,scrollbars=yes");
+
+            const handler = (event: MessageEvent) => {
+                if (event.data?.type === 'microsoft-admin-consent') {
+                    window.removeEventListener('message', handler);
+                    if (event.data.success) {
+                        // After admin consent, we can automatically trigger the user connection
+                        // because the admin has now pre-approved the app.
+                        handleMicrosoftConnect();
+                    }
+                }
+            };
+            window.addEventListener('message', handler);
+
+            const pollTimer = setInterval(() => {
+                if (popup?.closed) {
+                    clearInterval(pollTimer);
+                    window.removeEventListener('message', handler);
+                }
+            }, 1000);
         } catch (err) {
             console.error("Admin consent error:", err);
         }
