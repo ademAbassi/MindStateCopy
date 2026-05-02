@@ -47,6 +47,7 @@ const AgentsList: React.FC<AgentsListProps> = ({
     const [folderNameInput, setFolderNameInput] = useState("");
     const [agentFolders, setAgentFolders] = useState<Record<string, string>>({});
     const [createdFolders, setCreatedFolders] = useState<string[]>([]);
+    const [selectedFolderNames, setSelectedFolderNames] = useState<Set<string>>(new Set());
 
     // États pour le formulaire de création
     const [agent, setAgent] = useState<AgentConfig>({
@@ -98,6 +99,8 @@ const AgentsList: React.FC<AgentsListProps> = ({
             createFolder: "Créer un dossier",
             moveToFolder: "Déplacer vers le dossier",
             removeFromFolder: "Retirer du dossier",
+            deleteFolders: "Supprimer le(s) dossier(s)",
+            deleteFolderConfirmation: "Supprimer le(s) dossier(s) sélectionné(s) ?",
             noAgentsInFolder: "Aucun agent dans ce dossier.",
             viewCreatedAgentsPage: "Voir mes agents créés",
             myCreatedAgentsPageTitle: "Mes agents créés",
@@ -219,6 +222,8 @@ const AgentsList: React.FC<AgentsListProps> = ({
             createFolder: "Create folder",
             moveToFolder: "Move to folder",
             removeFromFolder: "Remove from folder",
+            deleteFolders: "Delete selected folder(s)",
+            deleteFolderConfirmation: "Delete selected folder(s)?",
             noAgentsInFolder: "No agents in this folder.",
             viewCreatedAgentsPage: "View my created agents",
             myCreatedAgentsPageTitle: "My created agents",
@@ -340,6 +345,8 @@ const AgentsList: React.FC<AgentsListProps> = ({
             createFolder: "Crear carpeta",
             moveToFolder: "Mover a carpeta",
             removeFromFolder: "Eliminar de carpeta",
+            deleteFolders: "Eliminar carpeta(s) seleccionada(s)",
+            deleteFolderConfirmation: "¿Eliminar carpeta(s) seleccionada(s)?",
             noAgentsInFolder: "Ningún agente en esta carpeta.",
             viewCreatedAgentsPage: "Ver mis agentes creados",
             myCreatedAgentsPageTitle: "Mis agentes creados",
@@ -461,6 +468,8 @@ const AgentsList: React.FC<AgentsListProps> = ({
             createFolder: "Ordner erstellen",
             moveToFolder: "In Ordner verschieben",
             removeFromFolder: "Aus Ordner entfernen",
+            deleteFolders: "Ausgewählte Ordner löschen",
+            deleteFolderConfirmation: "Ausgewählte Ordner löschen?",
             noAgentsInFolder: "Keine Agenten in diesem Ordner.",
             viewCreatedAgentsPage: "Meine erstellten Agenten anzeigen",
             myCreatedAgentsPageTitle: "Meine erstellten Agenten",
@@ -1270,6 +1279,36 @@ const AgentsList: React.FC<AgentsListProps> = ({
         setSelectedAgentIds(new Set());
     };
 
+    const toggleSelectedFolder = (folderName: string) => {
+        setSelectedFolderNames(prev => {
+            const next = new Set(prev);
+            if (next.has(folderName)) {
+                next.delete(folderName);
+            } else {
+                next.add(folderName);
+            }
+            return next;
+        });
+    };
+
+    const handleDeleteSelectedFolders = () => {
+        if (selectedFolderNames.size === 0) return;
+        if (!window.confirm(t.deleteFolderConfirmation)) return;
+
+        setAgentFolders(prev => {
+            const next = { ...prev };
+            Object.entries(prev).forEach(([agentId, folderName]) => {
+                if (selectedFolderNames.has(folderName)) {
+                    delete next[agentId];
+                }
+            });
+            return next;
+        });
+
+        setCreatedFolders(prev => prev.filter(folderName => !selectedFolderNames.has(folderName)));
+        setSelectedFolderNames(new Set());
+    };
+
     const staticAgents = useMemo(
         () => agents.filter(agent => String(agent.id).startsWith("static-")),
         [agents]
@@ -1447,7 +1486,7 @@ const AgentsList: React.FC<AgentsListProps> = ({
                         <button
                             type="button"
                             onClick={() => navigate("/agents/my")}
-                            className="mt-3 inline-flex items-center justify-center rounded-xl bg-[#822FD2] px-4 py-2 text-sm font-semibold text-white hover:bg-[#6f27b8] transition"
+                            className="mt-3 inline-flex items-center justify-center rounded-xl bg-[#C43A92] px-4 py-2 text-sm font-semibold text-white hover:bg-[#ad2a7a] transition"
                         >
                             {t.viewCreatedAgentsPage}
                         </button>
@@ -1499,7 +1538,7 @@ const AgentsList: React.FC<AgentsListProps> = ({
             {loading && <p className="text-center">{t.loading}</p>}
             {error && <p className="text-red-500 text-center">Erreur : {error}</p>}
 
-            {dynamicAgentGroups.length > 0 && (
+            {onlyDynamic && dynamicAgentGroups.length > 0 && (
                 <div className="w-full flex flex-col gap-4">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div>
@@ -1520,6 +1559,14 @@ const AgentsList: React.FC<AgentsListProps> = ({
                                     className="text-sm text-gray-500 hover:text-gray-700 transition"
                                 >
                                     {t.clearSelection}
+                                </button>
+                                <button
+                                    type="button"
+                                    disabled={selectedFolderNames.size === 0}
+                                    onClick={handleDeleteSelectedFolders}
+                                    className="text-sm px-3 py-2 rounded-xl bg-red-600 text-white transition disabled:opacity-50 disabled:cursor-not-allowed"
+                                >
+                                    {t.deleteFolders}
                                 </button>
                             </div>
 
@@ -1561,12 +1608,28 @@ const AgentsList: React.FC<AgentsListProps> = ({
                                         onClick={() => toggleFolder(groupName)}
                                         className="w-full px-4 py-4 flex items-center justify-between text-left hover:bg-zinc-50 transition-colors"
                                     >
-                                        <div>
-                                            <div className="text-base font-semibold text-gray-900">
-                                                {groupType === "folder" ? `${t.folderLabel}: ${groupName}` : groupName}
-                                            </div>
-                                            <div className="text-sm text-gray-500">
-                                                {groupAgents.length} {groupAgents.length === 1 ? t.agent : t.agents}
+                                        <div className="flex items-center gap-3">
+                                            {groupType === "folder" && (
+                                                <label className="flex items-center gap-2 text-sm text-gray-500">
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={selectedFolderNames.has(groupName)}
+                                                        onClick={(e) => e.stopPropagation()}
+                                                        onChange={(e) => {
+                                                            e.stopPropagation();
+                                                            toggleSelectedFolder(groupName);
+                                                        }}
+                                                        className="h-4 w-4 accent-[#822FD2]"
+                                                    />
+                                                </label>
+                                            )}
+                                            <div>
+                                                <div className="text-base font-semibold text-gray-900">
+                                                    {groupType === "folder" ? `${t.folderLabel}: ${groupName}` : groupName}
+                                                </div>
+                                                <div className="text-sm text-gray-500">
+                                                    {groupAgents.length} {groupAgents.length === 1 ? t.agent : t.agents}
+                                                </div>
                                             </div>
                                         </div>
                                         <span className={`text-gray-500 transition-transform ${isExpanded ? "rotate-180" : ""}`}>
