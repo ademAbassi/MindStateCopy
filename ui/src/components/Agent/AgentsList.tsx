@@ -34,6 +34,7 @@ const AgentsList: React.FC = () => {
     const [selectedAgentIds, setSelectedAgentIds] = useState<Set<string>>(new Set());
     const [folderNameInput, setFolderNameInput] = useState("");
     const [agentFolders, setAgentFolders] = useState<Record<string, string>>({});
+    const [createdFolders, setCreatedFolders] = useState<string[]>([]);
 
     // États pour le formulaire de création
     const [agent, setAgent] = useState<AgentConfig>({
@@ -85,6 +86,7 @@ const AgentsList: React.FC = () => {
             createFolder: "Créer un dossier",
             moveToFolder: "Déplacer vers le dossier",
             removeFromFolder: "Retirer du dossier",
+            noAgentsInFolder: "Aucun agent dans ce dossier.",
             createYourAgent: "Créer votre propre agent IA",
             configureAssistant: "Configurez un assistant sur mesure adapté à vos besoins uniques et vos propres bases de données.",
             createAgent: "Créer un agent",
@@ -202,6 +204,7 @@ const AgentsList: React.FC = () => {
             createFolder: "Create folder",
             moveToFolder: "Move to folder",
             removeFromFolder: "Remove from folder",
+            noAgentsInFolder: "No agents in this folder.",
             createYourAgent: "Create your own AI agent",
             configureAssistant: "Configure a custom assistant tailored to your unique needs and your own databases.",
             createAgent: "Create an agent",
@@ -319,6 +322,7 @@ const AgentsList: React.FC = () => {
             createFolder: "Crear carpeta",
             moveToFolder: "Mover a carpeta",
             removeFromFolder: "Eliminar de carpeta",
+            noAgentsInFolder: "Ningún agente en esta carpeta.",
             createYourAgent: "Crea tu propio agente IA",
             configureAssistant: "Configura un asistente personalizado adaptado a tus necesidades únicas y tus propias bases de datos.",
             createAgent: "Crear un agente",
@@ -436,6 +440,7 @@ const AgentsList: React.FC = () => {
             createFolder: "Ordner erstellen",
             moveToFolder: "In Ordner verschieben",
             removeFromFolder: "Aus Ordner entfernen",
+            noAgentsInFolder: "Keine Agenten in diesem Ordner.",
             createYourAgent: "Erstellen Sie Ihren eigenen KI-Agenten",
             configureAssistant: "Konfigurieren Sie einen maßgeschneiderten Assistenten, der auf Ihre individuellen Bedürfnisse und Ihre eigenen Datenbanken zugeschnitten ist.",
             createAgent: "Agent erstellen",
@@ -561,13 +566,22 @@ const AgentsList: React.FC = () => {
     }, [currentLanguage]);
 
     useEffect(() => {
-        const stored = localStorage.getItem("agentFolders");
-        if (stored) {
+        const storedFolders = localStorage.getItem("agentFolders");
+        const storedCreated = localStorage.getItem("createdAgentFolders");
+        if (storedFolders) {
             try {
-                const parsed = JSON.parse(stored) as Record<string, string>;
+                const parsed = JSON.parse(storedFolders) as Record<string, string>;
                 setAgentFolders(parsed);
             } catch {
                 setAgentFolders({});
+            }
+        }
+        if (storedCreated) {
+            try {
+                const parsed = JSON.parse(storedCreated) as string[];
+                setCreatedFolders(Array.isArray(parsed) ? parsed : []);
+            } catch {
+                setCreatedFolders([]);
             }
         }
     }, []);
@@ -575,6 +589,10 @@ const AgentsList: React.FC = () => {
     useEffect(() => {
         localStorage.setItem("agentFolders", JSON.stringify(agentFolders));
     }, [agentFolders]);
+
+    useEffect(() => {
+        localStorage.setItem("createdAgentFolders", JSON.stringify(createdFolders));
+    }, [createdFolders]);
 
     useEffect(() => {
         if (!userId || !isAuthenticated) return;
@@ -1191,16 +1209,24 @@ const AgentsList: React.FC = () => {
 
     const assignSelectedAgentsToFolder = () => {
         const folderName = folderNameInput.trim();
-        if (!folderName || selectedAgentIds.size === 0) return;
+        if (!folderName) return;
 
-        setAgentFolders(prev => {
-            const next = { ...prev };
-            selectedAgentIds.forEach(agentId => {
-                next[agentId] = folderName;
+        if (selectedAgentIds.size === 0) {
+            setCreatedFolders(prev => {
+                if (prev.includes(folderName)) return prev;
+                return [...prev, folderName];
             });
-            return next;
-        });
-        setSelectedAgentIds(new Set());
+        } else {
+            setAgentFolders(prev => {
+                const next = { ...prev };
+                selectedAgentIds.forEach(agentId => {
+                    next[agentId] = folderName;
+                });
+                return next;
+            });
+            setSelectedAgentIds(new Set());
+        }
+
         setFolderNameInput("");
     };
 
@@ -1304,12 +1330,24 @@ const AgentsList: React.FC = () => {
             groups[groupName].agents.push(agent);
         });
 
-        return Object.entries(groups).map(([groupName, group]) => ({
-            groupName,
-            groupAgents: group.agents,
-            groupType: group.type,
-        }));
-    }, [filteredDynamicAgents, workspaces, agentFolders, t.noWorkspaceGroup]);
+        createdFolders.forEach(folderName => {
+            if (!groups[folderName]) {
+                groups[folderName] = { agents: [], type: "folder" };
+            }
+        });
+
+        return Object.entries(groups)
+            .filter(([groupName, group]) => {
+                if (group.agents.length > 0) return true;
+                if (searchQuery.trim() === "") return true;
+                return groupName.toLowerCase().includes(searchQuery.toLowerCase());
+            })
+            .map(([groupName, group]) => ({
+                groupName,
+                groupAgents: group.agents,
+                groupType: group.type,
+            }));
+    }, [filteredDynamicAgents, workspaces, agentFolders, createdFolders, searchQuery, t.noWorkspaceGroup]);
 
     if (selectedStaticAgent) {
         return <div className="static-agent-container">{STATIC_AGENT_COMPONENTS[selectedStaticAgent]}</div>;
@@ -1458,11 +1496,11 @@ const AgentsList: React.FC = () => {
                                 />
                                 <button
                                     type="button"
-                                    disabled={selectedAgentIds.size === 0 || !folderNameInput.trim()}
+                                    disabled={!folderNameInput.trim()}
                                     onClick={assignSelectedAgentsToFolder}
                                     className="px-4 py-2 bg-[#822FD2] text-white rounded-xl disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
-                                    {t.createFolder}
+                                    {selectedAgentIds.size > 0 ? t.moveToFolder : t.createFolder}
                                 </button>
                                 <button
                                     type="button"
@@ -1501,7 +1539,11 @@ const AgentsList: React.FC = () => {
 
                                     {isExpanded && (
                                         <div className="border-t border-zinc-200 bg-[#FAFAFA] p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                                            {groupAgents.map(agent => {
+                                            {groupAgents.length === 0 ? (
+                                                <div className="col-span-full rounded-xl border border-dashed border-gray-300 bg-white p-6 text-sm text-gray-500 text-center">
+                                                    {t.noAgentsInFolder || "Aucun agent dans ce dossier."}
+                                                </div>
+                                            ) : groupAgents.map(agent => {
                                                 const idString = String(agent.id || "");
                                                 const assignedFolder = agentFolders[idString]?.trim();
                                                 const isStatic = idString.startsWith("static-");
