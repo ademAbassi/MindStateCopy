@@ -1,3 +1,4 @@
+# ai/src/platform_core/services/microsoft_oauth.py
 """
 Microsoft 365 OAuth2 Authorization Code Flow (multi-tenant).
 
@@ -38,7 +39,7 @@ MICROSOFT_CLIENT_SECRET = os.getenv("MICROSOFT_CLIENT_SECRET", "")
 
 MICROSOFT_REDIRECT_URI = os.getenv(
     "MICROSOFT_REDIRECT_URI",
-    "https://ai.mindstate.tech/ai/auth/microsoft/callback"
+    "https://ai.mindstate.tech/auth/microsoft/callback"
 )
 
 # Default scopes — minimal set that does NOT require admin consent.
@@ -48,46 +49,53 @@ MICROSOFT_DEFAULT_SCOPES = [
     "openid",
     "profile",
     "email",
-    "User.Read",               # Basic profile
-    "Mail.Read",               # Read emails
+    "User.Read",               # Read user profile
+    "Mail.Read",               # Read Outlook emails
     "Mail.Send",               # Send emails
-    "Calendars.ReadWrite",     # Manage calendar
+    "Calendars.ReadWrite",     # Calendar access
+    "Chat.ReadWrite",          # Teams chat (work/school only)
 ]
 
-# Advanced scopes — these might require admin consent in some organizations.
+# Advanced scopes — require admin consent in most tenants.
+# Only request these when the user explicitly needs SharePoint/Teams admin features.
 MICROSOFT_ADVANCED_SCOPES = [
-    "Chat.ReadWrite",          # Teams chat
-    "Files.Read.All",          # SharePoint/OneDrive files
-    "Sites.Read.All",          # SharePoint sites
-    "Team.ReadBasic.All",      # Teams info
-    "Channel.ReadBasic.All",   # Channel info
-    "ChannelMessage.Send",     # Send Teams messages
+    "Files.Read.All",
+    "Sites.Read.All",
+    "Team.ReadBasic.All",
+    "Channel.ReadBasic.All",
+    "ChannelMessage.Send",
 ]
 
 AUTHORIZE_URL = f"https://login.microsoftonline.com/{MICROSOFT_DELEGATED_TENANT}/oauth2/v2.0/authorize"
 TOKEN_URL = f"https://login.microsoftonline.com/{MICROSOFT_DELEGATED_TENANT}/oauth2/v2.0/token"
-ADMIN_CONSENT_URL = f"https://login.microsoftonline.com/{MICROSOFT_DELEGATED_TENANT}/v2.0/adminconsent"
+ADMIN_CONSENT_URL = f"https://login.microsoftonline.com/organizations/v2.0/adminconsent"
+GRAPH_ME_URL = "https://graph.microsoft.com/v1.0/me"
 
 
 def _build_scopes(advanced: bool = False) -> list[str]:
-    scopes = list(MICROSOFT_DEFAULT_SCOPES)
+    """Return the scope list — extended with advanced scopes if requested."""
     if advanced:
-        scopes.extend(MICROSOFT_ADVANCED_SCOPES)
-    return scopes
+        return MICROSOFT_DEFAULT_SCOPES + MICROSOFT_ADVANCED_SCOPES
+    return MICROSOFT_DEFAULT_SCOPES
 
 
 def generate_auth_url(user_id: str, advanced: bool = False) -> str:
     """
-    Generate the Microsoft login URL for a specific user.
+    Generate the Microsoft OAuth2 authorization URL.
+    The user_id is passed as 'state' to identify the user on callback.
+
+    `advanced=True` requests SharePoint/Teams admin scopes (will trigger
+    "Need admin approval" for users whose tenant doesn't pre-consent).
     """
     scopes = _build_scopes(advanced=advanced)
     params = {
         "client_id": MICROSOFT_CLIENT_ID,
         "response_type": "code",
         "redirect_uri": MICROSOFT_REDIRECT_URI,
-        "response_mode": "query",
         "scope": " ".join(scopes),
+        "response_mode": "query",
         "state": user_id,
+        "prompt": "select_account",  # Always show account picker — better UX for SaaS
     }
     return f"{AUTHORIZE_URL}?{urlencode(params)}"
 
@@ -121,29 +129,24 @@ async def exchange_code_for_tokens(code: str, advanced: bool = False) -> dict:
     """
     scopes = _build_scopes(advanced=advanced)
     async with httpx.AsyncClient() as client:
-        payload = {
-            "client_id": MICROSOFT_CLIENT_ID,
-            "client_secret": MICROSOFT_CLIENT_SECRET,
-            "code": code,
-            "redirect_uri": MICROSOFT_REDIRECT_URI,
-            "grant_type": "authorization_code",
-            "scope": " ".join(scopes),
-        }
-        log.info(f"[MICROSOFT_OAUTH] Exchanging code for tokens. Redirect URI: {MICROSOFT_REDIRECT_URI}")
-        response = await client.post(TOKEN_URL, data=payload)
-        
-        if response.status_code != 200:
-            log.error(f"[MICROSOFT_OAUTH] Token exchange failed. Status: {response.status_code}, Response: {response.text}")
-            # Log payload keys (not values for security) to verify they are present
-            log.error(f"[MICROSOFT_OAUTH] Payload keys: {list(payload.keys())}")
-            raise Exception(f"Failed to exchange code for tokens: {response.text}")
-            
+        response = await client.post(
+            TOKEN_URL,
+            data={
+                "client_id": MICROSOFT_CLIENT_ID,
+                "client_secret": MICROSOFT_CLIENT_SECRET,
+                "code": code,
+                "redirect_uri": MICROSOFT_REDIRECT_URI,
+                "grant_type": "authorization_code",
+                "scope": " ".join(scopes),
+            },
+        )
+        response.raise_for_status()
         return response.json()
 
 
-async def refresh_microsoft_token(refresh_token: str) -> dict:
+async def refresh_access_token(refresh_token: str) -> dict:
     """
-    Use a refresh token to get a new access token.
+    Use the refresh token to get a new access token.
     """
     # Note: for refresh, we don't need to specify scopes unless we want to downscope.
     # Microsoft returns tokens for all previously granted scopes.
@@ -157,51 +160,50 @@ async def refresh_microsoft_token(refresh_token: str) -> dict:
                 "grant_type": "refresh_token",
             },
         )
-        if response.status_code != 200:
-            raise Exception(f"Failed to refresh token: {response.text}")
+        response.raise_for_status()
         return response.json()
 
 
 async def get_user_info(access_token: str) -> dict:
     """
-    Fetch basic user info from Microsoft Graph.
+    Fetch user profile from Microsoft Graph.
+    Returns a dict with email and account_type ('work' or 'personal').
     """
     async with httpx.AsyncClient() as client:
         response = await client.get(
-            "https://graph.microsoft.com/v1.0/me",
+            GRAPH_ME_URL,
             headers={"Authorization": f"Bearer {access_token}"},
         )
-        if response.status_code != 200:
-            raise Exception(f"Failed to fetch user info: {response.text}")
-        
+        response.raise_for_status()
         data = response.json()
-        
-        # Heuristic to detect account type
-        # Work/School accounts usually have 'jobTitle', 'officeLocation', etc.
-        # Personal accounts often have fewer fields or specific ones.
-        # We can also check the email domain or the presence of certain Graph fields.
-        is_work = data.get("jobTitle") is not None or data.get("officeLocation") is not None
-        
+
+        email = data.get("mail") or data.get("userPrincipalName", "")
+
+        # Heuristic to detect account type:
+        # Personal accounts usually have a GUID-like id and no 'jobTitle' or 'officeLocation'
+        # Work accounts usually have these fields (even if empty) and a different ID format.
+        # A more robust way is to check the 'idToken' claims if available.
+        is_personal = "live.com" in email.lower() or "outlook.com" in email.lower() or "hotmail." in email.lower()
+        account_type = "personal" if is_personal else "work"
+
         return {
-            "email": data.get("mail") or data.get("userPrincipalName"),
+            "email": email,
+            "account_type": account_type,
             "display_name": data.get("displayName"),
-            "account_type": "work" if is_work else "personal"
         }
 
 
 def save_microsoft_tokens(
-    db: Session,
-    user_id: str,
-    access_token: str,
-    refresh_token: str,
-    expires_in: int,
-    email: str,
-    account_type: str,
+        db: Session,
+        user_id: str,
+        access_token: str,
+        refresh_token: str,
+        expires_in: int,
+        email: str,
+        account_type: str = "work",
 ):
-    """
-    Save or update Microsoft tokens in the UserProfileModel.
-    """
-    profile = db.query(UserProfileModel).filter(UserProfileModel.user_id == user_id).first()
+    """Save Microsoft OAuth tokens and metadata to user profile."""
+    profile = db.get(UserProfileModel, user_id)
     if not profile:
         profile = UserProfileModel(user_id=user_id)
         db.add(profile)
@@ -210,6 +212,64 @@ def save_microsoft_tokens(
     profile.microsoft_refresh_token = refresh_token
     profile.microsoft_token_expiry = datetime.utcnow() + timedelta(seconds=expires_in)
     profile.microsoft_email = email
-    profile.microsoft_account_type = account_type
-    
+
+    # New field to track account type
+    if hasattr(profile, "microsoft_account_type"):
+        profile.microsoft_account_type = account_type
+
+    # Auto-enable connectors based on account type
+    profile.connector_outlook = True
+    if account_type == "work":
+        profile.connector_teams = True
+        profile.connector_sharepoint = True
+    else:
+        # Personal accounts don't have Teams/SharePoint in the same way
+        profile.connector_teams = False
+        profile.connector_sharepoint = False
+
     db.commit()
+    db.refresh(profile)
+    return profile
+
+
+def disconnect_microsoft(db: Session, user_id: str):
+    """Remove Microsoft OAuth tokens from user profile."""
+    profile = db.get(UserProfileModel, user_id)
+    if profile:
+        profile.microsoft_access_token = None
+        profile.microsoft_refresh_token = None
+        profile.microsoft_token_expiry = None
+        profile.microsoft_email = None
+        if hasattr(profile, "microsoft_account_type"):
+            profile.microsoft_account_type = None
+
+        profile.connector_outlook = False
+        profile.connector_teams = False
+        profile.connector_sharepoint = False
+        db.commit()
+
+
+async def get_valid_access_token(db: Session, user_id: str) -> str | None:
+    """
+    Get a valid access token for the user.
+    Auto-refreshes if expired.
+    """
+    profile = db.get(UserProfileModel, user_id)
+    if not profile or not profile.microsoft_refresh_token:
+        return None
+
+    # Check if token is still valid (with 5min buffer)
+    if profile.microsoft_token_expiry and profile.microsoft_token_expiry > datetime.utcnow() + timedelta(minutes=5):
+        return profile.microsoft_access_token
+
+    # Token expired — refresh it
+    try:
+        token_data = await refresh_access_token(profile.microsoft_refresh_token)
+        profile.microsoft_access_token = token_data["access_token"]
+        profile.microsoft_refresh_token = token_data.get("refresh_token", profile.microsoft_refresh_token)
+        profile.microsoft_token_expiry = datetime.utcnow() + timedelta(seconds=token_data["expires_in"])
+        db.commit()
+        return profile.microsoft_access_token
+    except Exception as e:
+        log.error(f"Failed to refresh Microsoft token for user {user_id}: {e}")
+        return None
