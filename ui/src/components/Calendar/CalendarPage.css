@@ -225,6 +225,7 @@
 
 /* ── Month card ─────────────────────────────────────────── */
 .cal-month-card {
+    position: relative;
     background: rgba(255, 255, 255, 0.75);
     backdrop-filter: blur(14px) saturate(160%);
     -webkit-backdrop-filter: blur(14px) saturate(160%);
@@ -293,6 +294,30 @@
     text-align: left;
 }
 
+.cal-loading-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: rgba(255, 255, 255, 0.75);
+    backdrop-filter: blur(10px);
+    border-radius: 18px;
+    pointer-events: none;
+    color: #0f172a;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.cal-loading-overlay-side {
+    position: absolute;
+    inset: 0;
+    border-radius: 18px;
+}
+
 .cal-day:hover {
     background: rgba(15, 23, 42, 0.04);
     border-color: rgba(15, 23, 42, 0.06);
@@ -351,6 +376,7 @@
 
 /* ── Side cards ─────────────────────────────────────────── */
 .cal-side {
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: 14px;

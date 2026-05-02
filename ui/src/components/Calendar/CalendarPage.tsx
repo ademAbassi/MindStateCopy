@@ -354,6 +354,12 @@ const CalendarPage: React.FC = () => {
                                 );
                             })}
                         </div>
+                        {loading && (
+                            <div className="cal-loading-overlay">
+                                <Loader2 size={18} className="cal-spin" />
+                                <span>{t.loading}</span>
+                            </div>
+                        )}
                         <div className="cal-sticky-todo-card">
                             <div className="cal-side-card-header">
                                 <StickyNote size={16} />
@@ -410,6 +416,12 @@ const CalendarPage: React.FC = () => {
 
                     {/* Right column: selected-day events + upcoming */}
                     <aside className="cal-side">
+                        {loading && (
+                            <div className="cal-loading-overlay cal-loading-overlay-side">
+                                <Loader2 size={18} className="cal-spin" />
+                                <span>{t.loading}</span>
+                            </div>
+                        )}
                         <div className="cal-side-card">
                             <div className="cal-side-card-header">
                                 <h3>{selected.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}</h3>
