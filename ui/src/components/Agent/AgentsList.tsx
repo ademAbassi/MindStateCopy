@@ -168,7 +168,7 @@ const AgentsList: React.FC<AgentsListProps> = ({
             fatooraDescription: "Émettre, valider et soumettre vos factures électroniques tunisiennes (TTN) en quelques clics, avec contrôles fiscaux automatiques.",
             fatooraSubtitle: "E-facturation Tunisie (TTN)",
             customAgentSubtitle: "Agent IA personnalisé",
-            autoCreatedLabel: "auto créée",
+            openAction: "Ouvrir",
 
             // Traductions pour le formulaire
             createTitle: "Créer un agent",
@@ -292,7 +292,7 @@ const AgentsList: React.FC<AgentsListProps> = ({
             fatooraDescription: "Issue, validate and submit your Tunisian e-invoices (TTN) in a few clicks, with automated fiscal checks.",
             fatooraSubtitle: "Tunisia e-invoicing (TTN)",
             customAgentSubtitle: "Custom AI Agent",
-            autoCreatedLabel: "auto created",
+            openAction: "Open",
 
             // Form translations
             createTitle: "Create an agent",
@@ -416,7 +416,7 @@ const AgentsList: React.FC<AgentsListProps> = ({
             fatooraDescription: "Emite, valida y envía tus facturas electrónicas tunecinas (TTN) en pocos clics, con controles fiscales automáticos.",
             fatooraSubtitle: "Facturación electrónica Túnez (TTN)",
             customAgentSubtitle: "Agente IA personalizado",
-            autoCreatedLabel: "auto creada",
+            openAction: "Abrir",
 
             // Traductions pour le formulaire
             createTitle: "Crear un agente",
@@ -540,7 +540,7 @@ const AgentsList: React.FC<AgentsListProps> = ({
             fatooraDescription: "Erstelle, validiere und übermittle deine tunesischen E-Rechnungen (TTN) mit wenigen Klicks und automatisierten Fiskalprüfungen.",
             fatooraSubtitle: "E-Rechnung Tunesien (TTN)",
             customAgentSubtitle: "Benutzerdefinierter KI-Agent",
-            autoCreatedLabel: "automatisch erstellt",
+            openAction: "Öffnen",
 
             // Form translations
             createTitle: "Agent erstellen",
@@ -1705,7 +1705,7 @@ const AgentsList: React.FC<AgentsListProps> = ({
                                                                     }}
                                                                 >
                                                                     <span className="justify-start text-[#595959] text-sm font-semibold font-['Inter'] truncate max-w-[100px] sm:max-w-[120px]">
-                                                                        {t.autoCreatedLabel}
+                                                                        {t.openAction}
                                                                     </span>
                                                                 </button>
 
