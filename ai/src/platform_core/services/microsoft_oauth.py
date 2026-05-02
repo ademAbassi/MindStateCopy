@@ -106,14 +106,10 @@ def generate_admin_consent_url(tenant_hint: str | None = None) -> str:
     the MindState AI app for their entire organization. After that, all users
     of that tenant connect without seeing scary "approval required" warnings.
     """
-    # For admin consent, we request the full set of scopes (default + advanced)
-    # so the admin can approve everything at once.
-    scopes = _build_scopes(advanced=True)
     params = {
         "client_id": MICROSOFT_CLIENT_ID,
         "redirect_uri": MICROSOFT_REDIRECT_URI,
         "state": "admin_consent",
-        "scope": " ".join(scopes),
     }
     # If we know the tenant ID, we can target it directly
     base_url = ADMIN_CONSENT_URL
