@@ -48,11 +48,11 @@ async def microsoft_callback(
         return HTMLResponse(content=f"""
         <html><body>
         <script>
-            window.opener && window.opener.postMessage({
+            window.opener && window.opener.postMessage({{
                 type: 'microsoft-admin-consent',
                 success: true,
                 tenant: '{tenant}'
-            }, '*');
+            }}, '{FRONTEND_URL}');
             setTimeout(function() {{ window.close(); }}, 1000);
         </script>
         <div style="font-family: -apple-system, sans-serif; text-align: center; padding: 60px;">
@@ -70,11 +70,11 @@ async def microsoft_callback(
         return HTMLResponse(content=f"""
         <html><body>
         <script>
-              window.opener && window.opener.postMessage({
+            window.opener && window.opener.postMessage({{
                 type: 'microsoft-auth',
                 success: false,
                 error: '{error_description or error}'
-            }, '*');
+            }}, '{FRONTEND_URL}');
             window.close();
         </script>
         <p>Erreur d'authentification: {error_description or error}</p>
@@ -119,12 +119,12 @@ async def microsoft_callback(
         return HTMLResponse(content=f"""
         <html><body>
         <script>
-            window.opener && window.opener.postMessage({
+            window.opener && window.opener.postMessage({{
                 type: 'microsoft-auth',
                 success: true,
                 email: '{email}',
                 account_type: '{account_type}'
-            }, '*');
+            }}, '{FRONTEND_URL}');
             setTimeout(function() {{ window.close(); }}, 1000);
         </script>
         <div style="font-family: -apple-system, sans-serif; text-align: center; padding: 60px;">
@@ -141,11 +141,11 @@ async def microsoft_callback(
         return HTMLResponse(content=f"""
         <html><body>
         <script>
-              window.opener && window.opener.postMessage({
+            window.opener && window.opener.postMessage({{
                 type: 'microsoft-auth',
                 success: false,
                 error: 'Token exchange failed'
-            }, '*');
+            }}, '{FRONTEND_URL}');
             window.close();
         </script>
         <p>Erreur lors de l'échange du token. Veuillez réessayer.</p>
