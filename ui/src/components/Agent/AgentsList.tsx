@@ -1,4 +1,4 @@
-import React, { JSX, useEffect, useState } from "react";
+import React, { JSX, useEffect, useMemo, useState } from "react";
 import "../styles.css";
 import { deleteAgent, getAgentsByUser, updateAgent, createAgent } from "../../api/agents";
 import type { AgentConfig } from "../../types";
@@ -30,6 +30,7 @@ const AgentsList: React.FC = () => {
     const [selectedCategory, setSelectedCategory] = useState<string>("Tout");
     const [searchQuery, setSearchQuery] = useState<string>("");
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+    const [expandedFolders, setExpandedFolders] = useState<Set<string>>(new Set());
 
     // États pour le formulaire de création
     const [agent, setAgent] = useState<AgentConfig>({
@@ -77,6 +78,11 @@ const AgentsList: React.FC = () => {
             createYourAgent: "Créer votre propre agent IA",
             configureAssistant: "Configurez un assistant sur mesure adapté à vos besoins uniques et vos propres bases de données.",
             createAgent: "Créer un agent",
+            myAgentsGroup: "Mes agents",
+            myAgentsGroupDescription: "Organisez vos agents créés par contexte et cas d'usage.",
+            noWorkspaceGroup: "Sans contexte",
+            agent: "agent",
+            agents: "agents",
             categories: {
                 tout: "Tout",
                 banqueAssurances: "Banque et Assurances",
@@ -182,6 +188,11 @@ const AgentsList: React.FC = () => {
             createYourAgent: "Create your own AI agent",
             configureAssistant: "Configure a custom assistant tailored to your unique needs and your own databases.",
             createAgent: "Create an agent",
+            myAgentsGroup: "My agents",
+            myAgentsGroupDescription: "Organize your created agents by context and use case.",
+            noWorkspaceGroup: "Unassigned context",
+            agent: "agent",
+            agents: "agents",
             categories: {
                 tout: "All",
                 banqueAssurances: "Banking and Insurance",
@@ -287,6 +298,11 @@ const AgentsList: React.FC = () => {
             createYourAgent: "Crea tu propio agente IA",
             configureAssistant: "Configura un asistente personalizado adaptado a tus necesidades únicas y tus propias bases de datos.",
             createAgent: "Crear un agente",
+            myAgentsGroup: "Mis agentes",
+            myAgentsGroupDescription: "Organiza tus agentes creados por contexto y caso de uso.",
+            noWorkspaceGroup: "Sin contexto",
+            agent: "agente",
+            agents: "agentes",
             categories: {
                 tout: "Todo",
                 banqueAssurances: "Banca y Seguros",
@@ -392,6 +408,11 @@ const AgentsList: React.FC = () => {
             createYourAgent: "Erstellen Sie Ihren eigenen KI-Agenten",
             configureAssistant: "Konfigurieren Sie einen maßgeschneiderten Assistenten, der auf Ihre individuellen Bedürfnisse und Ihre eigenen Datenbanken zugeschnitten ist.",
             createAgent: "Agent erstellen",
+            myAgentsGroup: "Meine Agenten",
+            myAgentsGroupDescription: "Organisiere deine erstellten Agenten nach Kontext und Anwendungsfall.",
+            noWorkspaceGroup: "Ohne Kontext",
+            agent: "Agent",
+            agents: "Agenten",
             categories: {
                 tout: "Alle",
                 banqueAssurances: "Banken und Versicherungen",
@@ -593,7 +614,7 @@ const AgentsList: React.FC = () => {
 
         try {
             const data = await getAgentsByUser(userId);
-            const dynamicAgents = Array.isArray(data?.agents) ? data.agents : [];
+                    const dynamicAgents = Array.isArray(data?.agents) ? data.agents : [];
 
             const staticAgentsTranslated = STATIC_AGENTS_BASE.map(a =>
                 translateAgent(a as AgentConfig)
@@ -1099,8 +1120,17 @@ const AgentsList: React.FC = () => {
         });
     };
 
-    const getFilteredAgents = () => {
-        let filtered = agents;
+    const staticAgents = useMemo(
+        () => agents.filter(agent => String(agent.id).startsWith("static-")),
+        [agents]
+    );
+    const dynamicAgents = useMemo(
+        () => agents.filter(agent => !String(agent.id).startsWith("static-")),
+        [agents]
+    );
+
+    const getFilteredStaticAgents = () => {
+        let filtered = staticAgents;
 
         if (selectedCategory !== "Tout") {
             const categoryAgents = agentCategories[selectedCategory] || [];
@@ -1120,6 +1150,51 @@ const AgentsList: React.FC = () => {
 
         return filtered;
     };
+
+    const getFilteredDynamicAgents = () => {
+        let filtered = dynamicAgents;
+
+        if (searchQuery.trim() !== "") {
+            const query = searchQuery.toLowerCase();
+            filtered = filtered.filter(agent =>
+                agent.name.toLowerCase().includes(query) ||
+                (agent.description && agent.description.toLowerCase().includes(query)) ||
+                (agent.agentKey && agent.agentKey.toLowerCase().includes(query))
+            );
+        }
+
+        return filtered;
+    };
+
+    const toggleFolder = (groupName: string) => {
+        setExpandedFolders(prev => {
+            const next = new Set(prev);
+            if (next.has(groupName)) {
+                next.delete(groupName);
+            } else {
+                next.add(groupName);
+            }
+            return next;
+        });
+    };
+
+    const filteredStaticAgents = getFilteredStaticAgents();
+    const filteredDynamicAgents = getFilteredDynamicAgents();
+
+    const dynamicAgentGroups = useMemo(() => {
+        const groups: Record<string, AgentConfig[]> = {};
+
+        filteredDynamicAgents.forEach(agent => {
+            const workspace = workspaces.find(ws => ws.id === agent.workspaceId);
+            const groupName = workspace?.name || t.noWorkspaceGroup;
+            if (!groups[groupName]) {
+                groups[groupName] = [];
+            }
+            groups[groupName].push(agent);
+        });
+
+        return Object.entries(groups);
+    }, [filteredDynamicAgents, workspaces, t.noWorkspaceGroup]);
 
     if (selectedStaticAgent) {
         return <div className="static-agent-container">{STATIC_AGENT_COMPONENTS[selectedStaticAgent]}</div>;
@@ -1161,8 +1236,6 @@ const AgentsList: React.FC = () => {
                 return t.customAgentSubtitle || "Custom AI Agent";
         }
     };
-
-    const filteredAgents = getFilteredAgents();
 
     return (
         <div className="w-full p-4 sm:p-6 rounded-2xl inline-flex flex-col justify-start items-center gap-4 sm:gap-6 overflow-x-hidden" style={{ background: "transparent" }}>
@@ -1236,6 +1309,117 @@ const AgentsList: React.FC = () => {
             {loading && <p className="text-center">{t.loading}</p>}
             {error && <p className="text-red-500 text-center">Erreur : {error}</p>}
 
+            {dynamicAgentGroups.length > 0 && (
+                <div className="w-full flex flex-col gap-4">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                            <h2 className="text-xl font-semibold text-gray-900">{t.myAgentsGroup}</h2>
+                            <p className="text-sm text-gray-600">{t.myAgentsGroupDescription}</p>
+                        </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-4">
+                        {dynamicAgentGroups.map(([groupName, groupAgents]) => {
+                            const isExpanded = expandedFolders.has(groupName);
+                            return (
+                                <div key={groupName} className="rounded-2xl border border-zinc-200 bg-white shadow-sm overflow-hidden">
+                                    <button
+                                        type="button"
+                                        onClick={() => toggleFolder(groupName)}
+                                        className="w-full px-4 py-4 flex items-center justify-between text-left hover:bg-zinc-50 transition-colors"
+                                    >
+                                        <div>
+                                            <div className="text-base font-semibold text-gray-900">{groupName}</div>
+                                            <div className="text-sm text-gray-500">{groupAgents.length} {groupAgents.length === 1 ? t.agent : t.agents}</div>
+                                        </div>
+                                        <span className={`text-gray-500 transition-transform ${isExpanded ? "rotate-180" : ""}`}>
+                                            ▼
+                                        </span>
+                                    </button>
+
+                                    {isExpanded && (
+                                        <div className="border-t border-zinc-200 bg-[#FAFAFA] p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                                            {groupAgents.map(agent => {
+                                                const idString = String(agent.id || "");
+                                                const isStatic = idString.startsWith("static-");
+                                                const config = getAgentConfig(agent.agentKey);
+                                                const subtitle = getAgentSubtitle(agent.agentKey);
+
+                                                return (
+                                                    <div
+                                                        key={agent.id || agent.name}
+                                                        className="relative rounded-xl outline outline-1 outline-offset-[-1px] outline-zinc-200 overflow-hidden cursor-pointer hover:shadow-lg hover:bg-white/40 transition-all duration-300 flex flex-col group"
+                                                        style={{ background: "transparent" }}
+                                                        onClick={() => handleAgentClick(agent)}
+                                                    >
+                                                        <div className="w-full h-full px-4 py-4 flex flex-col justify-between flex-grow">
+                                                            <div className="flex flex-col gap-2">
+                                                                <div className="flex justify-between items-start">
+                                                                    <div className={`w-10 h-10 ${config.iconBgColor} rounded-full flex items-center justify-center`}>
+                                                                        {config.icon}
+                                                                    </div>
+                                                                </div>
+                                                                <div className="px-1 flex flex-col gap-1">
+                                                                    <div className="justify-start text-neutral-800 text-base font-semibold font-['Inter']">
+                                                                        {subtitle}
+                                                                    </div>
+                                                                    <div className="justify-start text-zinc-600 text-xs font-medium font-['Inter'] leading-4 line-clamp-2 min-h-[32px]">
+                                                                        {agent.description || t.noDescription}
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+
+                                                            <div className="mt-2 flex justify-between items-center">
+                                                                <button
+                                                                    className="px-4 py-2 bg-[#FCFCFC] rounded-xl outline outline-1 outline-offset-[-0.5px] outline-zinc-300 inline-flex justify-center items-center gap-2 overflow-hidden hover:bg-gray-100 transition-colors"
+                                                                    onClick={(e) => {
+                                                                        e.stopPropagation();
+                                                                        handleAgentClick(agent);
+                                                                    }}
+                                                                >
+                                                                    <span className="justify-start text-[#595959] text-sm font-semibold font-['Inter'] truncate max-w-[100px] sm:max-w-[120px]">
+                                                                        {agent.name}
+                                                                    </span>
+                                                                </button>
+
+                                                                {!isStatic && (
+                                                                    <div className="flex gap-1.5">
+                                                                        <button
+                                                                            onClick={(e) => {
+                                                                                e.stopPropagation();
+                                                                                handleEditAgent(agent);
+                                                                            }}
+                                                                            title={t.edit}
+                                                                            className="text-gray-500 hover:text-gray-700 transition-colors p-1"
+                                                                        >
+                                                                            <FiEdit3 size={16} />
+                                                                        </button>
+                                                                        <button
+                                                                            onClick={(e) => {
+                                                                                e.stopPropagation();
+                                                                                handleDeleteAgent(agent.id, agent.name);
+                                                                            }}
+                                                                            title={t.delete}
+                                                                            className="text-gray-500 hover:text-red-600 transition-colors p-1"
+                                                                        >
+                                                                            <FiTrash2 size={16} />
+                                                                        </button>
+                                                                    </div>
+                                                                )}
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
+                                    )}
+                                </div>
+                            );
+                        })}
+                    </div>
+                </div>
+            )}
+
             <div className="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 {selectedCategory === "Tout" && (
                     <div
@@ -1276,7 +1460,7 @@ const AgentsList: React.FC = () => {
                     </div>
                 )}
 
-                {filteredAgents.map((agent) => {
+                {filteredStaticAgents.map((agent) => {
                     const idString = String(agent.id || "");
                     const isStatic = idString.startsWith("static-");
                     const config = getAgentConfig(agent.agentKey);
