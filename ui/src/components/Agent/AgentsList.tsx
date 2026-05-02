@@ -1560,14 +1560,15 @@ const AgentsList: React.FC<AgentsListProps> = ({
                                 >
                                     {t.clearSelection}
                                 </button>
-                                <button
-                                    type="button"
-                                    disabled={selectedFolderNames.size === 0}
-                                    onClick={handleDeleteSelectedFolders}
-                                    className="text-sm px-3 py-2 rounded-xl bg-red-600 text-white transition disabled:opacity-50 disabled:cursor-not-allowed"
-                                >
-                                    {t.deleteFolders}
-                                </button>
+                                {selectedFolderNames.size > 0 && (
+                                    <button
+                                        type="button"
+                                        onClick={handleDeleteSelectedFolders}
+                                        className="text-sm px-3 py-2 rounded-xl bg-red-600 text-white transition"
+                                    >
+                                        {t.deleteFolders}
+                                    </button>
+                                )}
                             </div>
 
                             <div className="flex flex-col sm:flex-row items-stretch gap-2 w-full sm:w-auto">
@@ -1582,7 +1583,7 @@ const AgentsList: React.FC<AgentsListProps> = ({
                                     type="button"
                                     disabled={!folderNameInput.trim()}
                                     onClick={assignSelectedAgentsToFolder}
-                                    className="px-4 py-2 bg-[#822FD2] text-white rounded-xl disabled:opacity-50 disabled:cursor-not-allowed"
+                                    className="px-4 py-2 bg-[#C43A92] text-white rounded-xl disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
                                     {selectedAgentIds.size > 0 ? t.moveToFolder : t.createFolder}
                                 </button>
