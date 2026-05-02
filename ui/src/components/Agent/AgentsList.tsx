@@ -82,6 +82,7 @@ const AgentsList: React.FC = () => {
             selected: "sélectionné(s)",
             clearSelection: "Effacer la sélection",
             folderPlaceholder: "Nom du dossier use case",
+            createFolder: "Créer un dossier",
             moveToFolder: "Déplacer vers le dossier",
             removeFromFolder: "Retirer du dossier",
             createYourAgent: "Créer votre propre agent IA",
@@ -89,7 +90,7 @@ const AgentsList: React.FC = () => {
             createAgent: "Créer un agent",
             myAgentsGroup: "Mes agents",
             myAgentsGroupDescription: "Organisez vos agents créés par contexte et cas d'usage.",
-            noWorkspaceGroup: "Sans contexte",
+            noWorkspaceGroup: "Agents créées par vous même",
             agent: "agent",
             agents: "agents",
             categories: {
@@ -198,6 +199,7 @@ const AgentsList: React.FC = () => {
             selected: "selected",
             clearSelection: "Clear selection",
             folderPlaceholder: "Use case folder name",
+            createFolder: "Create folder",
             moveToFolder: "Move to folder",
             removeFromFolder: "Remove from folder",
             createYourAgent: "Create your own AI agent",
@@ -314,6 +316,7 @@ const AgentsList: React.FC = () => {
             selected: "seleccionado(s)",
             clearSelection: "Borrar selección",
             folderPlaceholder: "Nombre de carpeta de caso de uso",
+            createFolder: "Crear carpeta",
             moveToFolder: "Mover a carpeta",
             removeFromFolder: "Eliminar de carpeta",
             createYourAgent: "Crea tu propio agente IA",
@@ -430,6 +433,7 @@ const AgentsList: React.FC = () => {
             selected: "ausgewählt",
             clearSelection: "Auswahl löschen",
             folderPlaceholder: "Use-Case-Ordnername",
+            createFolder: "Ordner erstellen",
             moveToFolder: "In Ordner verschieben",
             removeFromFolder: "Aus Ordner entfernen",
             createYourAgent: "Erstellen Sie Ihren eigenen KI-Agenten",
@@ -1458,7 +1462,7 @@ const AgentsList: React.FC = () => {
                                     onClick={assignSelectedAgentsToFolder}
                                     className="px-4 py-2 bg-[#822FD2] text-white rounded-xl disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
-                                    {t.moveToFolder}
+                                    {t.createFolder}
                                 </button>
                                 <button
                                     type="button"
@@ -1515,6 +1519,7 @@ const AgentsList: React.FC = () => {
                                                             <input
                                                                 type="checkbox"
                                                                 checked={selectedAgentIds.has(idString)}
+                                                                onClick={(e) => e.stopPropagation()}
                                                                 onChange={(e) => {
                                                                     e.stopPropagation();
                                                                     toggleSelectedAgent(idString);
