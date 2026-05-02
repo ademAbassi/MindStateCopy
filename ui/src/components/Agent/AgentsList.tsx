@@ -31,6 +31,9 @@ const AgentsList: React.FC = () => {
     const [searchQuery, setSearchQuery] = useState<string>("");
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
     const [expandedFolders, setExpandedFolders] = useState<Set<string>>(new Set());
+    const [selectedAgentIds, setSelectedAgentIds] = useState<Set<string>>(new Set());
+    const [folderNameInput, setFolderNameInput] = useState("");
+    const [agentFolders, setAgentFolders] = useState<Record<string, string>>({});
 
     // États pour le formulaire de création
     const [agent, setAgent] = useState<AgentConfig>({
@@ -74,7 +77,13 @@ const AgentsList: React.FC = () => {
             updateError: "Erreur mise à jour",
             loadError: "Impossible de charger les agents dynamiques.",
             noDescription: "Aucune description disponible.",
-            searchPlaceholder: "Rechercher un agent (ex: contrat...)",
+            searchPlaceholder: "Rechercher un agent ou dossier (ex: contrat...)",
+            folderLabel: "Dossier",
+            selected: "sélectionné(s)",
+            clearSelection: "Effacer la sélection",
+            folderPlaceholder: "Nom du dossier use case",
+            moveToFolder: "Déplacer vers le dossier",
+            removeFromFolder: "Retirer du dossier",
             createYourAgent: "Créer votre propre agent IA",
             configureAssistant: "Configurez un assistant sur mesure adapté à vos besoins uniques et vos propres bases de données.",
             createAgent: "Créer un agent",
@@ -184,7 +193,13 @@ const AgentsList: React.FC = () => {
             updateError: "Error updating",
             loadError: "Unable to load dynamic agents.",
             noDescription: "No description available.",
-            searchPlaceholder: "Search for an agent (e.g: contract, tender...)",
+            searchPlaceholder: "Search for an agent or folder (e.g: contract, tender...)",
+            folderLabel: "Folder",
+            selected: "selected",
+            clearSelection: "Clear selection",
+            folderPlaceholder: "Use case folder name",
+            moveToFolder: "Move to folder",
+            removeFromFolder: "Remove from folder",
             createYourAgent: "Create your own AI agent",
             configureAssistant: "Configure a custom assistant tailored to your unique needs and your own databases.",
             createAgent: "Create an agent",
@@ -294,7 +309,13 @@ const AgentsList: React.FC = () => {
             updateError: "Error al actualizar",
             loadError: "No se pueden cargar los agentes dinámicos.",
             noDescription: "No hay descripción disponible.",
-            searchPlaceholder: "Buscar un agente (ej: contrato, licitación...)",
+            searchPlaceholder: "Buscar un agente o carpeta (ej: contrato, licitación...)",
+            folderLabel: "Carpeta",
+            selected: "seleccionado(s)",
+            clearSelection: "Borrar selección",
+            folderPlaceholder: "Nombre de carpeta de caso de uso",
+            moveToFolder: "Mover a carpeta",
+            removeFromFolder: "Eliminar de carpeta",
             createYourAgent: "Crea tu propio agente IA",
             configureAssistant: "Configura un asistente personalizado adaptado a tus necesidades únicas y tus propias bases de datos.",
             createAgent: "Crear un agente",
@@ -404,7 +425,13 @@ const AgentsList: React.FC = () => {
             updateError: "Fehler beim Aktualisieren",
             loadError: "Dynamische Agenten können nicht geladen werden.",
             noDescription: "Keine Beschreibung verfügbar.",
-            searchPlaceholder: "Agenten suchen (z.B: Vertrag, Ausschreibung...)",
+            searchPlaceholder: "Agenten oder Ordner suchen (z.B: Vertrag, Ausschreibung...)",
+            folderLabel: "Ordner",
+            selected: "ausgewählt",
+            clearSelection: "Auswahl löschen",
+            folderPlaceholder: "Use-Case-Ordnername",
+            moveToFolder: "In Ordner verschieben",
+            removeFromFolder: "Aus Ordner entfernen",
             createYourAgent: "Erstellen Sie Ihren eigenen KI-Agenten",
             configureAssistant: "Konfigurieren Sie einen maßgeschneiderten Assistenten, der auf Ihre individuellen Bedürfnisse und Ihre eigenen Datenbanken zugeschnitten ist.",
             createAgent: "Agent erstellen",
@@ -528,6 +555,22 @@ const AgentsList: React.FC = () => {
             clearInterval(interval);
         };
     }, [currentLanguage]);
+
+    useEffect(() => {
+        const stored = localStorage.getItem("agentFolders");
+        if (stored) {
+            try {
+                const parsed = JSON.parse(stored) as Record<string, string>;
+                setAgentFolders(parsed);
+            } catch {
+                setAgentFolders({});
+            }
+        }
+    }, []);
+
+    useEffect(() => {
+        localStorage.setItem("agentFolders", JSON.stringify(agentFolders));
+    }, [agentFolders]);
 
     useEffect(() => {
         if (!userId || !isAuthenticated) return;
@@ -1036,6 +1079,16 @@ const AgentsList: React.FC = () => {
             if (Number.isNaN(numericId)) return;
             await deleteAgent(numericId);
             setAgents(prev => prev.filter(a => a.id !== agentId));
+            setSelectedAgentIds(prev => {
+                const next = new Set(prev);
+                next.delete(String(agentId));
+                return next;
+            });
+            setAgentFolders(prev => {
+                const next = { ...prev };
+                delete next[String(agentId)];
+                return next;
+            });
         } catch (err) {
             alert(t.deleteError);
         }
@@ -1120,6 +1173,49 @@ const AgentsList: React.FC = () => {
         });
     };
 
+    const toggleSelectedAgent = (agentId: string) => {
+        setSelectedAgentIds(prev => {
+            const next = new Set(prev);
+            if (next.has(agentId)) {
+                next.delete(agentId);
+            } else {
+                next.add(agentId);
+            }
+            return next;
+        });
+    };
+
+    const assignSelectedAgentsToFolder = () => {
+        const folderName = folderNameInput.trim();
+        if (!folderName || selectedAgentIds.size === 0) return;
+
+        setAgentFolders(prev => {
+            const next = { ...prev };
+            selectedAgentIds.forEach(agentId => {
+                next[agentId] = folderName;
+            });
+            return next;
+        });
+        setSelectedAgentIds(new Set());
+        setFolderNameInput("");
+    };
+
+    const clearSelectedFolderAssignment = () => {
+        if (selectedAgentIds.size === 0) return;
+        setAgentFolders(prev => {
+            const next = { ...prev };
+            selectedAgentIds.forEach(agentId => {
+                delete next[agentId];
+            });
+            return next;
+        });
+        setSelectedAgentIds(new Set());
+    };
+
+    const clearAgentSelection = () => {
+        setSelectedAgentIds(new Set());
+    };
+
     const staticAgents = useMemo(
         () => agents.filter(agent => String(agent.id).startsWith("static-")),
         [agents]
@@ -1156,11 +1252,17 @@ const AgentsList: React.FC = () => {
 
         if (searchQuery.trim() !== "") {
             const query = searchQuery.toLowerCase();
-            filtered = filtered.filter(agent =>
-                agent.name.toLowerCase().includes(query) ||
-                (agent.description && agent.description.toLowerCase().includes(query)) ||
-                (agent.agentKey && agent.agentKey.toLowerCase().includes(query))
-            );
+            filtered = filtered.filter(agent => {
+                const folderName = agentFolders[String(agent.id)]?.toLowerCase() || "";
+                const workspaceName = workspaces.find(ws => ws.id === agent.workspaceId)?.name.toLowerCase() || "";
+                return (
+                    agent.name.toLowerCase().includes(query) ||
+                    (agent.description && agent.description.toLowerCase().includes(query)) ||
+                    (agent.agentKey && agent.agentKey.toLowerCase().includes(query)) ||
+                    folderName.includes(query) ||
+                    workspaceName.includes(query)
+                );
+            });
         }
 
         return filtered;
@@ -1182,19 +1284,28 @@ const AgentsList: React.FC = () => {
     const filteredDynamicAgents = getFilteredDynamicAgents();
 
     const dynamicAgentGroups = useMemo(() => {
-        const groups: Record<string, AgentConfig[]> = {};
+        type AgentGroup = { groupName: string; groupAgents: AgentConfig[]; groupType: "folder" | "workspace" | "none" };
+        const groups: Record<string, { agents: AgentConfig[]; type: "folder" | "workspace" | "none" }> = {};
 
         filteredDynamicAgents.forEach(agent => {
+            const agentId = String(agent.id || "");
+            const folderName = agentFolders[agentId]?.trim();
             const workspace = workspaces.find(ws => ws.id === agent.workspaceId);
-            const groupName = workspace?.name || t.noWorkspaceGroup;
+            const groupName = folderName || workspace?.name || t.noWorkspaceGroup;
+            const groupType = folderName ? "folder" : workspace ? "workspace" : "none";
+
             if (!groups[groupName]) {
-                groups[groupName] = [];
+                groups[groupName] = { agents: [], type: groupType };
             }
-            groups[groupName].push(agent);
+            groups[groupName].agents.push(agent);
         });
 
-        return Object.entries(groups);
-    }, [filteredDynamicAgents, workspaces, t.noWorkspaceGroup]);
+        return Object.entries(groups).map(([groupName, group]) => ({
+            groupName,
+            groupAgents: group.agents,
+            groupType: group.type,
+        }));
+    }, [filteredDynamicAgents, workspaces, agentFolders, t.noWorkspaceGroup]);
 
     if (selectedStaticAgent) {
         return <div className="static-agent-container">{STATIC_AGENT_COMPONENTS[selectedStaticAgent]}</div>;
@@ -1318,8 +1429,51 @@ const AgentsList: React.FC = () => {
                         </div>
                     </div>
 
+                    <div className="rounded-2xl border border-zinc-200 bg-white px-4 py-4 shadow-sm">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                                <span className="text-sm font-medium text-gray-900">
+                                    {selectedAgentIds.size} {selectedAgentIds.size === 1 ? t.agent : t.agents} {t.selected}
+                                </span>
+                                <button
+                                    type="button"
+                                    onClick={clearAgentSelection}
+                                    className="text-sm text-gray-500 hover:text-gray-700 transition"
+                                >
+                                    {t.clearSelection}
+                                </button>
+                            </div>
+
+                            <div className="flex flex-col sm:flex-row items-stretch gap-2 w-full sm:w-auto">
+                                <input
+                                    type="text"
+                                    placeholder={t.folderPlaceholder}
+                                    value={folderNameInput}
+                                    onChange={(e) => setFolderNameInput(e.target.value)}
+                                    className="w-full sm:w-[240px] px-4 py-2 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#822FD2] focus:border-transparent text-sm"
+                                />
+                                <button
+                                    type="button"
+                                    disabled={selectedAgentIds.size === 0 || !folderNameInput.trim()}
+                                    onClick={assignSelectedAgentsToFolder}
+                                    className="px-4 py-2 bg-[#822FD2] text-white rounded-xl disabled:opacity-50 disabled:cursor-not-allowed"
+                                >
+                                    {t.moveToFolder}
+                                </button>
+                                <button
+                                    type="button"
+                                    disabled={selectedAgentIds.size === 0}
+                                    onClick={clearSelectedFolderAssignment}
+                                    className="px-4 py-2 bg-[#F3F4F6] text-gray-700 rounded-xl disabled:opacity-50 disabled:cursor-not-allowed"
+                                >
+                                    {t.removeFromFolder}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
                     <div className="grid grid-cols-1 gap-4">
-                        {dynamicAgentGroups.map(([groupName, groupAgents]) => {
+                        {dynamicAgentGroups.map(({ groupName, groupAgents, groupType }) => {
                             const isExpanded = expandedFolders.has(groupName);
                             return (
                                 <div key={groupName} className="rounded-2xl border border-zinc-200 bg-white shadow-sm overflow-hidden">
@@ -1329,8 +1483,12 @@ const AgentsList: React.FC = () => {
                                         className="w-full px-4 py-4 flex items-center justify-between text-left hover:bg-zinc-50 transition-colors"
                                     >
                                         <div>
-                                            <div className="text-base font-semibold text-gray-900">{groupName}</div>
-                                            <div className="text-sm text-gray-500">{groupAgents.length} {groupAgents.length === 1 ? t.agent : t.agents}</div>
+                                            <div className="text-base font-semibold text-gray-900">
+                                                {groupType === "folder" ? `${t.folderLabel}: ${groupName}` : groupName}
+                                            </div>
+                                            <div className="text-sm text-gray-500">
+                                                {groupAgents.length} {groupAgents.length === 1 ? t.agent : t.agents}
+                                            </div>
                                         </div>
                                         <span className={`text-gray-500 transition-transform ${isExpanded ? "rotate-180" : ""}`}>
                                             ▼
@@ -1341,6 +1499,7 @@ const AgentsList: React.FC = () => {
                                         <div className="border-t border-zinc-200 bg-[#FAFAFA] p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                                             {groupAgents.map(agent => {
                                                 const idString = String(agent.id || "");
+                                                const assignedFolder = agentFolders[idString]?.trim();
                                                 const isStatic = idString.startsWith("static-");
                                                 const config = getAgentConfig(agent.agentKey);
                                                 const subtitle = getAgentSubtitle(agent.agentKey);
@@ -1352,6 +1511,17 @@ const AgentsList: React.FC = () => {
                                                         style={{ background: "transparent" }}
                                                         onClick={() => handleAgentClick(agent)}
                                                     >
+                                                        <div className="absolute top-3 left-3">
+                                                            <input
+                                                                type="checkbox"
+                                                                checked={selectedAgentIds.has(idString)}
+                                                                onChange={(e) => {
+                                                                    e.stopPropagation();
+                                                                    toggleSelectedAgent(idString);
+                                                                }}
+                                                                className="h-4 w-4 accent-[#822FD2]"
+                                                            />
+                                                        </div>
                                                         <div className="w-full h-full px-4 py-4 flex flex-col justify-between flex-grow">
                                                             <div className="flex flex-col gap-2">
                                                                 <div className="flex justify-between items-start">
@@ -1363,6 +1533,11 @@ const AgentsList: React.FC = () => {
                                                                     <div className="justify-start text-neutral-800 text-base font-semibold font-['Inter']">
                                                                         {subtitle}
                                                                     </div>
+                                                                    {assignedFolder && (
+                                                                        <div className="inline-flex items-center rounded-full bg-[#F5F3FF] px-2 py-1 text-[11px] font-semibold text-[#5B21B6]">
+                                                                            {t.folderLabel}: {assignedFolder}
+                                                                        </div>
+                                                                    )}
                                                                     <div className="justify-start text-zinc-600 text-xs font-medium font-['Inter'] leading-4 line-clamp-2 min-h-[32px]">
                                                                         {agent.description || t.noDescription}
                                                                     </div>
