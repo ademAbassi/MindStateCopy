@@ -21,7 +21,19 @@ export interface Workspace {
 
 type AgentKey = NonNullable<AgentConfig["agentKey"]>;
 
-const AgentsList: React.FC = () => {
+interface AgentsListProps {
+    onlyDynamic?: boolean;
+    pageTitle?: string;
+    pageDescription?: string;
+    showMyAgentsButton?: boolean;
+}
+
+const AgentsList: React.FC<AgentsListProps> = ({
+    onlyDynamic = false,
+    pageTitle,
+    pageDescription,
+    showMyAgentsButton = true,
+}) => {
     const [agents, setAgents] = useState<AgentConfig[]>([]);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -87,6 +99,9 @@ const AgentsList: React.FC = () => {
             moveToFolder: "Déplacer vers le dossier",
             removeFromFolder: "Retirer du dossier",
             noAgentsInFolder: "Aucun agent dans ce dossier.",
+            viewCreatedAgentsPage: "Voir mes agents créés",
+            myCreatedAgentsPageTitle: "Mes agents créés",
+            myCreatedAgentsPageDescription: "Gérez vos agents créés, dossiers et recherches sur une page dédiée.",
             createYourAgent: "Créer votre propre agent IA",
             configureAssistant: "Configurez un assistant sur mesure adapté à vos besoins uniques et vos propres bases de données.",
             createAgent: "Créer un agent",
@@ -205,6 +220,9 @@ const AgentsList: React.FC = () => {
             moveToFolder: "Move to folder",
             removeFromFolder: "Remove from folder",
             noAgentsInFolder: "No agents in this folder.",
+            viewCreatedAgentsPage: "View my created agents",
+            myCreatedAgentsPageTitle: "My created agents",
+            myCreatedAgentsPageDescription: "Manage your created agents, folders and searches on a dedicated page.",
             createYourAgent: "Create your own AI agent",
             configureAssistant: "Configure a custom assistant tailored to your unique needs and your own databases.",
             createAgent: "Create an agent",
@@ -323,6 +341,9 @@ const AgentsList: React.FC = () => {
             moveToFolder: "Mover a carpeta",
             removeFromFolder: "Eliminar de carpeta",
             noAgentsInFolder: "Ningún agente en esta carpeta.",
+            viewCreatedAgentsPage: "Ver mis agentes creados",
+            myCreatedAgentsPageTitle: "Mis agentes creados",
+            myCreatedAgentsPageDescription: "Administra tus agentes creados, carpetas y búsquedas en una página dedicada.",
             createYourAgent: "Crea tu propio agente IA",
             configureAssistant: "Configura un asistente personalizado adaptado a tus necesidades únicas y tus propias bases de datos.",
             createAgent: "Crear un agente",
@@ -441,6 +462,9 @@ const AgentsList: React.FC = () => {
             moveToFolder: "In Ordner verschieben",
             removeFromFolder: "Aus Ordner entfernen",
             noAgentsInFolder: "Keine Agenten in diesem Ordner.",
+            viewCreatedAgentsPage: "Meine erstellten Agenten anzeigen",
+            myCreatedAgentsPageTitle: "Meine erstellten Agenten",
+            myCreatedAgentsPageDescription: "Verwalten Sie Ihre erstellten Agenten, Ordner und Suchen auf einer dedizierten Seite.",
             createYourAgent: "Erstellen Sie Ihren eigenen KI-Agenten",
             configureAssistant: "Konfigurieren Sie einen maßgeschneiderten Assistenten, der auf Ihre individuellen Bedürfnisse und Ihre eigenen Datenbanken zugeschnitten ist.",
             createAgent: "Agent erstellen",
@@ -1403,20 +1427,31 @@ const AgentsList: React.FC = () => {
             <div className="w-full flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                 <div className="flex flex-col gap-2 w-full md:w-auto">
                     <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">
-                        {currentLanguage === 'Français' ? 'Catalogue des Agents' :
-                            currentLanguage === 'English' ? 'Agents Catalog' :
-                                currentLanguage === 'Espagnol' ? 'Catálogo de Agentes' :
-                                    currentLanguage === 'Deutsch' ? 'Agentenkatalog' : 'Catalogue des Agents'}
+                        {pageTitle || (onlyDynamic ? t.myCreatedAgentsPageTitle :
+                            currentLanguage === 'Français' ? 'Catalogue des Agents' :
+                                currentLanguage === 'English' ? 'Agents Catalog' :
+                                    currentLanguage === 'Espagnol' ? 'Catálogo de Agentes' :
+                                        currentLanguage === 'Deutsch' ? 'Agentenkatalog' : 'Catalogue des Agents')}
                     </h1>
                     <p className="text-sm sm:text-base text-gray-600 max-w-2xl">
-                        {currentLanguage === 'Français'
-                            ? 'Exploitez la puissance de nos agents experts pour automatiser vos flux métiers et transformer durablement votre productivité.'
-                            : currentLanguage === 'English'
-                                ? 'Harness the power of our expert agents to automate your business workflows and sustainably transform your productivity.'
-                                : currentLanguage === 'Espagnol'
-                                    ? 'Aproveche el poder de nuestros agentes expertos para automatizar sus flujos de trabajo y transformar su productividad de manera sostenible.'
-                                    : 'Nutzen Sie die Leistungsfähigkeit unserer Expertenagenten, um Ihre Geschäftsabläufe zu automatisieren und Ihre Produktivität nachhaltig zu transformieren.'}
+                        {pageDescription || (onlyDynamic ? t.myCreatedAgentsPageDescription :
+                            (currentLanguage === 'Français'
+                                ? 'Exploitez la puissance de nos agents experts pour automatiser vos flux métiers et transformer durablement votre productivité.'
+                                : currentLanguage === 'English'
+                                    ? 'Harness the power of our expert agents to automate your business workflows and sustainably transform your productivity.'
+                                    : currentLanguage === 'Espagnol'
+                                        ? 'Aproveche el poder de nuestros agentes expertos para automatizar sus flujos de trabajo y transformar su productividad de manera sostenible.'
+                                        : 'Nutzen Sie die Leistungsfähigkeit unserer Expertenagenten, um Ihre Geschäftsabläufe zu automatisieren und Ihre Produktivität nachhaltig zu transformieren.'))}
                     </p>
+                    {showMyAgentsButton && !onlyDynamic && (
+                        <button
+                            type="button"
+                            onClick={() => navigate("/agents/my")}
+                            className="mt-3 inline-flex items-center justify-center rounded-xl bg-[#822FD2] px-4 py-2 text-sm font-semibold text-white hover:bg-[#6f27b8] transition"
+                        >
+                            {t.viewCreatedAgentsPage}
+                        </button>
+                    )}
                 </div>
 
                 <div className="relative w-full md:w-auto md:min-w-[280px] lg:min-w-[300px]">
@@ -1432,18 +1467,19 @@ const AgentsList: React.FC = () => {
                 </div>
             </div>
 
-            <div className="w-full flex flex-wrap items-center gap-4 sm:gap-6 overflow-x-auto pb-2">
-                {["Tout", "Banque et Assurances", "Gouvernance", "Service", "Support", "Veille et Analyse", "Productivité"].map((category) => {
-                    let categoryName = category;
-                    if (category === "Tout") categoryName = t.categories.tout;
-                    else if (category === "Banque et Assurances") categoryName = t.categories.banqueAssurances;
-                    else if (category === "Gouvernance") categoryName = t.categories.gouvernance;
-                    else if (category === "Service") categoryName = t.categories.service;
-                    else if (category === "Support") categoryName = t.categories.support;
-                    else if (category === "Veille et Analyse") categoryName = t.categories.veille;
-                    else if (category === "Productivité") categoryName = (t.categories as any).productivite || "Productivité";
+            {!onlyDynamic && (
+                <div className="w-full flex flex-wrap items-center gap-4 sm:gap-6 overflow-x-auto pb-2">
+                    {["Tout", "Banque et Assurances", "Gouvernance", "Service", "Support", "Veille et Analyse", "Productivité"].map((category) => {
+                        let categoryName = category;
+                        if (category === "Tout") categoryName = t.categories.tout;
+                        else if (category === "Banque et Assurances") categoryName = t.categories.banqueAssurances;
+                        else if (category === "Gouvernance") categoryName = t.categories.gouvernance;
+                        else if (category === "Service") categoryName = t.categories.service;
+                        else if (category === "Support") categoryName = t.categories.support;
+                        else if (category === "Veille et Analyse") categoryName = t.categories.veille;
+                        else if (category === "Productivité") categoryName = (t.categories as any).productivite || "Productivité";
 
-                    return (
+                        return (
                         <button
                             key={category}
                             onClick={() => setSelectedCategory(category)}
@@ -1458,6 +1494,7 @@ const AgentsList: React.FC = () => {
                     );
                 })}
             </div>
+            )}
 
             {loading && <p className="text-center">{t.loading}</p>}
             {error && <p className="text-red-500 text-center">Erreur : {error}</p>}
@@ -1642,47 +1679,48 @@ const AgentsList: React.FC = () => {
                 </div>
             )}
 
-            <div className="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {selectedCategory === "Tout" && (
-                    <div
-                        className="w-full h-56 relative bg-[#F8F0FF] rounded-xl outline outline-2 outline-offset-[-1px] outline-[#E0C0FF] overflow-hidden cursor-pointer shadow-lg hover:shadow-xl transition-all duration-300 flex flex-col"
-                        onClick={() => setIsCreateModalOpen(true)}
-                    >
-                        <div className="w-full h-full px-4 py-4 flex flex-col justify-between flex-grow">
-                            <div className="flex flex-col gap-2">
-                                <div className="flex justify-between items-start">
-                                    <div className={`w-10 h-10 ${CREATE_AGENT_CONFIG.iconBgColor} rounded-full flex items-center justify-center`}>
-                                        {CREATE_AGENT_CONFIG.icon}
+            {!onlyDynamic && (
+                <div className="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {selectedCategory === "Tout" && (
+                        <div
+                            className="w-full h-56 relative bg-[#F8F0FF] rounded-xl outline outline-2 outline-offset-[-1px] outline-[#E0C0FF] overflow-hidden cursor-pointer shadow-lg hover:shadow-xl transition-all duration-300 flex flex-col"
+                            onClick={() => setIsCreateModalOpen(true)}
+                        >
+                            <div className="w-full h-full px-4 py-4 flex flex-col justify-between flex-grow">
+                                <div className="flex flex-col gap-2">
+                                    <div className="flex justify-between items-start">
+                                        <div className={`w-10 h-10 ${CREATE_AGENT_CONFIG.iconBgColor} rounded-full flex items-center justify-center`}>
+                                            {CREATE_AGENT_CONFIG.icon}
+                                        </div>
+                                    </div>
+                                    <div className="px-1 flex flex-col gap-1">
+                                        <div className="justify-start text-gray-900 text-base font-semibold font-['Inter']">
+                                            {t.createYourAgent}
+                                        </div>
+                                        <div className="justify-start text-gray-600 text-xs font-medium font-['Inter'] leading-4 line-clamp-2 min-h-[32px]">
+                                            {t.configureAssistant}
+                                        </div>
                                     </div>
                                 </div>
-                                <div className="px-1 flex flex-col gap-1">
-                                    <div className="justify-start text-gray-900 text-base font-semibold font-['Inter']">
-                                        {t.createYourAgent}
-                                    </div>
-                                    <div className="justify-start text-gray-600 text-xs font-medium font-['Inter'] leading-4 line-clamp-2 min-h-[32px]">
-                                        {t.configureAssistant}
-                                    </div>
-                                </div>
-                            </div>
 
-                            <div className="mt-2 flex justify-between items-center">
-                                <button
-                                    className={`px-4 py-2 ${CREATE_AGENT_CONFIG.buttonBg} rounded-xl outline outline-1 outline-offset-[-0.5px] outline-zinc-300 inline-flex justify-center items-center gap-2 overflow-hidden ${CREATE_AGENT_CONFIG.buttonHoverBg} transition-colors`}
-                                    onClick={(e) => {
-                                        e.stopPropagation();
-                                        setIsCreateModalOpen(true);
-                                    }}
-                                >
-                                    <span className={`justify-start text-[#822FD2] text-sm font-semibold font-['Inter']`}>
-                                        {t.createAgent} →
-                                    </span>
-                                </button>
+                                <div className="mt-2 flex justify-between items-center">
+                                    <button
+                                        className={`px-4 py-2 ${CREATE_AGENT_CONFIG.buttonBg} rounded-xl outline outline-1 outline-offset-[-0.5px] outline-zinc-300 inline-flex justify-center items-center gap-2 overflow-hidden ${CREATE_AGENT_CONFIG.buttonHoverBg} transition-colors`}
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            setIsCreateModalOpen(true);
+                                        }}
+                                    >
+                                        <span className={`justify-start text-[#822FD2] text-sm font-semibold font-['Inter']`}>
+                                            {t.createAgent} →
+                                        </span>
+                                    </button>
+                                </div>
                             </div>
                         </div>
-                    </div>
-                )}
+                    )}
 
-                {filteredStaticAgents.map((agent) => {
+                    {filteredStaticAgents.map((agent) => {
                     const idString = String(agent.id || "");
                     const isStatic = idString.startsWith("static-");
                     const config = getAgentConfig(agent.agentKey);
@@ -1758,7 +1796,8 @@ const AgentsList: React.FC = () => {
                         </div>
                     );
                 })}
-            </div>
+                </div>
+            )}
 
             {/* MODAL DE CRÉATION D'AGENT — redesign MindState */}
             {isCreateModalOpen && (() => {

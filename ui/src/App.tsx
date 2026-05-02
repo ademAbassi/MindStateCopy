@@ -278,6 +278,17 @@ const AnimatedRoutes: React.FC = () => {
             />
 
             <Route
+              path="/agents/my"
+              element={
+                <PlanProtectedRoute allowedPlans={["pro", "enterprise"]}>
+                <PageTransition>
+                  <AgentsList onlyDynamic />
+                </PageTransition>
+                </PlanProtectedRoute>
+              }
+            />
+
+            <Route
               path="/agent-teams"
               element={
                 <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
