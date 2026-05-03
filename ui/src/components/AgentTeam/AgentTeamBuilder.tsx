@@ -593,6 +593,7 @@ const AgentTeamBuilderInner: React.FC = () => {
                             fitView
                             deleteKeyCode="Delete"
                             className="team-flow"
+                            proOptions={{ hideAttribution: true }}
                         >
                             <Controls />
                             <MiniMap
