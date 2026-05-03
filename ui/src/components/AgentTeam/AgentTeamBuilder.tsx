@@ -596,10 +596,7 @@ const AgentTeamBuilderInner: React.FC = () => {
                             proOptions={{ hideAttribution: true }}
                         >
                             <Controls />
-                            <MiniMap
-                                nodeColor={() => "#C43A92"}
-                                maskColor="rgba(124, 58, 237, 0.05)"
-                            />
+
                             <Background variant={BackgroundVariant.Dots} gap={20} size={1} color="#e5e7eb" />
                         </ReactFlow>
                     </>
