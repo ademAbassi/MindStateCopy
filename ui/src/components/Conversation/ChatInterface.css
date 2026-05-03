@@ -4198,3 +4198,19 @@ html[data-design-mode="legacy"][data-theme="dark"] .microphone-btn-new:hover {
 .thinking-step-pulse {
     animation: pulse-orange 2s infinite ease-in-out;
 }
+
+/* Assistant Avatar Thinking Animation */
+@keyframes avatar-rotate {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+@keyframes avatar-pulse {
+    0%, 100% { transform: scale(1); filter: brightness(1); }
+    50% { transform: scale(1.1); filter: brightness(1.2); }
+}
+
+.assistant-avatar-thinking {
+    animation: avatar-rotate 3s linear infinite, avatar-pulse 2s ease-in-out infinite;
+    transform-origin: center;
+}
