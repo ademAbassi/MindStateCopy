@@ -1613,7 +1613,17 @@ const AgentsList: React.FC<AgentsListProps> = ({
                                         onClick={() => toggleFolder(groupName)}
                                         className="w-full px-4 py-4 flex items-center justify-between text-left hover:bg-zinc-50 transition-colors"
                                     >
-                                        <div className="flex items-center gap-3">
+                                        <div className="flex items-center justify-between w-full pr-4">
+                                            <div className="flex items-center gap-3">
+                                                <div>
+                                                    <div className="text-base font-semibold text-gray-900">
+                                                        {groupType === "folder" ? `${t.folderLabel}: ${groupName}` : groupName}
+                                                    </div>
+                                                    <div className="text-sm text-gray-500">
+                                                        {groupAgents.length} {groupAgents.length === 1 ? t.agent : t.agents}
+                                                    </div>
+                                                </div>
+                                            </div>
                                             {groupType === "folder" && (
                                                 <label className="flex items-center gap-2 text-sm text-gray-500">
                                                     <input
@@ -1628,14 +1638,6 @@ const AgentsList: React.FC<AgentsListProps> = ({
                                                     />
                                                 </label>
                                             )}
-                                            <div>
-                                                <div className="text-base font-semibold text-gray-900">
-                                                    {groupType === "folder" ? `${t.folderLabel}: ${groupName}` : groupName}
-                                                </div>
-                                                <div className="text-sm text-gray-500">
-                                                    {groupAgents.length} {groupAgents.length === 1 ? t.agent : t.agents}
-                                                </div>
-                                            </div>
                                         </div>
                                         <span className={`text-gray-500 transition-transform ${isExpanded ? "rotate-180" : ""}`}>
                                             ▼
@@ -1662,7 +1664,7 @@ const AgentsList: React.FC<AgentsListProps> = ({
                                                         style={{ background: "transparent" }}
                                                         onClick={() => handleAgentClick(agent)}
                                                     >
-                                                        <div className="absolute top-3 left-3">
+                                                        <div className="absolute top-3 right-3">
                                                             <input
                                                                 type="checkbox"
                                                                 checked={selectedAgentIds.has(idString)}
