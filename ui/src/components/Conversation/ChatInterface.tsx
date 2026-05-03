@@ -4211,6 +4211,7 @@ export default function ChatInterface({
         };
         setActivitySteps([initialStep]);
         setShowActivity(true);
+        console.log("Activity steps initialized:", [initialStep]);
         // Clear any previous tool suggestions
         setPendingSuggestions([]);
         setPendingSuggestionMessage("");
@@ -4257,9 +4258,15 @@ export default function ChatInterface({
                     streamedText += chunk;
                     if (!receivedAnyChunk) {
                         // Mark intent analysis as done when first chunk arrives
-                        setActivitySteps(prev => prev.map(s => 
-                            s.name === 'intent_analysis' ? { ...s, status: 'done' as any, event: 'end', duration_ms: 500 } : s
-                        ));
+                        setActivitySteps(prev => {
+                            const hasIntent = prev.some(s => s.name === 'intent_analysis');
+                            if (hasIntent) {
+                                return prev.map(s => 
+                                    s.name === 'intent_analysis' ? { ...s, status: 'done' as any, event: 'end', duration_ms: 500 } : s
+                                );
+                            }
+                            return prev;
+                        });
                         // first chunk: mark streaming and append a new assistant message
                         receivedAnyChunk = true;
                         setIsStreaming(true);
