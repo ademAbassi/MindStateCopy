@@ -71,6 +71,9 @@ const translations: Record<string, Record<string, string>> = {
         createTeamName: "Nom de la nouvelle team",
         cancel: "Annuler",
         create: "Créer",
+        autoLayout: "Mise en page auto",
+        addAgent: "Ajouter un agent",
+        revert: "Rétablir",
     },
     English: {
         title: "Agent Teams",
@@ -92,6 +95,9 @@ const translations: Record<string, Record<string, string>> = {
         createTeamName: "New team name",
         cancel: "Cancel",
         create: "Create",
+        autoLayout: "Auto Layout",
+        addAgent: "Add Agent",
+        revert: "Revert",
     },
     Español: {
         title: "Teams de Agentes",
@@ -113,6 +119,9 @@ const translations: Record<string, Record<string, string>> = {
         createTeamName: "Nombre del nuevo team",
         cancel: "Cancelar",
         create: "Crear",
+        autoLayout: "Diseño auto",
+        addAgent: "Añadir agente",
+        revert: "Revertir",
     },
     Deutsch: {
         title: "Agenten-Teams",
@@ -134,6 +143,9 @@ const translations: Record<string, Record<string, string>> = {
         createTeamName: "Neuer Teamname",
         cancel: "Abbrechen",
         create: "Erstellen",
+        autoLayout: "Auto-Layout",
+        addAgent: "Agent hinzufügen",
+        revert: "Rückgängig",
     },
 };
 
@@ -553,24 +565,24 @@ const AgentTeamBuilderInner: React.FC = () => {
                                 placeholder={t.teamName}
                             />
                             <div className="team-builder-toolbar-actions">
-                                <button
-                                    type="button"
-                                    className="team-toolbar-btn ghost"
-                                    onClick={handleAutoLayout}
-                                    title="Auto Layout"
-                                >
-                                    <LayoutGrid size={15} strokeWidth={2} />
-                                    <span>Auto Layout</span>
-                                </button>
+                                    <button
+                                        type="button"
+                                        className="team-toolbar-btn ghost"
+                                        onClick={handleAutoLayout}
+                                        title={t.autoLayout}
+                                    >
+                                        <LayoutGrid size={15} strokeWidth={2} />
+                                        <span>{t.autoLayout}</span>
+                                    </button>
                                 <div className="relative" ref={agentSelectionRef}>
                                     <button
                                         type="button"
                                         className="team-toolbar-btn ghost"
                                         onClick={() => setShowAgentSelection(!showAgentSelection)}
-                                        title="Add Agent"
+                                        title={t.addAgent}
                                     >
                                         <Plus size={15} strokeWidth={2} />
-                                        <span>Add Agent</span>
+                                        <span>{t.addAgent}</span>
                                     </button>
 
                                     {showAgentSelection && (
@@ -611,15 +623,15 @@ const AgentTeamBuilderInner: React.FC = () => {
                                         </div>
                                     )}
                                 </div>
-                                <button
-                                    type="button"
-                                    className="team-toolbar-btn ghost"
-                                    onClick={handleRevert}
-                                    title="Revert"
-                                >
-                                    <RotateCcw size={15} strokeWidth={2} />
-                                    <span>Revert</span>
-                                </button>
+                                    <button
+                                        type="button"
+                                        className="team-toolbar-btn ghost"
+                                        onClick={handleRevert}
+                                        title={t.revert}
+                                    >
+                                        <RotateCcw size={15} strokeWidth={2} />
+                                        <span>{t.revert}</span>
+                                    </button>
                                 <button
                                     type="button"
                                     className="team-toolbar-btn save"
