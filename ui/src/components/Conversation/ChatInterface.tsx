@@ -5319,8 +5319,8 @@ export default function ChatInterface({
 
                                     {/* Live Activity Timeline */}
                                     {(isStreaming || isAssistantTyping) && activitySteps.length > 0 && (
-                                        <div className="message-row-modern message-row-assistant-modern">
-                                            <div style={{ width: '28px', flexShrink: 0 }} />
+                                        <div className="message-row-modern message-row-assistant-modern" style={{ marginBottom: '4px' }}>
+                                            <div style={{ width: '28px', marginRight: '10px', flexShrink: 0 }} />
                                             <ThinkingSteps steps={activitySteps} isVisible={true} />
                                         </div>
                                     )}
