@@ -4200,7 +4200,16 @@ export default function ChatInterface({
         // don't mark streaming true yet — show typing indicator first
         setIsStreaming(false);
         // Reset activity tracking
-        setActivitySteps([]);
+        const initialStep: ActivityStep = {
+            id: 'intent-' + Date.now(),
+            event: 'start',
+            name: 'intent_analysis',
+            label: currentLanguage === 'Français' 
+                ? `Analyse de votre demande : "${textToSend.length > 40 ? textToSend.substring(0, 40) + '...' : textToSend}"`
+                : `Analyzing your request: "${textToSend.length > 40 ? textToSend.substring(0, 40) + '...' : textToSend}"`,
+            status: 'running' as any
+        };
+        setActivitySteps([initialStep]);
         setShowActivity(true);
         // Clear any previous tool suggestions
         setPendingSuggestions([]);
@@ -4247,6 +4256,10 @@ export default function ChatInterface({
                     // Update message progressively as chunks arrive
                     streamedText += chunk;
                     if (!receivedAnyChunk) {
+                        // Mark intent analysis as done when first chunk arrives
+                        setActivitySteps(prev => prev.map(s => 
+                            s.name === 'intent_analysis' ? { ...s, status: 'done' as any, event: 'end', duration_ms: 500 } : s
+                        ));
                         // first chunk: mark streaming and append a new assistant message
                         receivedAnyChunk = true;
                         setIsStreaming(true);

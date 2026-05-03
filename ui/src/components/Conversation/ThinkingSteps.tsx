@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Loader2, Check, Search, Code, Globe, Mail, FileText, MessageSquare, Settings } from 'lucide-react';
+import { Loader2, Check, Search, Code, Globe, Mail, FileText, MessageSquare, Settings, User } from 'lucide-react';
 import { ActivityStep } from '../../api/agents';
 
 interface ThinkingStepsProps {
@@ -28,6 +28,8 @@ const ThinkingSteps: React.FC<ThinkingStepsProps> = ({ steps, isVisible }) => {
             'slack_tool': <MessageSquare size={16} className="text-orange-600" />,
             'file_search': <Search size={16} className="text-indigo-500" />,
             'retriever': <Search size={16} className="text-indigo-500" />,
+            'intent_analysis': <User size={16} className="text-pink-500" />,
+            'user_intent': <User size={16} className="text-pink-500" />,
         };
 
         return icons[name] || <Settings size={16} className="text-gray-500" />;
