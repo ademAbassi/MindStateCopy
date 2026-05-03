@@ -4173,3 +4173,28 @@ html[data-design-mode="legacy"][data-theme="dark"] .microphone-btn-new:hover {
     .message-input-new { max-height: 25vh; }
     .empty-state-modern { padding: 12px 16px; }
 }
+
+/* Thinking Steps Animations & Styles */
+.thinking-steps-container {
+    width: 100%;
+    max-width: 450px;
+}
+
+.thinking-steps-container .animate-spin {
+    animation: spin 1s linear infinite;
+}
+
+@keyframes pulse-orange {
+    0%, 100% {
+        opacity: 0.5;
+        transform: scale(1);
+    }
+    50% {
+        opacity: 1;
+        transform: scale(1.2);
+    }
+}
+
+.thinking-step-pulse {
+    animation: pulse-orange 2s infinite ease-in-out;
+}

@@ -35,6 +35,7 @@ import remarkGfm from "remark-gfm";
 import html2pdf from "html2pdf.js";
 import "./ChatInterface.css";
 import QuotaIndicator from "./QuotaIndicator";
+import ThinkingSteps from "./ThinkingSteps";
 import VoiceAssistantOverlay from "./VoiceAssistantOverlay";
 import NoMessages from "../../../lastfav.png";
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
@@ -5300,90 +5301,7 @@ export default function ChatInterface({
                                     {(isStreaming || isAssistantTyping) && activitySteps.length > 0 && (
                                         <div className="message-row-modern message-row-assistant-modern">
                                             <div style={{ width: '28px', flexShrink: 0 }} />
-                                            <div className={`activity-timeline ${showActivity ? "expanded" : "collapsed"}`}>
-                                                <button
-                                                    className="activity-toggle"
-                                                    onClick={() => setShowActivity(!showActivity)}
-                                                >
-                                                    <Zap size={13} />
-                                                    <span className="activity-toggle-text">
-                                                        {activitySteps.filter(s => s.status === 'running').length > 0
-                                                            ? `En cours · ${activitySteps.length} action${activitySteps.length > 1 ? 's' : ''}`
-                                                            : `${activitySteps.length} action${activitySteps.length > 1 ? 's' : ''} terminée${activitySteps.length > 1 ? 's' : ''}`
-                                                        }
-                                                    </span>
-                                                    <ChevronDown
-                                                        size={13}
-                                                        className={showActivity ? "rotated" : ""}
-                                                    />
-                                                </button>
-                                                {showActivity && (
-                                                    <div className="activity-steps">
-                                                        {activitySteps.map((step) => {
-                                                            const toolIcons: Record<string, string> = {
-                                                                'web_search': '🌐', 'tavily_search_results_json': '🌐', 'tavily_search': '🌐',
-                                                                'send_email': '📧', 'email_tool': '📧',
-                                                                'generate_document': '📄', 'code_interpreter': '⚡',
-                                                                'file_search': '🔍', 'retriever': '📂',
-                                                                'teams_tool': '💬', 'slack_tool': '💬',
-                                                            };
-                                                            const icon = toolIcons[step.name] || '⚙️';
-                                                            const isSearch = ['web_search', 'tavily_search_results_json', 'tavily_search'].includes(step.name);
-
-                                                            return (
-                                                                <div key={step.id} className={`activity-step-rich ${step.status}`}>
-                                                                    <div className="activity-step-main">
-                                                                        <span className="activity-step-icon-rich">
-                                                                            {step.status === "running" ? (
-                                                                                <Loader2 size={14} className="spinning" />
-                                                                            ) : (
-                                                                                <span>{icon}</span>
-                                                                            )}
-                                                                        </span>
-                                                                        <div className="activity-step-content">
-                                                                            <span className="activity-step-label-rich">
-                                                                                {step.label}
-                                                                            </span>
-                                                                            {step.detail && (
-                                                                                <span className="activity-step-detail">
-                                                                                    {step.detail}
-                                                                                </span>
-                                                                            )}
-                                                                        </div>
-                                                                        {step.duration_ms != null && (
-                                                                            <span className="activity-step-duration-rich">
-                                                                                {(step.duration_ms / 1000).toFixed(1)}s
-                                                                            </span>
-                                                                        )}
-                                                                        {step.status === "running" && (
-                                                                            <span className="activity-step-pulse" />
-                                                                        )}
-                                                                    </div>
-                                                                    {/* Web search sources */}
-                                                                    {isSearch && step.sources && step.sources.length > 0 && (
-                                                                        <div className="activity-sources">
-                                                                            {step.sources.map((src, i) => {
-                                                                                let domain = '';
-                                                                                try { domain = new URL(src.url).hostname.replace('www.', ''); } catch { domain = src.url; }
-                                                                                const favicon = `https://www.google.com/s2/favicons?domain=${domain}&sz=16`;
-                                                                                return (
-                                                                                    <a key={i} href={src.url} target="_blank" rel="noopener noreferrer"
-                                                                                       className="activity-source-chip">
-                                                                                        <img src={favicon} alt="" width={14} height={14}
-                                                                                             style={{ borderRadius: '2px' }}
-                                                                                             onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
-                                                                                        <span className="activity-source-domain">{domain}</span>
-                                                                                    </a>
-                                                                                );
-                                                                            })}
-                                                                        </div>
-                                                                    )}
-                                                                </div>
-                                                            );
-                                                        })}
-                                                    </div>
-                                                )}
-                                            </div>
+                                            <ThinkingSteps steps={activitySteps} isVisible={true} />
                                         </div>
                                     )}
 
