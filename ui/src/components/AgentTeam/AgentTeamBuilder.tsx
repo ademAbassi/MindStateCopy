@@ -156,6 +156,20 @@ const AgentTeamBuilderInner: React.FC = () => {
     const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
     const [agentsPanelCollapsed, setAgentsPanelCollapsed] = useState(false);
     const [tooltip, setTooltip] = useState<{text: string; top: number; left: number} | null>(null);
+    const [showAgentSelection, setShowAgentSelection] = useState(false);
+    const [agentSelectionSearch, setAgentSelectionSearch] = useState("");
+    const agentSelectionRef = useRef<HTMLDivElement>(null);
+
+    // Close agent selection when clicking outside
+    useEffect(() => {
+        const handleClickOutside = (event: MouseEvent) => {
+            if (agentSelectionRef.current && !agentSelectionRef.current.contains(event.target as Node)) {
+                setShowAgentSelection(false);
+            }
+        };
+        document.addEventListener("mousedown", handleClickOutside);
+        return () => document.removeEventListener("mousedown", handleClickOutside);
+    }, []);
 
     // React Flow state
     const [nodes, setNodes, onNodesChange] = useNodesState([]);
@@ -331,13 +345,7 @@ const AgentTeamBuilderInner: React.FC = () => {
     // Add Agent — picks the first available custom agent and drops it
     // at the next vertical slot. For a richer UX users can still drag
     // from the right panel.
-    const handleAddAgentInline = useCallback(() => {
-        if (!customAgents.length) {
-            toast.error("Create a custom agent first.");
-            return;
-        }
-        // Use the most recent custom agent (top of list).
-        const agent = customAgents[0];
+    const handleAddAgentInline = useCallback((agent: AgentConfig) => {
         const lastY = nodes.reduce((max, n) => Math.max(max, n.position.y), 0);
         const newNode: Node = {
             id: `new-${agent.id}-${Date.now()}`,
@@ -353,7 +361,19 @@ const AgentTeamBuilderInner: React.FC = () => {
             } as AgentNodeData,
         };
         setNodes((nds) => [...nds, newNode]);
-    }, [customAgents, nodes, setNodes, handleDeleteNode]);
+        setShowAgentSelection(false);
+        setAgentSelectionSearch("");
+    }, [nodes, setNodes, handleDeleteNode]);
+
+    const filteredSelectionAgents = useMemo(() => {
+        if (!agentSelectionSearch.trim()) return customAgents;
+        const q = agentSelectionSearch.toLowerCase();
+        return customAgents.filter(
+            (a) =>
+                a.name?.toLowerCase().includes(q) ||
+                a.description?.toLowerCase().includes(q)
+        );
+    }, [customAgents, agentSelectionSearch]);
 
     // Save layout
     const handleSave = async () => {
@@ -542,15 +562,55 @@ const AgentTeamBuilderInner: React.FC = () => {
                                     <LayoutGrid size={15} strokeWidth={2} />
                                     <span>Auto Layout</span>
                                 </button>
-                                <button
-                                    type="button"
-                                    className="team-toolbar-btn ghost"
-                                    onClick={handleAddAgentInline}
-                                    title="Add Agent"
-                                >
-                                    <Plus size={15} strokeWidth={2} />
-                                    <span>Add Agent</span>
-                                </button>
+                                <div className="relative" ref={agentSelectionRef}>
+                                    <button
+                                        type="button"
+                                        className="team-toolbar-btn ghost"
+                                        onClick={() => setShowAgentSelection(!showAgentSelection)}
+                                        title="Add Agent"
+                                    >
+                                        <Plus size={15} strokeWidth={2} />
+                                        <span>Add Agent</span>
+                                    </button>
+
+                                    {showAgentSelection && (
+                                        <div className="agent-selection-menu">
+                                            <div className="agent-selection-search">
+                                                <Search size={14} />
+                                                <input
+                                                    type="text"
+                                                    placeholder={t.searchAgents}
+                                                    value={agentSelectionSearch}
+                                                    onChange={(e) => setAgentSelectionSearch(e.target.value)}
+                                                    autoFocus
+                                                />
+                                            </div>
+                                            <div className="agent-selection-list">
+                                                {filteredSelectionAgents.length === 0 ? (
+                                                    <div className="agent-selection-empty">{t.noAgents}</div>
+                                                ) : (
+                                                    filteredSelectionAgents.map((agent) => (
+                                                        <div
+                                                            key={String(agent.id)}
+                                                            className="agent-selection-item"
+                                                            onClick={() => handleAddAgentInline(agent)}
+                                                        >
+                                                            <div className="agent-selection-avatar">
+                                                                {(agent.name || "A")[0].toUpperCase()}
+                                                            </div>
+                                                            <div className="agent-selection-info">
+                                                                <div className="agent-selection-name">{agent.name}</div>
+                                                                {agent.description && (
+                                                                    <div className="agent-selection-desc">{agent.description}</div>
+                                                                )}
+                                                            </div>
+                                                        </div>
+                                                    ))
+                                                )}
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
                                 <button
                                     type="button"
                                     className="team-toolbar-btn ghost"
