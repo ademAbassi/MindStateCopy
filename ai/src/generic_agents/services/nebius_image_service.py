@@ -21,8 +21,13 @@ import requests
 from ..utils.logger import log
 
 
-NEBIUS_API_KEY = os.getenv("NEBIUS_API_KEY")
-NEBIUS_BASE_URL = os.getenv("NEBIUS_BASE_URL", "https://api.tokenfactory.nebius.com/v1")
+NEBIUS_API_KEY = os.getenv("NEBIUS_IMAGE_API_KEY") or os.getenv("NEBIUS_API_KEY")
+# Image generation lives on Nebius AI Studio, not Token Factory (which is
+# LLM-only). Allow override via NEBIUS_IMAGE_BASE_URL.
+NEBIUS_IMAGE_BASE_URL = os.getenv(
+    "NEBIUS_IMAGE_BASE_URL",
+    "https://api.studio.nebius.ai/v1",
+)
 
 DEFAULT_IMAGE_MODEL = os.getenv("NEBIUS_IMAGE_MODEL", "black-forest-labs/flux-schnell")
 
@@ -98,13 +103,14 @@ def generate_image(
     }
 
     log.info(
-        f"[NEBIUS_IMAGE] Generating image — model={image_model} size={resolved_size} "
+        f"[NEBIUS_IMAGE] Generating image — base={NEBIUS_IMAGE_BASE_URL} "
+        f"model={image_model} size={resolved_size} "
         f"steps={num_inference_steps} prompt={prompt[:80]!r}"
     )
 
     try:
         response = requests.post(
-            f"{NEBIUS_BASE_URL.rstrip('/')}/images/generations",
+            f"{NEBIUS_IMAGE_BASE_URL.rstrip('/')}/images/generations",
             headers={
                 "Authorization": f"Bearer {NEBIUS_API_KEY}",
                 "Content-Type": "application/json",
