@@ -5240,10 +5240,14 @@ export default function ChatInterface({
                                                                             <strong className="strong-modern" {...props} />
                                                                         ),
                                                                         img: ({ src, alt, ...props }: any) => {
-                                                                            const aiBase = (apiClient.defaults.baseURL || '').replace(/\/$/, '');
+                                                                            // VITE_AI_URL already ends with /ai (e.g. https://ai.mindstate.tech/ai),
+                                                                            // and the tool returns src like /ai/images/xxx.png. Strip the
+                                                                            // /ai suffix from the base so we don't get a doubled prefix.
+                                                                            const rawBase = (apiClient.defaults.baseURL || '').replace(/\/$/, '');
+                                                                            const aiHost = rawBase.endsWith('/ai') ? rawBase.slice(0, -3) : rawBase;
                                                                             const resolvedSrc =
                                                                                 typeof src === 'string' && src.startsWith('/ai/')
-                                                                                    ? `${aiBase}${src}`
+                                                                                    ? `${aiHost}${src}`
                                                                                     : src;
                                                                             return (
                                                                                 <a
