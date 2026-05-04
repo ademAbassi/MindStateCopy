@@ -531,8 +531,7 @@ Your goal is to be maximally helpful, accurate, and concise. Respect the user's 
         return (
             "\n\n## Tool: Image Generator (generate_image)\n\n"
             "You can generate high-quality images via the `generate_image` tool "
-            "(FLUX.1-dev on Nebius — comparable to ChatGPT and Claude image "
-            "generation).\n\n"
+            "(OpenAI gpt-image-1 — the same engine ChatGPT uses).\n\n"
             "**WHEN TO USE:**\n"
             "Trigger this tool whenever the user asks to create, generate, "
             "draw, illustrate, design, or produce an image, picture, "
@@ -621,7 +620,7 @@ Your goal is to be maximally helpful, accurate, and concise. Respect the user's 
         # Document generation tool is always enabled
         parts.append(BasePrompts.tool_document_generator())
 
-        # Image generation tool is always enabled (Nebius FLUX.1-dev)
+        # Image generation tool is always enabled (OpenAI gpt-image-1)
         parts.append(BasePrompts.tool_image_generator())
 
         # Email, Teams, and Slack tools are always enabled

@@ -1,6 +1,7 @@
 # ai/src/generic_agents/tools/image_gen.py
 """
-LangChain tool that generates images via Nebius (FLUX.1-dev).
+LangChain tool that generates images via OpenAI gpt-image-1 (the same
+model ChatGPT uses).
 
 The agent calls this tool whenever the user asks for an image, picture,
 illustration, drawing, logo, etc. The tool returns a markdown image tag
@@ -29,14 +30,14 @@ class ImageGenInput(BaseModel):
     size: Optional[str] = Field(
         "square",
         description=(
-            "Aspect ratio: 'square' (1024x1024), 'portrait' (832x1216), "
-            "'landscape' (1216x832), 'wide' (1344x768), 'tall' "
-            "(768x1344). Defaults to square."
+            "Aspect ratio: 'square' (1024x1024), 'portrait'/'tall' "
+            "(1024x1536), 'landscape'/'wide' (1536x1024), or 'auto'. "
+            "Defaults to square."
         ),
     )
     quality: Optional[str] = Field(
         "hd",
-        description="'hd' for higher quality (slower), 'standard' for faster.",
+        description="'hd' / 'high' (best), 'standard' / 'medium', or 'low' (faster).",
     )
 
 
@@ -67,13 +68,14 @@ image_gen_tool = StructuredTool.from_function(
     name="generate_image",
     description=(
         "Generate a high-quality image from a text description using "
-        "FLUX.1-dev (via Nebius). Use this whenever the user asks to "
-        "create, generate, draw, illustrate, or produce an image, "
-        "picture, illustration, logo, drawing, painting, or visual. "
-        "Always pass a detailed English prompt with subject, style, "
-        "lighting and composition — even if the user wrote in another "
-        "language. Returns a markdown image tag that you MUST include "
-        "verbatim in your reply so the user can see it."
+        "OpenAI gpt-image-1 (the same engine as ChatGPT). Use this "
+        "whenever the user asks to create, generate, draw, illustrate, "
+        "or produce an image, picture, illustration, logo, drawing, "
+        "painting, or visual. Always pass a detailed English prompt "
+        "with subject, style, lighting and composition — even if the "
+        "user wrote in another language. Returns a markdown image tag "
+        "that you MUST include verbatim in your reply so the user can "
+        "see it."
     ),
     args_schema=ImageGenInput,
 )
