@@ -21,6 +21,7 @@ const ConversationsInterface: React.FC = () => {
         conversations, setConversations,
         defaultWorkspace,
         fetchConversations,
+        setIsSidebarCollapsed,
     } = useConversationSidebar();
 
     const [showAgentModal, setShowAgentModal] = useState(false);
@@ -50,6 +51,7 @@ const ConversationsInterface: React.FC = () => {
                         initialGithubRepoUrl={gitHubRepoUrl ?? conversations.find(c => c.id === selectedConversationId)?.github_repo_url}
                         onConversationCreated={newId => {
                             setSelectedConversationId(newId);
+                            setIsSidebarCollapsed(true);
                             setConversations(prev => {
                                 if (prev.some(c => c.id === newId)) return prev;
                                 return [{
