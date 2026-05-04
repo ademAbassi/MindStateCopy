@@ -21,15 +21,13 @@ const Sidebar: React.FC = () => {
     const [userProfile, setUserProfile] = useState<KeycloakTokenParsed | null>(null);
     const [apiUser, setApiUser] = useState<User | null>(null);
 
-    const [isCollapsed, setIsCollapsed] = useState(true);
+    const { isCollapsed, setIsCollapsed, isConversationRoute } = useConversationSidebar();
     const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
     const [showProfileDropdown, setShowProfileDropdown] = useState(false);
     const [showLanguageDropdown, setShowLanguageDropdown] = useState(false);
     const [selectedLanguage, setSelectedLanguage] = useState<string>("Français");
     const { theme, toggleTheme } = useThemeContext();
     const { designMode, toggleDesignMode } = useDesignModeContext();
-
-    const { isConversationRoute } = useConversationSidebar();
 
     // Auto-expand sidebar when on conversation route
     useEffect(() => {

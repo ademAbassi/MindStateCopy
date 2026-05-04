@@ -201,6 +201,8 @@ interface ConversationSidebarContextType {
     t: typeof conversationTranslations.Français;
     locale: string;
     isConversationRoute: boolean;
+    isCollapsed: boolean;
+    setIsCollapsed: (v: boolean) => void;
 }
 
 const ConversationSidebarContext = createContext<ConversationSidebarContextType | null>(null);
@@ -238,6 +240,7 @@ export const ConversationSidebarProvider: React.FC<{ children: React.ReactNode }
     const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set(["today"]));
     const [showDeleteModal, setShowDeleteModal] = useState(false);
     const [conversationToDelete, setConversationToDelete] = useState<string | null>(null);
+    const [isCollapsed, setIsCollapsed] = useState(true);
 
     const t = useMemo(
         () => conversationTranslations[currentLanguage as keyof typeof conversationTranslations] || conversationTranslations.Français,
@@ -389,6 +392,7 @@ export const ConversationSidebarProvider: React.FC<{ children: React.ReactNode }
         handleNewConversation, fetchConversations,
         filteredConversations, groupedConversations,
         t, locale, isConversationRoute,
+        isCollapsed, setIsCollapsed,
     }), [
         conversations, selectedConversationId, selectedAgentId,
         chatKey, searchQuery, loadingConversations, conversationError,
@@ -396,6 +400,7 @@ export const ConversationSidebarProvider: React.FC<{ children: React.ReactNode }
         expandedGroups, showDeleteModal, conversationToDelete,
         filteredConversations, groupedConversations,
         t, locale, isConversationRoute, fetchConversations,
+        isCollapsed,
     ]);
 
     return (
