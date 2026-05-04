@@ -523,7 +523,7 @@ Your goal is to be maximally helpful, accurate, and concise. Respect the user's 
         )
 
     # ========================================================================
-    # TOOL: Image Generator (Nebius FLUX.1-dev)
+    # TOOL: Image Generator (OpenAI gpt-image-1)
     # ========================================================================
 
     @staticmethod

@@ -13,7 +13,7 @@ from typing import Optional
 from langchain_core.tools import StructuredTool
 from pydantic import BaseModel, Field
 
-from ..services.nebius_image_service import generate_image
+from ..services.openai_image_service import generate_image
 from ..utils.logger import log
 
 
