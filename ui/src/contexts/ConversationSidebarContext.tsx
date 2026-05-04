@@ -264,109 +264,47 @@ export const ConversationSidebarProvider: React.FC<{ children: React.ReactNode }
             try {
                 const data = await getWorkspace(workspaceId);
                 setDefaultWorkspace(data);
-            } catch (err: any) {
-                setWorkspaceError(err?.message || t.workspaceSelectedError);
+            } catch (err) {
+                setWorkspaceError(t.workspaceSelectedError);
             } finally {
                 setLoadingWorkspace(false);
             }
-            return;
-        }
-        if (!userId) return;
-        setLoadingWorkspace(true);
-        setWorkspaceError(null);
-        try {
-            const data = await getDefaultWorkspace(userId);
-            setDefaultWorkspace(data);
-        } catch (err: any) {
-            setWorkspaceError(err?.message || t.workspaceDefaultError);
-        } finally {
-            setLoadingWorkspace(false);
+        } else if (userId) {
+            setLoadingWorkspace(true);
+            try {
+                const data = await getDefaultWorkspace(userId);
+                setDefaultWorkspace(data);
+            } catch (err) {
+                setWorkspaceError(t.workspaceDefaultError);
+            } finally {
+                setLoadingWorkspace(false);
+            }
         }
     }, [userId, workspaceId, t]);
+
+    useEffect(() => {
+        if (isAuthenticated) fetchDefaultWorkspace();
+    }, [isAuthenticated, fetchDefaultWorkspace]);
 
     // Fetch conversations
     const fetchConversations = useCallback(async () => {
         if (!userId || !defaultWorkspace) return;
         setLoadingConversations(true);
-        setConversationError(null);
         try {
-            const data = await listConversations(userId, 100, defaultWorkspace.id);
-            if (data && Array.isArray(data.conversations)) {
-                const sorted = data.conversations.sort((a: any, b: any) => {
-                    const dateA = new Date(a.updated_at || a.created_at).getTime();
-                    const dateB = new Date(b.updated_at || b.created_at).getTime();
-                    return dateB - dateA;
-                });
-                setConversations(sorted);
-            } else {
-                setConversations([]);
-            }
+            const data = await listConversations(userId, defaultWorkspace.id);
+            setConversations(data);
         } catch (err) {
-            setConversationError(err instanceof Error ? err.message : t.conversationsLoadError);
+            setConversationError(t.conversationsLoadError);
         } finally {
             setLoadingConversations(false);
         }
     }, [userId, defaultWorkspace, t]);
 
     useEffect(() => {
-        if (isConversationRoute) fetchDefaultWorkspace();
-    }, [isConversationRoute, fetchDefaultWorkspace]);
+        if (isAuthenticated && defaultWorkspace) fetchConversations();
+    }, [isAuthenticated, defaultWorkspace, fetchConversations]);
 
-    useEffect(() => {
-        if (defaultWorkspace && isConversationRoute) fetchConversations();
-    }, [defaultWorkspace, isConversationRoute, fetchConversations]);
-
-    // Initialize from route state
-    useEffect(() => {
-        const state = location.state as any;
-        if (state?.conversationId) setSelectedConversationId(state.conversationId);
-        if (state?.agentId) setSelectedAgentId(String(state.agentId));
-    }, [location.state]);
-
-    // URL param conversationId (shared links)
-    useEffect(() => {
-        const match = location.pathname.match(/^\/chat\/(.+)$/);
-        if (match && !selectedConversationId) {
-            setSelectedConversationId(match[1]);
-        }
-    }, [location.pathname]);
-
-    const toggleGroup = (name: string) => {
-        setExpandedGroups(prev => {
-            const s = new Set(prev);
-            s.has(name) ? s.delete(name) : s.add(name);
-            return s;
-        });
-    };
-
-    const openDeleteModal = (id: string) => {
-        setConversationToDelete(id);
-        setShowDeleteModal(true);
-    };
-
-    const confirmDelete = async () => {
-        if (!conversationToDelete || !userId) return;
-        try {
-            await deleteConversation(conversationToDelete, userId);
-            setConversations(prev => prev.filter(c => c.id !== conversationToDelete));
-            if (selectedConversationId === conversationToDelete) {
-                setSelectedConversationId(null);
-                setChatKey(prev => prev + 1);
-            }
-        } catch {
-            alert(t.deleteError);
-        } finally {
-            setShowDeleteModal(false);
-            setConversationToDelete(null);
-        }
-    };
-
-    const handleNewConversation = () => {
-        setSelectedConversationId(null);
-        setSelectedAgentId(agentId ? String(agentId) : null);
-        setChatKey(prev => prev + 1);
-    };
-
+    // Filter & Group
     const filteredConversations = useMemo(() => {
         if (!searchQuery.trim()) return conversations;
         const q = searchQuery.toLowerCase();
@@ -377,6 +315,42 @@ export const ConversationSidebarProvider: React.FC<{ children: React.ReactNode }
         () => groupConversationsByDate(filteredConversations),
         [filteredConversations]
     );
+
+    // Actions
+    const toggleGroup = (name: string) => {
+        setExpandedGroups(prev => {
+            const next = new Set(prev);
+            if (next.has(name)) next.delete(name);
+            else next.add(name);
+            return next;
+        });
+    };
+
+    const openDeleteModal = (id: string) => {
+        setConversationToDelete(id);
+        setShowDeleteModal(true);
+    };
+
+    const confirmDelete = async () => {
+        if (!conversationToDelete) return;
+        try {
+            await deleteConversation(conversationToDelete);
+            setConversations(prev => prev.filter(c => c.id !== conversationToDelete));
+            if (selectedConversationId === conversationToDelete) {
+                setSelectedConversationId(null);
+                setChatKey(Date.now());
+            }
+            setShowDeleteModal(false);
+            setConversationToDelete(null);
+        } catch (err) {
+            alert(t.deleteError);
+        }
+    };
+
+    const handleNewConversation = () => {
+        setSelectedConversationId(null);
+        setChatKey(Date.now());
+    };
 
     const value = useMemo<ConversationSidebarContextType>(() => ({
         conversations, setConversations,
@@ -390,7 +364,9 @@ export const ConversationSidebarProvider: React.FC<{ children: React.ReactNode }
         showDeleteModal, setShowDeleteModal,
         conversationToDelete, openDeleteModal, confirmDelete,
         handleNewConversation, fetchConversations,
-        filtered        isConversationRoute,
+        filteredConversations, groupedConversations,
+        t, locale,
+        isConversationRoute,
         isSidebarCollapsed,
         setIsSidebarCollapsed,
     }), [
@@ -413,7 +389,10 @@ export const ConversationSidebarProvider: React.FC<{ children: React.ReactNode }
         locale,
         isConversationRoute,
         isSidebarCollapsed,
-    ]);ersationSidebarContext.Provider value={value}>
+    ]);
+
+    return (
+        <ConversationSidebarContext.Provider value={value}>
             {children}
         </ConversationSidebarContext.Provider>
     );
