@@ -30,7 +30,7 @@ import { getLLMs, getUserEffectiveDefault, setDefaultLLM } from "../../api/llms"
 import { getUser } from "../../api/users";
 import { apiClient } from "../../api/client/apiClient";
 import { useKeycloakUser } from "../../auth/KeycloakProvider";
-import { Zap, ChevronDown, Loader2, Check, Search, Code, X } from "lucide-react";
+import { Zap, ChevronDown, Loader2, Check, Search, Code, X, Eye, Download } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import html2pdf from "html2pdf.js";
@@ -5249,17 +5249,50 @@ export default function ChatInterface({
                                                                                 typeof src === 'string' && src.startsWith('/ai/')
                                                                                     ? `${aiHost}${src}`
                                                                                     : src;
+
+                                                                            const handleImgDownload = async (e: React.MouseEvent) => {
+                                                                                e.preventDefault();
+                                                                                e.stopPropagation();
+                                                                                try {
+                                                                                    const res = await fetch(resolvedSrc);
+                                                                                    if (!res.ok) throw new Error(`Download failed (${res.status})`);
+                                                                                    const blob = await res.blob();
+                                                                                    const blobUrl = URL.createObjectURL(blob);
+                                                                                    const filename = (typeof src === 'string'
+                                                                                        ? src.split('/').pop()
+                                                                                        : null) || 'mindstate-image.png';
+                                                                                    const a = document.createElement('a');
+                                                                                    a.href = blobUrl;
+                                                                                    a.download = filename;
+                                                                                    document.body.appendChild(a);
+                                                                                    a.click();
+                                                                                    document.body.removeChild(a);
+                                                                                    setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+                                                                                } catch (err) {
+                                                                                    console.error('Image download error:', err);
+                                                                                }
+                                                                            };
+
                                                                             return (
-                                                                                <a
-                                                                                    href={resolvedSrc}
-                                                                                    target="_blank"
-                                                                                    rel="noopener noreferrer"
-                                                                                    style={{ display: 'inline-block', marginTop: 8 }}
+                                                                                <div
+                                                                                    style={{
+                                                                                        position: 'relative',
+                                                                                        display: 'inline-block',
+                                                                                        marginTop: 8,
+                                                                                    }}
+                                                                                    onMouseEnter={(e) => {
+                                                                                        const overlay = (e.currentTarget.querySelector('[data-img-actions]') as HTMLElement | null);
+                                                                                        if (overlay) overlay.style.opacity = '1';
+                                                                                    }}
+                                                                                    onMouseLeave={(e) => {
+                                                                                        const overlay = (e.currentTarget.querySelector('[data-img-actions]') as HTMLElement | null);
+                                                                                        if (overlay) overlay.style.opacity = '0';
+                                                                                    }}
                                                                                 >
                                                                                     <img
                                                                                         {...props}
                                                                                         src={resolvedSrc}
-                                                                                        alt={alt || 'Generated image'}
+                                                                                        alt={alt || 'Image générée'}
                                                                                         loading="lazy"
                                                                                         style={{
                                                                                             maxWidth: '100%',
@@ -5268,11 +5301,74 @@ export default function ChatInterface({
                                                                                             borderRadius: 14,
                                                                                             border: '1px solid #e5e7eb',
                                                                                             boxShadow: '0 2px 12px rgba(0,0,0,0.08)',
-                                                                                            cursor: 'zoom-in',
                                                                                             display: 'block',
                                                                                         }}
                                                                                     />
-                                                                                </a>
+                                                                                    <div
+                                                                                        data-img-actions
+                                                                                        style={{
+                                                                                            position: 'absolute',
+                                                                                            top: 12,
+                                                                                            right: 12,
+                                                                                            display: 'flex',
+                                                                                            gap: 6,
+                                                                                            background: 'rgba(0, 0, 0, 0.55)',
+                                                                                            backdropFilter: 'blur(10px)',
+                                                                                            WebkitBackdropFilter: 'blur(10px)',
+                                                                                            borderRadius: 10,
+                                                                                            padding: 6,
+                                                                                            opacity: 0,
+                                                                                            transition: 'opacity 0.18s ease',
+                                                                                        }}
+                                                                                    >
+                                                                                        <a
+                                                                                            href={resolvedSrc}
+                                                                                            target="_blank"
+                                                                                            rel="noopener noreferrer"
+                                                                                            title="Visualiser"
+                                                                                            aria-label="Visualiser l'image"
+                                                                                            style={{
+                                                                                                display: 'inline-flex',
+                                                                                                alignItems: 'center',
+                                                                                                justifyContent: 'center',
+                                                                                                width: 32,
+                                                                                                height: 32,
+                                                                                                borderRadius: 7,
+                                                                                                color: '#fff',
+                                                                                                textDecoration: 'none',
+                                                                                                cursor: 'pointer',
+                                                                                                transition: 'background 0.15s',
+                                                                                            }}
+                                                                                            onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.background = 'rgba(255,255,255,0.18)'; }}
+                                                                                            onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.background = 'transparent'; }}
+                                                                                        >
+                                                                                            <Eye size={17} />
+                                                                                        </a>
+                                                                                        <button
+                                                                                            type="button"
+                                                                                            onClick={handleImgDownload}
+                                                                                            title="Télécharger"
+                                                                                            aria-label="Télécharger l'image"
+                                                                                            style={{
+                                                                                                display: 'inline-flex',
+                                                                                                alignItems: 'center',
+                                                                                                justifyContent: 'center',
+                                                                                                width: 32,
+                                                                                                height: 32,
+                                                                                                borderRadius: 7,
+                                                                                                color: '#fff',
+                                                                                                background: 'transparent',
+                                                                                                border: 'none',
+                                                                                                cursor: 'pointer',
+                                                                                                transition: 'background 0.15s',
+                                                                                            }}
+                                                                                            onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.background = 'rgba(255,255,255,0.18)'; }}
+                                                                                            onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.background = 'transparent'; }}
+                                                                                        >
+                                                                                            <Download size={17} />
+                                                                                        </button>
+                                                                                    </div>
+                                                                                </div>
                                                                             );
                                                                         },
                                                                     }}

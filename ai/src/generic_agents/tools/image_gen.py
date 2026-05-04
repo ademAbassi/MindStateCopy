@@ -59,7 +59,7 @@ def _generate_image_tool(
     alt = prompt.strip().replace("]", "").replace("[", "")[:120]
     return (
         f"![{alt}]({url})\n\n"
-        f"_Generated with {result['model']} · {result['size']}_"
+        f"_Image générée par MindState AI Nova_"
     )
 
 
