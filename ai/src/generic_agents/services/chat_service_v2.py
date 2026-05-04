@@ -683,6 +683,10 @@ async def stream_agent_response(
                 # Extract rich output data
                 tool_output = event.get("data", {}).get("output", "")
                 output_str = str(tool_output) if tool_output else ""
+                # ToolMessage from langchain: pull .content if present
+                content_attr = getattr(tool_output, "content", None)
+                if content_attr and isinstance(content_attr, str):
+                    output_str = content_attr
                 sources = []
                 if tool_name in ("tavily_search_results_json", "web_search", "tavily_search"):
                     # Extract URLs from web search results
@@ -702,6 +706,20 @@ async def stream_agent_response(
                     "duration_ms": duration_ms,
                     "sources": sources if sources else None,
                 })
+
+                # ── Force-stream image markdown ────────────────────────
+                # Some Nebius/Qwen models drop the tool output and reply
+                # empty after generate_image, so the user sees nothing.
+                # We push the markdown returned by the tool straight into
+                # the stream as token events and into full_response so it
+                # also lands in conversation history.
+                if (
+                    tool_name == "generate_image"
+                    and output_str.lstrip().startswith("![")
+                ):
+                    image_chunk = "\n\n" + output_str.strip() + "\n\n"
+                    full_response += image_chunk
+                    yield _emit({"type": "token", "content": image_chunk})
 
             elif kind == "on_retriever_start":
                 run_id = str(event.get("run_id", ""))
