@@ -605,24 +605,42 @@ async def stream_agent_response(
     try:
         # Stream tokens using astream_events with windowed context
         # Use heartbeat to prevent Cloudflare / proxy idle-timeout (≈100s)
+        # while NOT cancelling the underlying __anext__() — long-running
+        # tools (image gen, slow APIs) need the iterator to stay alive
+        # past the heartbeat window. asyncio.wait_for would cancel it.
         HEARTBEAT_INTERVAL = 15  # seconds
         event_aiter = agent_instance.astream_events(
             {"messages": context},
             version="v2"
         ).__aiter__()
 
+        next_task: Optional[asyncio.Task] = None
+
         while True:
-            try:
-                event = await asyncio.wait_for(
-                    event_aiter.__anext__(),
-                    timeout=HEARTBEAT_INTERVAL,
-                )
-            except asyncio.TimeoutError:
-                # No event for HEARTBEAT_INTERVAL seconds → send keepalive
+            if next_task is None:
+                next_task = asyncio.create_task(event_aiter.__anext__())
+
+            done, _pending = await asyncio.wait(
+                {next_task},
+                timeout=HEARTBEAT_INTERVAL,
+            )
+
+            if next_task not in done:
+                # Heartbeat fired — task still running, just nudge the proxy
                 yield _emit({"type": "keepalive"})
                 continue
+
+            try:
+                event = next_task.result()
             except StopAsyncIteration:
+                next_task = None
                 break
+            except Exception as exc:
+                next_task = None
+                raise exc
+            finally:
+                if next_task is not None and next_task.done():
+                    next_task = None
 
             kind = event["event"]
 
