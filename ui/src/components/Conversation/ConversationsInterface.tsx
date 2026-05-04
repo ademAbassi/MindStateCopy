@@ -21,7 +21,6 @@ const ConversationsInterface: React.FC = () => {
         conversations, setConversations,
         defaultWorkspace,
         fetchConversations,
-        isCollapsed, setIsCollapsed,
     } = useConversationSidebar();
 
     const [showAgentModal, setShowAgentModal] = useState(false);
@@ -42,7 +41,7 @@ const ConversationsInterface: React.FC = () => {
                         initialWorkspaceFiles={workspaceFiles ?? false}
                         initialFile={uploadedFile || null}
                         workspaceId={defaultWorkspace?.id || workspaceId}
-                        onToggleSidebar={() => setIsCollapsed(!isCollapsed)}
+                        onToggleSidebar={() => {}}
                         workspaceNameFromParent={defaultWorkspace?.name}
                         initialGithubMcp={enableGithubMcp ?? conversations.find(c => c.id === selectedConversationId)?.enable_github_mcp ?? false}
                         initialOutlookMcp={enableOutlookMcp ?? conversations.find(c => c.id === selectedConversationId)?.enable_outlook_mcp ?? false}

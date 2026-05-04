@@ -4105,15 +4105,6 @@ export default function ChatInterface({
         console.log("🔴 input:", input);
         console.log("🔴 textToSend:", textToSend);
         if (!textToSend.trim() && !selectedFile) return;
-
-        // Auto-close sidebar on first message of a new conversation for better UX
-        if (!activeConversationId && onToggleSidebar) {
-            // We assume the sidebar is open and we want to close it
-            // In ConversationsInterface, onToggleSidebar is wired to setIsCollapsed(!isCollapsed)
-            // So calling it will close it if it's open.
-            onToggleSidebar();
-        }
-
         if (promptOverride && promptOverride === lastPromptRef.current) {
             console.log("⚪ Ignoring duplicate initialPrompt send:", promptOverride);
             return;
