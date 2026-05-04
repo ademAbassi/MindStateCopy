@@ -165,7 +165,7 @@ const AgentTeamBuilderInner: React.FC = () => {
     const [showCreateModal, setShowCreateModal] = useState(false);
     const [newTeamName, setNewTeamName] = useState("");
     const [newTeamDesc, setNewTeamDesc] = useState("");
-    const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
+    const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
     const [agentsPanelCollapsed, setAgentsPanelCollapsed] = useState(true);
     const [tooltip, setTooltip] = useState<{text: string; top: number; left: number} | null>(null);
     const [showAgentSelection, setShowAgentSelection] = useState(false);
