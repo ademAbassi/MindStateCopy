@@ -24,7 +24,7 @@ from ..utils.logger import log
 NEBIUS_API_KEY = os.getenv("NEBIUS_API_KEY")
 NEBIUS_BASE_URL = os.getenv("NEBIUS_BASE_URL", "https://api.tokenfactory.nebius.com/v1")
 
-DEFAULT_IMAGE_MODEL = os.getenv("NEBIUS_IMAGE_MODEL", "black-forest-labs/flux-dev")
+DEFAULT_IMAGE_MODEL = os.getenv("NEBIUS_IMAGE_MODEL", "black-forest-labs/flux-schnell")
 
 GENERATED_IMAGES_DIR = os.environ.get("GENERATED_IMAGES_DIR", "/tmp/generated_images")
 os.makedirs(GENERATED_IMAGES_DIR, exist_ok=True)
