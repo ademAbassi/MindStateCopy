@@ -523,6 +523,48 @@ Your goal is to be maximally helpful, accurate, and concise. Respect the user's 
         )
 
     # ========================================================================
+    # TOOL: Image Generator (Nebius FLUX.1-dev)
+    # ========================================================================
+
+    @staticmethod
+    def tool_image_generator() -> str:
+        return (
+            "\n\n## Tool: Image Generator (generate_image)\n\n"
+            "You can generate high-quality images via the `generate_image` tool "
+            "(FLUX.1-dev on Nebius — comparable to ChatGPT and Claude image "
+            "generation).\n\n"
+            "**WHEN TO USE:**\n"
+            "Trigger this tool whenever the user asks to create, generate, "
+            "draw, illustrate, design, or produce an image, picture, "
+            "illustration, logo, drawing, painting, poster, or visual. "
+            "FR triggers: 'génère une image', 'dessine', 'crée une illustration', "
+            "'fais-moi un visuel', 'logo', 'affiche'. EN triggers: 'generate "
+            "an image', 'draw', 'create a picture', 'illustrate', 'render'.\n\n"
+            "**HOW TO USE:**\n"
+            "1. Translate / rewrite the user's request into a rich English "
+            "prompt (subject, style, lighting, composition, mood, colors). "
+            "Even if the user wrote in French or Arabic, the tool prompt "
+            "MUST be English for best results.\n"
+            "2. Pick the right `size`: 'square' (default), 'portrait', "
+            "'landscape', 'wide', 'tall'.\n"
+            "3. Call `generate_image` once. Do NOT call it multiple times "
+            "for the same request unless the user asks for variations.\n"
+            "4. The tool returns a markdown image tag like "
+            "`![alt](/ai/images/xxx.png)`. **Include this markdown tag "
+            "VERBATIM in your reply** so the image renders inline. Do not "
+            "rewrite the URL, do not wrap it in code fences.\n"
+            "5. Add a one-line caption in the user's language above or below "
+            "the image, but keep the markdown image tag intact.\n\n"
+            "**RULES:**\n"
+            "- Never describe an image in text instead of generating it when "
+            "the user asked for one.\n"
+            "- Never call this tool for normal conversation, document "
+            "writing, or chart requests (use chart JSON for charts).\n"
+            "- If the user asks for several images, call the tool once per "
+            "image and include each markdown tag in your reply.\n"
+        )
+
+    # ========================================================================
     # PROMPT BUILDER (Composes cache-friendly prompt)
     # ========================================================================
     
@@ -578,6 +620,9 @@ Your goal is to be maximally helpful, accurate, and concise. Respect the user's 
         
         # Document generation tool is always enabled
         parts.append(BasePrompts.tool_document_generator())
+
+        # Image generation tool is always enabled (Nebius FLUX.1-dev)
+        parts.append(BasePrompts.tool_image_generator())
 
         # Email, Teams, and Slack tools are always enabled
         parts.append(BasePrompts.tool_email())

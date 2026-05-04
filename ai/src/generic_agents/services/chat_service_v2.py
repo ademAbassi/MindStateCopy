@@ -486,6 +486,7 @@ _TOOL_LABELS = {
     "slack_tool": "Envoi via Slack...",
     "github_tools": "Appel GitHub...",
     "generate_document": "Génération du document...",
+    "generate_image": "Génération de l'image...",
 }
 
 # Internal LangChain chain names to ignore
@@ -659,6 +660,9 @@ async def stream_agent_response(
                     title = tool_input.get("title", "") if isinstance(tool_input, dict) else ""
                     fmt = tool_input.get("format", "docx") if isinstance(tool_input, dict) else "docx"
                     detail = f"{title} ({fmt.upper()})" if title else ""
+                elif tool_name == "generate_image":
+                    img_prompt = tool_input.get("prompt", "")[:80] if isinstance(tool_input, dict) else ""
+                    detail = f'"{img_prompt}"' if img_prompt else ""
                 elif tool_name in ("teams_tool", "slack_tool"):
                     msg = tool_input.get("message", "")[:60] if isinstance(tool_input, dict) else ""
                     detail = msg if msg else ""

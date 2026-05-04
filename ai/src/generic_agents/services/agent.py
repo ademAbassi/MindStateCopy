@@ -16,6 +16,7 @@ from ..tools.teams_tool import teams_tool
 from ..tools.slack_tool import slack_tool
 from ..tools.github_tool import github_tools
 from ..tools.document_generator import document_generator_tool
+from ..tools.image_gen import image_gen_tool
 from .llm_factory import get_llm, is_claude_model, is_grok_model, is_nebius_model
 from ..utils.logger import log
 
@@ -50,7 +51,7 @@ async def create_generic_agent(
     using_non_openai = is_claude_model(model) or is_grok_model(model) or is_nebius_model(model)
     
     # Build tools list based on configuration
-    tools = [email_tool, teams_tool, slack_tool, document_generator_tool]
+    tools = [email_tool, teams_tool, slack_tool, document_generator_tool, image_gen_tool]
     tools.extend(github_tools)
     
     # Add GitHub MCP tools if enabled

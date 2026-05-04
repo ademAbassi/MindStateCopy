@@ -28,6 +28,7 @@ import { useRealtimeVoice } from "../../hooks/useRealtimeVoice";
 import { deleteConversation, forkConversation, generateConversationReport, getConversationMessages, shareConversation, updateConversationMcpSettings } from "../../api/conversations";
 import { getLLMs, getUserEffectiveDefault, setDefaultLLM } from "../../api/llms";
 import { getUser } from "../../api/users";
+import { apiClient } from "../../api/client/apiClient";
 import { useKeycloakUser } from "../../auth/KeycloakProvider";
 import { Zap, ChevronDown, Loader2, Check, Search, Code, X } from "lucide-react";
 import ReactMarkdown from "react-markdown";
@@ -5238,6 +5239,38 @@ export default function ChatInterface({
                                                                         strong: ({ node, ...props }: any) => (
                                                                             <strong className="strong-modern" {...props} />
                                                                         ),
+                                                                        img: ({ src, alt, ...props }: any) => {
+                                                                            const aiBase = (apiClient.defaults.baseURL || '').replace(/\/$/, '');
+                                                                            const resolvedSrc =
+                                                                                typeof src === 'string' && src.startsWith('/ai/')
+                                                                                    ? `${aiBase}${src}`
+                                                                                    : src;
+                                                                            return (
+                                                                                <a
+                                                                                    href={resolvedSrc}
+                                                                                    target="_blank"
+                                                                                    rel="noopener noreferrer"
+                                                                                    style={{ display: 'inline-block', marginTop: 8 }}
+                                                                                >
+                                                                                    <img
+                                                                                        {...props}
+                                                                                        src={resolvedSrc}
+                                                                                        alt={alt || 'Generated image'}
+                                                                                        loading="lazy"
+                                                                                        style={{
+                                                                                            maxWidth: '100%',
+                                                                                            width: 'auto',
+                                                                                            maxHeight: 520,
+                                                                                            borderRadius: 14,
+                                                                                            border: '1px solid #e5e7eb',
+                                                                                            boxShadow: '0 2px 12px rgba(0,0,0,0.08)',
+                                                                                            cursor: 'zoom-in',
+                                                                                            display: 'block',
+                                                                                        }}
+                                                                                    />
+                                                                                </a>
+                                                                            );
+                                                                        },
                                                                     }}
                                                                 >
                                                                     {normalizeNewlines(msg.text)}
