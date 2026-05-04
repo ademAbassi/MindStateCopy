@@ -21,7 +21,7 @@ const Sidebar: React.FC = () => {
     const [userProfile, setUserProfile] = useState<KeycloakTokenParsed | null>(null);
     const [apiUser, setApiUser] = useState<User | null>(null);
 
-    const { isSidebarCollapsed: isCollapsed, setIsSidebarCollapsed: setIsCollapsed } = useConversationSidebar();
+    const [isCollapsed, setIsCollapsed] = useState(true);
     const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
     const [showProfileDropdown, setShowProfileDropdown] = useState(false);
     const [showLanguageDropdown, setShowLanguageDropdown] = useState(false);

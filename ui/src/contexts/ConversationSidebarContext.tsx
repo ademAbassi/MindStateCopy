@@ -201,8 +201,6 @@ interface ConversationSidebarContextType {
     t: typeof conversationTranslations.Français;
     locale: string;
     isConversationRoute: boolean;
-    isSidebarCollapsed: boolean;
-    setIsSidebarCollapsed: (v: boolean) => void;
 }
 
 const ConversationSidebarContext = createContext<ConversationSidebarContextType | null>(null);
@@ -240,7 +238,6 @@ export const ConversationSidebarProvider: React.FC<{ children: React.ReactNode }
     const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set(["today"]));
     const [showDeleteModal, setShowDeleteModal] = useState(false);
     const [conversationToDelete, setConversationToDelete] = useState<string | null>(null);
-    const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(true);
 
     const t = useMemo(
         () => conversationTranslations[currentLanguage as keyof typeof conversationTranslations] || conversationTranslations.Français,
@@ -390,30 +387,19 @@ export const ConversationSidebarProvider: React.FC<{ children: React.ReactNode }
         showDeleteModal, setShowDeleteModal,
         conversationToDelete, openDeleteModal, confirmDelete,
         handleNewConversation, fetchConversations,
-        filtered        isConversationRoute,
-        isSidebarCollapsed,
-        setIsSidebarCollapsed,
+        filteredConversations, groupedConversations,
+        t, locale, isConversationRoute,
     }), [
-        conversations,
-        selectedConversationId,
-        selectedAgentId,
-        chatKey,
-        searchQuery,
-        loadingConversations,
-        conversationError,
-        defaultWorkspace,
-        loadingWorkspace,
-        workspaceError,
-        expandedGroups,
-        showDeleteModal,
-        conversationToDelete,
-        filteredConversations,
-        groupedConversations,
-        t,
-        locale,
-        isConversationRoute,
-        isSidebarCollapsed,
-    ]);ersationSidebarContext.Provider value={value}>
+        conversations, selectedConversationId, selectedAgentId,
+        chatKey, searchQuery, loadingConversations, conversationError,
+        defaultWorkspace, loadingWorkspace, workspaceError,
+        expandedGroups, showDeleteModal, conversationToDelete,
+        filteredConversations, groupedConversations,
+        t, locale, isConversationRoute, fetchConversations,
+    ]);
+
+    return (
+        <ConversationSidebarContext.Provider value={value}>
             {children}
         </ConversationSidebarContext.Provider>
     );
