@@ -15,12 +15,15 @@ OPENAI_API_KEY = os.getenv("OPENAI_API_KEY_GENERIC_AGENT")
 ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY")
 XAI_API_KEY = os.getenv("XAI_API_KEY")
 NEBIUS_API_KEY = os.getenv("NEBIUS_API_KEY")
+MINIMAX_API_KEY = os.getenv("MINIMAX_API_KEY")
 
 NEBIUS_BASE_URL = "https://api.tokenfactory.nebius.com/v1/"
+MINIMAX_BASE_URL = "https://api.minimax.io/v1"
 
-# ── MindState alias models → real Nebius model IDs ────────────────────
+# ── MindState alias models → real model IDs ────────────────────
 MINDSTATE_ALIASES: dict[str, str] = {
     "mindstate-ai/education": "Qwen/Qwen3-235B-A22B-Thinking-2507",
+    "mindstate-ai/pro": "MiniMax-M2.7-highspeed",
 }
 
 # ── Nebius model-specific tuning ──────────────────────────────────────
@@ -50,10 +53,11 @@ NEBIUS_MODEL_OVERRIDES: dict[str, dict] = {
 OPENAI_PREFIXES = ("gpt-",)
 ANTHROPIC_PREFIXES = ("claude-",)
 XAI_PREFIXES = ("grok-",)
+MINIMAX_PREFIXES = ("MiniMax-",)
 # Nebius models use their full org/model IDs
 NEBIUS_PREFIXES = (
     "deepseek-ai/", "meta-llama/", "Qwen/", "google/", "mistralai/",
-    "nvidia/", "NousResearch/", "MiniMaxAI/", "moonshotai/",
+    "nvidia/", "NousResearch/", "moonshotai/",
     "openai/gpt-oss", "zai-org/", "PrimeIntellect/",
     "mindstate-ai/",
 )
@@ -74,6 +78,11 @@ def is_grok_model(model: str) -> bool:
     return model.startswith(XAI_PREFIXES)
 
 
+def is_minimax_model(model: str) -> bool:
+    """Check if model is a MiniMax model."""
+    return model.startswith(MINIMAX_PREFIXES)
+
+
 def is_nebius_model(model: str) -> bool:
     """Check if model is a Nebius Token Factory model."""
     return model.startswith(NEBIUS_PREFIXES)
@@ -85,6 +94,19 @@ def get_llm(
     streaming: bool = True,
 ) -> BaseChatModel:
     """ Factory function to create LLM instance based on model name """
+    
+    # Check if this is a MindState alias that maps to MiniMax
+    if model in MINDSTATE_ALIASES and MINDSTATE_ALIASES[model].startswith("MiniMax-"):
+        real_model = MINDSTATE_ALIASES[model]
+        log.info(f"[LLM_FACTORY] Creating MiniMax LLM via MindState alias: {model} → {real_model}")
+        return ChatOpenAI(
+            model=real_model,
+            api_key=MINIMAX_API_KEY,
+            base_url=MINIMAX_BASE_URL,
+            temperature=temperature,
+            streaming=streaming,
+        )
+    
     if is_openai_model(model):
         log.info(f"[LLM_FACTORY] Creating OpenAI LLM: {model}")
         return ChatOpenAI(
@@ -108,6 +130,16 @@ def get_llm(
         return ChatXAI(
             model=model,
             api_key=XAI_API_KEY,
+            temperature=temperature,
+            streaming=streaming,
+        )
+
+    elif is_minimax_model(model):
+        log.info(f"[LLM_FACTORY] Creating MiniMax LLM: {model}")
+        return ChatOpenAI(
+            model=model,
+            api_key=MINIMAX_API_KEY,
+            base_url=MINIMAX_BASE_URL,
             temperature=temperature,
             streaming=streaming,
         )

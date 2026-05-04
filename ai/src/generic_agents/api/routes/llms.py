@@ -20,6 +20,7 @@ AVAILABLE_MODELS = [
     "Qwen/Qwen3-235B-A22B-Thinking-2507",       # MindState AI Apex
     "Qwen/Qwen3-30B-A3B-Instruct-2507",         # MindState AI Swift
     "mindstate-ai/education",                   # MindState AI Education (alias → Apex)
+    "mindstate-ai/pro",                         # MindState AI Pro (alias → MiniMax-M2.7-highspeed)
     # ── OpenAI ──
     "gpt-5.2",
     "gpt-5.4",
@@ -42,6 +43,7 @@ MINDSTATE_MODELS = [
     "Qwen/Qwen3-235B-A22B-Thinking-2507",       # Apex
     "Qwen/Qwen3-30B-A3B-Instruct-2507",         # Swift
     "mindstate-ai/education",                   # Education
+    "mindstate-ai/pro",                         # Pro
 ]
 
 # Display names for MindState AI models
@@ -50,6 +52,7 @@ MINDSTATE_MODEL_NAMES = {
     "Qwen/Qwen3-235B-A22B-Thinking-2507": "MindState AI Apex",
     "Qwen/Qwen3-30B-A3B-Instruct-2507": "MindState AI Swift",
     "mindstate-ai/education": "MindState AI Education",
+    "mindstate-ai/pro": "MindState AI Pro",
 }
 
 HARDCODED_FALLBACK = "Qwen/Qwen3-30B-A3B-Instruct-2507"

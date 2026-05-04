@@ -1061,6 +1061,10 @@ const MindStateIcon: React.FC<{ className?: string }> = ({ className }) => (
 
 const getModelIcon = (llm: LLM) => {
     const source = `${llm.provider || llm.name || llm.id || ""}`.toLowerCase();
+    // Check for MiniMax-based MindState models first (Pro)
+    if (source.includes("mindstate-ai/pro") || (source.includes("mindstate") && source.includes("pro"))) {
+        return { node: <img src={minimaxIcon} alt="MiniMax" width={18} height={18} />, color: "#EC4899" };
+    }
     if (source.includes("mindstate")) {
         return { node: <MindStateIcon />, color: "#C43A92" };
     }

@@ -26,10 +26,14 @@ PRICES = {
     "Qwen/Qwen3-30B-A3B-Instruct-2507": {"input": 0.10 / 1_000_000, "output": 0.30 / 1_000_000},
     "meta-llama/Llama-3.3-70B-Instruct": {"input": 0.13 / 1_000_000, "output": 0.40 / 1_000_000},
     "MiniMaxAI/MiniMax-M2.5": {"input": 0.30 / 1_000_000, "output": 1.20 / 1_000_000},
+    "MiniMax-M2.7-highspeed": {"input": 0.40 / 1_000_000, "output": 1.60 / 1_000_000},
+    "mindstate-ai/pro": {"input": 0.40 / 1_000_000, "output": 1.60 / 1_000_000},
     "moonshotai/Kimi-K2.5": {"input": 0.50 / 1_000_000, "output": 2.50 / 1_000_000},
     "nvidia/Llama-3_1-Nemotron-Ultra-253B-v1": {"input": 0.60 / 1_000_000, "output": 1.80 / 1_000_000},
     # MindState AI Education (same underlying model as Apex)
     "mindstate-ai/education": {"input": 0.20 / 1_000_000, "output": 0.80 / 1_000_000},
+    # MindState AI Pro (MiniMax-M2.7-highspeed)
+    # Note: mindstate-ai/pro is an alias, pricing is same as MiniMax-M2.7-highspeed
 
     # Embeddings (kept)
     "text-embedding-3-small": {"input": 0.02 / 1_000_000, "output": 0.0},
