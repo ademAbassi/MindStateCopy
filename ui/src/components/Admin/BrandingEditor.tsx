@@ -1,11 +1,13 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Upload, Save, RefreshCw, Eye, Check, Image as ImageIcon } from "lucide-react";
+import { Upload, Save, RefreshCw, Eye, Check, Image as ImageIcon, Trash2 } from "lucide-react";
 import toast from "react-hot-toast";
 import {
     getClients,
     updateClient,
     uploadClientLogo,
     uploadClientIcon,
+    deleteClientLogo,
+    deleteClientIcon,
 } from "../../api/clients";
 import { Client } from "../../types";
 import { useBranding, DEFAULT_BRANDING } from "../../contexts/BrandingContext";
@@ -111,6 +113,25 @@ const BrandingEditor: React.FC = () => {
             toast.error(e?.response?.data?.detail || e.message || "Failed to save");
         } finally {
             setSaving(false);
+        }
+    };
+
+    const handleDelete = async (kind: "logo" | "icon") => {
+        if (!selected) return;
+        if (!window.confirm(`Supprimer ${kind === "logo" ? "le logo" : "l'icône"} ?`)) return;
+        const t = toast.loading(`Suppression du ${kind}…`);
+        try {
+            const updated =
+                kind === "logo"
+                    ? await deleteClientLogo(selected.id)
+                    : await deleteClientIcon(selected.id);
+            setClients((prev) =>
+                prev.map((c) => (c.id === updated.id ? { ...c, ...updated } : c))
+            );
+            toast.success(`${kind === "logo" ? "Logo" : "Icône"} supprimé`, { id: t });
+            await refresh();
+        } catch (e: any) {
+            toast.error(e?.response?.data?.detail || e.message || "Suppression échouée", { id: t });
         }
     };
 
@@ -261,12 +282,14 @@ const BrandingEditor: React.FC = () => {
                                     hint="Wordmark horizontal — PNG/SVG ~ 320×80"
                                     url={selected.logo_url}
                                     onPick={() => logoInputRef.current?.click()}
+                                    onRemove={selected.logo_url ? () => handleDelete("logo") : undefined}
                                 />
                                 <UploadCard
                                     title="Icône (sidebar fermée)"
                                     hint="Carré — PNG/SVG 80×80"
                                     url={selected.icon_url}
                                     onPick={() => iconInputRef.current?.click()}
+                                    onRemove={selected.icon_url ? () => handleDelete("icon") : undefined}
                                     square
                                 />
                                 <input
@@ -454,8 +477,9 @@ const UploadCard: React.FC<{
     hint: string;
     url?: string | null;
     onPick: () => void;
+    onRemove?: () => void;
     square?: boolean;
-}> = ({ title, hint, url, onPick, square }) => (
+}> = ({ title, hint, url, onPick, onRemove, square }) => (
     <div
         style={{
             border: "1px dashed #CBD5E1",
@@ -486,9 +510,25 @@ const UploadCard: React.FC<{
                 <ImageIcon size={28} color="#CBD5E1" />
             )}
         </div>
-        <button onClick={onPick} style={{ ...secondaryBtn, width: "100%", justifyContent: "center" }}>
-            <Upload size={14} /> {url ? "Remplacer" : "Téléverser"}
-        </button>
+        <div style={{ display: "flex", gap: 8 }}>
+            <button onClick={onPick} style={{ ...secondaryBtn, flex: 1, justifyContent: "center" }}>
+                <Upload size={14} /> {url ? "Remplacer" : "Téléverser"}
+            </button>
+            {onRemove && (
+                <button
+                    onClick={onRemove}
+                    title="Supprimer"
+                    style={{
+                        ...secondaryBtn,
+                        padding: "10px 12px",
+                        color: "#DC2626",
+                        borderColor: "#FCA5A5",
+                    }}
+                >
+                    <Trash2 size={14} />
+                </button>
+            )}
+        </div>
     </div>
 );
 

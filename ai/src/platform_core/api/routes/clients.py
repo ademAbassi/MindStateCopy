@@ -213,6 +213,40 @@ def upload_client_icon(
     return _serialize_client(client)
 
 
+@router.delete("/{client_id}/logo", response_model=ClientOut)
+def delete_client_logo(client_id: str, request: Request, db: Session = Depends(get_db)):
+    parsed = getattr(request.state, "user", None) or {}
+    roles = parsed.get("realm_access", {}).get("roles", [])
+    if "admin" not in roles and "super_admin" not in roles:
+        raise HTTPException(403, "Admin only")
+
+    client = db.get(Client, client_id)
+    if not client:
+        raise HTTPException(404, "Client not found")
+
+    client.logo_filename = None
+    db.commit()
+    db.refresh(client)
+    return _serialize_client(client)
+
+
+@router.delete("/{client_id}/icon", response_model=ClientOut)
+def delete_client_icon(client_id: str, request: Request, db: Session = Depends(get_db)):
+    parsed = getattr(request.state, "user", None) or {}
+    roles = parsed.get("realm_access", {}).get("roles", [])
+    if "admin" not in roles and "super_admin" not in roles:
+        raise HTTPException(403, "Admin only")
+
+    client = db.get(Client, client_id)
+    if not client:
+        raise HTTPException(404, "Client not found")
+
+    client.icon_filename = None
+    db.commit()
+    db.refresh(client)
+    return _serialize_client(client)
+
+
 # ============================================================
 #  CRUD (existing) — extended with branding fields
 # ============================================================

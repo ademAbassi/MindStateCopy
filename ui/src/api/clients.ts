@@ -110,3 +110,13 @@ export const uploadClientIcon = async (
     });
     return res.data;
 };
+
+export const deleteClientLogo = async (clientId: string): Promise<Client> => {
+    const res = await apiClient.delete(`/clients/${clientId}/logo`);
+    return res.data;
+};
+
+export const deleteClientIcon = async (clientId: string): Promise<Client> => {
+    const res = await apiClient.delete(`/clients/${clientId}/icon`);
+    return res.data;
+};
