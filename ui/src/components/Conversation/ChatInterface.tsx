@@ -5165,7 +5165,7 @@ export default function ChatInterface({
                                                                                         setTimeout(() => URL.revokeObjectURL(url), 5000);
                                                                                     } catch (err) {
                                                                                         console.error('Document download error:', err);
-                                                                                        alert('Erreur lors du téléchargement. Veuillez réessayer.');
+                                                                                        toast.error('Erreur lors du téléchargement. Veuillez réessayer.');
                                                                                     }
                                                                                 };
                                                                                 return (
