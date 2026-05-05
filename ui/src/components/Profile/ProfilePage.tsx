@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
+import { Loader2 } from "lucide-react";
 import "./profile.css";
 import { getUser, updateOwnProfile, uploadUserImage } from "../../api/users";
 import { listWorkspaces } from "../../api/workspaces";
@@ -530,7 +531,29 @@ export default function ProfilePage() {
     };
 
     if (isLoading) {
-        return <div className="loading">Chargement...</div>;
+        return (
+            <div
+                style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    minHeight: "60vh",
+                    gap: 12,
+                    color: "#64748B",
+                }}
+            >
+                <Loader2
+                    size={36}
+                    style={{
+                        color: "var(--brand-primary, #C43A92)",
+                        animation: "spin 0.9s linear infinite",
+                    }}
+                />
+                <span style={{ fontSize: 13, fontWeight: 500 }}>Chargement…</span>
+                <style>{`@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
+            </div>
+        );
     }
 
     if (!profile) return <div className="error">Impossible de charger le profil</div>;

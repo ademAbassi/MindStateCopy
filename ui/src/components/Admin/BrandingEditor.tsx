@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { AlertTriangle } from "lucide-react";
 import { Upload, Save, RefreshCw, Eye, Check, Image as ImageIcon, Trash2 } from "lucide-react";
 import toast from "react-hot-toast";
 import {
@@ -38,6 +39,8 @@ const BrandingEditor: React.FC = () => {
 
     const logoInputRef = useRef<HTMLInputElement>(null);
     const iconInputRef = useRef<HTMLInputElement>(null);
+
+    const [confirmKind, setConfirmKind] = useState<"logo" | "icon" | null>(null);
 
     const selected = useMemo(
         () => clients.find((c) => c.id === selectedId) || null,
@@ -118,7 +121,6 @@ const BrandingEditor: React.FC = () => {
 
     const handleDelete = async (kind: "logo" | "icon") => {
         if (!selected) return;
-        if (!window.confirm(`Supprimer ${kind === "logo" ? "le logo" : "l'icône"} ?`)) return;
         const t = toast.loading(`Suppression du ${kind}…`);
         try {
             const updated =
@@ -282,14 +284,14 @@ const BrandingEditor: React.FC = () => {
                                     hint="Wordmark horizontal — PNG/SVG ~ 320×80"
                                     url={selected.logo_url}
                                     onPick={() => logoInputRef.current?.click()}
-                                    onRemove={selected.logo_url ? () => handleDelete("logo") : undefined}
+                                    onRemove={selected.logo_url ? () => setConfirmKind("logo") : undefined}
                                 />
                                 <UploadCard
                                     title="Icône (sidebar fermée)"
                                     hint="Carré — PNG/SVG 80×80"
                                     url={selected.icon_url}
                                     onPick={() => iconInputRef.current?.click()}
-                                    onRemove={selected.icon_url ? () => handleDelete("icon") : undefined}
+                                    onRemove={selected.icon_url ? () => setConfirmKind("icon") : undefined}
                                     square
                                 />
                                 <input
@@ -396,6 +398,132 @@ const BrandingEditor: React.FC = () => {
                         </div>
                     )}
                 </div>
+            </div>
+
+            {/* ── In-app confirmation modal (replaces window.confirm) ── */}
+            {confirmKind && (
+                <ConfirmModal
+                    title={`Supprimer ${confirmKind === "logo" ? "le logo" : "l'icône"} ?`}
+                    message={
+                        confirmKind === "logo"
+                            ? "Le logo client sera retiré. La sidebar reviendra au logo MindState par défaut."
+                            : "L'icône client sera retirée. La sidebar repliée reviendra à l'icône MindState par défaut."
+                    }
+                    confirmLabel="Supprimer"
+                    onCancel={() => setConfirmKind(null)}
+                    onConfirm={async () => {
+                        const k = confirmKind;
+                        setConfirmKind(null);
+                        if (k) await handleDelete(k);
+                    }}
+                />
+            )}
+        </div>
+    );
+};
+
+/* ── In-app confirmation modal (platform UI, not browser native) ── */
+const ConfirmModal: React.FC<{
+    title: string;
+    message: string;
+    confirmLabel: string;
+    onConfirm: () => void;
+    onCancel: () => void;
+}> = ({ title, message, confirmLabel, onConfirm, onCancel }) => {
+    useEffect(() => {
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key === "Escape") onCancel();
+            if (e.key === "Enter") onConfirm();
+        };
+        window.addEventListener("keydown", onKey);
+        return () => window.removeEventListener("keydown", onKey);
+    }, [onConfirm, onCancel]);
+
+    return (
+        <div
+            onClick={onCancel}
+            style={{
+                position: "fixed",
+                inset: 0,
+                background: "rgba(15, 23, 42, 0.55)",
+                backdropFilter: "blur(2px)",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                zIndex: 9999,
+                animation: "ms-fade-in 0.15s ease-out",
+            }}
+        >
+            <div
+                onClick={(e) => e.stopPropagation()}
+                role="dialog"
+                aria-modal="true"
+                style={{
+                    background: "white",
+                    borderRadius: 16,
+                    padding: 24,
+                    width: "min(420px, 90vw)",
+                    boxShadow: "0 20px 60px rgba(0,0,0,0.25)",
+                    animation: "ms-scale-in 0.18s ease-out",
+                }}
+            >
+                <div style={{ display: "flex", gap: 14, alignItems: "flex-start", marginBottom: 12 }}>
+                    <div
+                        style={{
+                            width: 40,
+                            height: 40,
+                            borderRadius: 10,
+                            background: "#FEE2E2",
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            flexShrink: 0,
+                        }}
+                    >
+                        <AlertTriangle size={20} color="#DC2626" />
+                    </div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                        <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: "#0F172A" }}>{title}</h3>
+                        <p style={{ margin: "6px 0 0", fontSize: 13, color: "#64748B", lineHeight: 1.5 }}>{message}</p>
+                    </div>
+                </div>
+                <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", marginTop: 18 }}>
+                    <button
+                        onClick={onCancel}
+                        style={{
+                            padding: "9px 16px",
+                            background: "white",
+                            color: "#475569",
+                            border: "1px solid #E2E8F0",
+                            borderRadius: 8,
+                            fontWeight: 600,
+                            fontSize: 13,
+                            cursor: "pointer",
+                        }}
+                    >
+                        Annuler
+                    </button>
+                    <button
+                        onClick={onConfirm}
+                        autoFocus
+                        style={{
+                            padding: "9px 16px",
+                            background: "#DC2626",
+                            color: "white",
+                            border: "none",
+                            borderRadius: 8,
+                            fontWeight: 600,
+                            fontSize: 13,
+                            cursor: "pointer",
+                        }}
+                    >
+                        {confirmLabel}
+                    </button>
+                </div>
+                <style>{`
+                    @keyframes ms-fade-in { from { opacity: 0; } to { opacity: 1; } }
+                    @keyframes ms-scale-in { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+                `}</style>
             </div>
         </div>
     );
