@@ -396,6 +396,10 @@ const Sidebar: React.FC = () => {
                                 src={branding.icon_url || lastFavImage}
                                 alt={branding.display_name || "MindState AI"}
                                 className="w-10 h-10 object-contain"
+                                onError={(e) => {
+                                    const img = e.currentTarget;
+                                    if (img.src !== lastFavImage) img.src = lastFavImage;
+                                }}
                             />
                         </div>
                     ) : branding.logo_url ? (
@@ -408,6 +412,12 @@ const Sidebar: React.FC = () => {
                                 src={branding.logo_url}
                                 alt={branding.display_name || "Client logo"}
                                 className="client-logo-img"
+                                onError={(e) => {
+                                    // If branded logo fails, swap container back to MindState text
+                                    e.currentTarget.style.display = "none";
+                                    const sib = e.currentTarget.nextElementSibling as HTMLElement | null;
+                                    if (sib) sib.textContent = "MindState AI";
+                                }}
                             />
                             <span className="client-logo-by">by MindState AI</span>
                         </div>
