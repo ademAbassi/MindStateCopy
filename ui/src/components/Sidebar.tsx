@@ -5,6 +5,8 @@ import keycloak from "../auth/keycloak";
 import {KeycloakTokenParsed} from "keycloak-js";
 import "./Sidebar.css";
 import lastFavImage from '../assets/lastfav.png';
+import deloitteLogo from '../assets/deloitte.svg';
+import deloitteIcon from '../assets/deloitte-icon.svg';
 
 import {getUser} from "../api/users";
 import {useKeycloakUser} from "../auth/KeycloakProvider";
@@ -389,22 +391,23 @@ const Sidebar: React.FC = () => {
                     {effectiveCollapsed ? (
                         <div
                             className="rounded-2xl flex justify-center items-center cursor-pointer p-2 w-full"
-                            onClick={() => window.open("https://www.mindstate.tech/", "_blank")}>
+                            onClick={() => window.open("https://www.deloitte.com/", "_blank")}>
                             <img
-                                src={lastFavImage}
-                                alt="MindState AI"
+                                src={deloitteIcon}
+                                alt="Deloitte"
                                 className="w-10 h-10 object-contain"
                             />
                         </div>
                     ) : (
                         <div
-                            className="intelligo-logo-expanded"
-                            onClick={() => window.open("https://www.mindstate.tech/", "_blank")}
-                            style={{cursor: "pointer"}}
+                            className="flex items-center cursor-pointer py-2"
+                            onClick={() => window.open("https://www.deloitte.com/", "_blank")}
                         >
-                            <span className="intelligo-logo-name">intelligo</span>
-                            <span className="intelligo-logo-dot">!</span>
-                            <span className="intelligo-logo-by">by MindState AI</span>
+                            <img
+                                src={deloitteLogo}
+                                alt="Deloitte"
+                                className="h-7 object-contain"
+                            />
                         </div>
                     )}
                 </div>
