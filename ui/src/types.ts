@@ -34,7 +34,8 @@ export interface AgentConfig {
     | "salleMarches"
     | "slides"
     | "codeBuilder"
-    | "fatoora";
+    | "fatoora"
+    | "playbook";
 }
 
 export interface AgentTeam {

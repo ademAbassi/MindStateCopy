@@ -1065,6 +1065,20 @@ const AgentsList: React.FC<AgentsListProps> = ({
                 </svg>
             )
         },
+        playbook: {
+            iconBgColor: "bg-fuchsia-50",
+            iconColor: "text-fuchsia-700",
+            buttonBg: "bg-fuchsia-50",
+            buttonHoverBg: "hover:bg-fuchsia-100",
+            icon: (
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="text-fuchsia-700">
+                    <circle cx="12" cy="12" r="9" />
+                    <circle cx="12" cy="12" r="5" />
+                    <circle cx="12" cy="12" r="1.5" fill="currentColor" />
+                    <path d="M12 3v3M12 18v3M3 12h3M18 12h3" />
+                </svg>
+            )
+        },
     };
 
     const CREATE_AGENT_CONFIG = {
