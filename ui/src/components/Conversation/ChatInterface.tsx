@@ -1820,37 +1820,27 @@ const TYPE_LABEL: Record<string, string> = {
     pie: 'Camembert',
 };
 
-const downloadChartPNG = (container: HTMLElement | null, filename: string) => {
+const downloadChartPNG = async (container: HTMLElement | null, filename: string) => {
     if (!container) return;
-    const svg = container.querySelector<SVGSVGElement>('.chart-card-body svg.recharts-surface')
-        || container.querySelector<SVGSVGElement>('.chart-card-body svg');
-    if (!svg) return;
-    const xml = new XMLSerializer().serializeToString(svg);
-    const svgBlob = new Blob([xml], { type: 'image/svg+xml;charset=utf-8' });
-    const url = URL.createObjectURL(svgBlob);
-    const img = new Image();
-    img.onload = () => {
-        const canvas = document.createElement('canvas');
-        const bbox = svg.getBoundingClientRect();
-        const scale = 2;
-        canvas.width = bbox.width * scale;
-        canvas.height = bbox.height * scale;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) return;
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        URL.revokeObjectURL(url);
-        canvas.toBlob((blob) => {
-            if (!blob) return;
-            const a = document.createElement('a');
-            a.href = URL.createObjectURL(blob);
-            a.download = filename;
-            a.click();
-            URL.revokeObjectURL(a.href);
-        }, 'image/png');
-    };
-    img.src = url;
+    // Capture the chart body (recharts svg + everything inside the card body)
+    // as a bitmap. html-to-image handles SVG, computed styles, and gradients
+    // properly — far more reliable than serializing the raw <svg> ourselves,
+    // which previously picked up an icon SVG and produced a tiny garbage PNG.
+    const body = container.querySelector<HTMLElement>('.chart-card-body') || container;
+    try {
+        const { toPng } = await import('html-to-image');
+        const dataUrl = await toPng(body, {
+            backgroundColor: '#ffffff',
+            pixelRatio: 2,
+            cacheBust: true,
+        });
+        const a = document.createElement('a');
+        a.href = dataUrl;
+        a.download = filename;
+        a.click();
+    } catch (err) {
+        console.error('Chart PNG export failed:', err);
+    }
 };
 
 const downloadChartCSV = (data: any[], filename: string) => {
