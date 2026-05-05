@@ -105,6 +105,7 @@ def get_llm(
             base_url=MINIMAX_BASE_URL,
             temperature=temperature,
             streaming=streaming,
+            stream_usage=True,
         )
     
     if is_openai_model(model):
@@ -114,6 +115,7 @@ def get_llm(
             api_key=OPENAI_API_KEY,
             temperature=temperature,
             streaming=streaming,
+            stream_usage=True,
         )
 
     elif is_claude_model(model):
@@ -142,6 +144,7 @@ def get_llm(
             base_url=MINIMAX_BASE_URL,
             temperature=temperature,
             streaming=streaming,
+            stream_usage=True,
         )
 
     elif is_nebius_model(model):
@@ -158,6 +161,7 @@ def get_llm(
             base_url=NEBIUS_BASE_URL,
             temperature=effective_temp,
             streaming=streaming,
+            stream_usage=True,
             request_timeout=req_timeout,
         )
         if max_tokens:
@@ -172,4 +176,5 @@ def get_llm(
             api_key=OPENAI_API_KEY,
             temperature=temperature,
             streaming=streaming,
+            stream_usage=True,
         )
