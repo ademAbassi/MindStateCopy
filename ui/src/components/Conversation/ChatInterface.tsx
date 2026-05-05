@@ -4107,6 +4107,10 @@ export default function ChatInterface({
         console.log("🔴 textToSend:", textToSend);
         if (!textToSend.trim() && !selectedFile) return;
 
+        // Sending a new message means the user wants to see it: force-follow
+        // the bottom even if they had scrolled up to read earlier content.
+        userHasScrolledUp.current = false;
+
         if (!activeConversationId) {
             window.dispatchEvent(new CustomEvent("mindstate:close-conversation-sidebar"));
         }
