@@ -40,6 +40,7 @@ export default function ProfilePage() {
     });
     const [isChecked, setIsChecked] = useState(true);
     const [locale, setLocale] = useState<string>("fr-FR");
+    const [publicIp, setPublicIp] = useState<string>("");
 
     // Connectors state
     const [connectors, setConnectors] = useState({
@@ -88,6 +89,7 @@ export default function ProfilePage() {
             jobTitleLabel: "Job Title / Function",
             jobTitlePlaceholder: "e.g. CEO, CFO, Sales Director...",
             lastConnectionLabel: "Last connection",
+            ipAddressLabel: "IP address",
             defaultPreferencesTitle: "Default preferences",
             languageLabel: "Language",
             defaultModelLabel: "Default AI model",
@@ -130,6 +132,7 @@ export default function ProfilePage() {
             jobTitleLabel: "Fonction / Titre",
             jobTitlePlaceholder: "ex: CEO, CFO, Directeur Commercial...",
             lastConnectionLabel: "Dernière connexion",
+            ipAddressLabel: "Adresse IP",
             defaultPreferencesTitle: "Préférences par défaut",
             languageLabel: "Langue",
             defaultModelLabel: "Modèle d'IA par défaut",
@@ -172,6 +175,7 @@ export default function ProfilePage() {
             jobTitleLabel: "Cargo / Función",
             jobTitlePlaceholder: "ej: CEO, CFO, Director Comercial...",
             lastConnectionLabel: "Última conexión",
+            ipAddressLabel: "Dirección IP",
             defaultPreferencesTitle: "Preferencias predeterminadas",
             languageLabel: "Idioma",
             defaultModelLabel: "Modelo de IA predeterminado",
@@ -214,6 +218,7 @@ export default function ProfilePage() {
             jobTitleLabel: "Funktion / Titel",
             jobTitlePlaceholder: "z.B. CEO, CFO, Vertriebsleiter...",
             lastConnectionLabel: "Letzte Verbindung",
+            ipAddressLabel: "IP-Adresse",
             defaultPreferencesTitle: "Standardeinstellungen",
             languageLabel: "Sprache",
             defaultModelLabel: "Standard-KI-Modell",
@@ -248,6 +253,15 @@ export default function ProfilePage() {
     useEffect(() => {
         loadProfile();
     }, [userId]);
+
+    useEffect(() => {
+        const controller = new AbortController();
+        fetch("https://api.ipify.org?format=json", { signal: controller.signal })
+            .then(r => r.ok ? r.json() : Promise.reject(r.status))
+            .then(d => setPublicIp(d?.ip || ""))
+            .catch(() => { /* silent: leave dash placeholder */ });
+        return () => controller.abort();
+    }, []);
 
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
@@ -767,6 +781,14 @@ export default function ProfilePage() {
                             <div className="info-col">
                                 <div className="field-label">{t.lastConnectionLabel}</div>
                                 <div className="field-value">{formatLastConnection(profile.last_connection)}</div>
+                            </div>
+                        </div>
+
+                        {/* Adresse IP */}
+                        <div className="info-row">
+                            <div className="info-col" style={{ flex: 1 }}>
+                                <div className="field-label">{t.ipAddressLabel}</div>
+                                <div className="field-value">{publicIp || "—"}</div>
                             </div>
                         </div>
 
