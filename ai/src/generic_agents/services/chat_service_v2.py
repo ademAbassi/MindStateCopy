@@ -17,6 +17,60 @@ from ..services import file_service
 from ..services.agent import create_generic_agent, get_chat_history
 from ..services.summarizer import LIVE_BUFFER_SIZE
 from ..utils.logger import log
+from ai.src.platform_core.db.models import LlmUsage
+from ai.src.utils.cost import calculate_cost
+from datetime import datetime as _dt
+
+
+def _record_llm_usage(
+    db: Session,
+    user_id: Optional[str],
+    model: Optional[str],
+    input_tokens: int,
+    output_tokens: int,
+    usage_type: str = "chat",
+) -> None:
+    """Best-effort persistence of an LlmUsage row. Quota indicator reads
+    these rows aggregated by user_id over the current month — without
+    them, the quota stays at 0% forever."""
+    if not user_id or not model:
+        return
+    if input_tokens <= 0 and output_tokens <= 0:
+        return
+    try:
+        cost = calculate_cost(model, input_tokens, output_tokens)
+        db.add(LlmUsage(
+            user_id=user_id,
+            model=model,
+            usage_type=usage_type,
+            input_tokens=input_tokens,
+            output_tokens=output_tokens,
+            cost_usd=cost,
+            timestamp=_dt.utcnow(),
+        ))
+        db.commit()
+    except Exception as e:
+        log.warning(f"[CHAT_SERVICE] Failed to record LLM usage: {e}")
+        try:
+            db.rollback()
+        except Exception:
+            pass
+
+
+def _extract_usage(message_or_chunk) -> tuple[int, int]:
+    """Pull (input_tokens, output_tokens) from a LangChain AIMessage or
+    streamed chunk. Supports both `usage_metadata` (LangChain canonical)
+    and `response_metadata.token_usage` (OpenAI-style)."""
+    if message_or_chunk is None:
+        return 0, 0
+    meta = getattr(message_or_chunk, "usage_metadata", None)
+    if isinstance(meta, dict):
+        return int(meta.get("input_tokens") or 0), int(meta.get("output_tokens") or 0)
+    rmeta = getattr(message_or_chunk, "response_metadata", None) or {}
+    tu = rmeta.get("token_usage") if isinstance(rmeta, dict) else None
+    if isinstance(tu, dict):
+        return int(tu.get("prompt_tokens") or 0), int(tu.get("completion_tokens") or 0)
+    return 0, 0
 
 
 # ── Smart Tool Suggestion Detection ──────────────────────────────
@@ -407,6 +461,8 @@ def run_agent_with_history(
     message: str,
     db: Session,
     file_metadata: Optional[dict] = None,
+    user_id: Optional[str] = None,
+    model: Optional[str] = None,
 ) -> str:
     """
     Run agent with sliding window context and save response.
@@ -461,13 +517,23 @@ def run_agent_with_history(
     # Run agent with windowed context (not full history)
     log.info(f"[CHAT_SERVICE] Running agent with message: {(message or '[image-only]')[:50]}...")
     result = agent_instance.invoke({"messages": context})
-    
+
     # Extract AI response
     ai_reply = result["messages"][-1].content if result.get("messages") else "No response"
-    
+
     # Save AI response to history
     chat_history.add_ai_message(ai_reply)
-    
+
+    # Sum token usage across every AI message produced this turn (the
+    # ReAct agent may invoke the model several times for tool calls).
+    total_in = 0
+    total_out = 0
+    for m in (result.get("messages") or []):
+        in_t, out_t = _extract_usage(m)
+        total_in += in_t
+        total_out += out_t
+    _record_llm_usage(db, user_id, model, total_in, total_out, "chat")
+
     return ai_reply
 
 
@@ -539,6 +605,8 @@ async def stream_agent_response(
     message: str,
     db: Session,
     file_metadata: Optional[dict] = None,
+    user_id: Optional[str] = None,
+    model: Optional[str] = None,
 ):
     """
     Async generator that streams agent response as NDJSON events.
@@ -601,6 +669,9 @@ async def stream_agent_response(
     full_response = ""
     # Track tool start times for duration calculation
     step_start_times: dict[str, float] = {}
+    # Accumulate LLM token usage across every model call this turn
+    total_input_tokens = 0
+    total_output_tokens = 0
 
     try:
         # Stream tokens using astream_events with windowed context
@@ -659,6 +730,12 @@ async def stream_agent_response(
                     if text_content:
                         full_response += text_content
                         yield _emit({"type": "token", "content": text_content})
+
+            elif kind == "on_chat_model_end":
+                output_msg = event.get("data", {}).get("output")
+                in_t, out_t = _extract_usage(output_msg)
+                total_input_tokens += in_t
+                total_output_tokens += out_t
 
             elif kind == "on_tool_start":
                 run_id = str(event.get("run_id", ""))
@@ -783,3 +860,6 @@ async def stream_agent_response(
             maybe_summarize_conversation(conversation_id, db)
         except Exception as e:
             log.info(f"[CHAT_SERVICE] Background summarization failed: {str(e)}")
+
+    # Persist token usage so the per-user monthly quota indicator updates.
+    _record_llm_usage(db, user_id, model, total_input_tokens, total_output_tokens, "chat")

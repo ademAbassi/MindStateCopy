@@ -260,6 +260,8 @@ async def start_chat(
                     message=message,
                     db=db,
                     file_metadata=file_metadata,
+                    user_id=user_id,
+                    model=model,
                 ),
                 media_type="application/x-ndjson",
                 headers={"X-Conversation-Id": conversation.id}
@@ -271,6 +273,8 @@ async def start_chat(
                 message=message,
                 db=db,
                 file_metadata=file_metadata,
+                user_id=user_id,
+                model=model,
             )
 
             log.info(f"[CHAT] Conversation completed successfully")
@@ -482,6 +486,8 @@ async def continue_chat(
                     message=message,
                     db=db,
                     file_metadata=file_metadata,
+                    user_id=user_id,
+                    model=model,
                 ),
                 media_type="application/x-ndjson",
                 headers={"X-Conversation-Id": conversation.id}
@@ -493,6 +499,8 @@ async def continue_chat(
                 message=message,
                 db=db,
                 file_metadata=file_metadata,
+                user_id=user_id,
+                model=model,
             )
 
             log.info(f"[CHAT] Conversation continued successfully")
