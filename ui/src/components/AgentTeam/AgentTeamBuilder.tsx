@@ -19,7 +19,7 @@ import {
     type DefaultEdgeOptions,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
-import { Plus, Save, Trash2, Bot, Network, GripVertical, Search, ArrowLeft, LayoutGrid, RotateCcw } from "lucide-react";
+import { Plus, Save, Trash2, Bot, Network, GripVertical, Search, ArrowLeft, LayoutGrid, RotateCcw, Sparkles, Loader2 } from "lucide-react";
 import toast from "react-hot-toast";
 
 import AgentNode, { type AgentNodeData } from "./AgentNode";
@@ -32,6 +32,8 @@ import {
     updateTeam,
     deleteTeam,
     saveTeamLayout,
+    suggestTeam,
+    type TeamSuggestion,
 } from "../../api/agentTeams";
 import type { AgentConfig, AgentTeam, AgentTeamFull } from "../../types";
 import "./AgentTeamBuilder.css";
@@ -165,6 +167,9 @@ const AgentTeamBuilderInner: React.FC = () => {
     const [showCreateModal, setShowCreateModal] = useState(false);
     const [newTeamName, setNewTeamName] = useState("");
     const [newTeamDesc, setNewTeamDesc] = useState("");
+    const [createMode, setCreateMode] = useState<"manual" | "ai">("manual");
+    const [aiInstructions, setAiInstructions] = useState("");
+    const [isSuggesting, setIsSuggesting] = useState(false);
     const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
     const [agentsPanelCollapsed, setAgentsPanelCollapsed] = useState(true);
     const [tooltip, setTooltip] = useState<{text: string; top: number; left: number} | null>(null);
@@ -434,6 +439,100 @@ const AgentTeamBuilderInner: React.FC = () => {
         } catch (err: any) {
             console.error("❌ Create team error:", err?.response?.data || err);
             toast.error("Error creating team: " + (err?.response?.data?.detail || err?.message || "Unknown"));
+        }
+    };
+
+    // AI-suggest team: ask the LLM to assemble a team from user's available
+    // agents based on free-form instructions, then create the team and
+    // pre-populate the canvas with the suggested members + linear flow.
+    const handleSuggestTeam = async () => {
+        if (!aiInstructions.trim() || !userId) return;
+        if (!customAgents.length) {
+            toast.error("Aucun agent custom disponible — créez d'abord des agents.");
+            return;
+        }
+        setIsSuggesting(true);
+        const toastId = toast.loading("L'IA assemble votre team…");
+        try {
+            const suggestion: TeamSuggestion = await suggestTeam({
+                userId,
+                instructions: aiInstructions.trim(),
+            });
+            if (!suggestion.members?.length) {
+                toast.error("L'IA n'a trouvé aucun agent adapté.", { id: toastId });
+                setIsSuggesting(false);
+                return;
+            }
+
+            // 1) Create the team with suggested name/description
+            const team = await createTeam({
+                name: suggestion.name,
+                description: suggestion.description || undefined,
+                userId,
+            });
+
+            // 2) Build nodes + linear connections from suggestion
+            const sorted = [...suggestion.members].sort(
+                (a, b) => a.execution_order - b.execution_order
+            );
+            const aiNodes: Node[] = sorted.map((m, idx) => ({
+                id: `agent-${m.agent_id}`,
+                type: "agentNode",
+                position: { x: 120 + idx * 260, y: 200 },
+                data: {
+                    agent: customAgents.find((a) => Number((a as any).id) === m.agent_id) || {
+                        id: m.agent_id,
+                        name: m.agent_name,
+                    },
+                    role: m.role,
+                    onDelete: handleDeleteNode,
+                } as AgentNodeData,
+            }));
+            const aiEdges: Edge[] = sorted.slice(0, -1).map((m, idx) => ({
+                id: `e-${m.agent_id}-${sorted[idx + 1].agent_id}`,
+                source: `agent-${m.agent_id}`,
+                target: `agent-${sorted[idx + 1].agent_id}`,
+                ...defaultEdgeOptions,
+            }));
+
+            // 3) Persist layout immediately so user sees the assembled team
+            await saveTeamLayout(team.id, {
+                members: sorted.map((m, idx) => ({
+                    agent_id: m.agent_id,
+                    position_x: 120 + idx * 260,
+                    position_y: 200,
+                    role: m.role,
+                    execution_order: m.execution_order,
+                })),
+                connections: sorted.slice(0, -1).map((m, idx) => ({
+                    from_agent_id: m.agent_id,
+                    to_agent_id: sorted[idx + 1].agent_id,
+                })),
+            });
+
+            setTeams((prev) => [team, ...prev]);
+            setSelectedTeamId(team.id);
+            setNodes(aiNodes as any);
+            setEdges(aiEdges as any);
+
+            setShowCreateModal(false);
+            setAiInstructions("");
+            setCreateMode("manual");
+            toast.success(
+                suggestion.rationale
+                    ? `Team créée : ${suggestion.rationale}`
+                    : "Team générée par l'IA",
+                { id: toastId, duration: 5000 }
+            );
+        } catch (err: any) {
+            console.error("❌ Suggest team error:", err?.response?.data || err);
+            toast.error(
+                "Échec de la suggestion : " +
+                    (err?.response?.data?.detail || err?.message || "Inconnu"),
+                { id: toastId }
+            );
+        } finally {
+            setIsSuggesting(false);
         }
     };
 
@@ -778,35 +877,149 @@ const AgentTeamBuilderInner: React.FC = () => {
 
             {/* Create Modal */}
             {showCreateModal && (
-                <div className="team-modal-overlay" onClick={() => setShowCreateModal(false)}>
+                <div
+                    className="team-modal-overlay"
+                    onClick={() => {
+                        if (isSuggesting) return;
+                        setShowCreateModal(false);
+                    }}
+                >
                     <div className="team-modal" onClick={(e) => e.stopPropagation()}>
                         <h3>{t.newTeam}</h3>
-                        <input
-                            className="team-modal-input"
-                            placeholder={t.createTeamName}
-                            value={newTeamName}
-                            onChange={(e) => setNewTeamName(e.target.value)}
-                            autoFocus
-                        />
-                        <textarea
-                            className="team-modal-textarea"
-                            placeholder={t.teamDesc}
-                            value={newTeamDesc}
-                            onChange={(e) => setNewTeamDesc(e.target.value)}
-                            rows={3}
-                        />
-                        <div className="team-modal-actions">
-                            <button className="team-modal-cancel" onClick={() => setShowCreateModal(false)}>
-                                {t.cancel}
+
+                        {/* Mode tabs: manual vs AI suggestion */}
+                        <div
+                            style={{
+                                display: "flex",
+                                gap: 6,
+                                background: "#F1F5F9",
+                                padding: 4,
+                                borderRadius: 10,
+                                marginBottom: 14,
+                            }}
+                        >
+                            <button
+                                onClick={() => setCreateMode("manual")}
+                                style={{
+                                    flex: 1,
+                                    padding: "8px 12px",
+                                    border: "none",
+                                    borderRadius: 8,
+                                    background: createMode === "manual" ? "white" : "transparent",
+                                    color: createMode === "manual" ? "#0F172A" : "#64748B",
+                                    fontWeight: 600,
+                                    fontSize: 13,
+                                    cursor: "pointer",
+                                    boxShadow: createMode === "manual" ? "0 1px 3px rgba(0,0,0,0.06)" : "none",
+                                    transition: "all 0.15s ease",
+                                }}
+                            >
+                                Manuel
                             </button>
                             <button
-                                className="team-modal-create"
-                                onClick={handleCreateTeam}
-                                disabled={!newTeamName.trim()}
+                                onClick={() => setCreateMode("ai")}
+                                style={{
+                                    flex: 1,
+                                    padding: "8px 12px",
+                                    border: "none",
+                                    borderRadius: 8,
+                                    background: createMode === "ai"
+                                        ? "linear-gradient(100deg, var(--brand-gradient-from, #F5822E) 0%, var(--brand-accent, #EF4D7A) 55%, var(--brand-gradient-to, #C43A92) 100%)"
+                                        : "transparent",
+                                    color: createMode === "ai" ? "white" : "#64748B",
+                                    fontWeight: 600,
+                                    fontSize: 13,
+                                    cursor: "pointer",
+                                    display: "inline-flex",
+                                    alignItems: "center",
+                                    justifyContent: "center",
+                                    gap: 6,
+                                    transition: "all 0.15s ease",
+                                }}
                             >
-                                {t.create}
+                                <Sparkles size={14} />
+                                Suggestion IA
                             </button>
                         </div>
+
+                        {createMode === "manual" ? (
+                            <>
+                                <input
+                                    className="team-modal-input"
+                                    placeholder={t.createTeamName}
+                                    value={newTeamName}
+                                    onChange={(e) => setNewTeamName(e.target.value)}
+                                    autoFocus
+                                />
+                                <textarea
+                                    className="team-modal-textarea"
+                                    placeholder={t.teamDesc}
+                                    value={newTeamDesc}
+                                    onChange={(e) => setNewTeamDesc(e.target.value)}
+                                    rows={3}
+                                />
+                            </>
+                        ) : (
+                            <>
+                                <p style={{ fontSize: 12, color: "#64748B", margin: "0 0 8px", lineHeight: 1.5 }}>
+                                    Décrivez l'objectif de votre team. L'IA choisira les agents les plus pertinents
+                                    parmi vos {customAgents.length} agent{customAgents.length > 1 ? "s" : ""} disponible
+                                    {customAgents.length > 1 ? "s" : ""} et les assemblera.
+                                </p>
+                                <textarea
+                                    className="team-modal-textarea"
+                                    placeholder="Ex : « Préparer un dossier de crédit PME : analyse financière, score de risque, génération du rapport, validation conformité. »"
+                                    value={aiInstructions}
+                                    onChange={(e) => setAiInstructions(e.target.value)}
+                                    rows={5}
+                                    autoFocus
+                                    disabled={isSuggesting}
+                                />
+                            </>
+                        )}
+
+                        <div className="team-modal-actions">
+                            <button
+                                className="team-modal-cancel"
+                                onClick={() => setShowCreateModal(false)}
+                                disabled={isSuggesting}
+                            >
+                                {t.cancel}
+                            </button>
+                            {createMode === "manual" ? (
+                                <button
+                                    className="team-modal-create"
+                                    onClick={handleCreateTeam}
+                                    disabled={!newTeamName.trim()}
+                                >
+                                    {t.create}
+                                </button>
+                            ) : (
+                                <button
+                                    className="team-modal-create"
+                                    onClick={handleSuggestTeam}
+                                    disabled={!aiInstructions.trim() || isSuggesting}
+                                    style={{
+                                        display: "inline-flex",
+                                        alignItems: "center",
+                                        gap: 6,
+                                    }}
+                                >
+                                    {isSuggesting ? (
+                                        <>
+                                            <Loader2 size={14} style={{ animation: "spin 0.9s linear infinite" }} />
+                                            Génération…
+                                        </>
+                                    ) : (
+                                        <>
+                                            <Sparkles size={14} />
+                                            Générer avec l'IA
+                                        </>
+                                    )}
+                                </button>
+                            )}
+                        </div>
+                        <style>{`@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
                     </div>
                 </div>
             )}

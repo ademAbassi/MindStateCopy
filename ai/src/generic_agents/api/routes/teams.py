@@ -1,12 +1,16 @@
 # ai/src/generic_agents/api/routes/teams.py
+import json
+import os
 from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
-from typing import Optional
+from typing import Optional, List
 
 from ai.src.data.db import get_db
 from ai.src.platform_core.db.models import (
     Agent, AgentTeam, AgentTeamMember, AgentTeamConnection,
 )
+from ai.src.platform_core.utils.logger import log
 from ...api.schema.teams import (
     TeamCreate, TeamUpdate, TeamOut, TeamFullOut,
     TeamMemberCreate, TeamMemberOut,
@@ -222,4 +226,139 @@ def _team_full(team: AgentTeam) -> TeamFullOut:
         updated_at=team.updated_at,
         members=members,
         connections=connections,
+    )
+
+
+# ─── AI-powered team suggestion ──────────────────────────────
+class SuggestRequest(BaseModel):
+    user_id: str
+    instructions: str = Field(..., min_length=4)
+    workspace_id: Optional[str] = None
+
+
+class SuggestedMember(BaseModel):
+    agent_id: int
+    agent_name: str
+    role: str
+    execution_order: int
+
+
+class SuggestResponse(BaseModel):
+    name: str
+    description: str
+    members: List[SuggestedMember]
+    rationale: Optional[str] = None
+
+
+_SUGGEST_SYSTEM_PROMPT = """You are an expert AI orchestrator. The user describes a goal.
+Given the list of available custom agents, design a small team (3-6 agents)
+that collaborate to accomplish the goal.
+
+Output STRICT JSON, no markdown, no preamble. Schema:
+{
+  "name": "<short team name, max 6 words>",
+  "description": "<one sentence purpose>",
+  "members": [
+    {"agent_id": <int>, "role": "<short role>", "execution_order": <1..N>}
+  ],
+  "rationale": "<one short sentence on why this composition>"
+}
+
+Rules:
+- Use ONLY agent_id values from the provided list.
+- Pick 3 to 6 agents max.
+- execution_order is 1-based; agents that run in parallel can share the same order.
+- If no agents fit, return members: [].
+"""
+
+
+def _call_suggest_llm(prompt_payload: str) -> dict | None:
+    """Try Nebius (Qwen) first, OpenAI fallback. Returns parsed JSON or None."""
+    from openai import OpenAI
+
+    candidates = []
+    nebius_key = os.getenv("NEBIUS_API_KEY")
+    if nebius_key:
+        candidates.append({
+            "client": OpenAI(api_key=nebius_key, base_url="https://api.tokenfactory.nebius.com/v1/"),
+            "model": os.getenv("SUGGEST_TEAM_MODEL_NEBIUS", "Qwen/Qwen3.5-397B-A17B-fast"),
+            "label": "nebius",
+        })
+    openai_key = os.getenv("OPENAI_API_KEY_TITLE_GENERATOR") or os.getenv("OPENAI_API_KEY")
+    if openai_key:
+        candidates.append({
+            "client": OpenAI(api_key=openai_key),
+            "model": os.getenv("SUGGEST_TEAM_MODEL_OPENAI", "gpt-4o-mini"),
+            "label": "openai",
+        })
+
+    for c in candidates:
+        try:
+            resp = c["client"].chat.completions.create(
+                model=c["model"],
+                messages=[
+                    {"role": "system", "content": _SUGGEST_SYSTEM_PROMPT},
+                    {"role": "user", "content": prompt_payload},
+                ],
+                temperature=0.4,
+                max_tokens=900,
+                response_format={"type": "json_object"},
+                timeout=45,
+            )
+            raw = (resp.choices[0].message.content or "").strip()
+            return json.loads(raw)
+        except Exception as e:
+            log.warning(f"[TEAM_SUGGEST] {c['label']} failed: {e}")
+            continue
+    return None
+
+
+@router.post("/suggest", response_model=SuggestResponse)
+def suggest_team(payload: SuggestRequest, db: Session = Depends(get_db)):
+    # Load the user's available agents (custom only)
+    agents = db.query(Agent).filter(Agent.user_id == payload.user_id).all()
+    if not agents:
+        raise HTTPException(400, "No custom agents available to assemble a team")
+
+    catalog = [
+        {
+            "id": a.id,
+            "name": a.name,
+            "description": (a.description or "")[:240],
+        }
+        for a in agents
+    ]
+
+    user_payload = json.dumps(
+        {"goal": payload.instructions, "available_agents": catalog},
+        ensure_ascii=False,
+    )
+
+    parsed = _call_suggest_llm(user_payload)
+    if not parsed:
+        raise HTTPException(503, "LLM suggestion service unavailable")
+
+    # Validate / sanitize against catalog
+    valid_ids = {a.id: a for a in agents}
+    members_in = parsed.get("members") or []
+    members_out: list[SuggestedMember] = []
+    for idx, m in enumerate(members_in[:6], start=1):
+        try:
+            aid = int(m.get("agent_id"))
+        except (TypeError, ValueError):
+            continue
+        if aid not in valid_ids:
+            continue
+        members_out.append(SuggestedMember(
+            agent_id=aid,
+            agent_name=valid_ids[aid].name,
+            role=str(m.get("role") or "member")[:80],
+            execution_order=int(m.get("execution_order") or idx),
+        ))
+
+    return SuggestResponse(
+        name=str(parsed.get("name") or "AI-suggested Team")[:120],
+        description=str(parsed.get("description") or "")[:500],
+        members=members_out,
+        rationale=str(parsed.get("rationale") or "")[:500] or None,
     )

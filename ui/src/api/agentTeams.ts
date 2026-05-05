@@ -41,3 +41,30 @@ export const saveTeamLayout = async (teamId: number, data: { members: any[]; con
     const res = await apiClient.put(`/agent-teams/${teamId}/layout`, data);
     return res.data;
 };
+
+export interface SuggestedMember {
+    agent_id: number;
+    agent_name: string;
+    role: string;
+    execution_order: number;
+}
+
+export interface TeamSuggestion {
+    name: string;
+    description: string;
+    members: SuggestedMember[];
+    rationale?: string | null;
+}
+
+export const suggestTeam = async (data: {
+    userId: string;
+    instructions: string;
+    workspaceId?: string;
+}): Promise<TeamSuggestion> => {
+    const res = await apiClient.post("/agent-teams/suggest", {
+        user_id: data.userId,
+        instructions: data.instructions,
+        workspace_id: data.workspaceId,
+    });
+    return res.data;
+};
