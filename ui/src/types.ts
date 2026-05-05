@@ -155,4 +155,24 @@ export interface Client {
     users?: number;
     agents?: number;
     admins?: number;
+
+    // Branding (white-label)
+    display_name?: string | null;
+    logo_url?: string | null;       // sidebar open
+    icon_url?: string | null;       // sidebar collapsed
+    primary_color?: string | null;
+    accent_color?: string | null;
+    gradient_from?: string | null;
+    gradient_to?: string | null;
+}
+
+export interface Branding {
+    client_id?: string | null;
+    display_name?: string | null;
+    logo_url?: string | null;
+    icon_url?: string | null;
+    primary_color?: string | null;
+    accent_color?: string | null;
+    gradient_from?: string | null;
+    gradient_to?: string | null;
 }

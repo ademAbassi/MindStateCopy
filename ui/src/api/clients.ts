@@ -8,6 +8,13 @@ export interface ClientConfig {
     name: string;
     prompt: string; // HEX color
     selected_workspace_id?: string | null;
+
+    // Branding
+    display_name?: string | null;
+    primary_color?: string | null;
+    accent_color?: string | null;
+    gradient_from?: string | null;
+    gradient_to?: string | null;
 }
 
 /* ========================
@@ -64,5 +71,42 @@ export const deleteClient = async (
     clientId: string
 ) => {
     const res = await apiClient.delete(`/clients/${clientId}`);
+    return res.data;
+};
+
+/* ========================
+   BRANDING — current user's tenant
+======================== */
+import type { Branding } from "../types";
+
+export const getMyBranding = async (): Promise<Branding> => {
+    const res = await apiClient.get("/clients/me/branding");
+    return res.data;
+};
+
+/* ========================
+   BRANDING — upload logo / icon (super admin)
+======================== */
+export const uploadClientLogo = async (
+    clientId: string,
+    file: File
+): Promise<Client> => {
+    const fd = new FormData();
+    fd.append("file", file);
+    const res = await apiClient.put(`/clients/${clientId}/logo`, fd, {
+        headers: { "Content-Type": "multipart/form-data" },
+    });
+    return res.data;
+};
+
+export const uploadClientIcon = async (
+    clientId: string,
+    file: File
+): Promise<Client> => {
+    const fd = new FormData();
+    fd.append("file", file);
+    const res = await apiClient.put(`/clients/${clientId}/icon`, fd, {
+        headers: { "Content-Type": "multipart/form-data" },
+    });
     return res.data;
 };

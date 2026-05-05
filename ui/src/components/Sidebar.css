@@ -130,6 +130,40 @@
     opacity: 1;
 }
 
+/* ── Client-branded logo (expanded sidebar, white-label) ── */
+.client-logo-expanded {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 6px;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    min-width: 0;
+}
+
+.client-logo-expanded:hover {
+    opacity: 0.85;
+    transform: scale(1.02);
+}
+
+.client-logo-img {
+    height: 28px;
+    max-width: 140px;
+    object-fit: contain;
+    flex-shrink: 0;
+}
+
+.client-logo-by {
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 400;
+    font-size: 11px;
+    color: #718096;
+    letter-spacing: 0.2px;
+    line-height: 1;
+    white-space: nowrap;
+    border-left: 1px solid #E2E8F0;
+    padding-left: 10px;
+}
+
 /* ── Dashboard link expanded state ── */
 .dashboard-link.expanded {
     display: flex;

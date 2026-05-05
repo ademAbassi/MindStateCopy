@@ -29,7 +29,7 @@ import {
 } from "lucide-react";
 import keycloak from "../../auth/keycloak";
 import { KeycloakTokenParsed } from "keycloak-js";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 
 const PURPLE = "#C43A92";
 const ROWS_PER_PAGE = 10;
@@ -192,6 +192,7 @@ const CustomDropdown: React.FC<CustomDropdownProps> = ({
    ──────────────────────────────────────────────────────── */
 const AdminDashboard: React.FC = () => {
     const location = useLocation();
+    const navigate = useNavigate();
     const [users, setUsers] = useState<User[]>([]);
     const [loading, setLoading] = useState(false);
     const [selectedUser, setSelectedUser] = useState<User | null>(null);
@@ -859,25 +860,34 @@ const AdminDashboard: React.FC = () => {
                         </p>
                     )}
                 </div>
-                <button
-                    onClick={() => {
-                        setError(null);
-                        setForm({
-                            first_name: "",
-                            last_name: "",
-                            email: "",
-                            phone: "",
-                            password: "",
-                            role: "user",
-                        });
-                        setShowForm(true);
-                    }}
-                    className="flex items-center gap-2 text-white px-5 py-2.5 rounded-xl font-semibold shadow-lg hover:shadow-xl hover:scale-[1.03] transition-all duration-200"
-                    style={{ backgroundColor: PURPLE }}
-                >
-                    <Plus size={18} />
-                    {t.addUser}
-                </button>
+                <div className="flex items-center gap-3">
+                    <button
+                        onClick={() => navigate("/admin/branding")}
+                        className="flex items-center gap-2 px-4 py-2.5 rounded-xl font-semibold border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 transition-all duration-200"
+                        title="Branding & white-label"
+                    >
+                        Branding
+                    </button>
+                    <button
+                        onClick={() => {
+                            setError(null);
+                            setForm({
+                                first_name: "",
+                                last_name: "",
+                                email: "",
+                                phone: "",
+                                password: "",
+                                role: "user",
+                            });
+                            setShowForm(true);
+                        }}
+                        className="flex items-center gap-2 text-white px-5 py-2.5 rounded-xl font-semibold shadow-lg hover:shadow-xl hover:scale-[1.03] transition-all duration-200"
+                        style={{ backgroundColor: PURPLE }}
+                    >
+                        <Plus size={18} />
+                        {t.addUser}
+                    </button>
+                </div>
             </div>
 
             {/* ── Stat Cards ── */}

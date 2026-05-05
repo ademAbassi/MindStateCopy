@@ -88,6 +88,15 @@ class Client(Base, TimestampMixin):
     prompt = Column(Text)
     selected_workspace_id = Column(String)
 
+    # ── Branding (white-label per client) ────────────────────────────
+    display_name = Column(String, nullable=True)        # e.g. "Amen Bank"
+    logo_filename = Column(String, nullable=True)       # full wordmark, sidebar open
+    icon_filename = Column(String, nullable=True)       # square icon, sidebar collapsed
+    primary_color = Column(String, nullable=True)       # HEX, main brand color
+    accent_color = Column(String, nullable=True)        # HEX, secondary
+    gradient_from = Column(String, nullable=True)       # HEX, gradient start
+    gradient_to = Column(String, nullable=True)         # HEX, gradient end
+
 
 class Workspace(Base, TimestampMixin):
     __tablename__ = "workspaces"

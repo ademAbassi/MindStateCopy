@@ -9,6 +9,7 @@ import {
 import { AnimatePresence, motion } from "framer-motion";
 import { ThemeProvider } from "./hooks/ThemeContext";
 import { DesignModeProvider } from "./hooks/DesignModeContext";
+import { BrandingProvider } from "./contexts/BrandingContext";
 import WorkspaceDashboard from "./components/Workspace/WorkspaceDashboard";
 import ConfigForm from "./components/Agent/ConfigForm";
 import WorkspacesInterface from "./components/Workspace/WorkspaceInterface";
@@ -17,6 +18,7 @@ import ConversationsInterface from "./components/Conversation/ConversationsInter
 import AgentsList from "./components/Agent/AgentsList";
 import AdminDashboard from "./components/Admin/AdminDashboard";
 import RegistrationsDashboard from "./components/Admin/RegistrationsDashboard";
+import BrandingEditor from "./components/Admin/BrandingEditor";
 import ProfilePage from "./components/Profile/ProfilePage";
 import Layout from "./components/Layout";
 import ClientsInterface from "./components/ClientsInterface";
@@ -322,6 +324,17 @@ const AnimatedRoutes: React.FC = () => {
             />
 
             <Route
+              path="/admin/branding"
+              element={
+                <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
+                  <PageTransition>
+                    <BrandingEditor />
+                  </PageTransition>
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
               path="/profile"
               element={
                 <PageTransition>
@@ -577,11 +590,13 @@ function App() {
   return (
     <DesignModeProvider>
       <ThemeProvider>
-        <Router>
-          <RequireDefaultWorkspace>
-            <AnimatedRoutes />
-          </RequireDefaultWorkspace>
-        </Router>
+        <BrandingProvider>
+          <Router>
+            <RequireDefaultWorkspace>
+              <AnimatedRoutes />
+            </RequireDefaultWorkspace>
+          </Router>
+        </BrandingProvider>
       </ThemeProvider>
     </DesignModeProvider>
   );

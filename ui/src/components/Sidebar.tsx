@@ -11,6 +11,7 @@ import {useKeycloakUser} from "../auth/KeycloakProvider";
 import {User} from "../types";
 import {useThemeContext} from "../hooks/ThemeContext";
 import {useDesignModeContext} from "../hooks/DesignModeContext";
+import {useBranding} from "../contexts/BrandingContext";
 import ConversationPanel from "./Sidebar/ConversationPanel";
 import {useConversationSidebar} from "../contexts/ConversationSidebarContext";
 
@@ -28,6 +29,7 @@ const Sidebar: React.FC = () => {
     const [selectedLanguage, setSelectedLanguage] = useState<string>("Français");
     const { theme, toggleTheme } = useThemeContext();
     const { designMode, toggleDesignMode } = useDesignModeContext();
+    const { branding } = useBranding();
 
     const { isConversationRoute } = useConversationSidebar();
 
@@ -391,10 +393,23 @@ const Sidebar: React.FC = () => {
                             className="rounded-2xl flex justify-center items-center cursor-pointer p-2 w-full"
                             onClick={() => window.open("https://www.mindstate.tech/", "_blank")}>
                             <img
-                                src={lastFavImage}
-                                alt="MindState AI"
+                                src={branding.icon_url || lastFavImage}
+                                alt={branding.display_name || "MindState AI"}
                                 className="w-10 h-10 object-contain"
                             />
+                        </div>
+                    ) : branding.logo_url ? (
+                        <div
+                            className="client-logo-expanded"
+                            onClick={() => window.open("https://www.mindstate.tech/", "_blank")}
+                            style={{cursor: "pointer"}}
+                        >
+                            <img
+                                src={branding.logo_url}
+                                alt={branding.display_name || "Client logo"}
+                                className="client-logo-img"
+                            />
+                            <span className="client-logo-by">by MindState AI</span>
                         </div>
                     ) : (
                         <div

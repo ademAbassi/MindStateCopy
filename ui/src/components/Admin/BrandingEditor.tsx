@@ -1,0 +1,495 @@
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { Upload, Save, RefreshCw, Eye, Check, Image as ImageIcon } from "lucide-react";
+import toast from "react-hot-toast";
+import {
+    getClients,
+    updateClient,
+    uploadClientLogo,
+    uploadClientIcon,
+} from "../../api/clients";
+import { Client } from "../../types";
+import { useBranding, DEFAULT_BRANDING } from "../../contexts/BrandingContext";
+
+interface BrandingForm {
+    display_name: string;
+    primary_color: string;
+    accent_color: string;
+    gradient_from: string;
+    gradient_to: string;
+}
+
+const HEX_RE = /^#(?:[0-9a-fA-F]{3}){1,2}$/;
+
+const BrandingEditor: React.FC = () => {
+    const { previewBranding, refresh } = useBranding();
+    const [clients, setClients] = useState<Client[]>([]);
+    const [selectedId, setSelectedId] = useState<string | null>(null);
+    const [loading, setLoading] = useState(false);
+    const [saving, setSaving] = useState(false);
+    const [form, setForm] = useState<BrandingForm>({
+        display_name: "",
+        primary_color: DEFAULT_BRANDING.primary_color,
+        accent_color: DEFAULT_BRANDING.accent_color,
+        gradient_from: DEFAULT_BRANDING.gradient_from,
+        gradient_to: DEFAULT_BRANDING.gradient_to,
+    });
+
+    const logoInputRef = useRef<HTMLInputElement>(null);
+    const iconInputRef = useRef<HTMLInputElement>(null);
+
+    const selected = useMemo(
+        () => clients.find((c) => c.id === selectedId) || null,
+        [clients, selectedId]
+    );
+
+    useEffect(() => {
+        (async () => {
+            setLoading(true);
+            try {
+                const data = await getClients();
+                setClients(data);
+                if (data.length && !selectedId) setSelectedId(data[0].id);
+            } catch (e: any) {
+                toast.error(e.message || "Failed to load clients");
+            } finally {
+                setLoading(false);
+            }
+        })();
+    }, []);
+
+    // sync form when selection changes
+    useEffect(() => {
+        if (!selected) return;
+        setForm({
+            display_name: selected.display_name || selected.name || "",
+            primary_color: selected.primary_color || DEFAULT_BRANDING.primary_color,
+            accent_color: selected.accent_color || DEFAULT_BRANDING.accent_color,
+            gradient_from: selected.gradient_from || DEFAULT_BRANDING.gradient_from,
+            gradient_to: selected.gradient_to || DEFAULT_BRANDING.gradient_to,
+        });
+    }, [selected]);
+
+    // live preview while editing
+    useEffect(() => {
+        if (!selected) return;
+        previewBranding({
+            client_id: selected.id,
+            display_name: form.display_name,
+            logo_url: selected.logo_url,
+            icon_url: selected.icon_url,
+            primary_color: form.primary_color,
+            accent_color: form.accent_color,
+            gradient_from: form.gradient_from,
+            gradient_to: form.gradient_to,
+        });
+        return () => previewBranding(null);
+    }, [form, selected, previewBranding]);
+
+    const handleSave = async () => {
+        if (!selected) return;
+        for (const c of [form.primary_color, form.accent_color, form.gradient_from, form.gradient_to]) {
+            if (c && !HEX_RE.test(c)) {
+                toast.error(`Invalid hex color: ${c}`);
+                return;
+            }
+        }
+        setSaving(true);
+        try {
+            const updated = await updateClient(selected.id, {
+                display_name: form.display_name || null,
+                primary_color: form.primary_color,
+                accent_color: form.accent_color,
+                gradient_from: form.gradient_from,
+                gradient_to: form.gradient_to,
+            });
+            setClients((prev) =>
+                prev.map((c) => (c.id === updated.id ? { ...c, ...updated } : c))
+            );
+            toast.success("Branding saved");
+            await refresh();
+        } catch (e: any) {
+            toast.error(e?.response?.data?.detail || e.message || "Failed to save");
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    const handleUpload = async (kind: "logo" | "icon", file: File) => {
+        if (!selected) return;
+        const t = toast.loading(`Uploading ${kind}…`);
+        try {
+            const updated =
+                kind === "logo"
+                    ? await uploadClientLogo(selected.id, file)
+                    : await uploadClientIcon(selected.id, file);
+            // bust cache by appending v= timestamp
+            const v = Date.now();
+            const withCacheBust = {
+                ...updated,
+                logo_url: updated.logo_url ? `${updated.logo_url}?v=${v}` : updated.logo_url,
+                icon_url: updated.icon_url ? `${updated.icon_url}?v=${v}` : updated.icon_url,
+            };
+            setClients((prev) =>
+                prev.map((c) => (c.id === updated.id ? { ...c, ...withCacheBust } : c))
+            );
+            toast.success(`${kind === "logo" ? "Logo" : "Icon"} updated`, { id: t });
+            await refresh();
+        } catch (e: any) {
+            toast.error(e?.response?.data?.detail || e.message || "Upload failed", { id: t });
+        }
+    };
+
+    const handleReset = () => {
+        setForm({
+            display_name: selected?.name || "",
+            primary_color: DEFAULT_BRANDING.primary_color,
+            accent_color: DEFAULT_BRANDING.accent_color,
+            gradient_from: DEFAULT_BRANDING.gradient_from,
+            gradient_to: DEFAULT_BRANDING.gradient_to,
+        });
+    };
+
+    return (
+        <div className="branding-editor" style={{ padding: 24 }}>
+            <h2 style={{ fontSize: 22, fontWeight: 700, marginBottom: 16 }}>
+                Branding clients
+            </h2>
+            <p style={{ color: "#64748B", marginBottom: 20, fontSize: 14 }}>
+                Personnalisez l'expérience par client : logo (sidebar ouverte), icône (sidebar fermée), couleurs.
+                Les changements s'appliquent en temps réel pour les utilisateurs du client.
+            </p>
+
+            <div style={{ display: "grid", gridTemplateColumns: "260px 1fr", gap: 24 }}>
+                {/* ── Client list ── */}
+                <div
+                    style={{
+                        border: "1px solid #E2E8F0",
+                        borderRadius: 12,
+                        background: "#fff",
+                        maxHeight: 600,
+                        overflowY: "auto",
+                    }}
+                >
+                    <div
+                        style={{
+                            padding: "12px 14px",
+                            borderBottom: "1px solid #F1F5F9",
+                            fontWeight: 600,
+                            fontSize: 13,
+                            color: "#475569",
+                        }}
+                    >
+                        Clients ({clients.length})
+                    </div>
+                    {loading ? (
+                        <div style={{ padding: 16, fontSize: 13, color: "#64748B" }}>Chargement…</div>
+                    ) : clients.length === 0 ? (
+                        <div style={{ padding: 16, fontSize: 13, color: "#64748B" }}>
+                            Aucun client. Créez-en un d'abord.
+                        </div>
+                    ) : (
+                        clients.map((c) => (
+                            <button
+                                key={c.id}
+                                onClick={() => setSelectedId(c.id)}
+                                style={{
+                                    display: "flex",
+                                    alignItems: "center",
+                                    gap: 10,
+                                    width: "100%",
+                                    padding: "10px 14px",
+                                    border: "none",
+                                    background: selectedId === c.id ? "#F8F0FF" : "transparent",
+                                    borderLeft:
+                                        selectedId === c.id
+                                            ? `3px solid var(--brand-primary, ${DEFAULT_BRANDING.primary_color})`
+                                            : "3px solid transparent",
+                                    cursor: "pointer",
+                                    textAlign: "left",
+                                    fontSize: 14,
+                                    color: "#0F172A",
+                                }}
+                            >
+                                {c.icon_url ? (
+                                    <img
+                                        src={c.icon_url}
+                                        alt=""
+                                        style={{ width: 24, height: 24, objectFit: "contain", borderRadius: 4 }}
+                                    />
+                                ) : (
+                                    <div
+                                        style={{
+                                            width: 24,
+                                            height: 24,
+                                            borderRadius: 4,
+                                            background: c.primary_color || "#E2E8F0",
+                                        }}
+                                    />
+                                )}
+                                <span style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                                    {c.display_name || c.name}
+                                </span>
+                                {selectedId === c.id && <Check size={14} />}
+                            </button>
+                        ))
+                    )}
+                </div>
+
+                {/* ── Editor ── */}
+                <div>
+                    {!selected ? (
+                        <div style={{ color: "#64748B", padding: 40, textAlign: "center" }}>
+                            Sélectionnez un client.
+                        </div>
+                    ) : (
+                        <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+                            {/* Display name */}
+                            <Field label="Nom affiché">
+                                <input
+                                    type="text"
+                                    value={form.display_name}
+                                    onChange={(e) => setForm({ ...form, display_name: e.target.value })}
+                                    placeholder={selected.name}
+                                    style={inputStyle}
+                                />
+                            </Field>
+
+                            {/* Logos */}
+                            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+                                <UploadCard
+                                    title="Logo (sidebar ouverte)"
+                                    hint="Wordmark horizontal — PNG/SVG ~ 320×80"
+                                    url={selected.logo_url}
+                                    onPick={() => logoInputRef.current?.click()}
+                                />
+                                <UploadCard
+                                    title="Icône (sidebar fermée)"
+                                    hint="Carré — PNG/SVG 80×80"
+                                    url={selected.icon_url}
+                                    onPick={() => iconInputRef.current?.click()}
+                                    square
+                                />
+                                <input
+                                    ref={logoInputRef}
+                                    type="file"
+                                    accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif"
+                                    style={{ display: "none" }}
+                                    onChange={(e) => {
+                                        const f = e.target.files?.[0];
+                                        if (f) handleUpload("logo", f);
+                                        e.target.value = "";
+                                    }}
+                                />
+                                <input
+                                    ref={iconInputRef}
+                                    type="file"
+                                    accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif"
+                                    style={{ display: "none" }}
+                                    onChange={(e) => {
+                                        const f = e.target.files?.[0];
+                                        if (f) handleUpload("icon", f);
+                                        e.target.value = "";
+                                    }}
+                                />
+                            </div>
+
+                            {/* Colors */}
+                            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+                                <ColorField
+                                    label="Couleur primaire"
+                                    value={form.primary_color}
+                                    onChange={(v) => setForm({ ...form, primary_color: v })}
+                                />
+                                <ColorField
+                                    label="Couleur d'accent"
+                                    value={form.accent_color}
+                                    onChange={(v) => setForm({ ...form, accent_color: v })}
+                                />
+                                <ColorField
+                                    label="Dégradé — début"
+                                    value={form.gradient_from}
+                                    onChange={(v) => setForm({ ...form, gradient_from: v })}
+                                />
+                                <ColorField
+                                    label="Dégradé — fin"
+                                    value={form.gradient_to}
+                                    onChange={(v) => setForm({ ...form, gradient_to: v })}
+                                />
+                            </div>
+
+                            {/* Preview swatch */}
+                            <div
+                                style={{
+                                    border: "1px solid #E2E8F0",
+                                    borderRadius: 12,
+                                    padding: 16,
+                                    background: "#FAFAFA",
+                                }}
+                            >
+                                <div style={{ fontSize: 12, color: "#64748B", marginBottom: 8 }}>
+                                    <Eye size={12} style={{ verticalAlign: "middle", marginRight: 4 }} />
+                                    Aperçu live (visible dans la sidebar à gauche)
+                                </div>
+                                <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+                                    <div
+                                        style={{
+                                            width: 48,
+                                            height: 48,
+                                            borderRadius: 12,
+                                            background: `linear-gradient(100deg, ${form.gradient_from} 0%, ${form.accent_color} 55%, ${form.gradient_to} 100%)`,
+                                        }}
+                                    />
+                                    <div
+                                        style={{
+                                            padding: "10px 18px",
+                                            borderRadius: 999,
+                                            background: form.primary_color,
+                                            color: "white",
+                                            fontWeight: 600,
+                                            fontSize: 14,
+                                        }}
+                                    >
+                                        Bouton primaire
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Actions */}
+                            <div style={{ display: "flex", gap: 12 }}>
+                                <button
+                                    onClick={handleSave}
+                                    disabled={saving}
+                                    style={{
+                                        ...primaryBtn,
+                                        opacity: saving ? 0.6 : 1,
+                                    }}
+                                >
+                                    <Save size={16} /> {saving ? "Sauvegarde…" : "Enregistrer"}
+                                </button>
+                                <button onClick={handleReset} style={secondaryBtn}>
+                                    <RefreshCw size={16} /> Réinitialiser
+                                </button>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            </div>
+        </div>
+    );
+};
+
+/* ── small inline UI helpers ── */
+const inputStyle: React.CSSProperties = {
+    width: "100%",
+    padding: "10px 12px",
+    border: "1px solid #E2E8F0",
+    borderRadius: 8,
+    fontSize: 14,
+    outline: "none",
+};
+
+const primaryBtn: React.CSSProperties = {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: 6,
+    padding: "10px 16px",
+    background: "var(--brand-primary, #C43A92)",
+    color: "white",
+    border: "none",
+    borderRadius: 8,
+    fontWeight: 600,
+    fontSize: 14,
+    cursor: "pointer",
+};
+
+const secondaryBtn: React.CSSProperties = {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: 6,
+    padding: "10px 16px",
+    background: "white",
+    color: "#475569",
+    border: "1px solid #E2E8F0",
+    borderRadius: 8,
+    fontWeight: 600,
+    fontSize: 14,
+    cursor: "pointer",
+};
+
+const Field: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
+    <div>
+        <label style={{ display: "block", fontSize: 12, fontWeight: 600, color: "#475569", marginBottom: 6 }}>
+            {label}
+        </label>
+        {children}
+    </div>
+);
+
+const ColorField: React.FC<{ label: string; value: string; onChange: (v: string) => void }> = ({
+    label,
+    value,
+    onChange,
+}) => (
+    <Field label={label}>
+        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+            <input
+                type="color"
+                value={HEX_RE.test(value) ? value : "#000000"}
+                onChange={(e) => onChange(e.target.value)}
+                style={{ width: 44, height: 38, padding: 0, border: "1px solid #E2E8F0", borderRadius: 8, cursor: "pointer" }}
+            />
+            <input
+                type="text"
+                value={value}
+                onChange={(e) => onChange(e.target.value)}
+                placeholder="#RRGGBB"
+                style={{ ...inputStyle, fontFamily: "monospace" }}
+            />
+        </div>
+    </Field>
+);
+
+const UploadCard: React.FC<{
+    title: string;
+    hint: string;
+    url?: string | null;
+    onPick: () => void;
+    square?: boolean;
+}> = ({ title, hint, url, onPick, square }) => (
+    <div
+        style={{
+            border: "1px dashed #CBD5E1",
+            borderRadius: 12,
+            padding: 16,
+            background: "#FAFAFA",
+        }}
+    >
+        <div style={{ fontSize: 13, fontWeight: 600, color: "#475569", marginBottom: 4 }}>{title}</div>
+        <div style={{ fontSize: 11, color: "#94A3B8", marginBottom: 12 }}>{hint}</div>
+        <div
+            style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                width: square ? 80 : "100%",
+                height: 80,
+                border: "1px solid #E2E8F0",
+                borderRadius: 8,
+                background: "white",
+                marginBottom: 10,
+                overflow: "hidden",
+            }}
+        >
+            {url ? (
+                <img src={url} alt="" style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }} />
+            ) : (
+                <ImageIcon size={28} color="#CBD5E1" />
+            )}
+        </div>
+        <button onClick={onPick} style={{ ...secondaryBtn, width: "100%", justifyContent: "center" }}>
+            <Upload size={14} /> {url ? "Remplacer" : "Téléverser"}
+        </button>
+    </div>
+);
+
+export default BrandingEditor;
