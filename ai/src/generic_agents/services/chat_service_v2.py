@@ -16,6 +16,7 @@ from ..prompt import BasePrompts
 from ..services import file_service
 from ..services.agent import create_generic_agent, get_chat_history
 from ..services.summarizer import LIVE_BUFFER_SIZE
+from ..tools.tool_context import current_conversation_id, current_user_id
 from ..utils.logger import log
 from ai.src.platform_core.db.models import LlmUsage
 from ai.src.utils.cost import calculate_cost
@@ -668,6 +669,12 @@ async def stream_agent_response(
 
     log.info(f"[CHAT_SERVICE] Streaming agent response (NDJSON) for message: {(message or '[image-only]')[:50]}...")
 
+    # Make conversation_id + user_id visible to tools (contextvars) so that
+    # generated artifacts (DOCX/PDF/XLSX/CSV/images) can be persisted in
+    # ConversationAsset and listed back in the per-conversation files panel.
+    _ctx_conv_token = current_conversation_id.set(conversation_id)
+    _ctx_user_token = current_user_id.set(user_id)
+
     # Accumulate full response for DB save
     full_response = ""
     # Track tool start times for duration calculation
@@ -852,6 +859,14 @@ async def stream_agent_response(
     except Exception as e:
         log.error(f"[CHAT_SERVICE] Streaming error: {str(e)}")
         yield _emit({"type": "error", "message": str(e)})
+    finally:
+        # Restore previous contextvar state so this turn's IDs don't leak
+        # into another concurrent request running on the same event loop.
+        try:
+            current_conversation_id.reset(_ctx_conv_token)
+            current_user_id.reset(_ctx_user_token)
+        except Exception:
+            pass
 
     # Save AI response to history AFTER streaming completes
     if full_response:

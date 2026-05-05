@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import text
 
 from ai.src.data.db import get_db
-from ai.src.generic_agents.db.models import Conversation, GenericAgentHistory
+from ai.src.generic_agents.db.models import Conversation, ConversationAsset, GenericAgentHistory
 from ai.src.generic_agents.services.agent import get_chat_history
 from ai.src.generic_agents.services import file_service
 from ai.src.generic_agents.services.report_service import generate_discussion_report_pdf
@@ -496,3 +496,69 @@ async def get_conversation_report(
     except Exception as e:
         log.error(f"[REPORT] Failed to generate report: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Report generation failed: {str(e)}")
+
+
+# ────────────────────────────────────────────────────────────────────
+#  Generated artifacts (DOCX / PDF / XLSX / CSV / images) per conversation
+# ────────────────────────────────────────────────────────────────────
+@router.get("/{conversation_id}/assets")
+def list_conversation_assets(
+    conversation_id: str,
+    user_id: str = Query(...),
+    db: Session = Depends(get_db),
+):
+    """
+    Return all artifacts the chatbot has generated during this conversation,
+    newest first. Same access rules as get_conversation_messages: owner full,
+    non-owner read-only when conversation.is_shared.
+    """
+    conv = db.get(Conversation, conversation_id)
+    if not conv:
+        raise HTTPException(404, "Conversation not found")
+    if conv.user_id != user_id and not getattr(conv, "is_shared", False):
+        raise HTTPException(403, "Forbidden")
+
+    assets = (
+        db.query(ConversationAsset)
+        .filter(ConversationAsset.conversation_id == conversation_id)
+        .order_by(ConversationAsset.created_at.desc())
+        .all()
+    )
+    return {
+        "assets": [
+            {
+                "id": a.id,
+                "filename": a.filename,
+                "title": a.title,
+                "format": a.format,
+                "size_bytes": a.size_bytes,
+                "download_url": a.download_url,
+                "created_at": a.created_at.isoformat() if a.created_at else None,
+            }
+            for a in assets
+        ]
+    }
+
+
+@router.delete("/{conversation_id}/assets/{asset_id}")
+def delete_conversation_asset(
+    conversation_id: str,
+    asset_id: str,
+    user_id: str = Query(...),
+    db: Session = Depends(get_db),
+):
+    """Owner-only delete of a single generated asset record (file kept on
+    disk — only the metadata reference is removed)."""
+    conv = db.get(Conversation, conversation_id)
+    if not conv:
+        raise HTTPException(404, "Conversation not found")
+    if conv.user_id != user_id:
+        raise HTTPException(403, "Owner only")
+
+    asset = db.get(ConversationAsset, asset_id)
+    if not asset or asset.conversation_id != conversation_id:
+        raise HTTPException(404, "Asset not found")
+
+    db.delete(asset)
+    db.commit()
+    return {"deleted": True}

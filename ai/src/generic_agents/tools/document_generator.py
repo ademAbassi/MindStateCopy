@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 from langchain_core.tools import StructuredTool
 
 from ..utils.logger import log
+from .tool_context import current_conversation_id, current_user_id
 
 # Directory to store generated files (inside container)
 GENERATED_FILES_DIR = os.environ.get("GENERATED_FILES_DIR", "/tmp/generated_docs")
@@ -548,6 +549,49 @@ def _build_download_url(filename: str) -> str:
     return f"/ai{path}"
 
 
+def _persist_conversation_asset(
+    filename: str,
+    title: str,
+    extension: str,
+    filepath: str,
+    download_url: str,
+) -> None:
+    """Best-effort recording of a generated artifact against the active
+    conversation. Silently no-ops if no contextvars are set or DB write
+    fails — the user still gets the file via the returned link."""
+    conv_id = current_conversation_id.get()
+    user_id = current_user_id.get()
+    if not conv_id or not user_id:
+        return
+
+    try:
+        from ai.src.data.db import SessionLocal
+        from ..db.models import ConversationAsset
+
+        try:
+            size = os.path.getsize(filepath)
+        except OSError:
+            size = None
+
+        db = SessionLocal()
+        try:
+            asset = ConversationAsset(
+                conversation_id=conv_id,
+                user_id=user_id,
+                filename=filename,
+                title=title,
+                format=extension,
+                size_bytes=size,
+                download_url=download_url,
+            )
+            db.add(asset)
+            db.commit()
+        finally:
+            db.close()
+    except Exception as e:
+        log.warning(f"[DOC_GENERATOR] Failed to persist asset record: {e}")
+
+
 def _generate_document(title: str, content: str, format: str = "docx", language: str = "fr") -> str:
     """Generate a document file and return a download link."""
     file_id = str(uuid.uuid4())[:12]
@@ -572,6 +616,7 @@ def _generate_document(title: str, content: str, format: str = "docx", language:
         log.info(f"[DOC_GENERATOR] Created {extension}: {filepath} ({os.path.getsize(filepath)} bytes)")
 
         download_url = _build_download_url(filename)
+        _persist_conversation_asset(filename, title, extension, filepath, download_url)
         return (
             f"Document créé avec succès !\n\n"
             f"**{title}** ({extension.upper()})\n\n"

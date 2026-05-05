@@ -82,3 +82,33 @@ export async function generateConversationReport(conversationId: string, userId:
     });
     return response.data; // PDF blob
 }
+
+export interface ConversationAsset {
+    id: string;
+    filename: string;
+    title: string | null;
+    format: string;          // docx | pdf | xlsx | csv | png ...
+    size_bytes: number | null;
+    download_url: string | null;
+    created_at: string | null;
+}
+
+export async function listConversationAssets(
+    conversationId: string,
+    userId: string,
+): Promise<ConversationAsset[]> {
+    const res = await apiClient.get(`/conversations/${conversationId}/assets`, {
+        params: { user_id: userId },
+    });
+    return res.data.assets || [];
+}
+
+export async function deleteConversationAsset(
+    conversationId: string,
+    assetId: string,
+    userId: string,
+): Promise<void> {
+    await apiClient.delete(`/conversations/${conversationId}/assets/${assetId}`, {
+        params: { user_id: userId },
+    });
+}
