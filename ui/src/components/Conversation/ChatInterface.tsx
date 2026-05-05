@@ -1822,7 +1822,8 @@ const TYPE_LABEL: Record<string, string> = {
 
 const downloadChartPNG = (container: HTMLElement | null, filename: string) => {
     if (!container) return;
-    const svg = container.querySelector('svg');
+    const svg = container.querySelector<SVGSVGElement>('.chart-card-body svg.recharts-surface')
+        || container.querySelector<SVGSVGElement>('.chart-card-body svg');
     if (!svg) return;
     const xml = new XMLSerializer().serializeToString(svg);
     const svgBlob = new Blob([xml], { type: 'image/svg+xml;charset=utf-8' });
