@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { Link } from "react-router-dom";
 import "./profile.css";
 import { getUser, updateOwnProfile, uploadUserImage } from "../../api/users";
 import { listWorkspaces } from "../../api/workspaces";
@@ -22,7 +23,7 @@ export default function ProfilePage() {
     const [profileImage, setProfileImage] = useState<string | null>(null);
     const [imageFile, setImageFile] = useState<File | null>(null);
     const [showSuccessAlert, setShowSuccessAlert] = useState(false);
-    const { userId } = useKeycloakUser();
+    const { userId, roles } = useKeycloakUser();
 
     const [phone, setPhone] = useState<string>("");
     const [jobTitle, setJobTitle] = useState<string>("");
@@ -791,6 +792,33 @@ export default function ProfilePage() {
                                 <div className="field-value">{publicIp || "—"}</div>
                             </div>
                         </div>
+
+                        {/* Admin shortcuts — only for admin / super_admin
+                            (moved out of the sidebar to keep nav focused). */}
+                        {(() => {
+                            const isAdmin = roles.includes("admin") || profile?.role === "admin";
+                            const isSuperAdmin = roles.includes("super_admin") || profile?.role === "super_admin";
+                            const canSeeAdmin = isAdmin || isSuperAdmin;
+                            if (!canSeeAdmin) return null;
+                            return (
+                                <div className="info-row" style={{ flexWrap: "wrap", gap: 12 }}>
+                                    <Link to="/admin" className="profile-admin-btn">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                                            <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/>
+                                        </svg>
+                                        Admin
+                                    </Link>
+                                    {isSuperAdmin && (
+                                        <Link to="/superadmin" className="profile-admin-btn profile-admin-btn-super">
+                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                                                <path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5z"/>
+                                            </svg>
+                                            Super Admin
+                                        </Link>
+                                    )}
+                                </div>
+                            );
+                        })()}
 
                         {/* Bouton Save Change */}
                         <div className="save-button-container">

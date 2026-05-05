@@ -1050,3 +1050,34 @@ body {
     white-space: normal;
   }
 }
+.profile-admin-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, rgba(196, 58, 146, 0.08), rgba(239, 77, 122, 0.08));
+    color: #C43A92;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    border: 1px solid rgba(196, 58, 146, 0.18);
+    transition: all 0.18s ease;
+}
+
+.profile-admin-btn:hover {
+    background: linear-gradient(135deg, rgba(196, 58, 146, 0.14), rgba(239, 77, 122, 0.14));
+    border-color: rgba(196, 58, 146, 0.35);
+    transform: translateY(-1px);
+}
+
+.profile-admin-btn-super {
+    color: #ffffff;
+    background: linear-gradient(135deg, #C43A92, #EF4D7A);
+    border-color: transparent;
+}
+
+.profile-admin-btn-super:hover {
+    background: linear-gradient(135deg, #B0337F, #DB3F6A);
+    transform: translateY(-1px);
+}

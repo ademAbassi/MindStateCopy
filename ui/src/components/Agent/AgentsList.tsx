@@ -166,6 +166,8 @@ const AgentsList: React.FC<AgentsListProps> = ({
             codeBuilderSubtitle: "Coder à partir d'un prompt",
             Fatoora: "Fatoora AI",
             fatooraDescription: "Émettre, valider et soumettre vos factures électroniques tunisiennes (TTN) en quelques clics, avec contrôles fiscaux automatiques.",
+            StrategicBlueprint: "Strategic Blueprint",
+            strategicBlueprintDescription: "Construisez le playbook stratégique de votre entreprise : objectifs, KPIs, initiatives et roadmap, le tout assisté par l'IA.",
             fatooraSubtitle: "E-facturation Tunisie (TTN)",
             customAgentSubtitle: "Agent IA personnalisé",
             openAction: "Ouvrir",
@@ -290,6 +292,8 @@ const AgentsList: React.FC<AgentsListProps> = ({
             codeBuilderSubtitle: "Ship code from a prompt",
             Fatoora: "Fatoora AI",
             fatooraDescription: "Issue, validate and submit your Tunisian e-invoices (TTN) in a few clicks, with automated fiscal checks.",
+            StrategicBlueprint: "Strategic Blueprint",
+            strategicBlueprintDescription: "Build your company's strategic playbook: objectives, KPIs, initiatives and roadmap — all assisted by AI.",
             fatooraSubtitle: "Tunisia e-invoicing (TTN)",
             customAgentSubtitle: "Custom AI Agent",
             openAction: "Open",
@@ -414,6 +418,8 @@ const AgentsList: React.FC<AgentsListProps> = ({
             codeBuilderSubtitle: "Codifica desde un prompt",
             Fatoora: "Fatoora AI",
             fatooraDescription: "Emite, valida y envía tus facturas electrónicas tunecinas (TTN) en pocos clics, con controles fiscales automáticos.",
+            StrategicBlueprint: "Strategic Blueprint",
+            strategicBlueprintDescription: "Construye el playbook estratégico de tu empresa: objetivos, KPIs, iniciativas y roadmap, todo asistido por IA.",
             fatooraSubtitle: "Facturación electrónica Túnez (TTN)",
             customAgentSubtitle: "Agente IA personalizado",
             openAction: "Abrir",
@@ -538,6 +544,8 @@ const AgentsList: React.FC<AgentsListProps> = ({
             codeBuilderSubtitle: "Code aus einem Prompt",
             Fatoora: "Fatoora AI",
             fatooraDescription: "Erstelle, validiere und übermittle deine tunesischen E-Rechnungen (TTN) mit wenigen Klicks und automatisierten Fiskalprüfungen.",
+            StrategicBlueprint: "Strategic Blueprint",
+            strategicBlueprintDescription: "Erstelle den strategischen Playbook deines Unternehmens: Ziele, KPIs, Initiativen und Roadmap – KI-unterstützt.",
             fatooraSubtitle: "E-Rechnung Tunesien (TTN)",
             customAgentSubtitle: "Benutzerdefinierter KI-Agent",
             openAction: "Öffnen",
@@ -667,7 +675,7 @@ const AgentsList: React.FC<AgentsListProps> = ({
         "Service": ["recruiter", "travel"],
         "Support": ["qaTester"],
         "Veille et Analyse": ["scrapper"], // NOUVELLE CATÉGORIE
-        "Productivité": ["slides", "codeBuilder"],
+        "Productivité": ["slides", "codeBuilder", "playbook"],
     };
 
     // STATIC_AGENTS_BASE imported from ../../constants/staticAgents
@@ -704,6 +712,8 @@ const AgentsList: React.FC<AgentsListProps> = ({
                 return { ...agent, name: t.CodeBuilder, description: t.codeBuilderDescription };
             case "fatoora":
                 return { ...agent, name: t.Fatoora, description: t.fatooraDescription };
+            case "playbook":
+                return { ...agent, name: (t as any).StrategicBlueprint || "Strategic Blueprint", description: (t as any).strategicBlueprintDescription || "" };
             default:
                 return agent;
         }
@@ -1124,6 +1134,9 @@ const AgentsList: React.FC<AgentsListProps> = ({
                 break;
             case "fatoora":
                 navigate("/fatoora");
+                break;
+            case "playbook":
+                navigate("/playbook");
                 break;
             default:
                 navigate("/convers", { state: { agentId: agent.id, workspaceId: agent.workspaceId } });

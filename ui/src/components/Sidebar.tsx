@@ -696,15 +696,6 @@ const Sidebar: React.FC = () => {
                             <span>{translatedText.conversations}</span>
                         </Link>
 
-                        {/* Strategic Blueprint — admin only, trial sees Coming Soon */}
-                        {(hasFullAccess || isTrial) && <Link to={isTrial ? "/coming-soon" : "/playbook"} className={`sidebar-link ${isActive("/playbook") || isActive("/coming-soon") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, "Strategic Blueprint")} onMouseLeave={handleTooltipLeave}>
-                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" className="nav-icon">
-                                <path d="M19.439 7.85c-.049.322.059.648.289.878l1.568 1.568c.47.47.706 1.087.706 1.704s-.235 1.233-.706 1.704l-1.611 1.611a.98.98 0 0 1-.837.276c-.47-.07-.802-.48-.968-.925a2.501 2.501 0 1 0-3.214 3.214c.446.166.855.497.925.968a.979.979 0 0 1-.276.837l-1.61 1.61a2.404 2.404 0 0 1-1.705.707 2.402 2.402 0 0 1-1.704-.706l-1.568-1.568a1.026 1.026 0 0 0-.877-.29c-.493.074-.84.504-1.02.968a2.5 2.5 0 1 1-3.237-3.237c.464-.18.894-.527.967-1.02a1.026 1.026 0 0 0-.289-.877l-1.568-1.568A2.402 2.402 0 0 1 2 12c0-.617.236-1.234.706-1.704L4.317 8.685a.98.98 0 0 1 .837-.276c.47.07.802.48.968.925a2.501 2.501 0 1 0 3.214-3.214c-.446-.166-.855-.497-.925-.968a.979.979 0 0 1 .276-.837l1.61-1.61a2.402 2.402 0 0 1 3.409 0l1.568 1.568c.23.23.556.338.877.29.493-.074.84-.504 1.02-.968a2.5 2.5 0 1 1 3.237 3.237c-.464.18-.894.527-.967 1.02Z" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                            </svg>
-                            <span>Strategic Blueprint</span>
-                            <span style={{ marginLeft: "auto", fontSize: "9px", fontWeight: 700, background: "linear-gradient(135deg, #C43A92, #EF4D7A)", color: "white", padding: "2px 7px", borderRadius: "6px", letterSpacing: "0.5px" }}>{isTrial ? "SOON" : "BETA"}</span>
-                        </Link>}
-
                         {/* Salle des Marchés — internal trading-floor cockpit (Amen Bank) */}
                         <Link to="/salle-des-marches" className={`sidebar-link ${isActive("/salle-des-marches") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.salleMarches)} onMouseLeave={handleTooltipLeave}>
                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" className="nav-icon">
@@ -862,41 +853,9 @@ const Sidebar: React.FC = () => {
                             <span>{translatedText.calendar}</span>
                         </Link>
 
-                        {canSeeAdmin && (
-                            <Link to="/admin" className={`sidebar-link ${isActive("/admin") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.admin)} onMouseLeave={handleTooltipLeave}>
-                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
-                                     fill="none" className="nav-icon">
-                                    <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"
-                                          stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"
-                                          strokeLinejoin="round"/>
-                                </svg>
-                                <span>{translatedText.admin}</span>
-                            </Link>
-                        )}
-
-                        {canSeeAdmin && (
-                            <Link to="/admin/registrations" className={`sidebar-link ${isActive("/admin/registrations") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, "Inscriptions SaaS")} onMouseLeave={handleTooltipLeave}>
-                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
-                                     fill="none" className="nav-icon">
-                                    <path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                                    <circle cx="9" cy="7" r="4" stroke="currentColor" strokeWidth="1.5"/>
-                                    <path d="M19 8v6M22 11h-6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                                </svg>
-                                <span>Inscriptions</span>
-                            </Link>
-                        )}
-
-                        {isSuperAdmin && (
-                            <Link to="/superadmin"
-                                  className={`sidebar-link ${isActive("/superadmin") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.superAdmin)} onMouseLeave={handleTooltipLeave}>
-                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
-                                     fill="none" className="nav-icon">
-                                    <path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5z" stroke="currentColor"
-                                          strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                                </svg>
-                                <span>{translatedText.superAdmin}</span>
-                            </Link>
-                        )}
+                        {/* Admin / Super Admin / Inscriptions moved to the
+                            Profile page so the sidebar stays focused on
+                            day-to-day navigation. */}
 
                         {/* Bouton de collapse */}
                     </nav>
