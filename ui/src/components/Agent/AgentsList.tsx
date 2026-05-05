@@ -169,6 +169,7 @@ const AgentsList: React.FC<AgentsListProps> = ({
             StrategicBlueprint: "Strategic Blueprint",
             strategicBlueprintDescription: "Construisez le playbook stratégique de votre entreprise : objectifs, KPIs, initiatives et roadmap, le tout assisté par l'IA.",
             fatooraSubtitle: "E-facturation Tunisie (TTN)",
+            strategicBlueprintSubtitle: "Strategic Blueprint",
             customAgentSubtitle: "Agent IA personnalisé",
             openAction: "Ouvrir",
 
@@ -295,6 +296,7 @@ const AgentsList: React.FC<AgentsListProps> = ({
             StrategicBlueprint: "Strategic Blueprint",
             strategicBlueprintDescription: "Build your company's strategic playbook: objectives, KPIs, initiatives and roadmap — all assisted by AI.",
             fatooraSubtitle: "Tunisia e-invoicing (TTN)",
+            strategicBlueprintSubtitle: "Strategic Blueprint",
             customAgentSubtitle: "Custom AI Agent",
             openAction: "Open",
 
@@ -421,6 +423,7 @@ const AgentsList: React.FC<AgentsListProps> = ({
             StrategicBlueprint: "Strategic Blueprint",
             strategicBlueprintDescription: "Construye el playbook estratégico de tu empresa: objetivos, KPIs, iniciativas y roadmap, todo asistido por IA.",
             fatooraSubtitle: "Facturación electrónica Túnez (TTN)",
+            strategicBlueprintSubtitle: "Strategic Blueprint",
             customAgentSubtitle: "Agente IA personalizado",
             openAction: "Abrir",
 
@@ -547,6 +550,7 @@ const AgentsList: React.FC<AgentsListProps> = ({
             StrategicBlueprint: "Strategic Blueprint",
             strategicBlueprintDescription: "Erstelle den strategischen Playbook deines Unternehmens: Ziele, KPIs, Initiativen und Roadmap – KI-unterstützt.",
             fatooraSubtitle: "E-Rechnung Tunesien (TTN)",
+            strategicBlueprintSubtitle: "Strategic Blueprint",
             customAgentSubtitle: "Benutzerdefinierter KI-Agent",
             openAction: "Öffnen",
 
@@ -1479,6 +1483,8 @@ const AgentsList: React.FC<AgentsListProps> = ({
                 return t.codeBuilderSubtitle;
             case "fatoora":
                 return t.fatooraSubtitle;
+            case "playbook":
+                return (t as any).strategicBlueprintSubtitle || "Strategic Blueprint";
             default:
                 return t.customAgentSubtitle || "Custom AI Agent";
         }
