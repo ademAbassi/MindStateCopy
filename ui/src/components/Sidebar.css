@@ -51,8 +51,8 @@
    ================================================ */
 .sidebar-logo-container {
     display: flex;
-    padding: 12px 8px 4px 12px;
-    justify-content: flex-start;
+    padding: 4px 8px;
+    justify-content: center;
     align-items: center;
     gap: 8px;
     border-radius: 10px;
@@ -77,15 +77,51 @@
     justify-content: center;
 }
 
-/* ── Deloitte logo (expanded sidebar) ── */
-.sidebar-logo-container img {
+/* ── intelligo! logo (expanded sidebar) ── */
+.intelligo-logo-expanded {
+    display: flex;
+    align-items: baseline;
+    gap: 0;
+    flex-wrap: wrap;
     transition: opacity 0.2s ease, transform 0.2s ease;
     user-select: none;
+    padding: 2px 0;
 }
 
-.sidebar-logo-container:hover img {
+.intelligo-logo-expanded:hover {
     opacity: 0.85;
     transform: scale(1.02);
+}
+
+.intelligo-logo-name {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 22px;
+    letter-spacing: -0.5px;
+    color: #1a1a2e;
+    line-height: 1;
+}
+
+.intelligo-logo-dot {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 22px;
+    background: linear-gradient(100deg, #F5822E 0%, #EF4D7A 55%, #C43A92 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    line-height: 1;
+    margin-right: 6px;
+}
+
+.intelligo-logo-by {
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 400;
+    font-size: 11px;
+    color: #718096;
+    letter-spacing: 0.2px;
+    line-height: 1;
+    white-space: nowrap;
 }
 
 /* Collapsed state: keep MindState icon as before */
