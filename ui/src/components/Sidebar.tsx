@@ -38,6 +38,19 @@ const Sidebar: React.FC = () => {
         }
     }, [isConversationRoute]);
 
+    // Auto-close sidebar when user starts a new conversation (better UX/focus)
+    useEffect(() => {
+        const handleClose = () => {
+            if (isMobile) {
+                setMobileDrawerOpen(false);
+            } else {
+                setIsCollapsed(true);
+            }
+        };
+        window.addEventListener("mindstate:close-conversation-sidebar", handleClose);
+        return () => window.removeEventListener("mindstate:close-conversation-sidebar", handleClose);
+    }, [isMobile]);
+
     // ref for profile section to compute dropdown fixed position
     const profileSectionRef = useRef<HTMLDivElement>(null);
 

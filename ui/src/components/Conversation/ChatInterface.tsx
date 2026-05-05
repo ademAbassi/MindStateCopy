@@ -4105,6 +4105,11 @@ export default function ChatInterface({
         console.log("🔴 input:", input);
         console.log("🔴 textToSend:", textToSend);
         if (!textToSend.trim() && !selectedFile) return;
+
+        if (!activeConversationId) {
+            window.dispatchEvent(new CustomEvent("mindstate:close-conversation-sidebar"));
+        }
+
         if (promptOverride && promptOverride === lastPromptRef.current) {
             console.log("⚪ Ignoring duplicate initialPrompt send:", promptOverride);
             return;
