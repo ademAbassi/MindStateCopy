@@ -8,6 +8,24 @@ from ai.src.data.db import get_db
 from ai.src.platform_core.db.models import LlmUsage, UserModel
 
 
+# Map underlying provider model IDs to MindState-branded display names so
+# the quota popover never leaks technical IDs like "Qwen/Qwen3-30B-..."
+# back to end users — they picked "Swift" / "Nova" / etc. in the UI.
+MINDSTATE_DISPLAY_NAMES: dict[str, str] = {
+    "Qwen/Qwen3.5-397B-A17B-fast": "MindState AI Nova",
+    "Qwen/Qwen3-235B-A22B-Thinking-2507": "MindState AI Apex",
+    "Qwen/Qwen3-30B-A3B-Instruct-2507": "MindState AI Swift",
+    "mindstate-ai/education": "MindState AI Education",
+    "mindstate-ai/pro": "MindState AI Pro",
+    "MiniMax-M2.7-highspeed": "MindState AI Pro",
+    "MiniMaxAI/MiniMax-M2.5": "MindState AI Pro",
+}
+
+
+def _display_model_name(raw: str) -> str:
+    return MINDSTATE_DISPLAY_NAMES.get(raw, raw)
+
+
 router = APIRouter(prefix="/usage", tags=["Usage"])
 
 
@@ -33,14 +51,18 @@ async def get_quota(user_id: str, db: Session = Depends(get_db)):
     total_cost = sum((r.cost_usd or 0) for r in records)
     total_tokens = sum((r.input_tokens or 0) + (r.output_tokens or 0) for r in records)
 
-    # 3. Breakdown by model
-    by_model = {}
+    # 3. Breakdown by model — group under the MindState-branded display
+    # name when the underlying model is one of ours, so multiple raw IDs
+    # that map to the same brand (e.g. Pro → MiniMax-M2.7-highspeed) show
+    # as a single line in the popover.
+    by_model: dict[str, dict] = {}
     for r in records:
-        if r.model not in by_model:
-            by_model[r.model] = {"calls": 0, "tokens": 0, "cost_usd": 0.0, "percentage": 0.0}
-        by_model[r.model]["calls"] += 1
-        by_model[r.model]["tokens"] += (r.input_tokens or 0) + (r.output_tokens or 0)
-        by_model[r.model]["cost_usd"] += (r.cost_usd or 0)
+        key = _display_model_name(r.model)
+        if key not in by_model:
+            by_model[key] = {"calls": 0, "tokens": 0, "cost_usd": 0.0, "percentage": 0.0}
+        by_model[key]["calls"] += 1
+        by_model[key]["tokens"] += (r.input_tokens or 0) + (r.output_tokens or 0)
+        by_model[key]["cost_usd"] += (r.cost_usd or 0)
 
     # Calculate percentage per model
     for model in by_model:

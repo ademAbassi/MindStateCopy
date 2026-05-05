@@ -34,8 +34,10 @@ def _record_llm_usage(
     these rows aggregated by user_id over the current month — without
     them, the quota stays at 0% forever."""
     if not user_id or not model:
+        log.info(f"[USAGE] skip record: user_id={user_id} model={model}")
         return
     if input_tokens <= 0 and output_tokens <= 0:
+        log.info(f"[USAGE] skip record (no tokens reported): user={user_id} model={model}")
         return
     try:
         cost = calculate_cost(model, input_tokens, output_tokens)
@@ -49,6 +51,7 @@ def _record_llm_usage(
             timestamp=_dt.utcnow(),
         ))
         db.commit()
+        log.info(f"[USAGE] recorded user={user_id} model={model} in={input_tokens} out={output_tokens} cost=${cost:.6f}")
     except Exception as e:
         log.warning(f"[CHAT_SERVICE] Failed to record LLM usage: {e}")
         try:
@@ -736,6 +739,7 @@ async def stream_agent_response(
                 in_t, out_t = _extract_usage(output_msg)
                 total_input_tokens += in_t
                 total_output_tokens += out_t
+                log.info(f"[USAGE] on_chat_model_end in={in_t} out={out_t} (cumulative in={total_input_tokens} out={total_output_tokens})")
 
             elif kind == "on_tool_start":
                 run_id = str(event.get("run_id", ""))
