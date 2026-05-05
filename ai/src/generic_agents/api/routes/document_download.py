@@ -1,8 +1,10 @@
 # ai/src/generic_agents/api/routes/document_download.py
 """
-Endpoint to download generated documents (Word/PDF).
+Endpoint to download generated documents (Word/PDF/Excel/CSV).
 """
 import os
+from urllib.parse import quote
+
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
 
@@ -13,7 +15,21 @@ router = APIRouter(prefix="/documents", tags=["Documents"])
 MIME_TYPES = {
     ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     ".pdf": "application/pdf",
+    ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    ".csv": "text/csv; charset=utf-8",
+    ".pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
 }
+
+
+def _content_disposition(filename: str) -> str:
+    """
+    Build a Content-Disposition header that supports both legacy clients
+    (filename="...") and modern unicode (filename*=UTF-8''...) per RFC 5987.
+    """
+    # ASCII-safe fallback: replace anything non-ASCII with underscore
+    ascii_fallback = filename.encode("ascii", "replace").decode("ascii").replace("?", "_")
+    encoded = quote(filename, safe="")
+    return f'attachment; filename="{ascii_fallback}"; filename*=UTF-8\'\'{encoded}'
 
 
 @router.get("/download/{filename}")
@@ -34,5 +50,5 @@ async def download_document(filename: str):
         path=filepath,
         filename=filename,
         media_type=media_type,
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        headers={"Content-Disposition": _content_disposition(filename)},
     )

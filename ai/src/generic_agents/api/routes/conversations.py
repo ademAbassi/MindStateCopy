@@ -472,13 +472,20 @@ async def get_conversation_report(
         )
 
         from datetime import datetime as _dt
+        from urllib.parse import quote as _quote
         filename = f"Rapport_Discussion_MindStateAI_{_dt.now().strftime('%Y-%m-%d')}.pdf"
+        ascii_fallback = filename.encode("ascii", "replace").decode("ascii").replace("?", "_")
+        encoded = _quote(filename, safe="")
 
         return Response(
             content=pdf_bytes,
             media_type="application/pdf",
             headers={
-                "Content-Disposition": f'attachment; filename="{filename}"',
+                "Content-Disposition": (
+                    f'attachment; filename="{ascii_fallback}"; '
+                    f"filename*=UTF-8''{encoded}"
+                ),
+                "Content-Length": str(len(pdf_bytes)),
             },
         )
 

@@ -1,8 +1,11 @@
 # ai/src/generic_agents/tools/document_generator.py
 """
-LangChain tool that generates Word (.docx) and PDF files from content.
-The agent calls this tool when the user asks to create a document/file.
+LangChain tool that generates Word (.docx), PDF, Excel (.xlsx) and CSV files
+from content. The agent calls this tool when the user asks to create a
+document/file.
 """
+import csv
+import io
 import os
 import uuid
 import re
@@ -16,21 +19,32 @@ from ..utils.logger import log
 GENERATED_FILES_DIR = os.environ.get("GENERATED_FILES_DIR", "/tmp/generated_docs")
 os.makedirs(GENERATED_FILES_DIR, exist_ok=True)
 
+# Public absolute URL of the AI backend (e.g. https://ai.mindstate.tech/ai).
+# Falls back to the relative /ai path for local dev where the SPA is served
+# from the same origin as the API.
+_PUBLIC_AI_URL = (os.getenv("PUBLIC_AI_URL") or "").rstrip("/")
+
 
 class DocumentInput(BaseModel):
     title: str = Field(..., description="Document title")
     content: str = Field(
         ...,
         description=(
-            "Full document content in Markdown format. "
-            "Use # for headings, ## for subheadings, **bold**, *italic*, "
-            "- for bullet lists, 1. for numbered lists, and regular paragraphs. "
-            "Write the COMPLETE document content — do not abbreviate or summarize."
+            "Document content. For 'docx' and 'pdf' use Markdown (# headings, "
+            "**bold**, - bullets, 1. numbered, | tables |). "
+            "For 'xlsx' and 'csv' provide either a Markdown table OR raw CSV "
+            "(comma- or semicolon-separated). The first row should be the "
+            "column headers. Write the COMPLETE content — never summarize."
         ),
     )
     format: str = Field(
         "docx",
-        description="Output format: 'docx' for Word document, 'pdf' for PDF document.",
+        description=(
+            "Output format. One of: "
+            "'docx' (Word), 'pdf', 'xlsx' (Excel spreadsheet), 'csv' "
+            "(comma-separated values). Pick xlsx/csv when the user asks for "
+            "tabular data, a list, a table, an export, or analysis."
+        ),
     )
     language: str = Field(
         "fr",
@@ -412,12 +426,134 @@ def _markdown_to_pdf(title: str, content: str, filepath: str):
 
 
 
+def _parse_tabular_content(content: str) -> list[list[str]]:
+    """
+    Best-effort parse of LLM-generated tabular content into rows.
+    Accepts: Markdown tables (| a | b |), CSV/TSV/semicolon-separated, or
+    bullet/numbered key-value lists as a 2-column fallback.
+    """
+    text = (content or "").strip()
+    if not text:
+        return []
+
+    lines = [ln for ln in text.splitlines() if ln.strip()]
+
+    # 1) Markdown table
+    md_rows: list[list[str]] = []
+    for ln in lines:
+        s = ln.strip()
+        if s.startswith("|") and s.endswith("|"):
+            # skip separator rows like |---|---|
+            cells = [c.strip() for c in s.strip("|").split("|")]
+            if all(re.fullmatch(r":?-+:?", c) for c in cells if c):
+                continue
+            md_rows.append(cells)
+    if len(md_rows) >= 2:
+        return md_rows
+
+    # 2) CSV / semicolon / tab — try sniffing
+    sample = "\n".join(lines[:10])
+    for delim in [",", ";", "\t"]:
+        if any(delim in ln for ln in lines[:5]):
+            try:
+                reader = csv.reader(io.StringIO("\n".join(lines)), delimiter=delim)
+                rows = [r for r in reader if any(c.strip() for c in r)]
+                if len(rows) >= 2 and max(len(r) for r in rows) >= 2:
+                    return [[c.strip() for c in r] for r in rows]
+            except Exception:
+                pass
+
+    # 3) Fallback: 2 columns from "Key: value" or "- Key: value"
+    kv_rows: list[list[str]] = [["Champ", "Valeur"]]
+    for ln in lines:
+        s = re.sub(r"^[-*\d.\s]+", "", ln).strip()
+        if ":" in s:
+            k, v = s.split(":", 1)
+            if k.strip() and v.strip():
+                kv_rows.append([k.strip(), v.strip()])
+    if len(kv_rows) >= 2:
+        return kv_rows
+
+    # Last resort: every line a single cell
+    return [[ln] for ln in lines]
+
+
+def _markdown_to_xlsx(title: str, content: str, filepath: str):
+    """Generate a styled Excel spreadsheet from tabular markdown/CSV content."""
+    from openpyxl import Workbook
+    from openpyxl.styles import Alignment, Font, PatternFill, Border, Side
+    from openpyxl.utils import get_column_letter
+
+    rows = _parse_tabular_content(content)
+    wb = Workbook()
+    ws = wb.active
+    ws.title = (title[:30] or "Données").replace("/", "-")
+
+    if not rows:
+        ws.append([title])
+    else:
+        for r in rows:
+            ws.append(r)
+
+        # Header styling (MindState pink)
+        header_fill = PatternFill("solid", fgColor="C43A92")
+        header_font = Font(bold=True, color="FFFFFF", size=11)
+        thin = Side(border_style="thin", color="E2E8F0")
+        border = Border(left=thin, right=thin, top=thin, bottom=thin)
+
+        for cell in ws[1]:
+            cell.fill = header_fill
+            cell.font = header_font
+            cell.alignment = Alignment(horizontal="left", vertical="center")
+            cell.border = border
+
+        # Auto-fit columns (cap at 60)
+        for col_idx in range(1, ws.max_column + 1):
+            letter = get_column_letter(col_idx)
+            max_len = 0
+            for cell in ws[letter]:
+                v = "" if cell.value is None else str(cell.value)
+                if len(v) > max_len:
+                    max_len = len(v)
+            ws.column_dimensions[letter].width = min(max(12, max_len + 2), 60)
+
+        # Body alignment + borders
+        for row in ws.iter_rows(min_row=2, max_row=ws.max_row):
+            for cell in row:
+                cell.alignment = Alignment(wrap_text=True, vertical="top")
+                cell.border = border
+
+        ws.freeze_panes = "A2"
+
+    wb.save(filepath)
+
+
+def _markdown_to_csv(title: str, content: str, filepath: str):
+    """Generate a UTF-8 CSV with BOM (Excel-friendly)."""
+    rows = _parse_tabular_content(content)
+    if not rows:
+        rows = [[title]]
+
+    # utf-8-sig adds BOM so Excel opens accents correctly
+    with open(filepath, "w", encoding="utf-8-sig", newline="") as f:
+        writer = csv.writer(f, delimiter=",", quoting=csv.QUOTE_MINIMAL)
+        for r in rows:
+            writer.writerow(r)
+
+
+def _build_download_url(filename: str) -> str:
+    path = f"/documents/download/{filename}"
+    if _PUBLIC_AI_URL:
+        return f"{_PUBLIC_AI_URL}{path}"
+    return f"/ai{path}"
+
+
 def _generate_document(title: str, content: str, format: str = "docx", language: str = "fr") -> str:
     """Generate a document file and return a download link."""
     file_id = str(uuid.uuid4())[:12]
-    safe_title = re.sub(r"[^\w\s-]", "", title).strip().replace(" ", "_")[:50]
-    extension = format.lower()
-    if extension not in ("docx", "pdf"):
+    safe_title = re.sub(r"[^\w\s-]", "", title).strip().replace(" ", "_")[:50] or "document"
+    extension = (format or "docx").lower().lstrip(".")
+    if extension not in ("docx", "pdf", "xlsx", "csv"):
         extension = "docx"
 
     filename = f"{safe_title}_{file_id}.{extension}"
@@ -426,20 +562,23 @@ def _generate_document(title: str, content: str, format: str = "docx", language:
     try:
         if extension == "docx":
             _markdown_to_docx(title, content, filepath)
-        else:
+        elif extension == "pdf":
             _markdown_to_pdf(title, content, filepath)
+        elif extension == "xlsx":
+            _markdown_to_xlsx(title, content, filepath)
+        elif extension == "csv":
+            _markdown_to_csv(title, content, filepath)
 
         log.info(f"[DOC_GENERATOR] Created {extension}: {filepath} ({os.path.getsize(filepath)} bytes)")
 
-        # Return a special marker the frontend can parse
-        download_url = f"/ai/documents/download/{filename}"
+        download_url = _build_download_url(filename)
         return (
             f"Document créé avec succès !\n\n"
             f"**{title}** ({extension.upper()})\n\n"
             f"[Télécharger le document]({download_url})"
         )
     except Exception as e:
-        log.error(f"[DOC_GENERATOR] Error creating {extension}: {e}")
+        log.error(f"[DOC_GENERATOR] Error creating {extension}: {e}", exc_info=True)
         return f"Erreur lors de la création du document : {str(e)}"
 
 
@@ -448,11 +587,15 @@ document_generator_tool = StructuredTool.from_function(
     func=_generate_document,
     name="generate_document",
     description=(
-        "Generate a Word (.docx) or PDF file that the user can download. "
-        "Use this tool when the user asks to create, generate, or write a document, "
-        "report, letter, CV, contract, memo, article, or any file they want to download. "
-        "IMPORTANT: Write the FULL content in the 'content' field — do not summarize or abbreviate. "
-        "The content should be in Markdown format."
+        "Generate a downloadable file in Word (.docx), PDF, Excel (.xlsx) or CSV. "
+        "Use this tool whenever the user asks for a document, report, letter, "
+        "CV, contract, memo, article, spreadsheet, table, dataset, list export, "
+        "or any file they want to download. "
+        "Pick 'xlsx' or 'csv' when the user asks for tabular data, a sheet, "
+        "an export, a list of items with columns, a comparison table, or "
+        "anything that fits naturally in rows/columns. "
+        "Pick 'docx' or 'pdf' for prose, reports, letters, CVs, articles. "
+        "IMPORTANT: Write the FULL content — do not summarize or abbreviate."
     ),
     args_schema=DocumentInput,
 )

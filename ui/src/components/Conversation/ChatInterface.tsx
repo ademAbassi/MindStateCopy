@@ -5141,16 +5141,27 @@ export default function ChatInterface({
                                                                             );
                                                                         },
                                                                         a: ({ href, children, ...props }: any) => {
-                                                                            // Detect document download links
-                                                                            if (href && href.includes('/ai/documents/download/')) {
-                                                                                const filename = href.split('/').pop() || 'document';
+                                                                            // Detect document download links (absolute or relative)
+                                                                            if (href && href.includes('/documents/download/')) {
+                                                                                const filename = decodeURIComponent(href.split('/').pop()?.split('?')[0] || 'document');
                                                                                 const isDocx = filename.endsWith('.docx');
                                                                                 const isPptx = filename.endsWith('.pptx');
+                                                                                const isXlsx = filename.endsWith('.xlsx');
+                                                                                const isCsv = filename.endsWith('.csv');
+                                                                                const isPdf = filename.endsWith('.pdf');
+                                                                                // If href is a relative /ai/... path, prepend the API base so the
+                                                                                // SPA on intelligo.mindstate.tech actually hits ai.mindstate.tech
+                                                                                const aiBase = (import.meta.env.VITE_AI_URL || '').replace(/\/$/, '');
+                                                                                const resolvedHref = /^https?:\/\//i.test(href)
+                                                                                    ? href
+                                                                                    : aiBase
+                                                                                        ? `${aiBase}${href.startsWith('/ai/') ? href.slice(3) : href}`
+                                                                                        : href;
                                                                                 const handleDocDownload = async (e: React.MouseEvent) => {
                                                                                     e.preventDefault();
                                                                                     try {
                                                                                         const token = kcToken;
-                                                                                        const res = await fetch(href, {
+                                                                                        const res = await fetch(resolvedHref, {
                                                                                             headers: token ? { Authorization: `Bearer ${token}` } : {},
                                                                                         });
                                                                                         if (!res.ok) throw new Error(`Download failed (${res.status})`);
@@ -5168,6 +5179,22 @@ export default function ChatInterface({
                                                                                         toast.error('Erreur lors du téléchargement. Veuillez réessayer.');
                                                                                     }
                                                                                 };
+                                                                                const btnGradient = isDocx
+                                                                                    ? 'linear-gradient(135deg, #2b5797, #3a7bd5)'
+                                                                                    : isPptx
+                                                                                        ? 'linear-gradient(135deg, #d04423, #e8682a)'
+                                                                                        : isXlsx
+                                                                                            ? 'linear-gradient(135deg, #1e6e3c, #2ecc71)'
+                                                                                            : isCsv
+                                                                                                ? 'linear-gradient(135deg, #4a4a4a, #6c757d)'
+                                                                                                : 'linear-gradient(135deg, #c0392b, #e74c3c)';
+                                                                                const btnIcon = isDocx
+                                                                                    ? '/icons/word.svg'
+                                                                                    : isPptx
+                                                                                        ? '/icons/powerpoint.svg'
+                                                                                        : (isXlsx || isCsv)
+                                                                                            ? '/icons/excel.svg'
+                                                                                            : '/icons/pdf.png';
                                                                                 return (
                                                                                     <button
                                                                                         onClick={handleDocDownload}
@@ -5180,11 +5207,7 @@ export default function ChatInterface({
                                                                                             marginTop: '8px',
                                                                                             border: 'none',
                                                                                             borderRadius: '12px',
-                                                                                            background: isDocx
-                                                                                                ? 'linear-gradient(135deg, #2b5797, #3a7bd5)'
-                                                                                                : isPptx
-                                                                                                    ? 'linear-gradient(135deg, #d04423, #e8682a)'
-                                                                                                    : 'linear-gradient(135deg, #c0392b, #e74c3c)',
+                                                                                            background: btnGradient,
                                                                                             color: '#fff',
                                                                                             textDecoration: 'none',
                                                                                             fontWeight: 600,
@@ -5202,7 +5225,7 @@ export default function ChatInterface({
                                                                                             (e.target as HTMLElement).style.boxShadow = '0 2px 8px rgba(0,0,0,0.15)';
                                                                                         }}
                                                                                     >
-                                                                                        <img src={isDocx ? '/icons/word.svg' : isPptx ? '/icons/powerpoint.svg' : '/icons/pdf.png'} alt="" style={{ width: '24px', height: '24px' }} />
+                                                                                        <img src={btnIcon} alt="" style={{ width: '24px', height: '24px' }} />
                                                                                         <span>{children}</span>
                                                                                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                                                                                             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
