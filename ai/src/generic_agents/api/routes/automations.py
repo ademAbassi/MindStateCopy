@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 from ai.src.data.db import get_db
 from ai.src.generic_agents.db.models import ScheduledAgentJob
 from ai.src.platform_core.db.models import Agent
-from ..services.scheduler_service import attach, detach, reattach, run_now
+from ...services.scheduler_service import attach, detach, reattach, run_now
 
 
 router = APIRouter(prefix="/automations", tags=["Automations"])
@@ -39,7 +39,7 @@ class ScheduleCreate(BaseModel):
     cron_expression: str = Field(..., min_length=5, max_length=120)
     timezone: Optional[str] = "Europe/Paris"
     prompt_template: str = Field(..., min_length=1)
-    action_type: str = Field("conversation", regex="^(conversation|email|slack|teams|webhook|noop)$")
+    action_type: str = Field("conversation", pattern="^(conversation|email|slack|teams|webhook|noop)$")
     action_target: Optional[dict] = None
     enabled: bool = True
 

@@ -34,7 +34,7 @@ def list_agent_actions(
     client_id: Optional[str] = Query(None, description="Filter by client/tenant"),
     conversation_id: Optional[str] = Query(None),
     tool_name: Optional[str] = Query(None),
-    status: Optional[str] = Query(None, regex="^(success|error)$"),
+    status: Optional[str] = Query(None, pattern="^(success|error)$"),
     since: Optional[str] = Query(None, description="ISO date — only logs after"),
     until: Optional[str] = Query(None, description="ISO date — only logs before"),
     search: Optional[str] = Query(None, description="Substring match on tool_name/args"),
