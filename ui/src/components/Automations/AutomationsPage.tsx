@@ -12,6 +12,9 @@ import {
     CheckCircle2,
     Clock,
     Loader2,
+    Copy,
+    RefreshCw,
+    Key,
 } from "lucide-react";
 import toast from "react-hot-toast";
 
@@ -21,7 +24,13 @@ import {
     updateSchedule,
     deleteSchedule,
     runScheduleNow,
+    listWebhooks,
+    createWebhook,
+    updateWebhook,
+    deleteWebhook,
+    rotateWebhookToken,
     type ScheduledAgentJob,
+    type AgentWebhook,
     type ActionType,
 } from "../../api/automations";
 import { getAgentsByUser } from "../../api/agents";
@@ -65,13 +74,13 @@ const AutomationsPage: React.FC = () => {
             {/* Tabs */}
             <div style={{ display: "flex", gap: 4, borderBottom: "1px solid #E2E8F0", marginBottom: 20 }}>
                 <TabBtn active={tab === "schedules"} onClick={() => setTab("schedules")} icon={CalendarIcon} label="Planifications" />
-                <TabBtn active={tab === "webhooks"} onClick={() => setTab("webhooks")} icon={Webhook} label="Webhooks" badge="bientôt" />
+                <TabBtn active={tab === "webhooks"} onClick={() => setTab("webhooks")} icon={Webhook} label="Webhooks" />
                 <TabBtn active={tab === "recipes"} onClick={() => setTab("recipes")} icon={GitBranch} label="Règles" badge="bientôt" />
                 <TabBtn active={tab === "workflows"} onClick={() => setTab("workflows")} icon={Workflow} label="Workflows" badge="bientôt" />
             </div>
 
             {tab === "schedules" && <SchedulesTab />}
-            {tab === "webhooks" && <ComingSoonTab title="Webhooks d'entrée" description="Déclencher un agent depuis un système externe (CRM, ERP, formulaire web) en POSTant sur une URL signée. Le payload est passé à l'agent." />}
+            {tab === "webhooks" && <WebhooksTab />}
             {tab === "recipes" && <ComingSoonTab title="Règles d'automatisation" description="« Si tool risk_score > 70 alors envoyer email à risk@x.com ». Conditions sur la sortie d'un tool, action conditionnelle." />}
             {tab === "workflows" && <ComingSoonTab title="Workflows visuels" description="Builder visuel multi-étapes avec nœuds Agent, Condition, Délai, Webhook. Comme n8n / Make, mais avec vos agents IA en first-class." />}
         </div>
@@ -359,6 +368,410 @@ const ScheduleRow: React.FC<{
                 <button onClick={onDelete} title="Supprimer" style={{ ...iconBtn, color: "#DC2626", borderColor: "#FCA5A5" }}>
                     <Trash2 size={14} />
                 </button>
+            </div>
+        </div>
+    );
+};
+
+/* ─── Webhooks tab ───────────────────────────────────────────── */
+const WebhooksTab: React.FC = () => {
+    const { userId } = useKeycloakUser();
+    const [items, setItems] = useState<AgentWebhook[]>([]);
+    const [agents, setAgents] = useState<AgentConfig[]>([]);
+    const [loading, setLoading] = useState(false);
+    const [showModal, setShowModal] = useState(false);
+    const [editing, setEditing] = useState<AgentWebhook | null>(null);
+
+    const refresh = async () => {
+        setLoading(true);
+        try {
+            const data = await listWebhooks();
+            setItems(data);
+        } catch (e: any) {
+            toast.error(e?.response?.data?.detail || "Failed to load webhooks");
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        refresh();
+        if (userId) {
+            getAgentsByUser(userId)
+                .then((raw: any) => {
+                    const list = Array.isArray(raw?.agents) ? raw.agents : Array.isArray(raw) ? raw : [];
+                    setAgents(list.filter((a: AgentConfig) => !a.agentKey));
+                })
+                .catch(() => {});
+        }
+    }, [userId]);
+
+    const copy = async (text: string, label: string = "URL") => {
+        try {
+            await navigator.clipboard.writeText(text);
+            toast.success(`${label} copiée`);
+        } catch {
+            toast.error("Copie impossible");
+        }
+    };
+
+    const handleToggle = async (wh: AgentWebhook) => {
+        try {
+            const updated = await updateWebhook(wh.id, { enabled: !wh.enabled });
+            setItems((prev) => prev.map((x) => (x.id === updated.id ? updated : x)));
+        } catch (e: any) {
+            toast.error(e?.response?.data?.detail || "Failed");
+        }
+    };
+
+    const handleDelete = async (wh: AgentWebhook) => {
+        if (!confirm(`Supprimer le webhook "${wh.name}" ?\nL'URL ne fonctionnera plus.`)) return;
+        try {
+            await deleteWebhook(wh.id);
+            setItems((prev) => prev.filter((x) => x.id !== wh.id));
+        } catch (e: any) {
+            toast.error(e?.response?.data?.detail || "Delete failed");
+        }
+    };
+
+    const handleRotate = async (wh: AgentWebhook) => {
+        if (!confirm("Régénérer le token ?\nL'ancienne URL ne fonctionnera plus.")) return;
+        try {
+            const updated = await rotateWebhookToken(wh.id);
+            setItems((prev) => prev.map((x) => (x.id === updated.id ? updated : x)));
+            toast.success("Nouveau token généré");
+        } catch (e: any) {
+            toast.error(e?.response?.data?.detail || "Failed");
+        }
+    };
+
+    return (
+        <div>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
+                <p style={{ margin: 0, color: "#64748B", fontSize: 13 }}>
+                    {items.length} webhook{items.length > 1 ? "s" : ""}
+                    <span style={{ marginLeft: 12, fontSize: 11, color: "#94A3B8" }}>
+                        Variables disponibles dans le prompt : <code style={cronCode}>{"{{payload.foo}}"}</code> · <code style={cronCode}>{"{{header.X-Bar}}"}</code>
+                    </span>
+                </p>
+                <button
+                    onClick={() => {
+                        setEditing(null);
+                        setShowModal(true);
+                    }}
+                    style={primaryBtn}
+                >
+                    <Plus size={14} /> Nouveau webhook
+                </button>
+            </div>
+
+            {loading ? (
+                <div style={{ display: "flex", justifyContent: "center", padding: 40 }}>
+                    <Loader2 size={22} className="spin" style={{ color: "var(--brand-primary, #C43A92)" }} />
+                </div>
+            ) : items.length === 0 ? (
+                <div
+                    style={{
+                        background: "white",
+                        border: "1px dashed #CBD5E1",
+                        borderRadius: 12,
+                        padding: 40,
+                        textAlign: "center",
+                        color: "#64748B",
+                    }}
+                >
+                    <Webhook size={32} style={{ opacity: 0.4, marginBottom: 8 }} />
+                    <p style={{ margin: 0, fontSize: 13 }}>Aucun webhook.</p>
+                    <p style={{ margin: "4px 0 0", fontSize: 12 }}>
+                        Créez-en un pour déclencher un agent depuis un système externe.
+                    </p>
+                </div>
+            ) : (
+                <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                    {items.map((wh) => (
+                        <WebhookRow
+                            key={wh.id}
+                            wh={wh}
+                            onCopy={(t) => copy(t, "URL")}
+                            onToggle={() => handleToggle(wh)}
+                            onEdit={() => {
+                                setEditing(wh);
+                                setShowModal(true);
+                            }}
+                            onRotate={() => handleRotate(wh)}
+                            onDelete={() => handleDelete(wh)}
+                        />
+                    ))}
+                </div>
+            )}
+
+            {showModal && (
+                <WebhookModal
+                    onClose={() => setShowModal(false)}
+                    initial={editing}
+                    agents={agents}
+                    onSaved={(saved) => {
+                        if (editing) {
+                            setItems((prev) => prev.map((x) => (x.id === saved.id ? saved : x)));
+                        } else {
+                            setItems((prev) => [saved, ...prev]);
+                        }
+                        setShowModal(false);
+                    }}
+                />
+            )}
+        </div>
+    );
+};
+
+const WebhookRow: React.FC<{
+    wh: AgentWebhook;
+    onCopy: (text: string) => void;
+    onToggle: () => void;
+    onEdit: () => void;
+    onRotate: () => void;
+    onDelete: () => void;
+}> = ({ wh, onCopy, onToggle, onEdit, onRotate, onDelete }) => (
+    <div
+        style={{
+            background: "white",
+            border: "1px solid #E2E8F0",
+            borderRadius: 12,
+            padding: 14,
+        }}
+    >
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, marginBottom: 8 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <span style={{ fontSize: 14, fontWeight: 700, color: "#0F172A" }}>{wh.name}</span>
+                {wh.last_status === "success" && (
+                    <span style={badgeOk}>
+                        <CheckCircle2 size={11} /> dernier OK
+                    </span>
+                )}
+                {wh.last_status === "error" && (
+                    <span style={badgeKo}>
+                        <AlertCircle size={11} /> dernier KO
+                    </span>
+                )}
+                {!wh.enabled && <span style={badgeOff}>désactivé</span>}
+                {wh.has_secret && (
+                    <span style={{ ...badgeOff, background: "#DBEAFE", color: "#1E40AF" }}>
+                        <Key size={10} style={{ verticalAlign: "middle", marginRight: 3 }} />
+                        HMAC
+                    </span>
+                )}
+            </div>
+            <div style={{ display: "flex", gap: 6 }}>
+                <button onClick={onToggle} title={wh.enabled ? "Désactiver" : "Activer"} style={iconBtn}>
+                    <span style={{ fontSize: 11, fontWeight: 600 }}>{wh.enabled ? "ON" : "OFF"}</span>
+                </button>
+                <button onClick={onEdit} title="Éditer" style={iconBtn}>
+                    <Edit size={14} />
+                </button>
+                <button onClick={onRotate} title="Régénérer le token" style={iconBtn}>
+                    <RefreshCw size={14} />
+                </button>
+                <button onClick={onDelete} title="Supprimer" style={{ ...iconBtn, color: "#DC2626", borderColor: "#FCA5A5" }}>
+                    <Trash2 size={14} />
+                </button>
+            </div>
+        </div>
+
+        {/* URL row */}
+        <div
+            style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 6,
+                background: "#F8FAFC",
+                border: "1px solid #E2E8F0",
+                borderRadius: 8,
+                padding: "8px 10px",
+                marginBottom: 8,
+            }}
+        >
+            <code
+                style={{
+                    flex: 1,
+                    fontFamily: "monospace",
+                    fontSize: 12,
+                    color: "#0F172A",
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                    whiteSpace: "nowrap",
+                }}
+            >
+                POST {wh.trigger_url}
+            </code>
+            <button onClick={() => onCopy(wh.trigger_url)} title="Copier l'URL" style={{ ...iconBtn, width: 28, height: 28 }}>
+                <Copy size={12} />
+            </button>
+        </div>
+
+        <div style={{ display: "flex", gap: 14, fontSize: 12, color: "#64748B", flexWrap: "wrap" }}>
+            <span>
+                🤖 <strong>{wh.agent_name || `agent ${wh.agent_id}`}</strong>
+            </span>
+            <span>📤 {ACTION_LABELS[wh.action_type] || wh.action_type}</span>
+            {wh.last_called_at && (
+                <span>
+                    <Clock size={11} style={{ verticalAlign: "middle" }} /> dernier appel : {new Date(wh.last_called_at).toLocaleString()}
+                </span>
+            )}
+            <span>· appels : {wh.call_count}</span>
+        </div>
+    </div>
+);
+
+const WebhookModal: React.FC<{
+    onClose: () => void;
+    initial: AgentWebhook | null;
+    agents: AgentConfig[];
+    onSaved: (w: AgentWebhook) => void;
+}> = ({ onClose, initial, agents, onSaved }) => {
+    const [name, setName] = useState(initial?.name || "");
+    const [agentId, setAgentId] = useState<number | null>(initial?.agent_id ?? (agents[0] ? Number((agents[0] as any).id) : null));
+    const [prompt, setPrompt] = useState(initial?.prompt_template || "");
+    const [actionType, setActionType] = useState<ActionType>(initial?.action_type || "noop");
+    const [actionTarget, setActionTarget] = useState<Record<string, any>>(initial?.action_target || {});
+    const [secret, setSecret] = useState("");
+    const [saving, setSaving] = useState(false);
+
+    const handleSave = async () => {
+        if (!name.trim() || !agentId || !prompt.trim()) {
+            toast.error("Champs requis manquants");
+            return;
+        }
+        setSaving(true);
+        try {
+            const payload = {
+                name: name.trim(),
+                agent_id: agentId,
+                prompt_template: prompt.trim(),
+                action_type: actionType,
+                action_target: actionTarget,
+                secret: secret.trim() || null,
+            };
+            const saved = initial
+                ? await updateWebhook(initial.id, payload)
+                : await createWebhook(payload);
+            toast.success(initial ? "Webhook mis à jour" : "Webhook créé");
+            onSaved(saved);
+        } catch (e: any) {
+            toast.error(e?.response?.data?.detail || "Save failed");
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    return (
+        <div onClick={onClose} style={overlay}>
+            <div onClick={(e) => e.stopPropagation()} style={modal}>
+                <h3 style={{ margin: "0 0 14px", fontSize: 17, fontWeight: 700, color: "#0F172A" }}>
+                    {initial ? "Éditer le webhook" : "Nouveau webhook"}
+                </h3>
+
+                <Field label="Nom">
+                    <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Ex : Notification ticket Zendesk" style={inputStyle} />
+                </Field>
+
+                <Field label="Agent à exécuter">
+                    <select value={agentId ?? ""} onChange={(e) => setAgentId(Number(e.target.value))} style={inputStyle}>
+                        <option value="">— sélectionnez —</option>
+                        {agents.map((a: any) => (
+                            <option key={a.id} value={a.id}>
+                                {a.name}
+                            </option>
+                        ))}
+                    </select>
+                    {agents.length === 0 && (
+                        <small style={{ color: "#DC2626", fontSize: 11 }}>
+                            Aucun agent custom. Créez-en un d'abord dans "Agents".
+                        </small>
+                    )}
+                </Field>
+
+                <Field label="Prompt envoyé à l'agent">
+                    <textarea
+                        value={prompt}
+                        onChange={(e) => setPrompt(e.target.value)}
+                        rows={5}
+                        placeholder={"Ex : Un nouveau ticket vient d'arriver de {{payload.customer.email}} :\n\nSujet : {{payload.subject}}\nMessage : {{payload.body}}\n\nClassifie la priorité et propose une réponse."}
+                        style={{ ...inputStyle, fontFamily: "inherit" }}
+                    />
+                    <small style={{ color: "#64748B", fontSize: 11 }}>
+                        Utilise <code style={cronCode}>{"{{payload.x.y}}"}</code> pour les champs du JSON, <code style={cronCode}>{"{{header.X-Foo}}"}</code> pour les headers.
+                    </small>
+                </Field>
+
+                <Field label="Action sur le résultat">
+                    <select value={actionType} onChange={(e) => setActionType(e.target.value as ActionType)} style={{ ...inputStyle, marginBottom: 6 }}>
+                        {(Object.keys(ACTION_LABELS) as ActionType[]).map((k) => (
+                            <option key={k} value={k}>
+                                {ACTION_LABELS[k]}
+                            </option>
+                        ))}
+                    </select>
+                    {actionType === "conversation" && (
+                        <input
+                            value={actionTarget.conversation_id || ""}
+                            onChange={(e) => setActionTarget({ ...actionTarget, conversation_id: e.target.value })}
+                            placeholder="ID de la conversation (UUID)"
+                            style={{ ...inputStyle, fontFamily: "monospace", fontSize: 12 }}
+                        />
+                    )}
+                    {actionType === "email" && (
+                        <>
+                            <input
+                                value={actionTarget.to || ""}
+                                onChange={(e) => setActionTarget({ ...actionTarget, to: e.target.value })}
+                                placeholder="email@exemple.com"
+                                style={{ ...inputStyle, marginBottom: 6 }}
+                            />
+                            <input
+                                value={actionTarget.subject || ""}
+                                onChange={(e) => setActionTarget({ ...actionTarget, subject: e.target.value })}
+                                placeholder="Sujet de l'email (optionnel)"
+                                style={inputStyle}
+                            />
+                        </>
+                    )}
+                    {actionType === "slack" && (
+                        <input
+                            value={actionTarget.channel || ""}
+                            onChange={(e) => setActionTarget({ ...actionTarget, channel: e.target.value })}
+                            placeholder="#nom-du-canal"
+                            style={inputStyle}
+                        />
+                    )}
+                    {actionType === "noop" && (
+                        <small style={{ color: "#64748B", fontSize: 11 }}>
+                            La sortie sera juste loggée — utile pour tester le payload entrant.
+                        </small>
+                    )}
+                </Field>
+
+                <Field label="Secret HMAC (optionnel — vérification X-Signature)">
+                    <input
+                        value={secret}
+                        onChange={(e) => setSecret(e.target.value)}
+                        placeholder={initial?.has_secret ? "(laisser vide pour conserver l'actuel)" : "Laisser vide si pas de signature requise"}
+                        style={{ ...inputStyle, fontFamily: "monospace" }}
+                    />
+                    <small style={{ color: "#64748B", fontSize: 11 }}>
+                        Si défini, le système externe doit envoyer un header <code style={cronCode}>X-Signature: sha256=&lt;hmac-hex&gt;</code> calculé sur le body brut avec ce secret.
+                    </small>
+                </Field>
+
+                <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", marginTop: 14 }}>
+                    <button onClick={onClose} style={secondaryBtn} disabled={saving}>
+                        Annuler
+                    </button>
+                    <button onClick={handleSave} style={primaryBtn} disabled={saving}>
+                        {saving ? <Loader2 size={14} className="spin" /> : <Plus size={14} />}
+                        {initial ? "Enregistrer" : "Créer"}
+                    </button>
+                </div>
             </div>
         </div>
     );

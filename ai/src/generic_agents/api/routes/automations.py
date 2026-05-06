@@ -8,6 +8,8 @@ User-scoped automation endpoints.
 Webhooks (B), recipes (C) and visual workflows (D) will plug onto this
 prefix in subsequent iterations.
 """
+import os
+import secrets as _secrets
 from datetime import datetime
 from typing import Any, Optional
 
@@ -16,9 +18,10 @@ from pydantic import BaseModel, Field, validator
 from sqlalchemy.orm import Session
 
 from ai.src.data.db import get_db
-from ai.src.generic_agents.db.models import ScheduledAgentJob
+from ai.src.generic_agents.db.models import AgentWebhook, ScheduledAgentJob
 from ai.src.platform_core.db.models import Agent
 from ...services.scheduler_service import attach, detach, reattach, run_now
+from ...services.webhook_service import run_webhook_in_background, verify_signature
 
 
 router = APIRouter(prefix="/automations", tags=["Automations"])
@@ -206,3 +209,172 @@ def run_schedule_now(job_id: int, request: Request, db: Session = Depends(get_db
         raise HTTPException(404, "Schedule not found")
     run_now(row.id)
     return {"queued": True}
+
+
+# ════════════════════════════════════════════════════════════════════
+#  Webhooks d'entrée — système externe → agent run
+# ════════════════════════════════════════════════════════════════════
+_PUBLIC_AI_URL = (os.getenv("PUBLIC_AI_URL") or "").rstrip("/")
+
+
+def _build_trigger_url(token: str) -> str:
+    path = f"/triggers/{token}"
+    return f"{_PUBLIC_AI_URL}{path}" if _PUBLIC_AI_URL else f"/ai{path}"
+
+
+class WebhookCreate(BaseModel):
+    name: str = Field(..., min_length=1, max_length=200)
+    agent_id: int
+    prompt_template: str = Field(..., min_length=1)
+    action_type: str = Field("noop", pattern="^(conversation|email|slack|teams|webhook|noop)$")
+    action_target: Optional[dict] = None
+    secret: Optional[str] = None  # if set, X-Signature header required
+    enabled: bool = True
+
+
+class WebhookUpdate(BaseModel):
+    name: Optional[str] = None
+    prompt_template: Optional[str] = None
+    action_type: Optional[str] = None
+    action_target: Optional[dict] = None
+    secret: Optional[str] = None
+    enabled: Optional[bool] = None
+
+
+def _serialize_webhook(row: AgentWebhook, agent_name: Optional[str] = None) -> dict:
+    return {
+        "id": row.id,
+        "name": row.name,
+        "user_id": row.user_id,
+        "client_id": row.client_id,
+        "agent_id": row.agent_id,
+        "agent_name": agent_name,
+        "token": row.token,
+        "trigger_url": _build_trigger_url(row.token),
+        "has_secret": bool(row.secret),
+        "prompt_template": row.prompt_template,
+        "action_type": row.action_type,
+        "action_target": row.action_target,
+        "enabled": row.enabled,
+        "last_called_at": row.last_called_at.isoformat() if row.last_called_at else None,
+        "last_status": row.last_status,
+        "last_error": row.last_error,
+        "call_count": row.call_count,
+        "created_at": row.created_at.isoformat() if row.created_at else None,
+    }
+
+
+@router.get("/webhooks")
+def list_webhooks(request: Request, db: Session = Depends(get_db)):
+    user_id = _current_user_id(request)
+    rows = (
+        db.query(AgentWebhook)
+          .filter(AgentWebhook.user_id == user_id)
+          .order_by(AgentWebhook.created_at.desc())
+          .all()
+    )
+    agent_ids = [r.agent_id for r in rows]
+    agents = {a.id: a for a in db.query(Agent).filter(Agent.id.in_(agent_ids)).all()} if agent_ids else {}
+    return {
+        "items": [_serialize_webhook(r, agents[r.agent_id].name if r.agent_id in agents else None) for r in rows]
+    }
+
+
+@router.post("/webhooks")
+def create_webhook(payload: WebhookCreate, request: Request, db: Session = Depends(get_db)):
+    user_id = _current_user_id(request)
+
+    agent = db.get(Agent, payload.agent_id)
+    if not agent:
+        raise HTTPException(404, "Agent not found")
+    if agent.user_id and agent.user_id != user_id:
+        raise HTTPException(403, "Agent not owned by you")
+
+    row = AgentWebhook(
+        name=payload.name,
+        user_id=user_id,
+        client_id=agent.client_id,
+        agent_id=payload.agent_id,
+        token=_secrets.token_hex(16),  # 32 hex chars, unguessable
+        secret=payload.secret or None,
+        prompt_template=payload.prompt_template,
+        action_type=payload.action_type,
+        action_target=payload.action_target,
+        enabled=payload.enabled,
+    )
+    db.add(row)
+    db.commit()
+    db.refresh(row)
+    return _serialize_webhook(row, agent.name)
+
+
+@router.patch("/webhooks/{webhook_id}")
+def update_webhook(webhook_id: int, payload: WebhookUpdate, request: Request, db: Session = Depends(get_db)):
+    user_id = _current_user_id(request)
+    row = db.get(AgentWebhook, webhook_id)
+    if not row or row.user_id != user_id:
+        raise HTTPException(404, "Webhook not found")
+    data = payload.dict(exclude_unset=True)
+    for k, v in data.items():
+        setattr(row, k, v)
+    db.commit()
+    db.refresh(row)
+    agent = db.get(Agent, row.agent_id)
+    return _serialize_webhook(row, agent.name if agent else None)
+
+
+@router.delete("/webhooks/{webhook_id}")
+def delete_webhook(webhook_id: int, request: Request, db: Session = Depends(get_db)):
+    user_id = _current_user_id(request)
+    row = db.get(AgentWebhook, webhook_id)
+    if not row or row.user_id != user_id:
+        raise HTTPException(404, "Webhook not found")
+    db.delete(row)
+    db.commit()
+    return {"deleted": True}
+
+
+@router.post("/webhooks/{webhook_id}/rotate-token")
+def rotate_webhook_token(webhook_id: int, request: Request, db: Session = Depends(get_db)):
+    user_id = _current_user_id(request)
+    row = db.get(AgentWebhook, webhook_id)
+    if not row or row.user_id != user_id:
+        raise HTTPException(404, "Webhook not found")
+    row.token = _secrets.token_hex(16)
+    db.commit()
+    db.refresh(row)
+    agent = db.get(Agent, row.agent_id)
+    return _serialize_webhook(row, agent.name if agent else None)
+
+
+# ── PUBLIC trigger endpoint — no auth, only the unguessable token ───
+public_trigger_router = APIRouter(prefix="/triggers", tags=["Webhook Triggers"])
+
+
+@public_trigger_router.post("/{token}")
+async def trigger_webhook(token: str, request: Request, db: Session = Depends(get_db)):
+    """
+    Public endpoint hit by external systems. The opaque token is the only
+    auth — the route is whitelisted in the introspection middleware.
+    Body: any JSON. Available in prompt as {{payload.foo}}.
+    Optional 'X-Signature: sha256=<hmac-hex>' verified against webhook.secret.
+    """
+    row = db.query(AgentWebhook).filter(AgentWebhook.token == token).first()
+    if not row or not row.enabled:
+        raise HTTPException(404, "Webhook not found or disabled")
+
+    raw = await request.body()
+    # Optional HMAC verification
+    if row.secret:
+        sig = request.headers.get("X-Signature") or request.headers.get("x-signature")
+        if not verify_signature(row.secret, raw, sig):
+            raise HTTPException(401, "Invalid or missing X-Signature")
+
+    try:
+        payload = await request.json() if raw else {}
+    except Exception:
+        payload = {"_raw": raw.decode("utf-8", errors="replace")[:4000]}
+
+    headers = {k: v for k, v in request.headers.items()}
+    run_webhook_in_background(row.id, payload, headers)
+    return {"queued": True, "webhook_id": row.id}

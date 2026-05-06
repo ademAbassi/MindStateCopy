@@ -112,6 +112,41 @@ class ScheduledAgentJob(Base, TimestampMixin):
     run_count = Column(Integer, nullable=False, default=0)
 
 
+class AgentWebhook(Base, TimestampMixin):
+    """
+    A user-owned webhook URL that triggers an agent run when an external
+    system POSTs to it. The token is unguessable (32 hex chars) and is
+    the only thing in the public URL — no other auth required.
+    Optional `secret` enables HMAC signature verification for stronger
+    guarantees against replay / spoofing.
+    """
+    __tablename__ = "agent_webhooks"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    name = Column(String, nullable=False)
+    user_id = Column(String, index=True, nullable=False)
+    client_id = Column(String, index=True, nullable=True)
+    agent_id = Column(Integer, index=True, nullable=False)
+
+    token = Column(String, unique=True, index=True, nullable=False)   # opaque path component
+    secret = Column(String, nullable=True)                            # optional HMAC shared secret
+
+    # Prompt template; can reference {{payload.foo}} / {{header.bar}}
+    prompt_template = Column(Text, nullable=False)
+
+    # Where the result lands (same enum as ScheduledAgentJob)
+    action_type = Column(String, nullable=False, default="noop")
+    action_target = Column(JSONB, nullable=True)
+
+    enabled = Column(Boolean, default=True, nullable=False)
+
+    # Bookkeeping
+    last_called_at = Column(DateTime, nullable=True)
+    last_status = Column(String, nullable=True)        # success | error
+    last_error = Column(Text, nullable=True)
+    call_count = Column(Integer, nullable=False, default=0)
+
+
 class AgentActionLog(Base):
     """
     Audit trail row: one record per tool invocation made by an agent during

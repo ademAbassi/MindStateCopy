@@ -182,6 +182,7 @@ WHITELIST = [
     "/ai/static/",                         # Public branding assets (logos for email templates) — non-sensitive
     "/ai/images/",                         # AI-generated images (OpenAI gpt-image-1) — <img> tags can't carry auth, filenames are UUIDs
     "/ai/documents/download/",             # Generated docs (DOCX/PDF/XLSX/CSV) — filenames are UUID-suffixed, browser-direct download
+    "/ai/triggers/",                       # Public webhook triggers — auth is the unguessable token, optional HMAC via X-Signature
 ]
 #open this links expire when you try to open it in browser it related to the signed url that we generate for the report and chart, these links are protected by signature and expiration time .
 SIGNED_URL_PATHS = [
