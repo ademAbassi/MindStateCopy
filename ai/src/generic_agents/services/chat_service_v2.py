@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from langchain_core.messages import SystemMessage, BaseMessage, HumanMessage
 
 
-from ..db.models import Conversation
+from ..db.models import AgentActionLog, Conversation
 from ..prompt import BasePrompts
 from ..services import file_service
 from ..services.agent import create_generic_agent, get_chat_history
@@ -21,6 +21,56 @@ from ..utils.logger import log
 from ai.src.platform_core.db.models import LlmUsage
 from ai.src.utils.cost import calculate_cost
 from datetime import datetime as _dt
+
+
+def _persist_audit_log(
+    conversation_id: Optional[str],
+    user_id: Optional[str],
+    client_id: Optional[str],
+    tool_name: str,
+    tool_args: Optional[dict],
+    output_str: str,
+    duration_ms: Optional[int],
+    error: Optional[str],
+) -> None:
+    """Best-effort write to agent_action_logs. Never raises."""
+    if not user_id or not tool_name:
+        return
+    try:
+        from ai.src.data.db import SessionLocal
+
+        # Sanitize args (drop heavy fields like base64 / huge prompts)
+        safe_args = None
+        if isinstance(tool_args, dict):
+            safe_args = {}
+            for k, v in tool_args.items():
+                if isinstance(v, str) and len(v) > 4000:
+                    safe_args[k] = v[:4000] + "…[truncated]"
+                else:
+                    safe_args[k] = v
+
+        # Truncate output preview
+        preview = (output_str or "")[:1000]
+
+        db_audit = SessionLocal()
+        try:
+            log_row = AgentActionLog(
+                conversation_id=conversation_id,
+                user_id=user_id,
+                client_id=client_id,
+                tool_name=tool_name,
+                tool_args=safe_args,
+                result_summary=preview,
+                status="error" if error else "success",
+                error_message=error[:2000] if error else None,
+                duration_ms=duration_ms,
+            )
+            db_audit.add(log_row)
+            db_audit.commit()
+        finally:
+            db_audit.close()
+    except Exception as e:
+        log.warning(f"[AUDIT] Failed to persist tool log: {e}")
 
 
 def _record_llm_usage(
@@ -675,10 +725,21 @@ async def stream_agent_response(
     _ctx_conv_token = current_conversation_id.set(conversation_id)
     _ctx_user_token = current_user_id.set(user_id)
 
+    # Resolve client_id for audit logging (cached for the whole turn)
+    _audit_client_id: Optional[str] = None
+    try:
+        _conv_obj = db.get(Conversation, conversation_id)
+        if _conv_obj:
+            _audit_client_id = _conv_obj.client_id
+    except Exception:
+        pass
+
     # Accumulate full response for DB save
     full_response = ""
     # Track tool start times for duration calculation
     step_start_times: dict[str, float] = {}
+    # Capture tool inputs at start so we can persist them on end
+    step_inputs: dict[str, dict] = {}
     # Accumulate LLM token usage across every model call this turn
     total_input_tokens = 0
     total_output_tokens = 0
@@ -754,6 +815,9 @@ async def stream_agent_response(
                 step_start_times[run_id] = time.time()
                 # Extract tool input for enriched display
                 tool_input = event.get("data", {}).get("input", {})
+                # Stash for audit-log persistence on tool_end
+                if isinstance(tool_input, dict):
+                    step_inputs[run_id] = tool_input
                 detail = ""
                 if tool_name in ("tavily_search_results_json", "web_search", "tavily_search"):
                     query = tool_input.get("query", "") if isinstance(tool_input, dict) else str(tool_input)
@@ -793,6 +857,19 @@ async def stream_agent_response(
                 content_attr = getattr(tool_output, "content", None)
                 if content_attr and isinstance(content_attr, str):
                     output_str = content_attr
+
+                # ── Audit trail (best-effort; never break the stream) ──
+                tool_args_for_audit = step_inputs.pop(run_id, None)
+                _persist_audit_log(
+                    conversation_id=conversation_id,
+                    user_id=user_id,
+                    client_id=_audit_client_id,
+                    tool_name=tool_name,
+                    tool_args=tool_args_for_audit,
+                    output_str=output_str,
+                    duration_ms=duration_ms,
+                    error=None,
+                )
                 sources = []
                 if tool_name in ("tavily_search_results_json", "web_search", "tavily_search"):
                     # Extract URLs from web search results

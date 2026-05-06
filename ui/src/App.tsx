@@ -19,6 +19,7 @@ import AgentsList from "./components/Agent/AgentsList";
 import AdminDashboard from "./components/Admin/AdminDashboard";
 import RegistrationsDashboard from "./components/Admin/RegistrationsDashboard";
 import BrandingEditor from "./components/Admin/BrandingEditor";
+import AuditTrail from "./components/Admin/AuditTrail";
 import ProfilePage from "./components/Profile/ProfilePage";
 import Layout from "./components/Layout";
 import ClientsInterface from "./components/ClientsInterface";
@@ -329,6 +330,17 @@ const AnimatedRoutes: React.FC = () => {
                 <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
                   <PageTransition>
                     <BrandingEditor />
+                  </PageTransition>
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/admin/audit"
+              element={
+                <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
+                  <PageTransition>
+                    <AuditTrail />
                   </PageTransition>
                 </ProtectedRoute>
               }

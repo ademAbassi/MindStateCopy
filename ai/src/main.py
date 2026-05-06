@@ -27,7 +27,7 @@ from .agents.insurance_agent.api.routes.chat_routes import router as insurance_r
 from .clients.llm_middleware import LlmMonitorMiddleware
 from .data.db import SessionLocal
 
-from .generic_agents.api.routes import llms, files_v2, agents, chat, conversations as conv_v2, llm_gateway, realtime, teams as agent_teams, contacts as email_contacts
+from .generic_agents.api.routes import llms, files_v2, agents, chat, conversations as conv_v2, llm_gateway, realtime, teams as agent_teams, contacts as email_contacts, audit as agent_audit
 
 from .platform_core.api.routes import profile
 from .platform_core.api.routes import clients, users, workspaces
@@ -125,6 +125,7 @@ api_router.include_router(chat.router)
 api_router.include_router(conv_v2.router)
 api_router.include_router(realtime.router)
 api_router.include_router(agent_teams.router)
+api_router.include_router(agent_audit.router)
 api_router.include_router(email_contacts.router)
 api_router.include_router(document_download_router)
 api_router.include_router(image_download_router)
