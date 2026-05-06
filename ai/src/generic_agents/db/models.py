@@ -70,6 +70,48 @@ class GenericAgentHistory(Base, TimestampMixin):
     message = Column(Text)  # Serialized message JSON
 
 
+class ScheduledAgentJob(Base, TimestampMixin):
+    """
+    A user-defined cron schedule that runs an agent on a recurring basis.
+    The runner picks each due job, sends `prompt_template` (with optional
+    {{variables}}) to the agent, and dispatches the result to `action_type`
+    on `action_target` (e.g. post into a Slack channel, append to a
+    conversation, send an email).
+    """
+    __tablename__ = "scheduled_agent_jobs"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    name = Column(String, nullable=False)
+    user_id = Column(String, index=True, nullable=False)
+    client_id = Column(String, index=True, nullable=True)
+
+    # Which agent to run (FK to agents.id, integer; left non-FK so deletes
+    # don't cascade silently in mixed-tenant data — we validate manually).
+    agent_id = Column(Integer, index=True, nullable=False)
+
+    # Cron expression (5 fields, e.g. "0 9 * * 1" = Mon 09:00). UTC.
+    cron_expression = Column(String, nullable=False)
+    timezone = Column(String, nullable=True, default="Europe/Paris")
+
+    # Prompt sent to the agent every run (variables expanded by runner).
+    prompt_template = Column(Text, nullable=False)
+
+    # Where the result lands.
+    action_type = Column(String, nullable=False, default="conversation")
+    # values: "conversation" | "email" | "slack" | "teams" | "webhook" | "noop"
+    action_target = Column(JSONB, nullable=True)
+    # e.g. {"conversation_id": "...", "to": "x@y.com", "channel": "#alerts", "url": "..."}
+
+    enabled = Column(Boolean, default=True, nullable=False)
+
+    # Bookkeeping
+    last_run_at = Column(DateTime, nullable=True)
+    next_run_at = Column(DateTime, nullable=True)
+    last_status = Column(String, nullable=True)        # success | error
+    last_error = Column(Text, nullable=True)
+    run_count = Column(Integer, nullable=False, default=0)
+
+
 class AgentActionLog(Base):
     """
     Audit trail row: one record per tool invocation made by an agent during

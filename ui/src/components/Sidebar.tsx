@@ -826,6 +826,17 @@ const Sidebar: React.FC = () => {
                             <span>{translatedText.agentTeams}</span>
                         </Link>}
 
+                        {/* Automations — accessible to every authenticated user */}
+                        <Link to="/automations" className={`sidebar-link ${isActive("/automations") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, "Automatisations")} onMouseLeave={handleTooltipLeave}>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
+                                 fill="none" className="nav-icon" stroke="currentColor" strokeWidth="1.5"
+                                 strokeLinecap="round" strokeLinejoin="round">
+                                <circle cx="12" cy="12" r="9" />
+                                <polyline points="12 7 12 12 15 14" />
+                            </svg>
+                            <span>Automatisations</span>
+                        </Link>
+
                         <Link to="/translate" className={`sidebar-link ${isActive("/translate") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.translator)} onMouseLeave={handleTooltipLeave}>
                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
                                  fill="none" className="nav-icon">

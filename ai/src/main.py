@@ -16,6 +16,10 @@ from .agents.govflow_langchain.api.router import router as govflow_langchain_rou
 from .agents.scrapper.api.routes.tenders import router as scrapper_router
 from .agents.scrapper.api.routes.chat import router as scrapper_chat_router
 from .agents.scrapper.scheduler import start_scheduler, stop_scheduler
+from .generic_agents.services.scheduler_service import (
+    start_scheduler as start_automations_scheduler,
+    shutdown_scheduler as stop_automations_scheduler,
+)
 from .routes.trial_scheduler import start_trial_scheduler, stop_trial_scheduler
 from .agents.smart_docs.api.routes.documents import router as documents_router
 from .agents.qa_automation.v1.api.routes.qa_routes import router as qa_router
@@ -27,7 +31,7 @@ from .agents.insurance_agent.api.routes.chat_routes import router as insurance_r
 from .clients.llm_middleware import LlmMonitorMiddleware
 from .data.db import SessionLocal
 
-from .generic_agents.api.routes import llms, files_v2, agents, chat, conversations as conv_v2, llm_gateway, realtime, teams as agent_teams, contacts as email_contacts, audit as agent_audit
+from .generic_agents.api.routes import llms, files_v2, agents, chat, conversations as conv_v2, llm_gateway, realtime, teams as agent_teams, contacts as email_contacts, audit as agent_audit, automations as automations_routes
 
 from .platform_core.api.routes import profile
 from .platform_core.api.routes import clients, users, workspaces
@@ -59,6 +63,10 @@ async def lifespan(app):
     """Start scheduler on app startup, stop on shutdown."""
     start_scheduler()
     start_trial_scheduler()
+    try:
+        start_automations_scheduler()
+    except Exception as e:
+        log.warning(f"Automations scheduler failed to start: {e}")
 
     # Check for embedding dimension mismatch
     try:
@@ -79,6 +87,10 @@ async def lifespan(app):
     yield
     stop_trial_scheduler()
     stop_scheduler()
+    try:
+        stop_automations_scheduler()
+    except Exception:
+        pass
 
 
 app = FastAPI(title="MindState AI FastAPI LLM Engine", lifespan=lifespan)
@@ -126,6 +138,7 @@ api_router.include_router(conv_v2.router)
 api_router.include_router(realtime.router)
 api_router.include_router(agent_teams.router)
 api_router.include_router(agent_audit.router)
+api_router.include_router(automations_routes.router)
 api_router.include_router(email_contacts.router)
 api_router.include_router(document_download_router)
 api_router.include_router(image_download_router)
