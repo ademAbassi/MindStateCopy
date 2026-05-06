@@ -112,6 +112,44 @@ class ScheduledAgentJob(Base, TimestampMixin):
     run_count = Column(Integer, nullable=False, default=0)
 
 
+class AutomationRecipe(Base, TimestampMixin):
+    """
+    Conditional rule evaluated after every tool call:
+        IF the agent calls `trigger_tool` AND its output matches `condition`
+        THEN dispatch `action` (email / Slack / append to conversation / …).
+
+    `condition_path`: dotted path into the JSON-parsed tool output, or
+                      `$text` to match against the raw string output.
+    `condition_operator`: eq | neq | gt | gte | lt | lte | contains | regex
+    `condition_value`: stringified comparison value (cast at evaluation time)
+    """
+    __tablename__ = "automation_recipes"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    name = Column(String, nullable=False)
+    user_id = Column(String, index=True, nullable=False)
+    client_id = Column(String, index=True, nullable=True)
+
+    trigger_tool = Column(String, index=True, nullable=False)
+
+    condition_path = Column(String, nullable=True)
+    condition_operator = Column(String, nullable=False, default="contains")
+    condition_value = Column(Text, nullable=True)
+
+    action_type = Column(String, nullable=False, default="noop")
+    action_target = Column(JSONB, nullable=True)
+    # Templated message body sent on fire; supports {{tool.path}} / {{value}}
+    action_template = Column(Text, nullable=True)
+
+    enabled = Column(Boolean, default=True, nullable=False)
+
+    # Bookkeeping
+    last_fired_at = Column(DateTime, nullable=True)
+    last_status = Column(String, nullable=True)        # success | error
+    last_error = Column(Text, nullable=True)
+    fire_count = Column(Integer, nullable=False, default=0)
+
+
 class AgentWebhook(Base, TimestampMixin):
     """
     A user-owned webhook URL that triggers an agent run when an external

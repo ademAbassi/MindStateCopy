@@ -870,6 +870,13 @@ async def stream_agent_response(
                     duration_ms=duration_ms,
                     error=None,
                 )
+
+                # ── Conditional recipes (vague C) — fire-and-forget ──
+                try:
+                    from .recipe_service import evaluate_recipes_for_tool
+                    evaluate_recipes_for_tool(user_id, tool_name, output_str)
+                except Exception as e:
+                    log.warning(f"[RECIPES] dispatch failed: {e}")
                 sources = []
                 if tool_name in ("tavily_search_results_json", "web_search", "tavily_search"):
                     # Extract URLs from web search results

@@ -119,3 +119,67 @@ export const rotateWebhookToken = async (id: number): Promise<AgentWebhook> => {
     const res = await apiClient.post(`/automations/webhooks/${id}/rotate-token`);
     return res.data;
 };
+
+/* ────────── Recipes ────────── */
+export type RecipeOperator = "eq" | "neq" | "gt" | "gte" | "lt" | "lte" | "contains" | "regex";
+
+export interface AutomationRecipe {
+    id: number;
+    name: string;
+    user_id: string;
+    client_id: string | null;
+    trigger_tool: string;
+    condition_path: string | null;
+    condition_operator: RecipeOperator;
+    condition_value: string | null;
+    action_type: ActionType;
+    action_target: Record<string, any> | null;
+    action_template: string | null;
+    enabled: boolean;
+    last_fired_at: string | null;
+    last_status: "success" | "error" | null;
+    last_error: string | null;
+    fire_count: number;
+    created_at: string | null;
+}
+
+export interface RecipeCreatePayload {
+    name: string;
+    trigger_tool: string;
+    condition_path?: string | null;
+    condition_operator: RecipeOperator;
+    condition_value?: string | null;
+    action_type: ActionType;
+    action_target?: Record<string, any> | null;
+    action_template?: string | null;
+    enabled?: boolean;
+}
+
+export type RecipeUpdatePayload = Partial<RecipeCreatePayload>;
+
+export const listRecipes = async (): Promise<AutomationRecipe[]> => {
+    const res = await apiClient.get("/automations/recipes");
+    return res.data.items || [];
+};
+
+export const createRecipe = async (data: RecipeCreatePayload): Promise<AutomationRecipe> => {
+    const res = await apiClient.post("/automations/recipes", data);
+    return res.data;
+};
+
+export const updateRecipe = async (id: number, data: RecipeUpdatePayload): Promise<AutomationRecipe> => {
+    const res = await apiClient.patch(`/automations/recipes/${id}`, data);
+    return res.data;
+};
+
+export const deleteRecipe = async (id: number): Promise<void> => {
+    await apiClient.delete(`/automations/recipes/${id}`);
+};
+
+export const testRecipe = async (
+    id: number,
+    toolOutput: string,
+): Promise<{ matched: boolean; resolved_value: any; rendered_body: string | null }> => {
+    const res = await apiClient.post(`/automations/recipes/${id}/test`, { tool_output: toolOutput });
+    return res.data;
+};

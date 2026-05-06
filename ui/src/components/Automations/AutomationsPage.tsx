@@ -29,8 +29,15 @@ import {
     updateWebhook,
     deleteWebhook,
     rotateWebhookToken,
+    listRecipes,
+    createRecipe,
+    updateRecipe,
+    deleteRecipe,
+    testRecipe,
     type ScheduledAgentJob,
     type AgentWebhook,
+    type AutomationRecipe,
+    type RecipeOperator,
     type ActionType,
 } from "../../api/automations";
 import { getAgentsByUser } from "../../api/agents";
@@ -75,13 +82,13 @@ const AutomationsPage: React.FC = () => {
             <div style={{ display: "flex", gap: 4, borderBottom: "1px solid #E2E8F0", marginBottom: 20 }}>
                 <TabBtn active={tab === "schedules"} onClick={() => setTab("schedules")} icon={CalendarIcon} label="Planifications" />
                 <TabBtn active={tab === "webhooks"} onClick={() => setTab("webhooks")} icon={Webhook} label="Webhooks" />
-                <TabBtn active={tab === "recipes"} onClick={() => setTab("recipes")} icon={GitBranch} label="Règles" badge="bientôt" />
+                <TabBtn active={tab === "recipes"} onClick={() => setTab("recipes")} icon={GitBranch} label="Règles" />
                 <TabBtn active={tab === "workflows"} onClick={() => setTab("workflows")} icon={Workflow} label="Workflows" badge="bientôt" />
             </div>
 
             {tab === "schedules" && <SchedulesTab />}
             {tab === "webhooks" && <WebhooksTab />}
-            {tab === "recipes" && <ComingSoonTab title="Règles d'automatisation" description="« Si tool risk_score > 70 alors envoyer email à risk@x.com ». Conditions sur la sortie d'un tool, action conditionnelle." />}
+            {tab === "recipes" && <RecipesTab />}
             {tab === "workflows" && <ComingSoonTab title="Workflows visuels" description="Builder visuel multi-étapes avec nœuds Agent, Condition, Délai, Webhook. Comme n8n / Make, mais avec vos agents IA en first-class." />}
         </div>
     );
@@ -762,6 +769,376 @@ const WebhookModal: React.FC<{
                         Si défini, le système externe doit envoyer un header <code style={cronCode}>X-Signature: sha256=&lt;hmac-hex&gt;</code> calculé sur le body brut avec ce secret.
                     </small>
                 </Field>
+
+                <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", marginTop: 14 }}>
+                    <button onClick={onClose} style={secondaryBtn} disabled={saving}>
+                        Annuler
+                    </button>
+                    <button onClick={handleSave} style={primaryBtn} disabled={saving}>
+                        {saving ? <Loader2 size={14} className="spin" /> : <Plus size={14} />}
+                        {initial ? "Enregistrer" : "Créer"}
+                    </button>
+                </div>
+            </div>
+        </div>
+    );
+};
+
+/* ─── Recipes tab ──────────────────────────────────────────── */
+const OPERATOR_LABELS: Record<RecipeOperator, string> = {
+    eq: "égal à (=)",
+    neq: "différent de (≠)",
+    gt: "supérieur à (>)",
+    gte: "supérieur ou égal (≥)",
+    lt: "inférieur à (<)",
+    lte: "inférieur ou égal (≤)",
+    contains: "contient (texte)",
+    regex: "regex match",
+};
+
+const RecipesTab: React.FC = () => {
+    const [items, setItems] = useState<AutomationRecipe[]>([]);
+    const [loading, setLoading] = useState(false);
+    const [showModal, setShowModal] = useState(false);
+    const [editing, setEditing] = useState<AutomationRecipe | null>(null);
+
+    const refresh = async () => {
+        setLoading(true);
+        try {
+            setItems(await listRecipes());
+        } catch (e: any) {
+            toast.error(e?.response?.data?.detail || "Failed to load");
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        refresh();
+    }, []);
+
+    const handleToggle = async (r: AutomationRecipe) => {
+        try {
+            const updated = await updateRecipe(r.id, { enabled: !r.enabled });
+            setItems((prev) => prev.map((x) => (x.id === updated.id ? updated : x)));
+        } catch (e: any) {
+            toast.error(e?.response?.data?.detail || "Failed");
+        }
+    };
+
+    const handleDelete = async (r: AutomationRecipe) => {
+        if (!confirm(`Supprimer la règle "${r.name}" ?`)) return;
+        try {
+            await deleteRecipe(r.id);
+            setItems((prev) => prev.filter((x) => x.id !== r.id));
+        } catch (e: any) {
+            toast.error(e?.response?.data?.detail || "Delete failed");
+        }
+    };
+
+    return (
+        <div>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
+                <p style={{ margin: 0, color: "#64748B", fontSize: 13 }}>
+                    {items.length} règle{items.length > 1 ? "s" : ""}
+                    <span style={{ marginLeft: 12, fontSize: 11, color: "#94A3B8" }}>
+                        Évaluées après chaque appel d'outil dans le chat. Variables : <code style={cronCode}>{"{{tool.path}}"}</code> · <code style={cronCode}>{"{{value}}"}</code>
+                    </span>
+                </p>
+                <button onClick={() => { setEditing(null); setShowModal(true); }} style={primaryBtn}>
+                    <Plus size={14} /> Nouvelle règle
+                </button>
+            </div>
+
+            {loading ? (
+                <div style={{ display: "flex", justifyContent: "center", padding: 40 }}>
+                    <Loader2 size={22} className="spin" style={{ color: "var(--brand-primary, #C43A92)" }} />
+                </div>
+            ) : items.length === 0 ? (
+                <div
+                    style={{
+                        background: "white",
+                        border: "1px dashed #CBD5E1",
+                        borderRadius: 12,
+                        padding: 40,
+                        textAlign: "center",
+                        color: "#64748B",
+                    }}
+                >
+                    <GitBranch size={32} style={{ opacity: 0.4, marginBottom: 8 }} />
+                    <p style={{ margin: 0, fontSize: 13 }}>Aucune règle.</p>
+                    <p style={{ margin: "4px 0 0", fontSize: 12 }}>
+                        « Si l'agent appelle <code style={cronCode}>generate_image</code> alors me notifier sur Slack »…
+                    </p>
+                </div>
+            ) : (
+                <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                    {items.map((r) => (
+                        <RecipeRow
+                            key={r.id}
+                            recipe={r}
+                            onToggle={() => handleToggle(r)}
+                            onEdit={() => { setEditing(r); setShowModal(true); }}
+                            onDelete={() => handleDelete(r)}
+                        />
+                    ))}
+                </div>
+            )}
+
+            {showModal && (
+                <RecipeModal
+                    onClose={() => setShowModal(false)}
+                    initial={editing}
+                    onSaved={(saved) => {
+                        if (editing) {
+                            setItems((prev) => prev.map((x) => (x.id === saved.id ? saved : x)));
+                        } else {
+                            setItems((prev) => [saved, ...prev]);
+                        }
+                        setShowModal(false);
+                    }}
+                />
+            )}
+        </div>
+    );
+};
+
+const RecipeRow: React.FC<{
+    recipe: AutomationRecipe;
+    onToggle: () => void;
+    onEdit: () => void;
+    onDelete: () => void;
+}> = ({ recipe, onToggle, onEdit, onDelete }) => {
+    const conditionText = recipe.condition_path === "$text" || !recipe.condition_path
+        ? `sortie ${OPERATOR_LABELS[recipe.condition_operator]} "${recipe.condition_value || ""}"`
+        : `${recipe.condition_path} ${OPERATOR_LABELS[recipe.condition_operator]} "${recipe.condition_value || ""}"`;
+
+    return (
+        <div
+            style={{
+                background: "white",
+                border: "1px solid #E2E8F0",
+                borderRadius: 12,
+                padding: 14,
+                display: "grid",
+                gridTemplateColumns: "1fr auto",
+                gap: 12,
+                alignItems: "center",
+            }}
+        >
+            <div>
+                <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 6 }}>
+                    <span style={{ fontSize: 14, fontWeight: 700, color: "#0F172A" }}>{recipe.name}</span>
+                    {recipe.last_status === "success" && (
+                        <span style={badgeOk}>
+                            <CheckCircle2 size={11} /> dernier OK
+                        </span>
+                    )}
+                    {recipe.last_status === "error" && (
+                        <span style={badgeKo}>
+                            <AlertCircle size={11} /> dernier KO
+                        </span>
+                    )}
+                    {!recipe.enabled && <span style={badgeOff}>désactivé</span>}
+                </div>
+                <div style={{ fontSize: 12, color: "#475569", lineHeight: 1.6 }}>
+                    <strong>SI</strong> tool <code style={cronCode}>{recipe.trigger_tool}</code>{" "}
+                    et <span style={{ color: "#0F172A" }}>{conditionText}</span>{" "}
+                    <strong>ALORS</strong> {ACTION_LABELS[recipe.action_type] || recipe.action_type}
+                </div>
+                <div style={{ display: "flex", gap: 14, fontSize: 11, color: "#94A3B8", marginTop: 4 }}>
+                    {recipe.last_fired_at && (
+                        <span>
+                            <Clock size={11} style={{ verticalAlign: "middle" }} /> dernier déclenchement : {new Date(recipe.last_fired_at).toLocaleString()}
+                        </span>
+                    )}
+                    <span>· déclenchements : {recipe.fire_count}</span>
+                </div>
+            </div>
+            <div style={{ display: "flex", gap: 6 }}>
+                <button onClick={onToggle} title={recipe.enabled ? "Désactiver" : "Activer"} style={iconBtn}>
+                    <span style={{ fontSize: 11, fontWeight: 600 }}>{recipe.enabled ? "ON" : "OFF"}</span>
+                </button>
+                <button onClick={onEdit} title="Éditer" style={iconBtn}>
+                    <Edit size={14} />
+                </button>
+                <button onClick={onDelete} title="Supprimer" style={{ ...iconBtn, color: "#DC2626", borderColor: "#FCA5A5" }}>
+                    <Trash2 size={14} />
+                </button>
+            </div>
+        </div>
+    );
+};
+
+const COMMON_TOOLS = [
+    "generate_document",
+    "generate_image",
+    "send_email",
+    "web_search",
+    "tavily_search_results_json",
+    "slack_tool",
+    "teams_tool",
+];
+
+const RecipeModal: React.FC<{
+    onClose: () => void;
+    initial: AutomationRecipe | null;
+    onSaved: (r: AutomationRecipe) => void;
+}> = ({ onClose, initial, onSaved }) => {
+    const [name, setName] = useState(initial?.name || "");
+    const [tool, setTool] = useState(initial?.trigger_tool || COMMON_TOOLS[0]);
+    const [path, setPath] = useState(initial?.condition_path || "$text");
+    const [operator, setOperator] = useState<RecipeOperator>(initial?.condition_operator || "contains");
+    const [value, setValue] = useState(initial?.condition_value || "");
+    const [actionType, setActionType] = useState<ActionType>(initial?.action_type || "noop");
+    const [actionTarget, setActionTarget] = useState<Record<string, any>>(initial?.action_target || {});
+    const [actionTemplate, setActionTemplate] = useState(initial?.action_template || "");
+    const [saving, setSaving] = useState(false);
+
+    const handleSave = async () => {
+        if (!name.trim() || !tool.trim()) {
+            toast.error("Champs requis manquants");
+            return;
+        }
+        setSaving(true);
+        try {
+            const payload = {
+                name: name.trim(),
+                trigger_tool: tool.trim(),
+                condition_path: path.trim() || null,
+                condition_operator: operator,
+                condition_value: value || null,
+                action_type: actionType,
+                action_target: actionTarget,
+                action_template: actionTemplate.trim() || null,
+            };
+            const saved = initial ? await updateRecipe(initial.id, payload) : await createRecipe(payload);
+            toast.success(initial ? "Règle mise à jour" : "Règle créée");
+            onSaved(saved);
+        } catch (e: any) {
+            toast.error(e?.response?.data?.detail || "Save failed");
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    return (
+        <div onClick={onClose} style={overlay}>
+            <div onClick={(e) => e.stopPropagation()} style={modal}>
+                <h3 style={{ margin: "0 0 14px", fontSize: 17, fontWeight: 700, color: "#0F172A" }}>
+                    {initial ? "Éditer la règle" : "Nouvelle règle"}
+                </h3>
+
+                <Field label="Nom">
+                    <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Ex : Alerter si risque > 70" style={inputStyle} />
+                </Field>
+
+                <div style={{ background: "#F8FAFC", border: "1px solid #E2E8F0", borderRadius: 10, padding: 12, marginBottom: 12 }}>
+                    <div style={{ fontSize: 11, fontWeight: 700, color: "#475569", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 8 }}>
+                        SI
+                    </div>
+                    <Field label="Outil déclencheur">
+                        <input
+                            value={tool}
+                            onChange={(e) => setTool(e.target.value)}
+                            list="recipe-tools"
+                            placeholder="generate_document"
+                            style={{ ...inputStyle, fontFamily: "monospace", fontSize: 12 }}
+                        />
+                        <datalist id="recipe-tools">
+                            {COMMON_TOOLS.map((t) => <option key={t} value={t} />)}
+                        </datalist>
+                    </Field>
+
+                    <div style={{ display: "grid", gridTemplateColumns: "1.5fr 1fr 1.5fr", gap: 8 }}>
+                        <Field label="Chemin (JSON ou $text)">
+                            <input
+                                value={path}
+                                onChange={(e) => setPath(e.target.value)}
+                                placeholder="$text ou data.score"
+                                style={{ ...inputStyle, fontFamily: "monospace", fontSize: 12 }}
+                            />
+                        </Field>
+                        <Field label="Opérateur">
+                            <select value={operator} onChange={(e) => setOperator(e.target.value as RecipeOperator)} style={inputStyle}>
+                                {(Object.keys(OPERATOR_LABELS) as RecipeOperator[]).map((op) => (
+                                    <option key={op} value={op}>{OPERATOR_LABELS[op]}</option>
+                                ))}
+                            </select>
+                        </Field>
+                        <Field label="Valeur">
+                            <input
+                                value={value}
+                                onChange={(e) => setValue(e.target.value)}
+                                placeholder={operator === "regex" ? "regex pattern" : operator === "contains" ? "texte à chercher" : "70"}
+                                style={inputStyle}
+                            />
+                        </Field>
+                    </div>
+                </div>
+
+                <div style={{ background: "#F8FAFC", border: "1px solid #E2E8F0", borderRadius: 10, padding: 12, marginBottom: 12 }}>
+                    <div style={{ fontSize: 11, fontWeight: 700, color: "#475569", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 8 }}>
+                        ALORS
+                    </div>
+                    <Field label="Action">
+                        <select
+                            value={actionType}
+                            onChange={(e) => setActionType(e.target.value as ActionType)}
+                            style={{ ...inputStyle, marginBottom: 6 }}
+                        >
+                            {(Object.keys(ACTION_LABELS) as ActionType[]).map((k) => (
+                                <option key={k} value={k}>{ACTION_LABELS[k]}</option>
+                            ))}
+                        </select>
+
+                        {actionType === "conversation" && (
+                            <input
+                                value={actionTarget.conversation_id || ""}
+                                onChange={(e) => setActionTarget({ ...actionTarget, conversation_id: e.target.value })}
+                                placeholder="ID de la conversation (UUID)"
+                                style={{ ...inputStyle, fontFamily: "monospace", fontSize: 12 }}
+                            />
+                        )}
+                        {actionType === "email" && (
+                            <>
+                                <input
+                                    value={actionTarget.to || ""}
+                                    onChange={(e) => setActionTarget({ ...actionTarget, to: e.target.value })}
+                                    placeholder="email@exemple.com"
+                                    style={{ ...inputStyle, marginBottom: 6 }}
+                                />
+                                <input
+                                    value={actionTarget.subject || ""}
+                                    onChange={(e) => setActionTarget({ ...actionTarget, subject: e.target.value })}
+                                    placeholder="Sujet (optionnel)"
+                                    style={inputStyle}
+                                />
+                            </>
+                        )}
+                        {actionType === "slack" && (
+                            <input
+                                value={actionTarget.channel || ""}
+                                onChange={(e) => setActionTarget({ ...actionTarget, channel: e.target.value })}
+                                placeholder="#nom-du-canal"
+                                style={inputStyle}
+                            />
+                        )}
+                    </Field>
+
+                    <Field label="Message (optionnel — défaut : la sortie brute)">
+                        <textarea
+                            value={actionTemplate}
+                            onChange={(e) => setActionTemplate(e.target.value)}
+                            rows={3}
+                            placeholder={"Ex : Alerte ! Risque détecté : {{value}}\n\nDétail :\n{{tool.$text}}"}
+                            style={{ ...inputStyle, fontFamily: "inherit" }}
+                        />
+                        <small style={{ color: "#64748B", fontSize: 11 }}>
+                            <code style={cronCode}>{"{{value}}"}</code> = valeur testée · <code style={cronCode}>{"{{tool.$text}}"}</code> = sortie brute · <code style={cronCode}>{"{{tool.path}}"}</code> = champ JSON
+                        </small>
+                    </Field>
+                </div>
 
                 <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", marginTop: 14 }}>
                     <button onClick={onClose} style={secondaryBtn} disabled={saving}>

@@ -18,7 +18,7 @@ from pydantic import BaseModel, Field, validator
 from sqlalchemy.orm import Session
 
 from ai.src.data.db import get_db
-from ai.src.generic_agents.db.models import AgentWebhook, ScheduledAgentJob
+from ai.src.generic_agents.db.models import AgentWebhook, AutomationRecipe, ScheduledAgentJob
 from ai.src.platform_core.db.models import Agent
 from ...services.scheduler_service import attach, detach, reattach, run_now
 from ...services.webhook_service import run_webhook_in_background, verify_signature
@@ -378,3 +378,154 @@ async def trigger_webhook(token: str, request: Request, db: Session = Depends(ge
     headers = {k: v for k, v in request.headers.items()}
     run_webhook_in_background(row.id, payload, headers)
     return {"queued": True, "webhook_id": row.id}
+
+
+# ════════════════════════════════════════════════════════════════════
+#  Conditional recipes — IF tool output matches THEN action
+# ════════════════════════════════════════════════════════════════════
+_RECIPE_OPS = {"eq", "neq", "gt", "gte", "lt", "lte", "contains", "regex"}
+
+
+class RecipeCreate(BaseModel):
+    name: str = Field(..., min_length=1, max_length=200)
+    trigger_tool: str = Field(..., min_length=1, max_length=120)
+    condition_path: Optional[str] = None
+    condition_operator: str = "contains"
+    condition_value: Optional[str] = None
+    action_type: str = Field("noop", pattern="^(conversation|email|slack|teams|webhook|noop)$")
+    action_target: Optional[dict] = None
+    action_template: Optional[str] = None
+    enabled: bool = True
+
+    @validator("condition_operator")
+    def _validate_op(cls, v):
+        if v not in _RECIPE_OPS:
+            raise ValueError(f"Invalid operator. Allowed: {sorted(_RECIPE_OPS)}")
+        return v
+
+
+class RecipeUpdate(BaseModel):
+    name: Optional[str] = None
+    trigger_tool: Optional[str] = None
+    condition_path: Optional[str] = None
+    condition_operator: Optional[str] = None
+    condition_value: Optional[str] = None
+    action_type: Optional[str] = None
+    action_target: Optional[dict] = None
+    action_template: Optional[str] = None
+    enabled: Optional[bool] = None
+
+    @validator("condition_operator")
+    def _validate_op(cls, v):
+        if v is None:
+            return v
+        if v not in _RECIPE_OPS:
+            raise ValueError(f"Invalid operator. Allowed: {sorted(_RECIPE_OPS)}")
+        return v
+
+
+def _serialize_recipe(row: AutomationRecipe) -> dict:
+    return {
+        "id": row.id,
+        "name": row.name,
+        "user_id": row.user_id,
+        "client_id": row.client_id,
+        "trigger_tool": row.trigger_tool,
+        "condition_path": row.condition_path,
+        "condition_operator": row.condition_operator,
+        "condition_value": row.condition_value,
+        "action_type": row.action_type,
+        "action_target": row.action_target,
+        "action_template": row.action_template,
+        "enabled": row.enabled,
+        "last_fired_at": row.last_fired_at.isoformat() if row.last_fired_at else None,
+        "last_status": row.last_status,
+        "last_error": row.last_error,
+        "fire_count": row.fire_count,
+        "created_at": row.created_at.isoformat() if row.created_at else None,
+    }
+
+
+@router.get("/recipes")
+def list_recipes(request: Request, db: Session = Depends(get_db)):
+    user_id = _current_user_id(request)
+    rows = (
+        db.query(AutomationRecipe)
+          .filter(AutomationRecipe.user_id == user_id)
+          .order_by(AutomationRecipe.created_at.desc())
+          .all()
+    )
+    return {"items": [_serialize_recipe(r) for r in rows]}
+
+
+@router.post("/recipes")
+def create_recipe(payload: RecipeCreate, request: Request, db: Session = Depends(get_db)):
+    user_id = _current_user_id(request)
+    row = AutomationRecipe(
+        name=payload.name,
+        user_id=user_id,
+        trigger_tool=payload.trigger_tool,
+        condition_path=payload.condition_path,
+        condition_operator=payload.condition_operator,
+        condition_value=payload.condition_value,
+        action_type=payload.action_type,
+        action_target=payload.action_target,
+        action_template=payload.action_template,
+        enabled=payload.enabled,
+    )
+    db.add(row)
+    db.commit()
+    db.refresh(row)
+    return _serialize_recipe(row)
+
+
+@router.patch("/recipes/{recipe_id}")
+def update_recipe(recipe_id: int, payload: RecipeUpdate, request: Request, db: Session = Depends(get_db)):
+    user_id = _current_user_id(request)
+    row = db.get(AutomationRecipe, recipe_id)
+    if not row or row.user_id != user_id:
+        raise HTTPException(404, "Recipe not found")
+    data = payload.dict(exclude_unset=True)
+    for k, v in data.items():
+        setattr(row, k, v)
+    db.commit()
+    db.refresh(row)
+    return _serialize_recipe(row)
+
+
+@router.delete("/recipes/{recipe_id}")
+def delete_recipe(recipe_id: int, request: Request, db: Session = Depends(get_db)):
+    user_id = _current_user_id(request)
+    row = db.get(AutomationRecipe, recipe_id)
+    if not row or row.user_id != user_id:
+        raise HTTPException(404, "Recipe not found")
+    db.delete(row)
+    db.commit()
+    return {"deleted": True}
+
+
+@router.post("/recipes/{recipe_id}/test")
+def test_recipe(
+    recipe_id: int,
+    body: dict,
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    """Run the matcher on a hypothetical tool_output without dispatching."""
+    user_id = _current_user_id(request)
+    row = db.get(AutomationRecipe, recipe_id)
+    if not row or row.user_id != user_id:
+        raise HTTPException(404, "Recipe not found")
+
+    sample = body.get("tool_output") or ""
+    from ...services.recipe_service import _resolve_path, _try_parse_json, evaluate, render_action_body
+
+    parsed = _try_parse_json(sample)
+    lhs = _resolve_path(parsed, row.condition_path, sample)
+    matched = evaluate(row.condition_operator, lhs, row.condition_value)
+    rendered = render_action_body(row.action_template, parsed, sample, lhs) if matched else None
+    return {
+        "matched": matched,
+        "resolved_value": lhs if not isinstance(lhs, (dict, list)) else "[complex]",
+        "rendered_body": rendered,
+    }
