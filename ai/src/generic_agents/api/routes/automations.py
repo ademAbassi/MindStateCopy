@@ -18,7 +18,13 @@ from pydantic import BaseModel, Field, validator
 from sqlalchemy.orm import Session
 
 from ai.src.data.db import get_db
-from ai.src.generic_agents.db.models import AgentWebhook, AutomationRecipe, ScheduledAgentJob
+from ai.src.generic_agents.db.models import (
+    AgentWebhook,
+    AutomationRecipe,
+    AutomationWorkflow,
+    AutomationWorkflowRun,
+    ScheduledAgentJob,
+)
 from ai.src.platform_core.db.models import Agent
 from ...services.scheduler_service import attach, detach, reattach, run_now
 from ...services.webhook_service import run_webhook_in_background, verify_signature
@@ -528,4 +534,139 @@ def test_recipe(
         "matched": matched,
         "resolved_value": lhs if not isinstance(lhs, (dict, list)) else "[complex]",
         "rendered_body": rendered,
+    }
+
+
+# ════════════════════════════════════════════════════════════════════
+#  Visual workflows (vague D, v0.1)
+# ════════════════════════════════════════════════════════════════════
+class WorkflowCreate(BaseModel):
+    name: str = Field(..., min_length=1, max_length=200)
+    description: Optional[str] = None
+    definition: dict = Field(default_factory=dict)
+    enabled: bool = True
+
+
+class WorkflowUpdate(BaseModel):
+    name: Optional[str] = None
+    description: Optional[str] = None
+    definition: Optional[dict] = None
+    enabled: Optional[bool] = None
+
+
+def _serialize_workflow(row: AutomationWorkflow) -> dict:
+    return {
+        "id": row.id,
+        "name": row.name,
+        "description": row.description,
+        "user_id": row.user_id,
+        "client_id": row.client_id,
+        "definition": row.definition or {"nodes": [], "edges": []},
+        "enabled": row.enabled,
+        "last_run_at": row.last_run_at.isoformat() if row.last_run_at else None,
+        "last_status": row.last_status,
+        "last_error": row.last_error,
+        "run_count": row.run_count,
+        "created_at": row.created_at.isoformat() if row.created_at else None,
+    }
+
+
+@router.get("/workflows")
+def list_workflows(request: Request, db: Session = Depends(get_db)):
+    user_id = _current_user_id(request)
+    rows = (
+        db.query(AutomationWorkflow)
+          .filter(AutomationWorkflow.user_id == user_id)
+          .order_by(AutomationWorkflow.created_at.desc())
+          .all()
+    )
+    return {"items": [_serialize_workflow(r) for r in rows]}
+
+
+@router.get("/workflows/{workflow_id}")
+def get_workflow(workflow_id: int, request: Request, db: Session = Depends(get_db)):
+    user_id = _current_user_id(request)
+    row = db.get(AutomationWorkflow, workflow_id)
+    if not row or row.user_id != user_id:
+        raise HTTPException(404, "Workflow not found")
+    return _serialize_workflow(row)
+
+
+@router.post("/workflows")
+def create_workflow(payload: WorkflowCreate, request: Request, db: Session = Depends(get_db)):
+    user_id = _current_user_id(request)
+    row = AutomationWorkflow(
+        name=payload.name,
+        description=payload.description,
+        user_id=user_id,
+        definition=payload.definition or {"nodes": [], "edges": []},
+        enabled=payload.enabled,
+    )
+    db.add(row)
+    db.commit()
+    db.refresh(row)
+    return _serialize_workflow(row)
+
+
+@router.patch("/workflows/{workflow_id}")
+def update_workflow(workflow_id: int, payload: WorkflowUpdate, request: Request, db: Session = Depends(get_db)):
+    user_id = _current_user_id(request)
+    row = db.get(AutomationWorkflow, workflow_id)
+    if not row or row.user_id != user_id:
+        raise HTTPException(404, "Workflow not found")
+    data = payload.dict(exclude_unset=True)
+    for k, v in data.items():
+        setattr(row, k, v)
+    db.commit()
+    db.refresh(row)
+    return _serialize_workflow(row)
+
+
+@router.delete("/workflows/{workflow_id}")
+def delete_workflow(workflow_id: int, request: Request, db: Session = Depends(get_db)):
+    user_id = _current_user_id(request)
+    row = db.get(AutomationWorkflow, workflow_id)
+    if not row or row.user_id != user_id:
+        raise HTTPException(404, "Workflow not found")
+    db.delete(row)
+    db.commit()
+    return {"deleted": True}
+
+
+@router.post("/workflows/{workflow_id}/run")
+def run_workflow(workflow_id: int, request: Request, db: Session = Depends(get_db)):
+    user_id = _current_user_id(request)
+    row = db.get(AutomationWorkflow, workflow_id)
+    if not row or row.user_id != user_id:
+        raise HTTPException(404, "Workflow not found")
+    from ...services.workflow_service import run_workflow_in_background
+    run_workflow_in_background(row.id)
+    return {"queued": True}
+
+
+@router.get("/workflows/{workflow_id}/runs")
+def list_workflow_runs(workflow_id: int, request: Request, db: Session = Depends(get_db)):
+    user_id = _current_user_id(request)
+    row = db.get(AutomationWorkflow, workflow_id)
+    if not row or row.user_id != user_id:
+        raise HTTPException(404, "Workflow not found")
+    runs = (
+        db.query(AutomationWorkflowRun)
+          .filter(AutomationWorkflowRun.workflow_id == workflow_id)
+          .order_by(AutomationWorkflowRun.started_at.desc())
+          .limit(25)
+          .all()
+    )
+    return {
+        "items": [
+            {
+                "id": r.id,
+                "started_at": r.started_at.isoformat() if r.started_at else None,
+                "finished_at": r.finished_at.isoformat() if r.finished_at else None,
+                "status": r.status,
+                "trace": r.trace,
+                "error": r.error,
+            }
+            for r in runs
+        ]
     }

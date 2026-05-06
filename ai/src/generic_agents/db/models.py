@@ -112,6 +112,52 @@ class ScheduledAgentJob(Base, TimestampMixin):
     run_count = Column(Integer, nullable=False, default=0)
 
 
+class AutomationWorkflow(Base, TimestampMixin):
+    """
+    Visual multi-step automation. The graph is stored as a node-link
+    structure in `definition` (JSONB) — same shape React Flow uses on
+    the frontend, so save/load is a straight round-trip.
+
+    Execution is sequential for v0.1: the engine starts at the unique
+    Trigger node, follows outgoing edges depth-first, and carries a
+    shared context dict between nodes (so an Agent's output can be
+    referenced by a downstream Condition or another Agent).
+    """
+    __tablename__ = "automation_workflows"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    name = Column(String, nullable=False)
+    description = Column(Text, nullable=True)
+    user_id = Column(String, index=True, nullable=False)
+    client_id = Column(String, index=True, nullable=True)
+
+    definition = Column(JSONB, nullable=False, default=dict)   # {nodes: [...], edges: [...]}
+    enabled = Column(Boolean, default=True, nullable=False)
+
+    last_run_at = Column(DateTime, nullable=True)
+    last_status = Column(String, nullable=True)        # success | error
+    last_error = Column(Text, nullable=True)
+    run_count = Column(Integer, nullable=False, default=0)
+
+
+class AutomationWorkflowRun(Base):
+    """Per-execution log row. Lets the user inspect what happened on each run."""
+    __tablename__ = "automation_workflow_runs"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    workflow_id = Column(
+        Integer,
+        ForeignKey("automation_workflows.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    started_at = Column(DateTime, default=datetime.utcnow, index=True)
+    finished_at = Column(DateTime, nullable=True)
+    status = Column(String, nullable=False, default="running")   # running|success|error
+    trace = Column(JSONB, nullable=True)                         # list of {node_id, label, status, output, ms}
+    error = Column(Text, nullable=True)
+
+
 class AutomationRecipe(Base, TimestampMixin):
     """
     Conditional rule evaluated after every tool call:

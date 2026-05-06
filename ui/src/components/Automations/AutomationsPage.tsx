@@ -43,6 +43,7 @@ import {
 import { getAgentsByUser } from "../../api/agents";
 import { useKeycloakUser } from "../../auth/KeycloakProvider";
 import type { AgentConfig } from "../../types";
+import CustomSelect from "./CustomSelect";
 
 type Tab = "schedules" | "webhooks" | "recipes" | "workflows";
 
@@ -683,14 +684,12 @@ const WebhookModal: React.FC<{
                 </Field>
 
                 <Field label="Agent à exécuter">
-                    <select value={agentId ?? ""} onChange={(e) => setAgentId(Number(e.target.value))} style={inputStyle}>
-                        <option value="">— sélectionnez —</option>
-                        {agents.map((a: any) => (
-                            <option key={a.id} value={a.id}>
-                                {a.name}
-                            </option>
-                        ))}
-                    </select>
+                    <CustomSelect
+                        value={agentId ? String(agentId) : ""}
+                        options={agents.map((a: any) => ({ value: String(a.id), label: a.name }))}
+                        onChange={(v) => setAgentId(v ? Number(v) : null)}
+                        placeholder="— sélectionnez —"
+                    />
                     {agents.length === 0 && (
                         <small style={{ color: "#DC2626", fontSize: 11 }}>
                             Aucun agent custom. Créez-en un d'abord dans "Agents".
@@ -712,13 +711,13 @@ const WebhookModal: React.FC<{
                 </Field>
 
                 <Field label="Action sur le résultat">
-                    <select value={actionType} onChange={(e) => setActionType(e.target.value as ActionType)} style={{ ...inputStyle, marginBottom: 6 }}>
-                        {(Object.keys(ACTION_LABELS) as ActionType[]).map((k) => (
-                            <option key={k} value={k}>
-                                {ACTION_LABELS[k]}
-                            </option>
-                        ))}
-                    </select>
+                    <div style={{ marginBottom: 6 }}>
+                        <CustomSelect
+                            value={actionType}
+                            options={(Object.keys(ACTION_LABELS) as ActionType[]).map((k) => ({ value: k, label: ACTION_LABELS[k] }))}
+                            onChange={(v) => setActionType(v as ActionType)}
+                        />
+                    </div>
                     {actionType === "conversation" && (
                         <input
                             value={actionTarget.conversation_id || ""}
@@ -1060,11 +1059,11 @@ const RecipeModal: React.FC<{
                             />
                         </Field>
                         <Field label="Opérateur">
-                            <select value={operator} onChange={(e) => setOperator(e.target.value as RecipeOperator)} style={inputStyle}>
-                                {(Object.keys(OPERATOR_LABELS) as RecipeOperator[]).map((op) => (
-                                    <option key={op} value={op}>{OPERATOR_LABELS[op]}</option>
-                                ))}
-                            </select>
+                            <CustomSelect
+                                value={operator}
+                                options={(Object.keys(OPERATOR_LABELS) as RecipeOperator[]).map((op) => ({ value: op, label: OPERATOR_LABELS[op] }))}
+                                onChange={(v) => setOperator(v as RecipeOperator)}
+                            />
                         </Field>
                         <Field label="Valeur">
                             <input
@@ -1082,15 +1081,13 @@ const RecipeModal: React.FC<{
                         ALORS
                     </div>
                     <Field label="Action">
-                        <select
-                            value={actionType}
-                            onChange={(e) => setActionType(e.target.value as ActionType)}
-                            style={{ ...inputStyle, marginBottom: 6 }}
-                        >
-                            {(Object.keys(ACTION_LABELS) as ActionType[]).map((k) => (
-                                <option key={k} value={k}>{ACTION_LABELS[k]}</option>
-                            ))}
-                        </select>
+                        <div style={{ marginBottom: 6 }}>
+                            <CustomSelect
+                                value={actionType}
+                                options={(Object.keys(ACTION_LABELS) as ActionType[]).map((k) => ({ value: k, label: ACTION_LABELS[k] }))}
+                                onChange={(v) => setActionType(v as ActionType)}
+                            />
+                        </div>
 
                         {actionType === "conversation" && (
                             <input
@@ -1208,18 +1205,12 @@ const ScheduleModal: React.FC<{
                 </Field>
 
                 <Field label="Agent à exécuter">
-                    <select
-                        value={agentId ?? ""}
-                        onChange={(e) => setAgentId(Number(e.target.value))}
-                        style={inputStyle}
-                    >
-                        <option value="">— sélectionnez —</option>
-                        {agents.map((a: any) => (
-                            <option key={a.id} value={a.id}>
-                                {a.name}
-                            </option>
-                        ))}
-                    </select>
+                    <CustomSelect
+                        value={agentId ? String(agentId) : ""}
+                        options={agents.map((a: any) => ({ value: String(a.id), label: a.name }))}
+                        onChange={(v) => setAgentId(v ? Number(v) : null)}
+                        placeholder="— sélectionnez —"
+                    />
                     {agents.length === 0 && (
                         <small style={{ color: "#DC2626", fontSize: 11 }}>
                             Aucun agent custom. Créez-en un d'abord dans "Agents".
@@ -1228,18 +1219,14 @@ const ScheduleModal: React.FC<{
                 </Field>
 
                 <Field label="Fréquence">
-                    <select
-                        value={CRON_PRESETS.find((p) => p.value === cron)?.value || ""}
-                        onChange={(e) => setCron(e.target.value || cron)}
-                        style={{ ...inputStyle, marginBottom: 6 }}
-                    >
-                        <option value="">— Custom (cron ci-dessous) —</option>
-                        {CRON_PRESETS.map((p) => (
-                            <option key={p.value} value={p.value}>
-                                {p.label}
-                            </option>
-                        ))}
-                    </select>
+                    <div style={{ marginBottom: 6 }}>
+                        <CustomSelect
+                            value={CRON_PRESETS.find((p) => p.value === cron)?.value || ""}
+                            options={CRON_PRESETS.map((p) => ({ value: p.value, label: p.label }))}
+                            onChange={(v) => setCron(v || cron)}
+                            placeholder="— Custom (cron ci-dessous) —"
+                        />
+                    </div>
                     <input
                         value={cron}
                         onChange={(e) => setCron(e.target.value)}
@@ -1262,17 +1249,13 @@ const ScheduleModal: React.FC<{
                 </Field>
 
                 <Field label="Action sur le résultat">
-                    <select
-                        value={actionType}
-                        onChange={(e) => setActionType(e.target.value as ActionType)}
-                        style={{ ...inputStyle, marginBottom: 6 }}
-                    >
-                        {(Object.keys(ACTION_LABELS) as ActionType[]).map((k) => (
-                            <option key={k} value={k}>
-                                {ACTION_LABELS[k]}
-                            </option>
-                        ))}
-                    </select>
+                    <div style={{ marginBottom: 6 }}>
+                        <CustomSelect
+                            value={actionType}
+                            options={(Object.keys(ACTION_LABELS) as ActionType[]).map((k) => ({ value: k, label: ACTION_LABELS[k] }))}
+                            onChange={(v) => setActionType(v as ActionType)}
+                        />
+                    </div>
 
                     {actionType === "conversation" && (
                         <input

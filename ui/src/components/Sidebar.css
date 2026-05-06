@@ -1113,8 +1113,9 @@ html {
    CONVERSATION PANEL (inside sidebar on /convers)
    ================================================ */
 .sidebar.sidebar--conversations {
-    width: 320px;
-    min-width: 320px;
+    width: 270px;
+    min-width: 270px;
+    max-width: 270px;
 }
 
 .sidebar--conversations .sidebar-nav {
