@@ -29,7 +29,7 @@
     font-weight: 800;
     font-size: 44px;
     letter-spacing: -1.6px;
-    background: linear-gradient(100deg, #F5822E 0%, #EF4D7A 55%, #C43A92 100%);
+    background: linear-gradient(100deg, var(--brand-gradient-from, #F5822E) 0%, var(--brand-accent, #EF4D7A) 55%, var(--brand-primary, #C43A92) 100%);
     -webkit-background-clip: text;
     background-clip: text;
     -webkit-text-fill-color: transparent;
@@ -49,7 +49,7 @@
     width: 38px;
     height: 38px;
     border-radius: 50%;
-    background: conic-gradient(from 0deg, transparent 0%, #C43A92 25%, #F5822E 50%, transparent 75%);
+    background: conic-gradient(from 0deg, transparent 0%, var(--brand-primary, #C43A92) 25%, var(--brand-gradient-from, #F5822E) 50%, transparent 75%);
     -webkit-mask: radial-gradient(circle 14px at center, transparent 100%, #000 0);
             mask: radial-gradient(circle 14px at center, transparent 100%, #000 0);
     animation: boot-splash-spin 1s linear infinite;
@@ -73,7 +73,7 @@
     position: absolute;
     inset: 0;
     width: 40%;
-    background: linear-gradient(100deg, #F5822E, #C43A92);
+    background: linear-gradient(100deg, var(--brand-gradient-from, #F5822E), var(--brand-primary, #C43A92));
     border-radius: 999px;
     animation: boot-splash-bar 1.2s ease-in-out infinite;
 }

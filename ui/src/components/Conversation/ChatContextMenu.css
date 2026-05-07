@@ -65,7 +65,7 @@
 }
 
 .ccm-item:hover:not(.ccm-item-disabled) .ccm-item-icon {
-    color: #C43A92;
+    color: var(--brand-primary, #C43A92);
 }
 
 .ccm-item-disabled .ccm-item-icon {

@@ -17,7 +17,7 @@
 }
 
 .admin-input:focus {
-  border-color: #C43A92;
+  border-color: var(--brand-primary, #C43A92);
   box-shadow: 0 0 0 3px rgba(122, 30, 203, 0.12);
 }
 

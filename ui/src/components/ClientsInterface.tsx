@@ -113,7 +113,7 @@ const ClientsInterface: React.FC = () => {
 
   const [form, setForm] = useState({
     name: "",
-    prompt: "#C43A92",
+    prompt: "var(--brand-primary, #C43A92)",
     selected_workspace_id: "",
   });
 
@@ -381,7 +381,7 @@ const ClientsInterface: React.FC = () => {
   const openCreateModal = () => {
     setForm({
       name: "",
-      prompt: "#C43A92",
+      prompt: "var(--brand-primary, #C43A92)",
       selected_workspace_id: "",
     });
     setEditing(false);
@@ -392,7 +392,7 @@ const ClientsInterface: React.FC = () => {
   const openEditModal = (client: ClientApiType) => {
     setForm({
       name: client.name,
-      prompt: client.prompt || "#C43A92",
+      prompt: client.prompt || "var(--brand-primary, #C43A92)",
       selected_workspace_id: client.selected_workspace_id || "",
     });
     setEditingId(client.id);
@@ -423,7 +423,7 @@ const ClientsInterface: React.FC = () => {
       setClients((prev) => [newClient, ...prev]);
       setForm({
         name: "",
-        prompt: "#C43A92",
+        prompt: "var(--brand-primary, #C43A92)",
         selected_workspace_id: "",
       });
       setShowModal(false);
@@ -718,7 +718,7 @@ const ClientsInterface: React.FC = () => {
           <button
             type="button"
             onClick={openCreateModal}
-            className="inline-flex h-14 items-center gap-3 rounded-2xl bg-[#C43A92] px-7 text-base font-semibold text-white shadow-[0_12px_30px_rgba(124,58,237,0.35)] transition hover:translate-y-[-1px] hover:bg-[#C43A92]"
+            className="inline-flex h-14 items-center gap-3 rounded-2xl bg-[var(--brand-primary)] px-7 text-base font-semibold text-white shadow-[0_12px_30px_rgba(124,58,237,0.35)] transition hover:translate-y-[-1px] hover:bg-[var(--brand-primary)]"
           >
             <Plus className="h-[18px] w-[18px]" />
             {t.createButton}
@@ -927,7 +927,7 @@ const ClientsInterface: React.FC = () => {
                   placeholder={t.namePlaceholder}
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  className="h-[44px] w-full rounded-[16px] border border-[#D7D7DB] bg-transparent px-4 text-[15px] font-medium text-[#262626] outline-none transition placeholder:font-normal placeholder:text-[#A1A1A7] focus:border-[#F5822E]"
+                  className="h-[44px] w-full rounded-[16px] border border-[#D7D7DB] bg-transparent px-4 text-[15px] font-medium text-[#262626] outline-none transition placeholder:font-normal placeholder:text-[#A1A1A7] focus:border-[var(--brand-gradient-from)]"
                 />
               </div>
 
@@ -951,7 +951,7 @@ const ClientsInterface: React.FC = () => {
                     onChange={(e) =>
                       setForm({ ...form, prompt: e.target.value })
                     }
-                    className="h-[44px] flex-1 rounded-[16px] border border-[#D7D7DB] bg-transparent px-4 text-[15px] font-medium text-[#262626] outline-none transition placeholder:font-normal placeholder:text-[#A1A1A7] focus:border-[#F5822E]"
+                    className="h-[44px] flex-1 rounded-[16px] border border-[#D7D7DB] bg-transparent px-4 text-[15px] font-medium text-[#262626] outline-none transition placeholder:font-normal placeholder:text-[#A1A1A7] focus:border-[var(--brand-gradient-from)]"
                   />
                 </div>
               </div>
@@ -971,7 +971,7 @@ const ClientsInterface: React.FC = () => {
                       })
                     }
                     disabled={loadingWorkspaces}
-                    className="h-[54px] w-full appearance-none rounded-[16px] border-[2px] border-[#F5822E] bg-white px-4 pr-12 text-[15px] font-normal text-[#636369] outline-none transition focus:border-[#EF4D7A] disabled:cursor-not-allowed disabled:opacity-70"
+                    className="h-[54px] w-full appearance-none rounded-[16px] border-[2px] border-[var(--brand-gradient-from)] bg-white px-4 pr-12 text-[15px] font-normal text-[#636369] outline-none transition focus:border-[var(--brand-accent)] disabled:cursor-not-allowed disabled:opacity-70"
                   >
                     <option value="">
                       {loadingWorkspaces
@@ -989,7 +989,7 @@ const ClientsInterface: React.FC = () => {
                       </option>
                     )}
                   </select>
-                  <ChevronDown className="pointer-events-none absolute right-5 top-1/2 h-5 w-5 -translate-y-1/2 text-[#F5822E]" />
+                  <ChevronDown className="pointer-events-none absolute right-5 top-1/2 h-5 w-5 -translate-y-1/2 text-[var(--brand-gradient-from)]" />
                 </div>
               </div>
 

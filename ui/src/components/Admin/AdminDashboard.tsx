@@ -31,7 +31,7 @@ import keycloak from "../../auth/keycloak";
 import { KeycloakTokenParsed } from "keycloak-js";
 import { useLocation, useNavigate } from "react-router-dom";
 
-const PURPLE = "#C43A92";
+const PURPLE = "var(--brand-primary, #C43A92)";
 const ROWS_PER_PAGE = 10;
 
 /* ────────────────────────────────────────────────────────
@@ -991,7 +991,7 @@ const AdminDashboard: React.FC = () => {
                                 placeholder={t.searchPlaceholder}
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
-                                className="pl-9 pr-4 py-2 text-sm rounded-lg border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#C43A92]/30 focus:border-[#C43A92] transition w-44 sm:w-52"
+                                className="pl-9 pr-4 py-2 text-sm rounded-lg border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[var(--brand-primary)]/30 focus:border-[var(--brand-primary)] transition w-44 sm:w-52"
                             />
                         </div>
 

@@ -19,7 +19,7 @@
 
 .topnav--tabs-only .tab:hover {
   background-color: #FAF7FF;
-  color: #C43A92;
+  color: var(--brand-primary, #C43A92);
 }
 
 .topnav--tabs-only .tab:active {
@@ -34,7 +34,7 @@
 
 .topnav--tabs-only .tab.active {
   background-color: #FAF7FF;
-  color: #C43A92;
+  color: var(--brand-primary, #C43A92);
   font-weight: 500;
   animation: tabActivateTopNav 0.3s ease;
 }

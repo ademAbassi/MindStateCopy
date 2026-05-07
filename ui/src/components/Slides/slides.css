@@ -1,18 +1,18 @@
 /* ui/src/components/Slides/slides.css — MindState AI Slides (pro edition) */
 
 .slides-page {
-    --ms-gradient: linear-gradient(100deg, #F5822E 0%, #EF4D7A 55%, #C43A92 100%);
+    --ms-gradient: linear-gradient(100deg, var(--brand-gradient-from, #F5822E) 0%, var(--brand-accent, #EF4D7A) 55%, var(--brand-primary, #C43A92) 100%);
     --ms-gradient-soft: linear-gradient(135deg, rgba(245, 130, 46, 0.08), rgba(196, 58, 146, 0.08));
-    --ms-magenta: #C43A92;
-    --ms-pink: #EF4D7A;
-    --ms-orange: #F5822E;
+    --ms-magenta: var(--brand-primary, #C43A92);
+    --ms-pink: var(--brand-accent, #EF4D7A);
+    --ms-orange: var(--brand-gradient-from, #F5822E);
     --ms-ink: #0F172A;
     --ms-bg: #F8F8F4;
     --ms-card: rgba(255, 255, 255, 0.85);
     --ms-border: rgba(15, 23, 42, 0.06);
     --ms-text: #0F172A;
     --ms-muted: #64748B;
-    --primary-purple: #C43A92;
+    --primary-purple: var(--brand-primary, #C43A92);
     min-height: 100vh;
     min-height: 100dvh;
     background: #FAFAFA;
@@ -821,7 +821,7 @@
     position: absolute;
     top: 0; left: 0; right: 0;
     height: 12px;
-    background: linear-gradient(100deg, #F5822E 0%, #EF4D7A 55%, #C43A92 100%);
+    background: linear-gradient(100deg, var(--brand-gradient-from, #F5822E) 0%, var(--brand-accent, #EF4D7A) 55%, var(--brand-primary, #C43A92) 100%);
     z-index: 1;
 }
 
@@ -830,7 +830,7 @@
     padding: 10px 20px;
     border-radius: 999px;
     background: rgba(196, 58, 146, 0.08);
-    color: #C43A92;
+    color: var(--brand-primary, #C43A92);
     font-size: 14px;
     font-weight: 700;
     letter-spacing: 0.2em;
@@ -867,7 +867,7 @@
     font-size: 18px;
     letter-spacing: 0.3em;
     font-weight: 700;
-    color: #C43A92;
+    color: var(--brand-primary, #C43A92);
     margin-bottom: 24px;
 }
 .pdf-hero-title {
@@ -889,7 +889,7 @@
 }
 .pdf-title-accent {
     width: 140px; height: 8px;
-    background: linear-gradient(100deg, #F5822E, #C43A92);
+    background: linear-gradient(100deg, var(--brand-gradient-from, #F5822E), var(--brand-primary, #C43A92));
     border-radius: 4px;
 }
 
@@ -910,7 +910,7 @@
     font-family: 'Syne', sans-serif;
     font-size: 260px; font-weight: 800;
     line-height: 0.85;
-    color: #C43A92;
+    color: var(--brand-primary, #C43A92);
     letter-spacing: -10px;
     margin-bottom: 16px;
 }
@@ -923,7 +923,7 @@
     letter-spacing: -2px;
     color: #fff;
     max-width: 1400px;
-    border-left: 8px solid #F5822E;
+    border-left: 8px solid var(--brand-gradient-from, #F5822E);
     padding-left: 24px;
 }
 .pdf-section-sub {
@@ -947,7 +947,7 @@
     font-family: 'Georgia', serif;
     font-size: 340px;
     line-height: 1;
-    color: #C43A92;
+    color: var(--brand-primary, #C43A92);
     font-weight: 700;
 }
 .pdf-quote-text {
@@ -973,7 +973,7 @@
     position: absolute;
     left: 0; top: 50%;
     width: 44px; height: 3px;
-    background: #C43A92;
+    background: var(--brand-primary, #C43A92);
     transform: translateY(-50%);
 }
 
@@ -1005,7 +1005,7 @@
     left: 0; top: 28px;
     width: 22px; height: 22px;
     border-radius: 6px;
-    background: linear-gradient(135deg, #F5822E, #C43A92);
+    background: linear-gradient(135deg, var(--brand-gradient-from, #F5822E), var(--brand-primary, #C43A92));
     box-shadow: 0 4px 10px rgba(196,58,146,0.3);
 }
 
@@ -1036,11 +1036,11 @@
 }
 .pdf-col-l {
     background: #FFF7F2;
-    border-left: 8px solid #F5822E;
+    border-left: 8px solid var(--brand-gradient-from, #F5822E);
 }
 .pdf-col-r {
     background: #FDF2F8;
-    border-left: 8px solid #C43A92;
+    border-left: 8px solid var(--brand-primary, #C43A92);
 }
 .pdf-col-label {
     font-size: 18px;
@@ -1049,8 +1049,8 @@
     text-transform: uppercase;
     margin-bottom: 16px;
 }
-.pdf-col-l .pdf-col-label { color: #F5822E; }
-.pdf-col-r .pdf-col-label { color: #C43A92; }
+.pdf-col-l .pdf-col-label { color: var(--brand-gradient-from, #F5822E); }
+.pdf-col-r .pdf-col-label { color: var(--brand-primary, #C43A92); }
 .pdf-col-body {
     font-size: 26px;
     color: #0F172A;
@@ -1087,10 +1087,10 @@
     position: absolute;
     top: 0; left: 0; right: 0;
     height: 6px;
-    background: #C43A92;
+    background: var(--brand-primary, #C43A92);
 }
-.pdf-stat-card:nth-child(2)::before { background: #EF4D7A; }
-.pdf-stat-card:nth-child(3)::before { background: #F5822E; }
+.pdf-stat-card:nth-child(2)::before { background: var(--brand-accent, #EF4D7A); }
+.pdf-stat-card:nth-child(3)::before { background: var(--brand-gradient-from, #F5822E); }
 .pdf-stat-card:nth-child(4)::before { background: #0F172A; }
 .pdf-stat-value {
     font-family: 'Syne', 'Inter', sans-serif;
@@ -1098,11 +1098,11 @@
     font-weight: 800;
     line-height: 1;
     letter-spacing: -3px;
-    color: #C43A92;
+    color: var(--brand-primary, #C43A92);
     margin-bottom: 20px;
 }
-.pdf-stat-card:nth-child(2) .pdf-stat-value { color: #EF4D7A; }
-.pdf-stat-card:nth-child(3) .pdf-stat-value { color: #F5822E; }
+.pdf-stat-card:nth-child(2) .pdf-stat-value { color: var(--brand-accent, #EF4D7A); }
+.pdf-stat-card:nth-child(3) .pdf-stat-value { color: var(--brand-gradient-from, #F5822E); }
 .pdf-stat-card:nth-child(4) .pdf-stat-value { color: #0F172A; }
 .pdf-stat-label {
     font-size: 22px;
@@ -1140,7 +1140,7 @@
 .pdf-footer-dot {
     width: 10px; height: 10px;
     border-radius: 50%;
-    background: linear-gradient(135deg, #F5822E, #C43A92);
+    background: linear-gradient(135deg, var(--brand-gradient-from, #F5822E), var(--brand-primary, #C43A92));
 }
 .pdf-footer-deck {
     flex: 1;

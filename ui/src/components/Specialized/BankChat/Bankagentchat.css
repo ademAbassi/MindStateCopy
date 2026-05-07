@@ -220,7 +220,7 @@
 .bank-download-btn:hover:not(:disabled) {
     background: linear-gradient(135deg, rgba(245, 130, 46, 0.06), rgba(196, 58, 146, 0.08));
     border-color: rgba(196, 58, 146, 0.35);
-    color: #C43A92;
+    color: var(--brand-primary, #C43A92);
     transform: translateY(-1px);
     box-shadow: 0 4px 10px rgba(196, 58, 146, 0.10);
 }

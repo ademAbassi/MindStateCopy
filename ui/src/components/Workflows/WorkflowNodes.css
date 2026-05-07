@@ -121,7 +121,7 @@
 }
 
 .react-flow__edge.selected .react-flow__edge-path {
-  stroke: #DB2F9A;
+  stroke: var(--brand-primary, #DB2F9A);
   stroke-width: 3;
 }
 

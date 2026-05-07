@@ -760,11 +760,11 @@ const AgentsList: React.FC<AgentsListProps> = ({
     }> = {
         recruiter: {
             iconBgColor: "bg-[#FFF0F5]",
-            iconColor: "text-[#C43A92]",
+            iconColor: "text-[var(--brand-primary)]",
             buttonBg: "bg-[#FFF7F0]",
             buttonHoverBg: "hover:bg-[#FFF0F5]",
             icon: (
-                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 38 38" fill="none" className="text-[#C43A92]">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 38 38" fill="none" className="text-[var(--brand-primary)]">
                     <g clipPath="url(#clip0_1434_3353)">
                         <path
                             d="M12.6667 11.0833C12.6667 12.763 13.3339 14.3739 14.5216 15.5617C15.7094 16.7494 17.3203 17.4167 19 17.4167C20.6797 17.4167 22.2906 16.7494 23.4783 15.5617C24.6661 14.3739 25.3333 12.763 25.3333 11.0833C25.3333 9.40363 24.6661 7.79272 23.4783 6.60499C22.2906 5.41726 20.6797 4.75 19 4.75C17.3203 4.75 15.7094 5.41726 14.5216 6.60499C13.3339 7.79272 12.6667 9.40363 12.6667 11.0833Z"
@@ -1096,10 +1096,10 @@ const AgentsList: React.FC<AgentsListProps> = ({
     const getAgentConfig = (agentKey?: AgentKey) =>
         (agentKey ? AGENT_CONFIGS[agentKey] : undefined) ?? {
             iconBgColor: "bg-[#FFF0F5]",
-            iconColor: "text-[#EF4D7A]",
+            iconColor: "text-[var(--brand-accent)]",
             buttonBg: "bg-[#FFF7F0]",
             buttonHoverBg: "hover:bg-[#FFF0F5]",
-            icon: <Bot size={24} className="text-[#EF4D7A]" />,
+            icon: <Bot size={24} className="text-[var(--brand-accent)]" />,
         };
 
     const STATIC_AGENT_COMPONENTS: Record<string, JSX.Element> = {
@@ -1523,7 +1523,7 @@ const AgentsList: React.FC<AgentsListProps> = ({
                         <button
                             type="button"
                             onClick={() => navigate("/agents/my")}
-                            className="mt-3 inline-flex items-center justify-center rounded-xl bg-[#C43A92] px-4 py-2 text-sm font-semibold text-white hover:bg-[#ad2a7a] transition"
+                            className="mt-3 inline-flex items-center justify-center rounded-xl bg-[var(--brand-primary)] px-4 py-2 text-sm font-semibold text-white hover:bg-[#ad2a7a] transition"
                         >
                             {t.viewCreatedAgentsPage}
                         </button>
@@ -1620,7 +1620,7 @@ const AgentsList: React.FC<AgentsListProps> = ({
                                     type="button"
                                     disabled={!folderNameInput.trim()}
                                     onClick={assignSelectedAgentsToFolder}
-                                    className="px-4 py-2 bg-[#C43A92] text-white rounded-xl disabled:opacity-50 disabled:cursor-not-allowed"
+                                    className="px-4 py-2 bg-[var(--brand-primary)] text-white rounded-xl disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
                                     {selectedAgentIds.size > 0 ? t.moveToFolder : t.createFolder}
                                 </button>
@@ -1837,7 +1837,7 @@ const AgentsList: React.FC<AgentsListProps> = ({
                             onClick={() => handleAgentClick(agent)}
                         >
                             <div className="absolute top-3 right-3 w-8 h-8 bg-[#F5F5F5] rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                                <FiArrowUpRight className="text-[#C43A92]" size={18} />
+                                <FiArrowUpRight className="text-[var(--brand-primary)]" size={18} />
                             </div>
 
                             <div className="w-full h-full px-4 py-4 flex flex-col justify-between flex-grow">
@@ -2225,7 +2225,7 @@ const AgentsList: React.FC<AgentsListProps> = ({
                 /* Thin brand accent on top */
                 .ms-ca-accent {
                     height: 3px;
-                    background: linear-gradient(100deg, #F5822E 0%, #EF4D7A 55%, #C43A92 100%);
+                    background: linear-gradient(100deg, var(--brand-gradient-from, #F5822E) 0%, var(--brand-accent, #EF4D7A) 55%, var(--brand-primary, #C43A92) 100%);
                 }
 
                 /* HEADER — ChatInterface grid header */
@@ -2257,7 +2257,7 @@ const AgentsList: React.FC<AgentsListProps> = ({
                 .ms-ca-brand-dot {
                     width: 7px; height: 7px;
                     border-radius: 999px;
-                    background: linear-gradient(135deg, #F5822E, #C43A92);
+                    background: linear-gradient(135deg, var(--brand-gradient-from, #F5822E), var(--brand-primary, #C43A92));
                     box-shadow: 0 0 0 3px rgba(196, 58, 146, 0.08);
                     animation: ms-ca-pulse 2s ease-in-out infinite;
                 }
@@ -2341,7 +2341,7 @@ const AgentsList: React.FC<AgentsListProps> = ({
                     border-radius: 7px;
                     background: #fff;
                     border: 1px solid rgba(229, 229, 229, 0.85);
-                    color: #C43A92;
+                    color: var(--brand-primary, #C43A92);
                 }
                 .ms-ca-section-label {
                     font-size: 11px;
@@ -2371,7 +2371,7 @@ const AgentsList: React.FC<AgentsListProps> = ({
                     color: #595959;
                 }
                 .ms-ca-template:hover {
-                    border-color: #C43A92;
+                    border-color: var(--brand-primary, #C43A92);
                     box-shadow: 0 0 0 3px rgba(196, 58, 146, 0.1);
                     color: #262626;
                 }
@@ -2382,11 +2382,11 @@ const AgentsList: React.FC<AgentsListProps> = ({
                     justify-content: center;
                     border-radius: 8px;
                     background: #FFF0F5;
-                    color: #C43A92;
+                    color: var(--brand-primary, #C43A92);
                 }
                 .ms-ca-template:hover .ms-ca-template-icon {
                     background: #FFE8F0;
-                    color: #C43A92;
+                    color: var(--brand-primary, #C43A92);
                 }
                 .ms-ca-template-label {
                     font-size: 12.5px;
@@ -2416,7 +2416,7 @@ const AgentsList: React.FC<AgentsListProps> = ({
                     align-items: center;
                     justify-content: center;
                     border-radius: 999px;
-                    background: linear-gradient(135deg, #F5822E, #C43A92);
+                    background: linear-gradient(135deg, var(--brand-gradient-from, #F5822E), var(--brand-primary, #C43A92));
                     color: #fff;
                     font-size: 11px;
                     font-weight: 700;
@@ -2465,7 +2465,7 @@ const AgentsList: React.FC<AgentsListProps> = ({
                 .ms-ca-input::placeholder { color: #8C8C8C; }
                 .ms-ca-input:focus {
                     outline: none;
-                    border-color: #C43A92;
+                    border-color: var(--brand-primary, #C43A92);
                     box-shadow: 0 0 0 4px rgba(196, 58, 146, 0.12);
                 }
                 .ms-ca-textarea { resize: vertical; min-height: 64px; max-height: 160px; }
@@ -2493,7 +2493,7 @@ const AgentsList: React.FC<AgentsListProps> = ({
                     font-weight: 600;
                     font-family: 'Inter', sans-serif;
                 }
-                .ms-ca-temp-tier { color: #C43A92; }
+                .ms-ca-temp-tier { color: var(--brand-primary, #C43A92); }
                 .ms-ca-temp-value {
                     padding: 2px 8px;
                     background: #fff;
@@ -2510,7 +2510,7 @@ const AgentsList: React.FC<AgentsListProps> = ({
                     width: 100%;
                     height: 6px;
                     border-radius: 999px;
-                    background: linear-gradient(90deg, #F5822E 0%, #EF4D7A 55%, #C43A92 100%) 0/var(--pct, 70%) 100% no-repeat, #F0F0F0;
+                    background: linear-gradient(90deg, var(--brand-gradient-from, #F5822E) 0%, var(--brand-accent, #EF4D7A) 55%, var(--brand-primary, #C43A92) 100%) 0/var(--pct, 70%) 100% no-repeat, #F0F0F0;
                     outline: none;
                     cursor: pointer;
                     margin-top: 4px;
@@ -2522,7 +2522,7 @@ const AgentsList: React.FC<AgentsListProps> = ({
                     height: 20px;
                     border-radius: 50%;
                     background: #fff;
-                    border: 2px solid #C43A92;
+                    border: 2px solid var(--brand-primary, #C43A92);
                     cursor: pointer;
                     box-shadow: 0 3px 8px rgba(196, 58, 146, 0.35);
                     transition: transform .15s ease;
@@ -2533,7 +2533,7 @@ const AgentsList: React.FC<AgentsListProps> = ({
                     height: 20px;
                     border-radius: 50%;
                     background: #fff;
-                    border: 2px solid #C43A92;
+                    border: 2px solid var(--brand-primary, #C43A92);
                     cursor: pointer;
                     box-shadow: 0 3px 8px rgba(196, 58, 146, 0.35);
                 }
@@ -2584,7 +2584,7 @@ const AgentsList: React.FC<AgentsListProps> = ({
                 }
                 .ms-ca-btn-cancel:hover { background: #FAFAFA; color: #262626; border-color: #D9D9D9; }
                 .ms-ca-btn-submit {
-                    background: linear-gradient(100deg, #F5822E 0%, #EF4D7A 55%, #C43A92 100%);
+                    background: linear-gradient(100deg, var(--brand-gradient-from, #F5822E) 0%, var(--brand-accent, #EF4D7A) 55%, var(--brand-primary, #C43A92) 100%);
                     color: #fff;
                     box-shadow: 0 6px 16px -6px rgba(196, 58, 146, 0.4);
                 }
@@ -2621,7 +2621,7 @@ const AgentsList: React.FC<AgentsListProps> = ({
                 .ms-ca-preview-avatar {
                     width: 44px; height: 44px;
                     border-radius: 12px;
-                    background: linear-gradient(135deg, #F5822E 0%, #EF4D7A 55%, #C43A92 100%);
+                    background: linear-gradient(135deg, var(--brand-gradient-from, #F5822E) 0%, var(--brand-accent, #EF4D7A) 55%, var(--brand-primary, #C43A92) 100%);
                     color: #fff;
                     display: inline-flex;
                     align-items: center;
@@ -2679,7 +2679,7 @@ const AgentsList: React.FC<AgentsListProps> = ({
                     gap: 8px;
                     font-size: 11px;
                     font-weight: 700;
-                    color: #C43A92;
+                    color: var(--brand-primary, #C43A92);
                     text-transform: uppercase;
                     letter-spacing: 0.08em;
                     margin-bottom: 8px;
@@ -2694,7 +2694,7 @@ const AgentsList: React.FC<AgentsListProps> = ({
                     font-family: 'Inter', sans-serif;
                 }
                 .ms-ca-tips-list li + li { margin-top: 3px; }
-                .ms-ca-tips-list li::marker { color: #C43A92; }
+                .ms-ca-tips-list li::marker { color: var(--brand-primary, #C43A92); }
 
                 /* Responsive */
                 @media (max-width: 860px) {

@@ -521,7 +521,7 @@ const TranslatorInterface: React.FC = () => {
         header.style.justifyContent = "space-between";
         header.style.marginBottom = "18px";
         header.style.paddingBottom = "14px";
-        header.style.borderBottom = "2px solid #C43A92";
+        header.style.borderBottom = "2px solid var(--brand-primary, #C43A92)";
         header.style.pageBreakInside = "avoid";
         header.style.breakInside = "avoid";
         header.style.width = "100%";
@@ -536,7 +536,7 @@ const TranslatorInterface: React.FC = () => {
         brandName.style.fontFamily = "'Syne', sans-serif";
         brandName.style.fontSize = "26px";
         brandName.style.fontWeight = "800";
-        brandName.style.color = "#C43A92";
+        brandName.style.color = "var(--brand-primary, #C43A92)";
         brandName.style.letterSpacing = "-0.5px";
 
         const brandSub = document.createElement("span");
@@ -599,7 +599,7 @@ const TranslatorInterface: React.FC = () => {
             chip.textContent = text;
             chip.style.padding = "3px 12px";
             chip.style.background = "#F0ECFF";
-            chip.style.color = "#C43A92";
+            chip.style.color = "var(--brand-primary, #C43A92)";
             chip.style.fontSize = "11px";
             chip.style.fontWeight = "600";
             chip.style.borderRadius = "999px";
@@ -999,8 +999,8 @@ const TranslatorInterface: React.FC = () => {
                                 <g clipPath="url(#clip0_219_883)">
                                     <path
                                         d="M24 4L24.234 4.014C24.6804 4.06665 25.0961 4.26816 25.414 4.58602C25.7318 4.90389 25.9334 5.31957 25.986 5.766L26 6V14L26.01 14.3C26.0816 15.2523 26.4915 16.1477 27.1657 16.8241C27.8399 17.5005 28.7339 17.9133 29.686 17.988L30 18H38L38.234 18.014C38.6804 18.0666 39.0961 18.2682 39.414 18.586C39.7318 18.9039 39.9334 19.3196 39.986 19.766L40 20V38C40.0001 39.5304 39.4153 41.003 38.3654 42.1165C37.3155 43.23 35.8798 43.9002 34.352 43.99L34 44H14C12.4696 44.0001 10.997 43.4153 9.88348 42.3654C8.76999 41.3155 8.09978 39.8798 8.01 38.352L8 38V10C7.99991 8.46958 8.58465 6.99697 9.63457 5.88348C10.6845 4.76999 12.1202 4.09978 13.648 4.01L14 4H24ZM24 22L23.82 22.008L23.704 22.022L23.468 22.072L23.258 22.142L23.032 22.25L22.81 22.392C22.7306 22.451 22.6558 22.5159 22.586 22.586L17.586 27.586C17.2111 27.9611 17.0004 28.4697 17.0004 29C17.0004 29.5303 17.2111 30.0389 17.586 30.414L17.774 30.58C18.1588 30.8785 18.6393 31.0263 19.1254 30.9958C19.6114 30.9652 20.0696 30.7584 20.414 30.414L22 28.828V36C22 36.5304 22.2107 37.0391 22.5858 37.4142C22.9609 37.7893 23.4696 38 24 38C24.5304 38 25.0391 37.7893 25.4142 37.4142C25.7893 37.0391 26 36.5304 26 36V28.83L27.586 30.414C27.9632 30.7783 28.4684 30.9799 28.9928 30.9753C29.5172 30.9708 30.0188 30.7605 30.3896 30.3896C30.7605 30.0188 30.9708 29.5172 30.9753 28.9928C30.9799 28.4684 30.7783 27.9632 30.414 27.586L25.414 22.586L25.25 22.44L25.042 22.292L24.846 22.188L24.626 22.1L24.402 22.04L24.15 22.006L24 22Z"
-                                        fill="#EF4D7A"/>
-                                    <path d="M38 14H30L29.998 5.99805L38 14Z" fill="#EF4D7A"/>
+                                        fill="var(--brand-accent, #EF4D7A)"/>
+                                    <path d="M38 14H30L29.998 5.99805L38 14Z" fill="var(--brand-accent, #EF4D7A)"/>
                                 </g>
                                 <defs>
                                     <clipPath id="clip0_219_883">

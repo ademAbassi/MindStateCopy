@@ -140,7 +140,7 @@ export const WorkflowEditor: React.FC<WorkflowEditorProps> = ({
           animated: true,
           style: { stroke: "#64748B", strokeWidth: 2.5 },
         }}
-        connectionLineStyle={{ stroke: "#DB2F9A", strokeWidth: 2.5 }}
+        connectionLineStyle={{ stroke: "var(--brand-primary, #DB2F9A)", strokeWidth: 2.5 }}
       >
         <Background color="#CBD5E1" gap={28} size={1.4} />
         <Controls showInteractive={false} />

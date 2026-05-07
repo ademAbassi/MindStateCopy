@@ -33,7 +33,7 @@
     width: 44px;
     height: 44px;
     border-radius: 13px;
-    background: linear-gradient(135deg, #F5822E 0%, #EF4D7A 55%, #C43A92 100%);
+    background: var(--brand-gradient, linear-gradient(135deg, var(--brand-gradient-from, #F5822E) 0%, var(--brand-accent, #EF4D7A) 55%, var(--brand-primary, #C43A92) 100%));
     color: #fff;
     display: inline-flex;
     align-items: center;
@@ -109,7 +109,7 @@
 }
 
 .cal-btn.primary:hover {
-    background: linear-gradient(100deg, #F5822E 0%, #EF4D7A 55%, #C43A92 100%);
+    background: var(--brand-gradient, linear-gradient(100deg, var(--brand-gradient-from, #F5822E) 0%, var(--brand-accent, #EF4D7A) 55%, var(--brand-primary, #C43A92) 100%));
     transform: translateY(-1px);
     box-shadow: 0 8px 20px -6px rgba(196, 58, 146, 0.5);
 }
@@ -200,7 +200,7 @@
     border-radius: 16px;
     background: rgba(245, 130, 46, 0.15);
     backdrop-filter: blur(4px);
-    color: #C43A92;
+    color: var(--brand-primary, #C43A92);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -330,10 +330,10 @@
     border-color: rgba(196, 58, 146, 0.30);
 }
 
-.cal-day.today .cal-day-num { color: #C43A92; font-weight: 700; }
+.cal-day.today .cal-day-num { color: var(--brand-primary, #C43A92); font-weight: 700; }
 
 .cal-day.selected {
-    background: linear-gradient(135deg, #F5822E 0%, #EF4D7A 55%, #C43A92 100%);
+    background: var(--brand-gradient, linear-gradient(135deg, var(--brand-gradient-from, #F5822E) 0%, var(--brand-accent, #EF4D7A) 55%, var(--brand-primary, #C43A92) 100%));
     color: #ffffff;
     border-color: transparent;
     box-shadow: 0 8px 20px -8px rgba(196, 58, 146, 0.55);
@@ -364,7 +364,7 @@
     width: 5px;
     height: 5px;
     border-radius: 50%;
-    background: #C43A92;
+    background: var(--brand-primary, #C43A92);
 }
 
 .cal-day-overflow {
@@ -438,7 +438,7 @@
 .cal-sticky-todo-item input[type="checkbox"] {
     width: 18px;
     height: 18px;
-    accent-color: #C43A92;
+    accent-color: var(--brand-primary, #C43A92);
     cursor: pointer;
 }
 
@@ -505,13 +505,13 @@
     width: 3px;
     border-radius: 4px;
     flex-shrink: 0;
-    background: #C43A92;
+    background: var(--brand-primary, #C43A92);
 }
 
-.cal-event-bar.accent-busy        { background: linear-gradient(180deg, #EF4D7A, #C43A92); }
+.cal-event-bar.accent-busy        { background: linear-gradient(180deg, var(--brand-accent, #EF4D7A), var(--brand-primary, #C43A92)); }
 .cal-event-bar.accent-free        { background: #94a3b8; }
-.cal-event-bar.accent-tentative   { background: linear-gradient(180deg, #FACC15, #F5822E); }
-.cal-event-bar.accent-oof         { background: linear-gradient(180deg, #C43A92, #7A1ECB); }
+.cal-event-bar.accent-tentative   { background: linear-gradient(180deg, #FACC15, var(--brand-gradient-from, #F5822E)); }
+.cal-event-bar.accent-oof         { background: linear-gradient(180deg, var(--brand-primary, #C43A92), #7A1ECB); }
 .cal-event-bar.accent-elsewhere   { background: linear-gradient(180deg, #38BDF8, #6366F1); }
 
 .cal-event-body { flex: 1; min-width: 0; }
@@ -592,7 +592,7 @@
 .cal-event-chip.online {
     background: rgba(196, 58, 146, 0.10);
     border-color: rgba(196, 58, 146, 0.18);
-    color: #C43A92;
+    color: var(--brand-primary, #C43A92);
 }
 
 .cal-event-actions {
@@ -875,7 +875,7 @@
 }
 
 .cal-toggle input[type="checkbox"] {
-    accent-color: #C43A92;
+    accent-color: var(--brand-primary, #C43A92);
     width: 16px;
     height: 16px;
     margin: 0;
@@ -982,7 +982,7 @@
 }
 
 .cal-sticky-note-textarea:focus {
-    border-color: #C43A92;
+    border-color: var(--brand-primary, #C43A92);
     box-shadow: 0 0 0 4px rgba(196, 58, 146, 0.10);
     background: #ffffff;
 }

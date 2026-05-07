@@ -496,7 +496,7 @@ const MindStateIcon: React.FC = () => (
 const getModelIcon = (model: LLM) => {
   const source = `${model.provider || model.name || model.id || ""}`.toLowerCase();
   if (source.includes("mindstate")) {
-    return { node: <MindStateIcon />, color: "#C43A92" };
+    return { node: <MindStateIcon />, color: "var(--brand-primary, #C43A92)" };
   }
   if (source.includes("anthropic") || source.includes("claude")) {
     return { node: <AnthropicIcon />, color: "#F97316" };
@@ -552,7 +552,7 @@ const PDFIcon = () => (
 
 const ImageFileIcon = () => (
     <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 30 30" fill="none">
-      <path d="M3 3C3 2.20435 3.31607 1.44129 3.87868 0.87868C4.44129 0.316071 5.20435 0 6 0L18 0L27 9V27C27 27.7956 26.6839 28.5587 26.1213 29.1213C25.5587 29.6839 24.7956 30 24 30H6C5.20435 30 4.44129 29.6839 3.87868 29.1213C3.31607 28.5587 3 27.7956 3 27V3Z" fill="#C43A92" />
+      <path d="M3 3C3 2.20435 3.31607 1.44129 3.87868 0.87868C4.44129 0.316071 5.20435 0 6 0L18 0L27 9V27C27 27.7956 26.6839 28.5587 26.1213 29.1213C25.5587 29.6839 24.7956 30 24 30H6C5.20435 30 4.44129 29.6839 3.87868 29.1213C3.31607 28.5587 3 27.7956 3 27V3Z" fill="var(--brand-primary, #C43A92)" />
       <path opacity="0.3" d="M18 0L27 9H21C20.2044 9 19.4413 8.68393 18.8787 8.12132C18.3161 7.55871 18 6.79565 18 6V0Z" fill="white" />
       <path d="M8.64682 19.0909H9.67432V22.5139C9.67432 22.8299 9.60307 23.1047 9.46057 23.3382C9.32012 23.5702 9.11639 23.7572 8.87332 23.8774C8.62282 24.0039 8.33132 24.0672 7.99882 24.0672C7.70332 24.0672 7.43482 24.0152 7.19332 23.9112C6.95976 23.8115 6.76128 23.6444 6.62332 23.4312C6.48282 23.2162 6.41307 22.9454 6.41407 22.6189H7.44682C7.45032 22.7484 7.47657 22.8594 7.52557 22.9519C7.57327 23.041 7.64566 23.1145 7.73407 23.1634C7.83221 23.2126 7.94085 23.237 8.05057 23.2347C8.17807 23.2347 8.28607 23.2077 8.37457 23.1537C8.46597 23.0952 8.53697 23.0097 8.57782 22.9092C8.62823 22.7837 8.65199 22.6491 8.64757 22.5139L8.64682 19.0909ZM10.5323 23.9997V19.0902H12.4688C12.8413 19.0902 13.1588 19.1614 13.4213 19.3039C13.6833 19.4444 13.8828 19.6402 14.0198 19.8912C14.1593 20.1402 14.2288 20.4277 14.2283 20.7537C14.2283 21.0802 14.1581 21.3679 14.0176 21.6169C13.8759 21.8673 13.6632 22.0701 13.4063 22.1997C13.1413 22.3387 12.8201 22.4082 12.4426 22.4082H11.2081V21.5757H12.2746C12.4746 21.5757 12.6393 21.5414 12.7688 21.4729C12.8941 21.4092 12.9963 21.308 13.0613 21.1834C13.1288 21.0507 13.1623 20.9033 13.1588 20.7544C13.1621 20.6061 13.1286 20.4592 13.0613 20.3269C12.9964 20.2034 12.894 20.1036 12.7688 20.0419C12.6378 19.9734 12.4716 19.9392 12.2701 19.9392H11.5703V23.9997H10.5323ZM14.9026 23.9997V19.0902H18.2101V19.9467H15.9406V21.1167H18.0406V21.9717H15.9406V23.1439H18.2206V23.9997H14.9026ZM22.2908 20.6772C22.2607 20.5672 22.2128 20.4628 22.1491 20.3682C22.024 20.1866 21.8402 20.0537 21.6286 19.9917C21.5097 19.9573 21.3864 19.9403 21.2626 19.9414C21.0111 19.9414 20.7906 20.0039 20.6011 20.1289C20.4045 20.2636 20.2513 20.4525 20.1601 20.6727C20.0551 20.9087 20.0023 21.1979 20.0018 21.5404C20.0018 21.8824 20.0538 22.1732 20.1578 22.4127C20.2613 22.6527 20.4083 22.8357 20.5988 22.9617C20.7888 23.0867 21.0133 23.1492 21.2723 23.1492C21.5073 23.1492 21.7078 23.1074 21.8738 23.0239C22.0418 22.9394 22.1696 22.8204 22.2571 22.6669C22.3471 22.5139 22.3921 22.3324 22.3921 22.1224L22.6021 22.1539H21.3368V21.3724H23.3918V21.9912C23.3918 22.4227 23.3006 22.7934 23.1181 23.1034C22.9392 23.4075 22.6782 23.655 22.3651 23.8174C22.0456 23.9839 21.6796 24.0669 21.2671 24.0664C20.8071 24.0664 20.4028 23.9652 20.0543 23.7627C19.7045 23.5574 19.4216 23.2553 19.2398 22.8927C19.0463 22.5152 18.9496 22.0677 18.9496 21.5502C18.9496 21.1522 19.0071 20.7972 19.1221 20.4852C19.2277 20.1889 19.3943 19.9181 19.6111 19.6902C19.8211 19.4732 20.0648 19.3077 20.3423 19.1937C20.6198 19.0802 20.9211 19.0234 21.2461 19.0234C21.5241 19.0234 21.7828 19.0642 22.0223 19.1457C22.2623 19.2257 22.4748 19.3392 22.6598 19.4862C22.8473 19.6337 22.9998 19.8087 23.1173 20.0112C23.2363 20.2122 23.3123 20.4342 23.3453 20.6772H22.2908Z" fill="white" />
     </svg>
@@ -739,14 +739,14 @@ const HistoryIcon = ({ isActive = false }) => (
       <g clipPath="url(#clip0_962_38040)">
         <path
             d="M12 8V12L14 14"
-            stroke={isActive ? "#C43A92" : "#595959"}
+            stroke={isActive ? "var(--brand-primary, #C43A92)" : "#595959"}
             strokeWidth="1.5"
             strokeLinecap="round"
             strokeLinejoin="round"
         />
         <path
             d="M3.05078 11.0001C3.27487 8.80013 4.30105 6.75968 5.93351 5.26803C7.56598 3.77639 9.69048 2.93795 11.9017 2.9127C14.1128 2.88744 16.2559 3.67713 17.922 5.1311C19.5882 6.58507 20.6607 8.60155 20.935 10.7958C21.2092 12.99 20.6661 15.2085 19.4091 17.0278C18.1522 18.8472 16.2694 20.1401 14.1201 20.6599C11.9707 21.1797 9.70519 20.89 7.75578 19.8461C5.80636 18.8022 4.3095 17.0772 3.55078 15.0001M3.05078 20.0001V15.0001H8.05078"
-            stroke={isActive ? "#C43A92" : "#595959"}
+            stroke={isActive ? "var(--brand-primary, #C43A92)" : "#595959"}
             strokeWidth="1.5"
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -765,42 +765,42 @@ const AgentsIcon = ({ isActive = false }) => (
       <g clipPath="url(#clip0_962_38046)">
         <path
             d="M15.5 13C14.5717 13 13.6815 13.3687 13.0251 14.0251C12.3687 14.6815 12 15.5717 12 16.5V17.5C12 18.4283 12.3687 19.3185 13.0251 19.9749C13.6815 20.6313 14.5717 21 15.5 21C16.4283 21 17.3185 20.6313 17.9749 19.9749C18.6313 19.3185 19 18.4283 19 17.5V15.7"
-            stroke={isActive ? "#C43A92" : "#595959"}
+            stroke={isActive ? "var(--brand-primary, #C43A92)" : "#595959"}
             strokeWidth="1.5"
             strokeLinecap="round"
             strokeLinejoin="round"
         />
         <path
             d="M8.5 13C9.42826 13 10.3185 13.3687 10.9749 14.0251C11.6313 14.6815 12 15.5717 12 16.5V17.5C12 18.4283 11.6313 19.3185 10.9749 19.9749C10.3185 20.6313 9.42826 21 8.5 21C7.57174 21 6.6815 20.6313 6.02513 19.9749C5.36875 19.3185 5 18.4283 5 17.5V15.7"
-            stroke={isActive ? "#C43A92" : "#595959"}
+            stroke={isActive ? "var(--brand-primary, #C43A92)" : "#595959"}
             strokeWidth="1.5"
             strokeLinecap="round"
             strokeLinejoin="round"
         />
         <path
             d="M17.5 16C18.4283 16 19.3185 15.6313 19.9749 14.9749C20.6313 14.3185 21 13.4283 21 12.5C21 11.5717 20.6313 10.6815 19.9749 10.0251C19.3185 9.36875 18.4283 9 17.5 9H17"
-            stroke={isActive ? "#C43A92" : "#595959"}
+            stroke={isActive ? "var(--brand-primary, #C43A92)" : "#595959"}
             strokeWidth="1.5"
             strokeLinecap="round"
             strokeLinejoin="round"
         />
         <path
             d="M19 9.3V6.5C19 5.57174 18.6313 4.6815 17.9749 4.02513C17.3185 3.36875 16.4283 3 15.5 3C14.5717 3 13.6815 3.36875 13.0251 4.02513C12.3687 4.6815 12 5.57174 12 6.5"
-            stroke={isActive ? "#C43A92" : "#595959"}
+            stroke={isActive ? "var(--brand-primary, #C43A92)" : "#595959"}
             strokeWidth="1.5"
             strokeLinecap="round"
             strokeLinejoin="round"
         />
         <path
             d="M6.5 16C5.57174 16 4.6815 15.6313 4.02513 14.9749C3.36875 14.3185 3 13.4283 3 12.5C3 11.5717 3.36875 10.6815 4.02513 10.0251C4.6815 9.36875 5.57174 9 6.5 9H7"
-            stroke={isActive ? "#C43A92" : "#595959"}
+            stroke={isActive ? "var(--brand-primary, #C43A92)" : "#595959"}
             strokeWidth="1.5"
             strokeLinecap="round"
             strokeLinejoin="round"
         />
         <path
             d="M5 9.3V6.5C5 5.57174 5.36875 4.6815 6.02513 4.02513C6.6815 3.36875 7.57174 3 8.5 3C9.42826 3 10.3185 3.36875 10.9749 4.02513C11.6313 4.6815 12 5.57174 12 6.5V16.5"
-            stroke={isActive ? "#C43A92" : "#595959"}
+            stroke={isActive ? "var(--brand-primary, #C43A92)" : "#595959"}
             strokeWidth="1.5"
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -819,21 +819,21 @@ const DocumentsIcon = ({ isActive = false }) => (
       <g clipPath="url(#clip0_962_38056)">
         <path
             d="M15 3V7C15 7.26522 15.1054 7.51957 15.2929 7.70711C15.4804 7.89464 15.7348 8 16 8H20"
-            stroke={isActive ? "#C43A92" : "#595959"}
+            stroke={isActive ? "var(--brand-primary, #C43A92)" : "#595959"}
             strokeWidth="1.5"
             strokeLinecap="round"
             strokeLinejoin="round"
         />
         <path
             d="M18 17H11C10.4696 17 9.96086 16.7893 9.58579 16.4142C9.21071 16.0391 9 15.5304 9 15V5C9 4.46957 9.21071 3.96086 9.58579 3.58579C9.96086 3.21071 10.4696 3 11 3H15L20 8V15C20 15.5304 19.7893 16.0391 19.4142 16.4142C19.0391 16.7893 18.5304 17 18 17Z"
-            stroke={isActive ? "#C43A92" : "#595959"}
+            stroke={isActive ? "var(--brand-primary, #C43A92)" : "#595959"}
             strokeWidth="1.5"
             strokeLinecap="round"
             strokeLinejoin="round"
         />
         <path
             d="M16 17V19C16 19.5304 15.7893 20.0391 15.4142 20.4142C15.0391 20.7893 14.5304 21 14 21H7C6.46957 21 5.96086 20.7893 5.58579 20.4142C5.21071 20.0391 5 19.5304 5 19V9C5 8.46957 5.21071 7.96086 5.58579 7.58579C5.96086 7.21071 6.46957 7 7 7H9"
-            stroke={isActive ? "#C43A92" : "#595959"}
+            stroke={isActive ? "var(--brand-primary, #C43A92)" : "#595959"}
             strokeWidth="1.5"
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -960,35 +960,35 @@ const ToolsMenuPopover: React.FC<{
                         <g clipPath="url(#clip0_web)">
                           <path
                               d="M2.5 10C2.5 10.9849 2.69399 11.9602 3.0709 12.8701C3.44781 13.7801 4.00026 14.6069 4.6967 15.3033C5.39314 15.9997 6.21993 16.5522 7.12987 16.9291C8.03982 17.306 9.01509 17.5 10 17.5C10.9849 17.5 11.9602 17.306 12.8701 16.9291C13.7801 16.5522 14.6069 15.9997 15.3033 15.3033C15.9997 14.6069 16.5522 13.7801 16.9291 12.8701C17.306 11.9602 17.5 10.9849 17.5 10C17.5 8.01088 16.7098 6.10322 15.3033 4.6967C13.8968 3.29018 11.9891 2.5 10 2.5C8.01088 2.5 6.10322 3.29018 4.6967 4.6967C3.29018 6.10322 2.5 8.01088 2.5 10Z"
-                              stroke={webSearch ? "#C43A92" : "#525252"}
+                              stroke={webSearch ? "var(--brand-primary, #C43A92)" : "#525252"}
                               strokeWidth="1.5"
                               strokeLinecap="round"
                               strokeLinejoin="round"
                           />
                           <path
                               d="M3 7.5H17"
-                              stroke={webSearch ? "#C43A92" : "#525252"}
+                              stroke={webSearch ? "var(--brand-primary, #C43A92)" : "#525252"}
                               strokeWidth="1.5"
                               strokeLinecap="round"
                               strokeLinejoin="round"
                           />
                           <path
                               d="M3 12.5H17"
-                              stroke={webSearch ? "#C43A92" : "#525252"}
+                              stroke={webSearch ? "var(--brand-primary, #C43A92)" : "#525252"}
                               strokeWidth="1.5"
                               strokeLinecap="round"
                               strokeLinejoin="round"
                           />
                           <path
                               d="M9.58176 2.5C8.17787 4.74968 7.43359 7.34822 7.43359 10C7.43359 12.6518 8.17787 15.2503 9.58176 17.5"
-                              stroke={webSearch ? "#C43A92" : "#525252"}
+                              stroke={webSearch ? "var(--brand-primary, #C43A92)" : "#525252"}
                               strokeWidth="1.5"
                               strokeLinecap="round"
                               strokeLinejoin="round"
                           />
                           <path
                               d="M10.418 2.5C11.8219 4.74968 12.5661 7.34822 12.5661 10C12.5661 12.6518 11.8219 15.2503 10.418 17.5"
-                              stroke={webSearch ? "#C43A92" : "#525252"}
+                              stroke={webSearch ? "var(--brand-primary, #C43A92)" : "#525252"}
                               strokeWidth="1.5"
                               strokeLinecap="round"
                               strokeLinejoin="round"
@@ -1003,7 +1003,7 @@ const ToolsMenuPopover: React.FC<{
                     </div>
 
                     <span
-                        className={`text-sm font-medium ${webSearch ? "text-[#C43A92]" : "text-zinc-600"
+                        className={`text-sm font-medium ${webSearch ? "text-[var(--brand-primary)]" : "text-zinc-600"
                         }`}
                     >
                   {t.webSearchLabel}
@@ -1017,12 +1017,12 @@ const ToolsMenuPopover: React.FC<{
                   >
                     <div className="w-5 h-5 justify-center items-center flex">
                       <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-                        <path d="M5.83301 14.1666L1.66634 9.99996L5.83301 5.83329" stroke={codeIntegrator ? "#C43A92" : "#525252"} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                        <path d="M14.167 5.83329L18.3337 9.99996L14.167 14.1666" stroke={codeIntegrator ? "#C43A92" : "#525252"} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                        <path d="M11.6663 3.33329L8.33301 16.6666" stroke={codeIntegrator ? "#C43A92" : "#525252"} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                        <path d="M5.83301 14.1666L1.66634 9.99996L5.83301 5.83329" stroke={codeIntegrator ? "var(--brand-primary, #C43A92)" : "#525252"} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                        <path d="M14.167 5.83329L18.3337 9.99996L14.167 14.1666" stroke={codeIntegrator ? "var(--brand-primary, #C43A92)" : "#525252"} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                        <path d="M11.6663 3.33329L8.33301 16.6666" stroke={codeIntegrator ? "var(--brand-primary, #C43A92)" : "#525252"} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                       </svg>
                     </div>
-                    <div style={{ color: codeIntegrator ? "#C43A92" : "var(--app-text-secondary, #525252)" }} className="text-sm font-medium font-['Inter'] leading-tight">{t.codeInterpreterLabel}</div>
+                    <div style={{ color: codeIntegrator ? "var(--brand-primary, #C43A92)" : "var(--app-text-secondary, #525252)" }} className="text-sm font-medium font-['Inter'] leading-tight">{t.codeInterpreterLabel}</div>
                   </div>
                   <div
                       onClick={() => { setEnableWorkspaceFiles(!enableWorkspaceFiles); setIsOpen(false); }}
@@ -1030,12 +1030,12 @@ const ToolsMenuPopover: React.FC<{
                   >
                     <div className="w-5 h-5 justify-center items-center flex">
                       <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-                        <path d="M2.5 5.83301V14.1663C2.5 14.6087 2.67559 15.0329 2.98816 15.3455C3.30072 15.6581 3.72464 15.8337 4.16667 15.8337H15.8333C16.2754 15.8337 16.6993 15.6581 17.0118 15.3455C17.3244 15.0329 17.5 14.6087 17.5 14.1663V5.83301C17.5 5.39098 17.3244 4.96706 17.0118 4.65449C16.6993 4.34193 16.2754 4.16634 15.8333 4.16634H4.16667C3.72464 4.16634 3.30072 4.34193 2.98816 4.65449C2.67559 4.96706 2.5 5.39098 2.5 5.83301Z" stroke={enableWorkspaceFiles ? "#C43A92" : "#525252"} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                        <path d="M13.3337 8.33301H6.66699" stroke={enableWorkspaceFiles ? "#C43A92" : "#525252"} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                        <path d="M13.3337 11.667H6.66699" stroke={enableWorkspaceFiles ? "#C43A92" : "#525252"} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                        <path d="M2.5 5.83301V14.1663C2.5 14.6087 2.67559 15.0329 2.98816 15.3455C3.30072 15.6581 3.72464 15.8337 4.16667 15.8337H15.8333C16.2754 15.8337 16.6993 15.6581 17.0118 15.3455C17.3244 15.0329 17.5 14.6087 17.5 14.1663V5.83301C17.5 5.39098 17.3244 4.96706 17.0118 4.65449C16.6993 4.34193 16.2754 4.16634 15.8333 4.16634H4.16667C3.72464 4.16634 3.30072 4.34193 2.98816 4.65449C2.67559 4.96706 2.5 5.39098 2.5 5.83301Z" stroke={enableWorkspaceFiles ? "var(--brand-primary, #C43A92)" : "#525252"} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                        <path d="M13.3337 8.33301H6.66699" stroke={enableWorkspaceFiles ? "var(--brand-primary, #C43A92)" : "#525252"} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                        <path d="M13.3337 11.667H6.66699" stroke={enableWorkspaceFiles ? "var(--brand-primary, #C43A92)" : "#525252"} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                       </svg>
                     </div>
-                    <div style={{ color: enableWorkspaceFiles ? "#C43A92" : "var(--app-text-secondary, #525252)" }} className="text-sm font-medium font-['Inter'] leading-tight">{t.workspaceFilesLabel}</div>
+                    <div style={{ color: enableWorkspaceFiles ? "var(--brand-primary, #C43A92)" : "var(--app-text-secondary, #525252)" }} className="text-sm font-medium font-['Inter'] leading-tight">{t.workspaceFilesLabel}</div>
                   </div>
                 </div>
               </div>
@@ -1219,7 +1219,7 @@ const ModelSelectPopover: React.FC<{
                                     {icon.node}
                                   </div>
                                   <span
-                                      className={`text-sm font-medium ${selectedModelId === model.id ? "text-[#C43A92]" : "text-zinc-700"
+                                      className={`text-sm font-medium ${selectedModelId === model.id ? "text-[var(--brand-primary)]" : "text-zinc-700"
                                       }`}
                                   >
                             {model.name || model.id}
@@ -1720,7 +1720,7 @@ const AgentModal: React.FC<AgentModalProps> = ({
                   onChange={handleChange}
                   required
                   placeholder={t.agentNamePlaceholder}
-                  className="self-stretch h-11 px-2 py-3 bg-white rounded-xl outline outline-1 outline-zinc-300 focus:outline-[#EF4D7A] text-neutral-800 text-sm font-medium font-['Inter'] leading-4"
+                  className="self-stretch h-11 px-2 py-3 bg-white rounded-xl outline outline-1 outline-zinc-300 focus:outline-[var(--brand-accent)] text-neutral-800 text-sm font-medium font-['Inter'] leading-4"
               />
             </div>
 
@@ -1735,7 +1735,7 @@ const AgentModal: React.FC<AgentModalProps> = ({
                   onChange={handleChange}
                   rows={4}
                   placeholder={t.agentDescriptionPlaceholder}
-                  className="self-stretch min-h-20 px-2 py-3 bg-white rounded-xl outline outline-1 outline-zinc-300 focus:outline-[#EF4D7A] resize-none text-neutral-800 text-sm font-medium font-['Inter'] leading-4"
+                  className="self-stretch min-h-20 px-2 py-3 bg-white rounded-xl outline outline-1 outline-zinc-300 focus:outline-[var(--brand-accent)] resize-none text-neutral-800 text-sm font-medium font-['Inter'] leading-4"
               />
             </div>
 
@@ -1754,7 +1754,7 @@ const AgentModal: React.FC<AgentModalProps> = ({
                   required
                   rows={4}
                   placeholder={t.basePromptPlaceholder}
-                  className="self-stretch min-h-20 px-2 py-3 bg-white rounded-xl outline outline-1 outline-zinc-300 focus:outline-[#EF4D7A] resize-none text-neutral-800 text-sm font-medium font-['Inter'] leading-4"
+                  className="self-stretch min-h-20 px-2 py-3 bg-white rounded-xl outline outline-1 outline-zinc-300 focus:outline-[var(--brand-accent)] resize-none text-neutral-800 text-sm font-medium font-['Inter'] leading-4"
               />
             </div>
 
@@ -1783,7 +1783,7 @@ const AgentModal: React.FC<AgentModalProps> = ({
               <div className="self-stretch h-5 bg-neutral-100 rounded-full relative overflow-hidden">
                 {/* Barre mauve */}
                 <div
-                    className="absolute inset-y-0 left-0 bg-[#C43A92] rounded-full transition-all duration-200"
+                    className="absolute inset-y-0 left-0 bg-[var(--brand-primary)] rounded-full transition-all duration-200"
                     style={{ width: `${agent.temperature * 100}%` }}
                 />
                 {/* Cercle blanc - aligné exactement sur la ligne mauve */}
@@ -1823,7 +1823,7 @@ const AgentModal: React.FC<AgentModalProps> = ({
                   className="flex-1 px-4 py-3 rounded-2xl flex justify-center items-center text-white text-base font-semibold font-['Inter'] disabled:opacity-50 transition-all duration-200"
                   style={{
                     borderRadius: "16px",
-                    backgroundColor: isFormValid ? "#C43A92" : "#C43A92",
+                    backgroundColor: isFormValid ? "var(--brand-primary, #C43A92)" : "var(--brand-primary, #C43A92)",
                     opacity: isFormValid ? 1 : 0.5
                   }}
               >
@@ -1946,7 +1946,7 @@ const WorkspaceEditModal: React.FC<WorkspaceModalProps> = ({ isOpen, onClose, wo
                   style={{
                     flex: 1,
                     padding: "12px 16px",
-                    background: "#C43A92",
+                    background: "var(--brand-primary, #C43A92)",
                     borderRadius: 12,
                     border: "none",
                     color: "#fff",
@@ -2814,7 +2814,7 @@ const WorkspaceDetail = forwardRef(function WorkspaceDetail(
         width: '20px',
         height: '20px',
         borderRadius: '50%',
-        background: '#C43A92',
+        background: 'var(--brand-primary, #C43A92)',
         color: 'white',
         display: 'flex',
         alignItems: 'center',
@@ -2824,7 +2824,7 @@ const WorkspaceDetail = forwardRef(function WorkspaceDetail(
       }}>
         {(getAgentNameById(selectedAgentId) || 'A')[0].toUpperCase()}
       </span>
-                      <span style={{ fontSize: '13px', fontWeight: 500, color: '#C43A92' }}>
+                      <span style={{ fontSize: '13px', fontWeight: 500, color: 'var(--brand-primary, #C43A92)' }}>
         {getAgentNameById(selectedAgentId)}
       </span>
                       {!agentLocked && (
@@ -2835,7 +2835,7 @@ const WorkspaceDetail = forwardRef(function WorkspaceDetail(
                                 border: 'none',
                                 padding: '2px',
                                 cursor: 'pointer',
-                                color: '#C43A92',
+                                color: 'var(--brand-primary, #C43A92)',
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
@@ -2896,11 +2896,11 @@ const WorkspaceDetail = forwardRef(function WorkspaceDetail(
                         fontFamily: 'Inter',
                         textTransform: 'uppercase',
                         letterSpacing: '0.05em',
-                        color: '#C43A92',
+                        color: 'var(--brand-primary, #C43A92)',
                       }}>
         <span style={{
           width: 6, height: 6, borderRadius: '50%',
-          background: '#C43A92',
+          background: 'var(--brand-primary, #C43A92)',
           animation: 'voiceDotPulse 1.2s ease-in-out infinite',
         }} />
                         <span>Live Voice</span>
@@ -2911,7 +2911,7 @@ const WorkspaceDetail = forwardRef(function WorkspaceDetail(
                           </div>
                       )}
                       {aiTranscript && (
-                          <div style={{ fontSize: 14, fontFamily: 'Inter', color: '#C43A92', fontStyle: 'italic', lineHeight: 1.5 }}>
+                          <div style={{ fontSize: 14, fontFamily: 'Inter', color: 'var(--brand-primary, #C43A92)', fontStyle: 'italic', lineHeight: 1.5 }}>
                             🤖 {aiTranscript}
                           </div>
                       )}
@@ -2949,7 +2949,7 @@ const WorkspaceDetail = forwardRef(function WorkspaceDetail(
                                 className="p-3 rounded-lg hover:bg-[#FFF7F0] cursor-pointer transition-colors flex items-center gap-3"
                             >
                               <div className="w-8 h-8 bg-[#FFF0F5] rounded-full flex items-center justify-center flex-shrink-0">
-            <span className="text-[#C43A92] text-sm font-medium">
+            <span className="text-[var(--brand-primary)] text-sm font-medium">
               {(agent.name || 'A')[0].toUpperCase()}
             </span>
                               </div>
@@ -3086,7 +3086,7 @@ const WorkspaceDetail = forwardRef(function WorkspaceDetail(
                           height: 36,
                           borderRadius: '50%',
                           backgroundColor: isVoiceActive ? 'rgba(124, 58, 237, 0.12)' : 'var(--app-hover, #FAFAFA)',
-                          border: isVoiceActive ? '2px solid #C43A92' : '1px solid var(--app-border, #E4E4E7)',
+                          border: isVoiceActive ? '2px solid var(--brand-primary, #C43A92)' : '1px solid var(--app-border, #E4E4E7)',
                           cursor: isSending ? 'not-allowed' : 'pointer',
                           display: 'flex',
                           alignItems: 'center',
@@ -3109,7 +3109,7 @@ const WorkspaceDetail = forwardRef(function WorkspaceDetail(
                                     style={{
                                       width: 3,
                                       borderRadius: 2,
-                                      background: 'linear-gradient(180deg, #C43A92, #E73C7E)',
+                                      background: 'linear-gradient(180deg, var(--brand-primary, #C43A92), #E73C7E)',
                                       animation: `voiceWave 0.8s ease-in-out ${i * 0.15}s infinite alternate`,
                                     }}
                                 />
@@ -3130,7 +3130,7 @@ const WorkspaceDetail = forwardRef(function WorkspaceDetail(
                     <div
                         style={{
                           padding: 8,
-                          background: '#C43A92',
+                          background: 'var(--brand-primary, #C43A92)',
                           borderRadius: '50%',
                           cursor: message.trim() ? 'pointer' : 'not-allowed',
                           opacity: message.trim() ? 1 : 0.5,
@@ -3157,11 +3157,11 @@ const WorkspaceDetail = forwardRef(function WorkspaceDetail(
                       alignItems: "center",
                       gap: 8,
                       cursor: "pointer",
-                      borderBottom: activeTab === "history" ? "2px solid #C43A92" : "2px solid transparent",
+                      borderBottom: activeTab === "history" ? "2px solid var(--brand-primary, #C43A92)" : "2px solid transparent",
                     }}
                 >
                   <HistoryIcon isActive={activeTab === "history"} />
-                  <span style={{ color: activeTab === "history" ? "#C43A92" : "#737373", fontWeight: 500 }}>{t.historyTab}</span>
+                  <span style={{ color: activeTab === "history" ? "var(--brand-primary, #C43A92)" : "#737373", fontWeight: 500 }}>{t.historyTab}</span>
                 </div>
                 <div
                     onClick={() => setActiveTab("agents")}
@@ -3171,11 +3171,11 @@ const WorkspaceDetail = forwardRef(function WorkspaceDetail(
                       alignItems: "center",
                       gap: 8,
                       cursor: "pointer",
-                      borderBottom: activeTab === "agents" ? "2px solid #C43A92" : "2px solid transparent",
+                      borderBottom: activeTab === "agents" ? "2px solid var(--brand-primary, #C43A92)" : "2px solid transparent",
                     }}
                 >
                   <AgentsIcon isActive={activeTab === "agents"} />
-                  <span style={{ color: activeTab === "agents" ? "#C43A92" : "#737373", fontWeight: 500 }}>{t.agentsTab}</span>
+                  <span style={{ color: activeTab === "agents" ? "var(--brand-primary, #C43A92)" : "#737373", fontWeight: 500 }}>{t.agentsTab}</span>
                 </div>
                 <div
                     onClick={() => setActiveTab("documents")}
@@ -3185,11 +3185,11 @@ const WorkspaceDetail = forwardRef(function WorkspaceDetail(
                       alignItems: "center",
                       gap: 8,
                       cursor: "pointer",
-                      borderBottom: activeTab === "documents" ? "2px solid #C43A92" : "2px solid transparent",
+                      borderBottom: activeTab === "documents" ? "2px solid var(--brand-primary, #C43A92)" : "2px solid transparent",
                     }}
                 >
                   <DocumentsIcon isActive={activeTab === "documents"} />
-                  <span style={{ color: activeTab === "documents" ? "#C43A92" : "#737373", fontWeight: 500 }}>{t.documentsTab}</span>
+                  <span style={{ color: activeTab === "documents" ? "var(--brand-primary, #C43A92)" : "#737373", fontWeight: 500 }}>{t.documentsTab}</span>
                 </div>
               </div>
 
@@ -3434,7 +3434,7 @@ const WorkspaceDetail = forwardRef(function WorkspaceDetail(
                     }}
                     style={{
                       padding: "12px 20px",
-                      background: "#C43A92",
+                      background: "var(--brand-primary, #C43A92)",
                       border: "none",
                       borderRadius: 32,
                       color: "#fff",
@@ -3459,7 +3459,7 @@ const WorkspaceDetail = forwardRef(function WorkspaceDetail(
                                   setEditingAgent(null);
                                   setIsAgentModalOpen(true);
                                 }}
-                                style={{ color: "#C43A92", background: "none", border: "none", textDecoration: "underline", cursor: "pointer" }}
+                                style={{ color: "var(--brand-primary, #C43A92)", background: "none", border: "none", textDecoration: "underline", cursor: "pointer" }}
                             >
                               {t.createFirstAgent}
                             </button>{" "}
@@ -3480,12 +3480,12 @@ const WorkspaceDetail = forwardRef(function WorkspaceDetail(
                                   <div className="w-10 h-10 p-2 bg-[#FFF0F5] rounded-[20px] flex items-center justify-center flex-shrink-0">
                                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                                       <g clipPath="url(#clip0_942_10007)">
-                                        <path d="M15.5 13C14.5717 13 13.6815 13.3687 13.0251 14.0251C12.3687 14.6815 12 15.5717 12 16.5V17.5C12 18.4283 12.3687 19.3185 13.0251 19.9749C13.6815 20.6313 14.5717 21 15.5 21C16.4283 21 17.3185 20.6313 17.9749 19.9749C18.6313 19.3185 19 18.4283 19 17.5V15.7" stroke="#C43A92" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                                        <path d="M8.5 13C9.42826 13 10.3185 13.3687 10.9749 14.0251C11.6313 14.6815 12 15.5717 12 16.5V17.5C12 18.4283 11.6313 19.3185 10.9749 19.9749C10.3185 20.6313 9.42826 21 8.5 21C7.57174 21 6.6815 20.6313 6.02513 19.9749C5.36875 19.3185 5 18.4283 5 17.5V15.7" stroke="#C43A92" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                                        <path d="M17.5 16C18.4283 16 19.3185 15.6313 19.9749 14.9749C20.6313 14.3185 21 13.4283 21 12.5C21 11.5717 20.6313 10.6815 19.9749 10.0251C19.3185 9.36875 18.4283 9 17.5 9H17" stroke="#C43A92" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                                        <path d="M19 9.3V6.5C19 5.57174 18.6313 4.6815 17.9749 4.02513C17.3185 3.36875 16.4283 3 15.5 3C14.5717 3 13.6815 3.36875 13.0251 4.02513C12.3687 4.6815 12 5.57174 12 6.5" stroke="#C43A92" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                                        <path d="M6.5 16C5.57174 16 4.6815 15.6313 4.02513 14.9749C3.36875 14.3185 3 13.4283 3 12.5C3 11.5717 3.36875 10.6815 4.02513 10.0251C4.6815 9.36875 5.57174 9 6.5 9H7" stroke="#C43A92" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                                        <path d="M5 9.3V6.5C5 5.57174 5.36875 4.6815 6.02513 4.02513C6.6815 3.36875 7.57174 3 8.5 3C9.42826 3 10.3185 3.36875 10.9749 4.02513C11.6313 4.6815 12 5.57174 12 6.5V16.5" stroke="#C43A92" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                                        <path d="M15.5 13C14.5717 13 13.6815 13.3687 13.0251 14.0251C12.3687 14.6815 12 15.5717 12 16.5V17.5C12 18.4283 12.3687 19.3185 13.0251 19.9749C13.6815 20.6313 14.5717 21 15.5 21C16.4283 21 17.3185 20.6313 17.9749 19.9749C18.6313 19.3185 19 18.4283 19 17.5V15.7" stroke="var(--brand-primary, #C43A92)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                                        <path d="M8.5 13C9.42826 13 10.3185 13.3687 10.9749 14.0251C11.6313 14.6815 12 15.5717 12 16.5V17.5C12 18.4283 11.6313 19.3185 10.9749 19.9749C10.3185 20.6313 9.42826 21 8.5 21C7.57174 21 6.6815 20.6313 6.02513 19.9749C5.36875 19.3185 5 18.4283 5 17.5V15.7" stroke="var(--brand-primary, #C43A92)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                                        <path d="M17.5 16C18.4283 16 19.3185 15.6313 19.9749 14.9749C20.6313 14.3185 21 13.4283 21 12.5C21 11.5717 20.6313 10.6815 19.9749 10.0251C19.3185 9.36875 18.4283 9 17.5 9H17" stroke="var(--brand-primary, #C43A92)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                                        <path d="M19 9.3V6.5C19 5.57174 18.6313 4.6815 17.9749 4.02513C17.3185 3.36875 16.4283 3 15.5 3C14.5717 3 13.6815 3.36875 13.0251 4.02513C12.3687 4.6815 12 5.57174 12 6.5" stroke="var(--brand-primary, #C43A92)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                                        <path d="M6.5 16C5.57174 16 4.6815 15.6313 4.02513 14.9749C3.36875 14.3185 3 13.4283 3 12.5C3 11.5717 3.36875 10.6815 4.02513 10.0251C4.6815 9.36875 5.57174 9 6.5 9H7" stroke="var(--brand-primary, #C43A92)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                                        <path d="M5 9.3V6.5C5 5.57174 5.36875 4.6815 6.02513 4.02513C6.6815 3.36875 7.57174 3 8.5 3C9.42826 3 10.3185 3.36875 10.9749 4.02513C11.6313 4.6815 12 5.57174 12 6.5V16.5" stroke="var(--brand-primary, #C43A92)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                                       </g>
                                       <defs>
                                         <clipPath id="clip0_942_10007">
@@ -3519,7 +3519,7 @@ const WorkspaceDetail = forwardRef(function WorkspaceDetail(
         e.stopPropagation();
         handleOpenConversation(agent.id);
       }}
-      className="mt-2 px-4 py-2 bg-[#FFF7F0] rounded-lg text-[#C43A92] text-sm font-medium hover:bg-[#FFF0F5] transition-colors"
+      className="mt-2 px-4 py-2 bg-[#FFF7F0] rounded-lg text-[var(--brand-primary)] text-sm font-medium hover:bg-[#FFF0F5] transition-colors"
     >
       Ouvrir la conversation
     </button>*/}

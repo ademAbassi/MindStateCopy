@@ -43,8 +43,8 @@ const nodeTypes: NodeTypes = { agentNode: AgentNode as any };
 const defaultEdgeOptions: DefaultEdgeOptions = {
     type: "smoothstep",
     animated: true,
-    style: { stroke: "#C43A92", strokeWidth: 1.5 },
-    markerEnd: { type: MarkerType.ArrowClosed, color: "#C43A92", width: 18, height: 18 },
+    style: { stroke: "var(--brand-primary, #C43A92)", strokeWidth: 1.5 },
+    markerEnd: { type: MarkerType.ArrowClosed, color: "var(--brand-primary, #C43A92)", width: 18, height: 18 },
 };
 
 const getLanguageName = (): string => {
@@ -253,8 +253,8 @@ const AgentTeamBuilderInner: React.FC = () => {
                 sourceHandle: "source",
                 targetHandle: "target",
                 animated: true,
-                markerEnd: { type: MarkerType.ArrowClosed, color: "#C43A92" },
-                style: { stroke: "#C43A92", strokeWidth: 2 },
+                markerEnd: { type: MarkerType.ArrowClosed, color: "var(--brand-primary, #C43A92)" },
+                style: { stroke: "var(--brand-primary, #C43A92)", strokeWidth: 2 },
             }));
             setNodes(flowNodes);
             setEdges(flowEdges);
@@ -350,8 +350,8 @@ const AgentTeamBuilderInner: React.FC = () => {
                 sourceHandle: "source",
                 targetHandle: "target",
                 animated: true,
-                markerEnd: { type: MarkerType.ArrowClosed, color: "#C43A92" },
-                style: { stroke: "#C43A92", strokeWidth: 2 },
+                markerEnd: { type: MarkerType.ArrowClosed, color: "var(--brand-primary, #C43A92)" },
+                style: { stroke: "var(--brand-primary, #C43A92)", strokeWidth: 2 },
             }));
             setNodes(flowNodes);
             setEdges(flowEdges);
@@ -629,8 +629,8 @@ const AgentTeamBuilderInner: React.FC = () => {
                         fill="none"
                         style={{ transform: sidebarCollapsed ? 'rotate(180deg)' : 'rotate(0deg)' }}
                     >
-                        <path d="M11 7L6 12L11 17" stroke="#C43A92" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                        <path d="M17 7L12 12L17 17" stroke="#C43A92" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                        <path d="M11 7L6 12L11 17" stroke="var(--brand-primary, #C43A92)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                        <path d="M17 7L12 12L17 17" stroke="var(--brand-primary, #C43A92)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
                     </svg>
                 </div>
             </div>
@@ -760,7 +760,7 @@ const AgentTeamBuilderInner: React.FC = () => {
                             nodeTypes={nodeTypes}
                             defaultEdgeOptions={defaultEdgeOptions}
                             connectionMode={ConnectionMode.Loose}
-                            connectionLineStyle={{ stroke: "#C43A92", strokeWidth: 2 }}
+                            connectionLineStyle={{ stroke: "var(--brand-primary, #C43A92)", strokeWidth: 2 }}
                             fitView
                             deleteKeyCode="Delete"
                             className="team-flow"
@@ -846,8 +846,8 @@ const AgentTeamBuilderInner: React.FC = () => {
                         fill="none"
                         style={{ transform: agentsPanelCollapsed ? 'rotate(0deg)' : 'rotate(180deg)' }}
                     >
-                        <path d="M11 7L6 12L11 17" stroke="#C43A92" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                        <path d="M17 7L12 12L17 17" stroke="#C43A92" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                        <path d="M11 7L6 12L11 17" stroke="var(--brand-primary, #C43A92)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                        <path d="M17 7L12 12L17 17" stroke="var(--brand-primary, #C43A92)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
                     </svg>
                 </div>
             </div>
@@ -860,7 +860,7 @@ const AgentTeamBuilderInner: React.FC = () => {
                     left: tooltip.left,
                     transform: 'translateY(-50%)',
                     background: '#fff',
-                    color: '#C43A92',
+                    color: 'var(--brand-primary, #C43A92)',
                     fontSize: '13px',
                     fontWeight: 500,
                     padding: '6px 12px',
@@ -924,7 +924,7 @@ const AgentTeamBuilderInner: React.FC = () => {
                                     border: "none",
                                     borderRadius: 8,
                                     background: createMode === "ai"
-                                        ? "linear-gradient(100deg, var(--brand-gradient-from, #F5822E) 0%, var(--brand-accent, #EF4D7A) 55%, var(--brand-gradient-to, #C43A92) 100%)"
+                                        ? "linear-gradient(100deg, var(--brand-gradient-from, #F5822E) 0%, var(--brand-accent, #EF4D7A) 55%, var(--brand-gradient-to, var(--brand-primary, #C43A92)) 100%)"
                                         : "transparent",
                                     color: createMode === "ai" ? "white" : "#64748B",
                                     fontWeight: 600,

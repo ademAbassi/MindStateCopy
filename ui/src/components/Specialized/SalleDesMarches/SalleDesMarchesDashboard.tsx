@@ -40,7 +40,7 @@ import { fetchMarketNews, type MarketNews } from "../../../api/salleMarches";
 type Period = "Jour" | "Semaine" | "Mois" | "Trimestre";
 type ProductFilter = "Tout" | "Spot" | "Forward" | "Swap" | "Option";
 
-const PIE_COLORS = ["#C43A92", "#EF4D7A", "#F5822E", "#FFB13B", "#6941C6", "#3538CD", "#12B76A", "#0B8A6A"];
+const PIE_COLORS = ["var(--brand-primary, #C43A92)", "var(--brand-accent, #EF4D7A)", "var(--brand-gradient-from, #F5822E)", "#FFB13B", "#6941C6", "#3538CD", "#12B76A", "#0B8A6A"];
 
 interface DashboardProps {
     userName: string;
@@ -178,8 +178,8 @@ const SalleDesMarchesDashboard: React.FC<DashboardProps> = ({
                             <AreaChart data={intraday} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
                                 <defs>
                                     <linearGradient id="pnlGrad" x1="0" y1="0" x2="0" y2="1">
-                                        <stop offset="5%" stopColor="#C43A92" stopOpacity={0.28} />
-                                        <stop offset="95%" stopColor="#C43A92" stopOpacity={0} />
+                                        <stop offset="5%" stopColor="var(--brand-primary, #C43A92)" stopOpacity={0.28} />
+                                        <stop offset="95%" stopColor="var(--brand-primary, #C43A92)" stopOpacity={0} />
                                     </linearGradient>
                                 </defs>
                                 <CartesianGrid strokeDasharray="3 3" stroke="#F0F0F0" />
@@ -198,7 +198,7 @@ const SalleDesMarchesDashboard: React.FC<DashboardProps> = ({
                                 <Area
                                     type="monotone"
                                     dataKey="pnl"
-                                    stroke="#C43A92"
+                                    stroke="var(--brand-primary, #C43A92)"
                                     strokeWidth={2}
                                     fill="url(#pnlGrad)"
                                 />
@@ -266,7 +266,7 @@ const SalleDesMarchesDashboard: React.FC<DashboardProps> = ({
                                     contentStyle={{ border: "1px solid #E5E5E5", borderRadius: 8, fontSize: 12 }}
                                     formatter={(v) => [fmtTnd(toNumber(v)), "Volume"]}
                                 />
-                                <Bar dataKey="notionalTnd" radius={[6, 6, 0, 0]} fill="#EF4D7A" />
+                                <Bar dataKey="notionalTnd" radius={[6, 6, 0, 0]} fill="var(--brand-accent, #EF4D7A)" />
                             </BarChart>
                         </ResponsiveContainer>
                     </div>
@@ -306,7 +306,7 @@ const SalleDesMarchesDashboard: React.FC<DashboardProps> = ({
                                     contentStyle={{ border: "1px solid #E5E5E5", borderRadius: 8, fontSize: 12 }}
                                     formatter={(v) => [fmtTnd(toNumber(v)), "Volume"]}
                                 />
-                                <Bar dataKey="notionalTnd" radius={[0, 6, 6, 0]} fill="#F5822E" />
+                                <Bar dataKey="notionalTnd" radius={[0, 6, 6, 0]} fill="var(--brand-gradient-from, #F5822E)" />
                             </BarChart>
                         </ResponsiveContainer>
                     </div>

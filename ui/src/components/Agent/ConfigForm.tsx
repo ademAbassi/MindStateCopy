@@ -532,7 +532,7 @@ export default function ConfigForm({
     .ms-cf-hero {
         position: relative;
         padding: 1.75rem 1.75rem 1.5rem;
-        background: linear-gradient(100deg, #F5822E 0%, #EF4D7A 55%, #C43A92 100%);
+        background: linear-gradient(100deg, var(--brand-gradient-from, #F5822E) 0%, var(--brand-accent, #EF4D7A) 55%, var(--brand-primary, #C43A92) 100%);
         color: #fff;
     }
     .ms-cf-hero-inner { max-width: 720px; }
@@ -591,7 +591,7 @@ export default function ConfigForm({
     }
     .ms-cf-step {
         width: 22px; height: 22px; border-radius: 50%;
-        background: linear-gradient(100deg, #F5822E 0%, #EF4D7A 55%, #C43A92 100%);
+        background: linear-gradient(100deg, var(--brand-gradient-from, #F5822E) 0%, var(--brand-accent, #EF4D7A) 55%, var(--brand-primary, #C43A92) 100%);
         color: #fff; font-size: 0.72rem; font-weight: 700;
         display: flex; align-items: center; justify-content: center;
     }
@@ -610,11 +610,11 @@ export default function ConfigForm({
         text-align: left;
         transition: all 0.2s;
     }
-    .ms-cf-tpl:hover { border-color: #EF4D7A; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(239,77,122,0.1); }
+    .ms-cf-tpl:hover { border-color: var(--brand-accent, #EF4D7A); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(239,77,122,0.1); }
     .ms-cf-tpl.active {
         border-color: transparent;
         background: linear-gradient(var(--app-surface,#fff), var(--app-surface,#fff)) padding-box,
-                    linear-gradient(100deg, #F5822E 0%, #EF4D7A 55%, #C43A92 100%) border-box;
+                    linear-gradient(100deg, var(--brand-gradient-from, #F5822E) 0%, var(--brand-accent, #EF4D7A) 55%, var(--brand-primary, #C43A92) 100%) border-box;
         border: 1.5px solid transparent;
         box-shadow: 0 4px 14px rgba(196,58,146,0.15);
     }
@@ -630,7 +630,7 @@ export default function ConfigForm({
         font-size: 0.72rem; font-weight: 600;
         padding: 0.2rem 0.55rem; border-radius: 999px;
         background: linear-gradient(100deg, rgba(245,130,46,0.12) 0%, rgba(239,77,122,0.12) 55%, rgba(196,58,146,0.12) 100%);
-        color: #C43A92;
+        color: var(--brand-primary, #C43A92);
         font-variant-numeric: tabular-nums;
     }
     .ms-cf-input {
@@ -645,7 +645,7 @@ export default function ConfigForm({
     }
     .ms-cf-input::placeholder { color: var(--app-text-muted, #9ca3af); }
     .ms-cf-input:focus {
-        outline: none; border-color: #EF4D7A;
+        outline: none; border-color: var(--brand-accent, #EF4D7A);
         box-shadow: 0 0 0 3px rgba(239,77,122,0.12);
     }
     .ms-cf-textarea { resize: vertical; min-height: 60px; max-height: 140px; }
@@ -659,20 +659,20 @@ export default function ConfigForm({
 
     .ms-cf-slider {
         width: 100%; height: 6px; border-radius: 6px;
-        background: linear-gradient(90deg, #F5822E 0%, #EF4D7A 55%, #C43A92 100%);
+        background: linear-gradient(90deg, var(--brand-gradient-from, #F5822E) 0%, var(--brand-accent, #EF4D7A) 55%, var(--brand-primary, #C43A92) 100%);
         outline: none; appearance: none; cursor: pointer;
     }
     .ms-cf-slider::-webkit-slider-thumb {
         appearance: none; width: 20px; height: 20px;
         border-radius: 50%; background: #fff;
-        border: 2px solid #EF4D7A; cursor: pointer;
+        border: 2px solid var(--brand-accent, #EF4D7A); cursor: pointer;
         box-shadow: 0 2px 6px rgba(239,77,122,0.35);
         transition: transform 0.15s;
     }
     .ms-cf-slider::-webkit-slider-thumb:hover { transform: scale(1.1); }
     .ms-cf-slider::-moz-range-thumb {
         width: 20px; height: 20px; border-radius: 50%;
-        background: #fff; border: 2px solid #EF4D7A;
+        background: #fff; border: 2px solid var(--brand-accent, #EF4D7A);
         cursor: pointer; box-shadow: 0 2px 6px rgba(239,77,122,0.35);
     }
     .ms-cf-slider-markers {
@@ -695,7 +695,7 @@ export default function ConfigForm({
     }
     .ms-cf-btn-cancel:hover { background: var(--app-hover, #f9fafb); color: var(--app-text, #111827); }
     .ms-cf-btn-submit {
-        background: linear-gradient(100deg, #F5822E 0%, #EF4D7A 55%, #C43A92 100%);
+        background: linear-gradient(100deg, var(--brand-gradient-from, #F5822E) 0%, var(--brand-accent, #EF4D7A) 55%, var(--brand-primary, #C43A92) 100%);
         color: #fff;
         box-shadow: 0 4px 14px rgba(239,77,122,0.35);
     }
@@ -717,11 +717,11 @@ export default function ConfigForm({
     }
     .ms-cf-preview-card::before {
         content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
-        background: linear-gradient(100deg, #F5822E 0%, #EF4D7A 55%, #C43A92 100%);
+        background: linear-gradient(100deg, var(--brand-gradient-from, #F5822E) 0%, var(--brand-accent, #EF4D7A) 55%, var(--brand-primary, #C43A92) 100%);
     }
     .ms-cf-avatar {
         width: 48px; height: 48px; border-radius: 14px;
-        background: linear-gradient(100deg, #F5822E 0%, #EF4D7A 55%, #C43A92 100%);
+        background: linear-gradient(100deg, var(--brand-gradient-from, #F5822E) 0%, var(--brand-accent, #EF4D7A) 55%, var(--brand-primary, #C43A92) 100%);
         color: #fff; font-family: 'Syne', sans-serif;
         font-weight: 700; font-size: 1.2rem;
         display: flex; align-items: center; justify-content: center;
@@ -738,7 +738,7 @@ export default function ConfigForm({
         font-size: 0.7rem; font-weight: 600;
         padding: 0.22rem 0.6rem; border-radius: 999px;
         background: linear-gradient(100deg, rgba(245,130,46,0.12) 0%, rgba(239,77,122,0.12) 55%, rgba(196,58,146,0.12) 100%);
-        color: #C43A92;
+        color: var(--brand-primary, #C43A92);
     }
 
     .ms-cf-tips {

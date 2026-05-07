@@ -186,7 +186,7 @@
 
 .quota-model-bar {
     height: 100%;
-    background: #F5822E;
+    background: var(--brand-gradient-from, #F5822E);
     border-radius: 2px;
     transition: width 0.4s ease;
 }

@@ -420,12 +420,12 @@
     justify-content: center;
     cursor: pointer;
     transition: all 0.2s ease;
-    color: #F5822E;
+    color: var(--brand-gradient-from, #F5822E);
 }
 
 .conversation-history__sidebar-expand-btn:hover {
     background: #f9fafb;
-    border-color: #F5822E;
+    border-color: var(--brand-gradient-from, #F5822E);
     transform: translateY(-2px);
     box-shadow: 0 4px 8px rgba(124, 58, 237, 0.15);
 }
@@ -465,7 +465,7 @@
 }
 
 .conversation-history__sidebar-collapse-btn:hover {
-    color: #C43A92;
+    color: var(--brand-primary, #C43A92);
     transform: scale(1.1);
 }
 
@@ -551,7 +551,7 @@
 /* New Conversation Button */
 .conversation-history__new-conversation-btn {
     padding: 12px 16px;
-    background: #C43A92;
+    background: var(--brand-primary, #C43A92);
     border: none;
     border-radius: 16px;
     display: flex;
@@ -692,7 +692,7 @@
 .conversation-history__item-indicator {
     width: 8px;
     height: 8px;
-    background: #EF4D7A;
+    background: var(--brand-accent, #EF4D7A);
     flex-shrink: 0;
     border-radius: 50%;
 }
@@ -933,7 +933,7 @@
     align-items: center;
     justify-content: center;
     border-radius: 50%;
-    background: linear-gradient(135deg, #F5822E 0%, #EF4D7A 55%, #C43A92 100%);
+    background: var(--brand-gradient, linear-gradient(135deg, var(--brand-gradient-from, #F5822E) 0%, var(--brand-accent, #EF4D7A) 55%, var(--brand-primary, #C43A92) 100%));
     color: white;
     font-weight: 600;
     font-size: 12px;

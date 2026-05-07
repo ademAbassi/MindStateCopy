@@ -365,7 +365,7 @@ const WorkspacesInterface: React.FC = () => {
                     {t.title}
                 </div>
                 <button
-                    className="flex justify-center items-center overflow-hidden w-full sm:w-auto mt-4 sm:mt-0 px-5 py-3 sm:px-6 sm:py-3 bg-[#C43A92] rounded-2xl text-white font-semibold text-[clamp(14px,4vw,16px)]"
+                    className="flex justify-center items-center overflow-hidden w-full sm:w-auto mt-4 sm:mt-0 px-5 py-3 sm:px-6 sm:py-3 bg-[var(--brand-primary)] rounded-2xl text-white font-semibold text-[clamp(14px,4vw,16px)]"
                     onClick={handleOpenCreateModal}
                 >
                     <IconPlus className="w-5 h-5 text-white mr-2 sm:mr-3" stroke={2} />
@@ -380,7 +380,7 @@ const WorkspacesInterface: React.FC = () => {
             {/* Loading */}
             {loading && (
                 <div className="flex justify-center py-12 w-full">
-                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#C43A92]"></div>
+                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--brand-primary)]"></div>
                 </div>
             )}
 
@@ -396,7 +396,7 @@ const WorkspacesInterface: React.FC = () => {
                             className="
                                 workspace-card-item flex flex-col justify-start items-start cursor-pointer
                                 outline outline-1 outline-[#F0F0F0] outline-offset-[-1px]
-                                hover:outline-[#C43A92] hover:bg-white/40 transition-all duration-200
+                                hover:outline-[var(--brand-primary)] hover:bg-white/40 transition-all duration-200
                                 rounded-xl p-4 sm:p-5 min-h-[140px]
                             "
                             style={{ background: 'transparent' }}
@@ -417,8 +417,8 @@ const WorkspacesInterface: React.FC = () => {
                                             className="w-6 h-6 sm:w-7 sm:h-7"
                                         >
                                             <g clipPath="url(#clip0_942_13405)">
-                                                <path d="M9 3H12L14 5H19C19.5304 5 20.0391 5.21071 20.4142 5.58579C20.7893 5.96086 21 6.46957 21 7V14C21 14.5304 20.7893 15.0391 20.4142 15.4142C20.0391 15.7893 19.5304 16 19 16H9C8.46957 16 7.96086 15.7893 7.58579 15.4142C7.21071 15.0391 7 14.5304 7 14V5C7 4.46957 7.21071 3.96086 7.58579 3.58579C7.96086 3.21071 8.46957 3 9 3Z" stroke="#C43A92" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                                                <path d="M17 16V18C17 18.5304 16.7893 19.0391 16.4142 19.4142C16.0391 19.7893 15.5304 20 15 20H5C4.46957 20 3.96086 19.7893 3.58579 19.4142C3.21071 19.0391 3 18.5304 3 18V9C3 8.46957 3.21071 7.96086 3.58579 7.58579C3.96086 7.21071 4.46957 7 5 7H7" stroke="#C43A92" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                                                <path d="M9 3H12L14 5H19C19.5304 5 20.0391 5.21071 20.4142 5.58579C20.7893 5.96086 21 6.46957 21 7V14C21 14.5304 20.7893 15.0391 20.4142 15.4142C20.0391 15.7893 19.5304 16 19 16H9C8.46957 16 7.96086 15.7893 7.58579 15.4142C7.21071 15.0391 7 14.5304 7 14V5C7 4.46957 7.21071 3.96086 7.58579 3.58579C7.96086 3.21071 8.46957 3 9 3Z" stroke="var(--brand-primary, #C43A92)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                                                <path d="M17 16V18C17 18.5304 16.7893 19.0391 16.4142 19.4142C16.0391 19.7893 15.5304 20 15 20H5C4.46957 20 3.96086 19.7893 3.58579 19.4142C3.21071 19.0391 3 18.5304 3 18V9C3 8.46957 3.21071 7.96086 3.58579 7.58579C3.96086 7.21071 4.46957 7 5 7H7" stroke="var(--brand-primary, #C43A92)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
                                             </g>
                                             <defs>
                                                 <clipPath id="clip0_942_13405">
@@ -515,7 +515,7 @@ const WorkspacesInterface: React.FC = () => {
                         >
                             {t.emptyCtaPrefix}{" "}
                             <span 
-                                className="text-[#C43A92] underline cursor-pointer hover:opacity-80 transition-opacity"
+                                className="text-[var(--brand-primary)] underline cursor-pointer hover:opacity-80 transition-opacity"
                                 onClick={handleOpenCreateModal}
                             >
                                 {t.emptyCtaLink}
@@ -659,7 +659,7 @@ const WorkspacesInterface: React.FC = () => {
                                     type="submit"
                                     className="
                                         flex-1 sm:flex-none flex justify-center items-center
-                                        px-5 sm:px-6 py-3 rounded-xl bg-[#C43A92] text-white
+                                        px-5 sm:px-6 py-3 rounded-xl bg-[var(--brand-primary)] text-white
                                         text-sm sm:text-base font-medium hover:bg-purple-800 transition-colors
                                         disabled:opacity-50 disabled:cursor-not-allowed
                                     "

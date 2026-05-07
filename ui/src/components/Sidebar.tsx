@@ -555,7 +555,7 @@ const Sidebar: React.FC = () => {
                                             </div>
                                             <div style={{
                                                 width: 40, height: 22, borderRadius: 11,
-                                                background: theme === 'dark' ? '#EF4D7A' : '#d1d5db',
+                                                background: theme === 'dark' ? 'var(--brand-accent, #EF4D7A)' : '#d1d5db',
                                                 position: 'relative', transition: 'background 0.3s ease',
                                                 flexShrink: 0
                                             }}>
@@ -581,12 +581,12 @@ const Sidebar: React.FC = () => {
                                                     {designMode === 'new' ? 'Design Classique' : 'Nouveau Design'}
                                                 </span>
                                                 {designMode === 'new' && (
-                                                    <span style={{ fontSize: 9, fontWeight: 700, background: 'linear-gradient(135deg, #C43A92, #EF4D7A)', color: 'white', padding: '1px 6px', borderRadius: 6, letterSpacing: 0.5, textTransform: 'uppercase' as const }}>ACTIF</span>
+                                                    <span style={{ fontSize: 9, fontWeight: 700, background: 'linear-gradient(135deg, var(--brand-primary, #C43A92), var(--brand-accent, #EF4D7A))', color: 'white', padding: '1px 6px', borderRadius: 6, letterSpacing: 0.5, textTransform: 'uppercase' as const }}>ACTIF</span>
                                                 )}
                                             </div>
                                             <div style={{
                                                 width: 40, height: 22, borderRadius: 11,
-                                                background: designMode === 'new' ? '#EF4D7A' : '#d1d5db',
+                                                background: designMode === 'new' ? 'var(--brand-accent, #EF4D7A)' : '#d1d5db',
                                                 position: 'relative', transition: 'background 0.3s ease',
                                                 flexShrink: 0
                                             }}>
@@ -640,7 +640,7 @@ const Sidebar: React.FC = () => {
                                                         <div className="selected-indicator">
                                                             <svg xmlns="http://www.w3.org/2000/svg" width="16"
                                                                  height="16" viewBox="0 0 24 24" fill="none">
-                                                                <path d="M20 6L9 17L4 12" stroke="#C43A92"
+                                                                <path d="M20 6L9 17L4 12" stroke="var(--brand-primary, #C43A92)"
                                                                       strokeWidth="2" strokeLinecap="round"
                                                                       strokeLinejoin="round"/>
                                                             </svg>
@@ -729,7 +729,7 @@ const Sidebar: React.FC = () => {
                                 <path d="M14 8h4v4" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/>
                             </svg>
                             <span>{translatedText.salleMarches}</span>
-                            {!effectiveCollapsed && <span style={{ marginLeft: 'auto', fontSize: 10, fontWeight: 700, background: 'linear-gradient(135deg, #C43A92, #EF4D7A)', color: 'white', padding: '2px 8px', borderRadius: 12, letterSpacing: 0.5, textTransform: 'uppercase' as const }}>New</span>}
+                            {!effectiveCollapsed && <span style={{ marginLeft: 'auto', fontSize: 10, fontWeight: 700, background: 'linear-gradient(135deg, var(--brand-primary, #C43A92), var(--brand-accent, #EF4D7A))', color: 'white', padding: '2px 8px', borderRadius: 12, letterSpacing: 0.5, textTransform: 'uppercase' as const }}>New</span>}
                         </Link>
 
                         {/* Market Analysis / Veille Stratégique — pro+ only */}
@@ -953,9 +953,9 @@ const Sidebar: React.FC = () => {
                             style={{transform: effectiveCollapsed ? 'rotate(180deg)' : 'rotate(0deg)'}}
                         >
                             <g clipPath="url(#clip0_290_2847)">
-                                <path d="M11 7L6 12L11 17" stroke="#C43A92" strokeWidth="1.5"
+                                <path d="M11 7L6 12L11 17" stroke="var(--brand-primary, #C43A92)" strokeWidth="1.5"
                                       strokeLinecap="round" strokeLinejoin="round"/>
-                                <path d="M17 7L12 12L17 17" stroke="#C43A92" strokeWidth="1.5"
+                                <path d="M17 7L12 12L17 17" stroke="var(--brand-primary, #C43A92)" strokeWidth="1.5"
                                       strokeLinecap="round" strokeLinejoin="round"/>
                             </g>
                             <defs>
@@ -975,7 +975,7 @@ const Sidebar: React.FC = () => {
                         left: tooltip.left,
                         transform: 'translateY(-50%)',
                         background: '#fff',
-                        color: '#C43A92',
+                        color: 'var(--brand-primary, #C43A92)',
                         fontSize: '13px',
                         fontWeight: 500,
                         padding: '6px 12px',

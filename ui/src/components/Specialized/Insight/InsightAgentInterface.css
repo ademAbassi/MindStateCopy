@@ -1090,7 +1090,7 @@ html, body, #root {
   font-weight: 800;
   margin: 20px 0 10px;
   color: #1a1a2e;
-  border-bottom: 2px solid var(--insight-primary, #F5822E);
+  border-bottom: 2px solid var(--insight-primary, var(--brand-gradient-from, #F5822E));
   padding-bottom: 6px;
 }
 .ixchat-markdown-core.ixchat-markdown-surface h2 {
@@ -1200,7 +1200,7 @@ html, body, #root {
 
 /* Blockquotes for key insights */
 .ixchat-markdown-core.ixchat-markdown-surface blockquote {
-  border-left: 3px solid var(--insight-primary, #F5822E);
+  border-left: 3px solid var(--insight-primary, var(--brand-gradient-from, #F5822E));
   background: #f9f7ff;
   margin: 12px 0;
   padding: 10px 16px;
@@ -1978,7 +1978,7 @@ html, body, #root {
   border: none;
   background: transparent;
   cursor: pointer;
-  color: #F5822E;
+  color: var(--brand-gradient-from, #F5822E);
   font-size: 12px;
   font-weight: 500;
 }
@@ -2019,7 +2019,7 @@ html, body, #root {
 }
 
 .ixchat-activity-step.running .ixchat-activity-step-icon {
-  color: #F5822E;
+  color: var(--brand-gradient-from, #F5822E);
 }
 
 .ixchat-activity-step-label {

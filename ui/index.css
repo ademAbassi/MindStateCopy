@@ -48,7 +48,7 @@
     --brand-primary-rgb: 196, 58, 146;
     --brand-accent-rgb: 239, 77, 122;
     --brand-ring: rgba(196, 58, 146, 0.16);
-    --brand-gradient: linear-gradient(100deg, #F5822E 0%, #EF4D7A 55%, #C43A92 100%);
+    --brand-gradient: linear-gradient(100deg, var(--brand-gradient-from, #F5822E) 0%, var(--brand-accent, #EF4D7A) 55%, var(--brand-primary, #C43A92) 100%);
 
     --orange: #FF5C00;
     --blue-night: #0A1B2A;

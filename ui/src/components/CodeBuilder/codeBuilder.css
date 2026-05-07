@@ -1,12 +1,12 @@
 /* ui/src/components/CodeBuilder/codeBuilder.css — MindState Code Builder (premium) */
 
 .cb-page {
-    --ms-gradient: linear-gradient(100deg, #F5822E 0%, #EF4D7A 55%, #C43A92 100%);
-    --ms-gradient-violet: linear-gradient(120deg, #6F2BD6 0%, #C43A92 100%);
+    --ms-gradient: linear-gradient(100deg, var(--brand-gradient-from, #F5822E) 0%, var(--brand-accent, #EF4D7A) 55%, var(--brand-primary, #C43A92) 100%);
+    --ms-gradient-violet: linear-gradient(120deg, #6F2BD6 0%, var(--brand-primary, #C43A92) 100%);
     --ms-gradient-soft: linear-gradient(135deg, rgba(245, 130, 46, 0.08), rgba(196, 58, 146, 0.08));
-    --ms-magenta: #C43A92;
-    --ms-pink: #EF4D7A;
-    --ms-orange: #F5822E;
+    --ms-magenta: var(--brand-primary, #C43A92);
+    --ms-pink: var(--brand-accent, #EF4D7A);
+    --ms-orange: var(--brand-gradient-from, #F5822E);
     --ms-violet: #6F2BD6;
     --ms-ink: #0F172A;
     --ms-bg: #FAFAFA;

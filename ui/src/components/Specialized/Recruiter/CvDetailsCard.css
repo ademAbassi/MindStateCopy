@@ -146,7 +146,7 @@
 .cvdetails-chip-purple{
     background: #F5EDFF;
     border-color: #F5EDFF;
-    color: #C43A92;
+    color: var(--brand-primary, #C43A92);
     font-weight: 600;
 }
 
@@ -236,7 +236,7 @@
     height: 32px;
     border-radius: 999px;
     border: none;
-    background: #C43A92;
+    background: var(--brand-primary, #C43A92);
     color: #fff;
     cursor: pointer;
     display: grid;
@@ -263,7 +263,7 @@
 }
 
 .cvdetails-tab.active{
-    color: #C43A92;
+    color: var(--brand-primary, #C43A92);
     font-weight: 600;
 }
 
@@ -274,7 +274,7 @@
     right: 0;
     bottom: -1px;
     height: 2px;
-    background: #C43A92;
+    background: var(--brand-primary, #C43A92);
     border-radius: 2px;
 }
 

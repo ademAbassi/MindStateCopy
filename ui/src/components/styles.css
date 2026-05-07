@@ -1,7 +1,7 @@
 :root {
     /* Base */
-    --primary-purple: #F5822E;
-    --primary-pink: #EF4D7A;
+    --primary-purple: var(--brand-gradient-from, #F5822E);
+    --primary-pink: var(--brand-accent, #EF4D7A);
     --dark: #1A1A2E;
     --text-primary: #2D3748;
     --text-secondary: #718096;
@@ -12,7 +12,7 @@
     --white: #FFF;
 
     /* Brand */
-    --gradient-primary: linear-gradient(135deg, #F5822E, #EF4D7A, #C43A92);
+    --gradient-primary: linear-gradient(135deg, var(--brand-gradient-from, #F5822E), var(--brand-accent, #EF4D7A), var(--brand-primary, #C43A92));
     --gradient-soft: linear-gradient(135deg, rgba(123, 97, 255, .08), rgba(255, 107, 53, .08));
     --shadow-primary: rgba(255, 107, 53, 0.3);
     --shadow-sm: 0 2px 8px rgba(0, 0, 0, .04);

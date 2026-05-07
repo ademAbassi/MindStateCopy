@@ -580,7 +580,7 @@ const MindStateIcon: React.FC = () => (
 
 const getModelIcon = (llm: LLM): { node: React.ReactNode; color: string } => {
   const source = `${llm.provider || llm.name || llm.id || ""}`.toLowerCase();
-  if (source.includes("mindstate")) return { node: <MindStateIcon />, color: "#C43A92" };
+  if (source.includes("mindstate")) return { node: <MindStateIcon />, color: "var(--brand-primary, #C43A92)" };
   if (source.includes("anthropic") || source.includes("claude")) return { node: <AnthropicIcon />, color: "#F97316" };
   if (source.includes("grok") || source.includes("xai")) return { node: <GrokIconComp />, color: "#111827" };
   if (source.includes("google") || source.includes("gemini")) return { node: <GoogleIcon />, color: "#2563EB" };
@@ -616,25 +616,25 @@ const MicrophoneIcon: React.FC = () => (
 
 const WebSearchIcon: React.FC<{ active?: boolean }> = ({ active }) => (
   <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-    <circle cx="10" cy="10" r="7.5" stroke={active ? "#C43A92" : "#595959"} strokeWidth="1.5" />
-    <path d="M2.5 10H17.5" stroke={active ? "#C43A92" : "#595959"} strokeWidth="1.5" />
-    <path d="M10 2.5C11.93 4.63 13.04 7.25 13.17 10C13.04 12.75 11.93 15.37 10 17.5C8.07 15.37 6.96 12.75 6.83 10C6.96 7.25 8.07 4.63 10 2.5Z" stroke={active ? "#C43A92" : "#595959"} strokeWidth="1.5" />
+    <circle cx="10" cy="10" r="7.5" stroke={active ? "var(--brand-primary, #C43A92)" : "#595959"} strokeWidth="1.5" />
+    <path d="M2.5 10H17.5" stroke={active ? "var(--brand-primary, #C43A92)" : "#595959"} strokeWidth="1.5" />
+    <path d="M10 2.5C11.93 4.63 13.04 7.25 13.17 10C13.04 12.75 11.93 15.37 10 17.5C8.07 15.37 6.96 12.75 6.83 10C6.96 7.25 8.07 4.63 10 2.5Z" stroke={active ? "var(--brand-primary, #C43A92)" : "#595959"} strokeWidth="1.5" />
   </svg>
 );
 
 const CodeIntegratorIcon: React.FC<{ active?: boolean }> = ({ active }) => (
   <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-    <rect x="2.5" y="6.67" width="3.33" height="6.67" rx="0.5" stroke={active ? "#C43A92" : "#595959"} strokeWidth="1.5" />
-    <rect x="14.17" y="6.67" width="3.33" height="6.67" rx="0.5" stroke={active ? "#C43A92" : "#595959"} strokeWidth="1.5" />
-    <rect x="8.33" y="3.33" width="3.33" height="13.33" rx="0.5" stroke={active ? "#C43A92" : "#595959"} strokeWidth="1.5" />
+    <rect x="2.5" y="6.67" width="3.33" height="6.67" rx="0.5" stroke={active ? "var(--brand-primary, #C43A92)" : "#595959"} strokeWidth="1.5" />
+    <rect x="14.17" y="6.67" width="3.33" height="6.67" rx="0.5" stroke={active ? "var(--brand-primary, #C43A92)" : "#595959"} strokeWidth="1.5" />
+    <rect x="8.33" y="3.33" width="3.33" height="13.33" rx="0.5" stroke={active ? "var(--brand-primary, #C43A92)" : "#595959"} strokeWidth="1.5" />
   </svg>
 );
 
 const WorkspaceFilesIcon: React.FC<{ active?: boolean }> = ({ active }) => (
   <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-    <path d="M2.5 5.83V14.17C2.5 14.61 2.68 15.03 2.99 15.34C3.3 15.66 3.72 15.83 4.17 15.83H15.83C16.28 15.83 16.7 15.66 17.01 15.34C17.32 15.03 17.5 14.61 17.5 14.17V5.83C17.5 5.39 17.32 4.97 17.01 4.66C16.7 4.35 16.28 4.17 15.83 4.17H4.17C3.72 4.17 3.3 4.35 2.99 4.66C2.68 4.97 2.5 5.39 2.5 5.83Z" stroke={active ? "#C43A92" : "#595959"} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-    <path d="M13.33 8.33H6.67" stroke={active ? "#C43A92" : "#595959"} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-    <path d="M13.33 11.67H6.67" stroke={active ? "#C43A92" : "#595959"} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M2.5 5.83V14.17C2.5 14.61 2.68 15.03 2.99 15.34C3.3 15.66 3.72 15.83 4.17 15.83H15.83C16.28 15.83 16.7 15.66 17.01 15.34C17.32 15.03 17.5 14.61 17.5 14.17V5.83C17.5 5.39 17.32 4.97 17.01 4.66C16.7 4.35 16.28 4.17 15.83 4.17H4.17C3.72 4.17 3.3 4.35 2.99 4.66C2.68 4.97 2.5 5.39 2.5 5.83Z" stroke={active ? "var(--brand-primary, #C43A92)" : "#595959"} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M13.33 8.33H6.67" stroke={active ? "var(--brand-primary, #C43A92)" : "#595959"} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M13.33 11.67H6.67" stroke={active ? "var(--brand-primary, #C43A92)" : "#595959"} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 );
 
@@ -883,7 +883,7 @@ const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
                   </span>
                 </div>
                 <input type="range" min="0" max="1" step="0.01" name="temperature" value={agent.temperature} onChange={handleChange} className="ms-home-slider"
-                  style={{ background: `linear-gradient(90deg, #F5822E 0%, #EF4D7A 55%, #C43A92 100%) 0/${temp * 100}% 100% no-repeat, #F0F0F0` }} />
+                  style={{ background: `linear-gradient(90deg, var(--brand-gradient-from, #F5822E) 0%, var(--brand-accent, #EF4D7A) 55%, var(--brand-primary, #C43A92) 100%) 0/${temp * 100}% 100% no-repeat, #F0F0F0` }} />
                 <div className="ms-home-slider-marks">
                   <span>{t.creativityPrecise}</span><span>{t.creativityBalanced}</span><span>{t.creativityCreative}</span>
                 </div>
@@ -965,7 +965,7 @@ const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
         }
         .ms-home-accent {
           height: 3px;
-          background: linear-gradient(100deg, #F5822E 0%, #EF4D7A 55%, #C43A92 100%);
+          background: linear-gradient(100deg, var(--brand-gradient-from, #F5822E) 0%, var(--brand-accent, #EF4D7A) 55%, var(--brand-primary, #C43A92) 100%);
         }
         /* HEADER */
         .ms-home-header {
@@ -983,7 +983,7 @@ const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
         }
         .ms-home-brand-dot {
           width: 7px; height: 7px; border-radius: 999px;
-          background: linear-gradient(135deg, #F5822E, #C43A92);
+          background: linear-gradient(135deg, var(--brand-gradient-from, #F5822E), var(--brand-primary, #C43A92));
           box-shadow: 0 0 0 3px rgba(196, 58, 146, 0.08);
           animation: ms-home-pulse 2s ease-in-out infinite;
         }
@@ -1029,7 +1029,7 @@ const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
         .ms-home-templates-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
         .ms-home-section-chip {
           width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center;
-          border-radius: 7px; background: #fff; border: 1px solid rgba(229, 229, 229, 0.85); color: #C43A92;
+          border-radius: 7px; background: #fff; border: 1px solid rgba(229, 229, 229, 0.85); color: var(--brand-primary, #C43A92);
         }
         .ms-home-section-label {
           font-size: 11px; font-weight: 600; color: #8C8C8C;
@@ -1045,16 +1045,16 @@ const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
           transition: border-color .15s ease, box-shadow .15s ease;
         }
         .ms-home-template:hover {
-          border-color: #C43A92;
+          border-color: var(--brand-primary, #C43A92);
           box-shadow: 0 0 0 3px rgba(196, 58, 146, 0.1);
           color: #262626;
         }
         .ms-home-template-icon {
           width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center;
-          border-radius: 8px; background: #FFF0F5; color: #C43A92;
+          border-radius: 8px; background: #FFF0F5; color: var(--brand-primary, #C43A92);
         }
         .ms-home-template:hover .ms-home-template-icon {
-          background: #FFE8F0; color: #C43A92;
+          background: #FFE8F0; color: var(--brand-primary, #C43A92);
         }
         .ms-home-template-label {
           font-size: 12.5px; font-weight: 600; color: #262626;
@@ -1069,7 +1069,7 @@ const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
         .ms-home-section-head { display: flex; align-items: center; gap: 10px; }
         .ms-home-step {
           width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center;
-          border-radius: 999px; background: linear-gradient(135deg, #F5822E, #C43A92);
+          border-radius: 999px; background: linear-gradient(135deg, var(--brand-gradient-from, #F5822E), var(--brand-primary, #C43A92));
           color: #fff; font-size: 11px; font-weight: 700;
         }
         .ms-home-section-title { font-size: 14px; font-weight: 600; color: #262626; }
@@ -1087,7 +1087,7 @@ const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
         }
         .ms-home-input::placeholder { color: #8C8C8C; }
         .ms-home-input:focus {
-          border-color: #C43A92; box-shadow: 0 0 0 4px rgba(196, 58, 146, 0.12);
+          border-color: var(--brand-primary, #C43A92); box-shadow: 0 0 0 4px rgba(196, 58, 146, 0.12);
         }
         .ms-home-textarea { resize: vertical; min-height: 64px; max-height: 160px; }
         .ms-home-textarea-lg { resize: vertical; min-height: 110px; max-height: 220px; }
@@ -1105,7 +1105,7 @@ const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
           border: 1px solid #E5E5E5; border-radius: 999px;
           font-size: 11.5px; font-weight: 600;
         }
-        .ms-home-temp-tier { color: #C43A92; }
+        .ms-home-temp-tier { color: var(--brand-primary, #C43A92); }
         .ms-home-temp-value {
           padding: 2px 8px; background: #fff; border: 1px solid #E5E5E5;
           border-radius: 999px; color: #262626; font-variant-numeric: tabular-nums;
@@ -1120,12 +1120,12 @@ const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
         .ms-home-slider::-webkit-slider-thumb {
           -webkit-appearance: none; appearance: none;
           width: 20px; height: 20px; border-radius: 50%;
-          background: #fff; border: 2px solid #C43A92; cursor: pointer;
+          background: #fff; border: 2px solid var(--brand-primary, #C43A92); cursor: pointer;
           box-shadow: 0 3px 8px rgba(196, 58, 146, 0.35);
         }
         .ms-home-slider::-moz-range-thumb {
           width: 20px; height: 20px; border-radius: 50%;
-          background: #fff; border: 2px solid #C43A92; cursor: pointer;
+          background: #fff; border: 2px solid var(--brand-primary, #C43A92); cursor: pointer;
           box-shadow: 0 3px 8px rgba(196, 58, 146, 0.35);
         }
         .ms-home-slider-marks {
@@ -1147,7 +1147,7 @@ const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
         .ms-home-btn-cancel { background: #fff; color: #595959; border: 1px solid #E5E5E5; }
         .ms-home-btn-cancel:hover { background: #FAFAFA; color: #262626; border-color: #D9D9D9; }
         .ms-home-btn-submit {
-          background: linear-gradient(100deg, #F5822E 0%, #EF4D7A 55%, #C43A92 100%);
+          background: linear-gradient(100deg, var(--brand-gradient-from, #F5822E) 0%, var(--brand-accent, #EF4D7A) 55%, var(--brand-primary, #C43A92) 100%);
           color: #fff; box-shadow: 0 6px 16px -6px rgba(196, 58, 146, 0.4);
         }
         .ms-home-btn-submit:hover:not(:disabled) {
@@ -1170,7 +1170,7 @@ const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
         }
         .ms-home-preview-avatar {
           width: 44px; height: 44px; border-radius: 12px;
-          background: linear-gradient(135deg, #F5822E 0%, #EF4D7A 55%, #C43A92 100%);
+          background: linear-gradient(135deg, var(--brand-gradient-from, #F5822E) 0%, var(--brand-accent, #EF4D7A) 55%, var(--brand-primary, #C43A92) 100%);
           color: #fff; display: inline-flex; align-items: center; justify-content: center;
           font-size: 15px; font-weight: 700; letter-spacing: 0.3px;
         }
@@ -1198,14 +1198,14 @@ const CreateAgentModal: React.FC<CreateAgentModalProps> = ({
         }
         .ms-home-tips-title {
           display: flex; align-items: center; gap: 8px;
-          font-size: 11px; font-weight: 700; color: #C43A92;
+          font-size: 11px; font-weight: 700; color: var(--brand-primary, #C43A92);
           text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px;
         }
         .ms-home-tips-list {
           margin: 0; padding-left: 18px; font-size: 12.5px; color: #595959; line-height: 1.6;
         }
         .ms-home-tips-list li + li { margin-top: 3px; }
-        .ms-home-tips-list li::marker { color: #C43A92; }
+        .ms-home-tips-list li::marker { color: var(--brand-primary, #C43A92); }
 
         /* Responsive */
         @media (max-width: 860px) {
@@ -1439,7 +1439,7 @@ const IntegrationsModal: React.FC<IntegrationsModalProps> = ({ isOpen, onClose, 
                   transition: "all 0.2s",
                 }}
                 onMouseEnter={e => {
-                  e.currentTarget.style.borderColor = "#C43A92";
+                  e.currentTarget.style.borderColor = "var(--brand-primary, #C43A92)";
                   e.currentTarget.style.boxShadow = "0 4px 12px rgba(122,30,203,0.15)";
                   e.currentTarget.style.transform = "translateY(-2px)";
                 }}
@@ -1597,8 +1597,8 @@ const GitHubModal: React.FC<GitHubModalProps> = ({
               padding: '12px 16px',
               fontSize: '14px',
               fontWeight: '500',
-              color: activeTab === 'analyze' ? '#C43A92' : '#6B7280',
-              borderBottom: activeTab === 'analyze' ? '2px solid #C43A92' : '2px solid transparent',
+              color: activeTab === 'analyze' ? 'var(--brand-primary, #C43A92)' : '#6B7280',
+              borderBottom: activeTab === 'analyze' ? '2px solid var(--brand-primary, #C43A92)' : '2px solid transparent',
               background: 'none',
               borderTop: 'none',
               borderLeft: 'none',
@@ -1615,8 +1615,8 @@ const GitHubModal: React.FC<GitHubModalProps> = ({
               padding: '12px 16px',
               fontSize: '14px',
               fontWeight: '500',
-              color: activeTab === 'pr' ? '#C43A92' : '#6B7280',
-              borderBottom: activeTab === 'pr' ? '2px solid #C43A92' : '2px solid transparent',
+              color: activeTab === 'pr' ? 'var(--brand-primary, #C43A92)' : '#6B7280',
+              borderBottom: activeTab === 'pr' ? '2px solid var(--brand-primary, #C43A92)' : '2px solid transparent',
               background: 'none',
               borderTop: 'none',
               borderLeft: 'none',
@@ -1633,8 +1633,8 @@ const GitHubModal: React.FC<GitHubModalProps> = ({
               padding: '12px 16px',
               fontSize: '14px',
               fontWeight: '500',
-              color: activeTab === 'mcp' ? '#C43A92' : '#6B7280',
-              borderBottom: activeTab === 'mcp' ? '2px solid #C43A92' : '2px solid transparent',
+              color: activeTab === 'mcp' ? 'var(--brand-primary, #C43A92)' : '#6B7280',
+              borderBottom: activeTab === 'mcp' ? '2px solid var(--brand-primary, #C43A92)' : '2px solid transparent',
               background: 'none',
               borderTop: 'none',
               borderLeft: 'none',
@@ -1718,7 +1718,7 @@ const GitHubModal: React.FC<GitHubModalProps> = ({
                     padding: '10px 20px',
                     border: 'none',
                     borderRadius: '8px',
-                    backgroundColor: !repoUrl.trim() ? '#D1D5DB' : '#C43A92',
+                    backgroundColor: !repoUrl.trim() ? '#D1D5DB' : 'var(--brand-primary, #C43A92)',
                     color: 'white',
                     fontSize: '14px',
                     fontWeight: '500',
@@ -1768,7 +1768,7 @@ const GitHubModal: React.FC<GitHubModalProps> = ({
                 <div style={{
                   width: '40px',
                   height: '20px',
-                  backgroundColor: enableMcp ? '#C43A92' : '#D1D5DB',
+                  backgroundColor: enableMcp ? 'var(--brand-primary, #C43A92)' : '#D1D5DB',
                   borderRadius: '20px',
                   position: 'relative',
                   transition: 'background-color 0.2s',
@@ -1898,7 +1898,7 @@ const GitHubModal: React.FC<GitHubModalProps> = ({
                     padding: '10px 20px',
                     border: 'none',
                     borderRadius: '8px',
-                    backgroundColor: (!repoUrl.trim() || !prTitle.trim() || !prHead.trim()) ? '#D1D5DB' : '#C43A92',
+                    backgroundColor: (!repoUrl.trim() || !prTitle.trim() || !prHead.trim()) ? '#D1D5DB' : 'var(--brand-primary, #C43A92)',
                     color: 'white',
                     fontSize: '14px',
                     fontWeight: '500',
@@ -2550,8 +2550,8 @@ List the files and provide a summary of the contents.`;
               padding: '10px 16px',
               backgroundColor: 'transparent',
               border: 'none',
-              borderBottom: activeTab === 'analyze' ? '2px solid #C43A92' : 'none',
-              color: activeTab === 'analyze' ? '#C43A92' : '#6B7280',
+              borderBottom: activeTab === 'analyze' ? '2px solid var(--brand-primary, #C43A92)' : 'none',
+              color: activeTab === 'analyze' ? 'var(--brand-primary, #C43A92)' : '#6B7280',
               fontWeight: activeTab === 'analyze' ? '600' : '500',
               fontSize: '14px',
               cursor: 'pointer',
@@ -2565,8 +2565,8 @@ List the files and provide a summary of the contents.`;
               padding: '10px 16px',
               backgroundColor: 'transparent',
               border: 'none',
-              borderBottom: activeTab === 'mcp' ? '2px solid #C43A92' : 'none',
-              color: activeTab === 'mcp' ? '#C43A92' : '#6B7280',
+              borderBottom: activeTab === 'mcp' ? '2px solid var(--brand-primary, #C43A92)' : 'none',
+              color: activeTab === 'mcp' ? 'var(--brand-primary, #C43A92)' : '#6B7280',
               fontWeight: activeTab === 'mcp' ? '600' : '500',
               fontSize: '14px',
               cursor: 'pointer',
@@ -2612,7 +2612,7 @@ List the files and provide a summary of the contents.`;
                   padding: '10px 20px',
                   border: 'none',
                   borderRadius: '8px',
-                  backgroundColor: !folderUrl.trim() ? '#D1D5DB' : '#C43A92',
+                  backgroundColor: !folderUrl.trim() ? '#D1D5DB' : 'var(--brand-primary, #C43A92)',
                   color: 'white',
                   fontSize: '14px',
                   fontWeight: '500',
@@ -2627,7 +2627,7 @@ List the files and provide a summary of the contents.`;
         ) : (
           <div>
             <div style={{ padding: '16px', backgroundColor: '#F3EDFF', borderRadius: '12px', marginBottom: '24px', border: '1px solid #E9D5FF' }}>
-              <p style={{ margin: 0, fontSize: '13px', color: '#C43A92', lineHeight: '1.6', fontWeight: '500' }}>
+              <p style={{ margin: 0, fontSize: '13px', color: 'var(--brand-primary, #C43A92)', lineHeight: '1.6', fontWeight: '500' }}>
                 {enableMcp ? "SharePoint MCP tools are enabled." : "Enable to access and analyze SharePoint files."}
               </p>
             </div>
@@ -2646,7 +2646,7 @@ List the files and provide a summary of the contents.`;
               }}
               onClick={() => setEnableMcp(!enableMcp)}
             >
-              <div style={{ width: '40px', height: '20px', backgroundColor: enableMcp ? '#C43A92' : '#D1D5DB', borderRadius: '20px', position: 'relative', transition: 'background-color 0.2s' }}>
+              <div style={{ width: '40px', height: '20px', backgroundColor: enableMcp ? 'var(--brand-primary, #C43A92)' : '#D1D5DB', borderRadius: '20px', position: 'relative', transition: 'background-color 0.2s' }}>
                 <div style={{ width: '16px', height: '16px', backgroundColor: 'var(--app-surface, white)', borderRadius: '50%', position: 'absolute', top: '2px', left: enableMcp ? '22px' : '2px', transition: 'left 0.2s', boxShadow: '0 1px 2px rgba(0,0,0,0.1)' }} />
               </div>
               <span style={{ fontSize: '14px', fontWeight: '500', color: 'var(--app-text, #374151)' }}>Enable SharePoint MCP Server</span>
@@ -2742,8 +2742,8 @@ ${message}`;
               padding: '10px 16px',
               backgroundColor: 'transparent',
               border: 'none',
-              borderBottom: activeTab === 'message' ? '2px solid #C43A92' : 'none',
-              color: activeTab === 'message' ? '#C43A92' : '#6B7280',
+              borderBottom: activeTab === 'message' ? '2px solid var(--brand-primary, #C43A92)' : 'none',
+              color: activeTab === 'message' ? 'var(--brand-primary, #C43A92)' : '#6B7280',
               fontWeight: activeTab === 'message' ? '600' : '500',
               fontSize: '14px',
               cursor: 'pointer',
@@ -2757,8 +2757,8 @@ ${message}`;
               padding: '10px 16px',
               backgroundColor: 'transparent',
               border: 'none',
-              borderBottom: activeTab === 'mcp' ? '2px solid #C43A92' : 'none',
-              color: activeTab === 'mcp' ? '#C43A92' : '#6B7280',
+              borderBottom: activeTab === 'mcp' ? '2px solid var(--brand-primary, #C43A92)' : 'none',
+              color: activeTab === 'mcp' ? 'var(--brand-primary, #C43A92)' : '#6B7280',
               fontWeight: activeTab === 'mcp' ? '600' : '500',
               fontSize: '14px',
               cursor: 'pointer',
@@ -2814,7 +2814,7 @@ ${message}`;
                   padding: '10px 20px',
                   border: 'none',
                   borderRadius: '8px',
-                  backgroundColor: (!channel.trim() || !message.trim()) ? '#D1D5DB' : '#C43A92',
+                  backgroundColor: (!channel.trim() || !message.trim()) ? '#D1D5DB' : 'var(--brand-primary, #C43A92)',
                   color: 'white',
                   fontSize: '14px',
                   fontWeight: '500',
@@ -2829,7 +2829,7 @@ ${message}`;
         ) : (
           <div>
             <div style={{ padding: '16px', backgroundColor: '#F3EDFF', borderRadius: '12px', marginBottom: '24px', border: '1px solid #E9D5FF' }}>
-              <p style={{ margin: 0, fontSize: '13px', color: '#C43A92', lineHeight: '1.6', fontWeight: '500' }}>
+              <p style={{ margin: 0, fontSize: '13px', color: 'var(--brand-primary, #C43A92)', lineHeight: '1.6', fontWeight: '500' }}>
                 {enableMcp ? "Slack MCP tools are enabled." : "Enable to access message history and channels."}
               </p>
             </div>
@@ -2848,7 +2848,7 @@ ${message}`;
               }}
               onClick={() => setEnableMcp(!enableMcp)}
             >
-              <div style={{ width: '40px', height: '20px', backgroundColor: enableMcp ? '#C43A92' : '#D1D5DB', borderRadius: '20px', position: 'relative', transition: 'background-color 0.2s' }}>
+              <div style={{ width: '40px', height: '20px', backgroundColor: enableMcp ? 'var(--brand-primary, #C43A92)' : '#D1D5DB', borderRadius: '20px', position: 'relative', transition: 'background-color 0.2s' }}>
                 <div style={{ width: '16px', height: '16px', backgroundColor: 'var(--app-surface, white)', borderRadius: '50%', position: 'absolute', top: '2px', left: enableMcp ? '22px' : '2px', transition: 'left 0.2s', boxShadow: '0 1px 2px rgba(0,0,0,0.1)' }} />
               </div>
               <span style={{ fontSize: '14px', fontWeight: '500', color: 'var(--app-text, #374151)' }}>Enable Slack MCP Server</span>
@@ -3232,11 +3232,11 @@ const Dashboard: React.FC = () => {
           {/* Selected agent chip above input */}
           {selectedAgent && (
             <div style={{ padding: "8px 12px", borderBottom: "1px solid #E5E5E5", display: "flex", alignItems: "center", gap: 8 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "4px 10px", background: "#F5EDFF", border: "1px solid #E0C0FF", borderRadius: 8, fontSize: 13, color: "#C43A92" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "4px 10px", background: "#F5EDFF", border: "1px solid #E0C0FF", borderRadius: 8, fontSize: 13, color: "var(--brand-primary, #C43A92)" }}>
                 <span>@{selectedAgent.name}</span>
                 <button
                   onClick={() => setSelectedAgent(null)}
-                  style={{ border: "none", background: "transparent", cursor: "pointer", padding: 0, display: "flex", alignItems: "center", color: "#C43A92" }}
+                  style={{ border: "none", background: "transparent", cursor: "pointer", padding: 0, display: "flex", alignItems: "center", color: "var(--brand-primary, #C43A92)" }}
                   aria-label="Remove agent"
                 >
                   <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
@@ -3338,7 +3338,7 @@ const Dashboard: React.FC = () => {
                       onMouseEnter={e => (e.currentTarget.style.background = "var(--app-hover, #F5F5F5)")}
                       onMouseLeave={e => (e.currentTarget.style.background = "transparent")}
                     >
-                      <div style={{ width: 8, height: 8, borderRadius: "50%", background: "#C43A92" }} />
+                      <div style={{ width: 8, height: 8, borderRadius: "50%", background: "var(--brand-primary, #C43A92)" }} />
                       <div style={{ flex: 1 }}>
                         <div style={{ fontSize: 13, fontWeight: 500, color: "var(--app-text, #262626)" }}>{agent.name}</div>
                         {agent.description && (
@@ -3420,7 +3420,7 @@ const Dashboard: React.FC = () => {
                           <span style={{ flex: 1 }}>{llm.name || llm.id}</span>
                           {llm.id === selectedLLM && (
                             <svg width="16" height="16" viewBox="0 0 20 20" fill="none">
-                              <path d="M4 10l4.5 4.5L16 7" stroke="#C43A92" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                              <path d="M4 10l4.5 4.5L16 7" stroke="var(--brand-primary, #C43A92)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                             </svg>
                           )}
                         </div>
@@ -3454,7 +3454,7 @@ const Dashboard: React.FC = () => {
                 }}
                 onMouseEnter={e => {
                   e.currentTarget.style.background = "var(--app-hover, #F5F5F5)";
-                  e.currentTarget.style.color = "#C43A92";
+                  e.currentTarget.style.color = "var(--brand-primary, #C43A92)";
                 }}
                 onMouseLeave={e => {
                   e.currentTarget.style.background = "transparent";
@@ -3466,19 +3466,19 @@ const Dashboard: React.FC = () => {
 
               {/* Active tool chips */}
               {webSearchEnabled && (
-                <div className="active-tool-chip" onClick={() => setWebSearchEnabled(false)} style={{ display: "flex", alignItems: "center", gap: 4, padding: "4px 8px", background: "#F5EDFF", border: "1px solid #E0C0FF", borderRadius: 8, fontSize: 12, color: "#C43A92", cursor: "pointer" }}>
+                <div className="active-tool-chip" onClick={() => setWebSearchEnabled(false)} style={{ display: "flex", alignItems: "center", gap: 4, padding: "4px 8px", background: "#F5EDFF", border: "1px solid #E0C0FF", borderRadius: 8, fontSize: 12, color: "var(--brand-primary, #C43A92)", cursor: "pointer" }}>
                   <WebSearchIcon active /><span>{t.webSearchMenu}</span>
                   <span style={{ marginLeft: 2, fontSize: 10 }}>✕</span>
                 </div>
               )}
               {codeIntegratorEnabled && (
-                <div className="active-tool-chip" onClick={() => setCodeIntegratorEnabled(false)} style={{ display: "flex", alignItems: "center", gap: 4, padding: "4px 8px", background: "#F5EDFF", border: "1px solid #E0C0FF", borderRadius: 8, fontSize: 12, color: "#C43A92", cursor: "pointer" }}>
+                <div className="active-tool-chip" onClick={() => setCodeIntegratorEnabled(false)} style={{ display: "flex", alignItems: "center", gap: 4, padding: "4px 8px", background: "#F5EDFF", border: "1px solid #E0C0FF", borderRadius: 8, fontSize: 12, color: "var(--brand-primary, #C43A92)", cursor: "pointer" }}>
                   <CodeIntegratorIcon active /><span>{t.codeInterpreterMenu}</span>
                   <span style={{ marginLeft: 2, fontSize: 10 }}>✕</span>
                 </div>
               )}
               {enableWorkspaceFiles && (
-                <div className="active-tool-chip" onClick={() => setEnableWorkspaceFiles(false)} style={{ display: "flex", alignItems: "center", gap: 4, padding: "4px 8px", background: "#F5EDFF", border: "1px solid #E0C0FF", borderRadius: 8, fontSize: 12, color: "#C43A92", cursor: "pointer" }}>
+                <div className="active-tool-chip" onClick={() => setEnableWorkspaceFiles(false)} style={{ display: "flex", alignItems: "center", gap: 4, padding: "4px 8px", background: "#F5EDFF", border: "1px solid #E0C0FF", borderRadius: 8, fontSize: 12, color: "var(--brand-primary, #C43A92)", cursor: "pointer" }}>
                   <WorkspaceFilesIcon active /><span>{t.workspaceFilesMenu}</span>
                   <span style={{ marginLeft: 2, fontSize: 10 }}>✕</span>
                 </div>
@@ -3584,7 +3584,7 @@ const Dashboard: React.FC = () => {
                   onClick={confirmSpeechText}
                   style={{
                     padding: "8px 16px",
-                    background: "#C43A92",
+                    background: "var(--brand-primary, #C43A92)",
                     border: "none",
                     borderRadius: 10,
                     fontSize: 13,
@@ -3612,7 +3612,7 @@ const Dashboard: React.FC = () => {
               onClick={() => { setInput(qa.label); inputRef.current?.focus(); }}
               className="home-quick-action-btn"
               style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "8px 14px 8px 8px", background: "var(--app-surface, #FFFFFF)", border: "1px solid var(--app-border, #E8E8E8)", borderRadius: 999, fontSize: 13, color: "var(--app-text, #262626)", cursor: "pointer", fontWeight: 500, transition: "all 0.15s ease", whiteSpace: "nowrap", boxShadow: "0 1px 2px rgba(0,0,0,0.04)" }}
-              onMouseEnter={e => { e.currentTarget.style.borderColor = "#C43A92"; e.currentTarget.style.transform = "translateY(-1px)"; e.currentTarget.style.boxShadow = "0 4px 10px rgba(196,58,146,0.12)"; }}
+              onMouseEnter={e => { e.currentTarget.style.borderColor = "var(--brand-primary, #C43A92)"; e.currentTarget.style.transform = "translateY(-1px)"; e.currentTarget.style.boxShadow = "0 4px 10px rgba(196,58,146,0.12)"; }}
               onMouseLeave={e => { e.currentTarget.style.borderColor = "var(--app-border, #E8E8E8)"; e.currentTarget.style.transform = "none"; e.currentTarget.style.boxShadow = "0 1px 2px rgba(0,0,0,0.04)"; }}
             >
               <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 24, height: 24, borderRadius: 8, background: bg, color }}>
@@ -3654,7 +3654,7 @@ const Dashboard: React.FC = () => {
       <div className="home-agents" style={{ marginBottom: 48 }}>
         <div className="home-section-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
           <h2 className="home-section-title" style={{ fontSize: 18, fontWeight: 600, color: "var(--app-text, #262626)", margin: 0 }}>{t.agentsTitle}</h2>
-          <button onClick={() => navigate("/agents")} style={{ background: "none", border: "none", color: "#C43A92", fontSize: 14, fontWeight: 600, cursor: "pointer" }}>{t.seeAll}</button>
+          <button onClick={() => navigate("/agents")} style={{ background: "none", border: "none", color: "var(--brand-primary, #C43A92)", fontSize: 14, fontWeight: 600, cursor: "pointer" }}>{t.seeAll}</button>
         </div>
         <div className="home-agents-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 16 }}>
           {/* Create Agent */}
@@ -3700,7 +3700,7 @@ const Dashboard: React.FC = () => {
               opacity: 0,
               transition: "opacity 0.3s ease",
             }} className="create-card-arrow">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C43A92" strokeWidth="2">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--brand-primary, #C43A92)" strokeWidth="2">
                 <path d="M7 17L17 7M17 7H7M17 7V17" strokeLinecap="round" strokeLinejoin="round"/>
               </svg>
             </div>
@@ -3797,8 +3797,8 @@ const Dashboard: React.FC = () => {
               <svg width="40" height="40" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <rect width="40" height="40" rx="20" fill="#F5F5F5" />
                 <g clipPath="url(#agent_bank_arrow_clip)">
-                  <path d="M25 15L15 25" stroke="#C43A92" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                  <path d="M16 15H25V24" stroke="#C43A92" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                  <path d="M25 15L15 25" stroke="var(--brand-primary, #C43A92)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                  <path d="M16 15H25V24" stroke="var(--brand-primary, #C43A92)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                 </g>
                 <defs>
                   <clipPath id="agent_bank_arrow_clip">
@@ -3837,8 +3837,8 @@ const Dashboard: React.FC = () => {
               <svg width="40" height="40" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <rect width="40" height="40" rx="20" fill="#F5F5F5" />
                 <g clipPath="url(#agent_recruiter_arrow_clip)">
-                  <path d="M25 15L15 25" stroke="#C43A92" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                  <path d="M16 15H25V24" stroke="#C43A92" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                  <path d="M25 15L15 25" stroke="var(--brand-primary, #C43A92)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                  <path d="M16 15H25V24" stroke="var(--brand-primary, #C43A92)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                 </g>
                 <defs>
                   <clipPath id="agent_recruiter_arrow_clip">
@@ -3850,8 +3850,8 @@ const Dashboard: React.FC = () => {
             <div>
               <div style={{ width: 40, height: 40, background: "#F3E8FF", borderRadius: 20, display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 10 }}>
                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 38 38" fill="none">
-                  <circle cx="19" cy="15" r="4" stroke="#C43A92" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-                  <path d="M9.5 33.25v-3.17c0-1.68.67-3.29 1.86-4.48 1.18-1.18 2.79-1.85 4.47-1.85h6.34c1.68 0 3.29.67 4.47 1.85 1.19 1.19 1.86 2.8 1.86 4.48v3.17" stroke="#C43A92" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+                  <circle cx="19" cy="15" r="4" stroke="var(--brand-primary, #C43A92)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+                  <path d="M9.5 33.25v-3.17c0-1.68.67-3.29 1.86-4.48 1.18-1.18 2.79-1.85 4.47-1.85h6.34c1.68 0 3.29.67 4.47 1.85 1.19 1.19 1.86 2.8 1.86 4.48v3.17" stroke="var(--brand-primary, #C43A92)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
               </div>
               <div style={{ fontWeight: 600, fontSize: 14, color: "var(--app-text, #1A1A1A)", marginBottom: 6, lineHeight: 1.3 }}>{t.recruiterAgent}</div>
@@ -3871,8 +3871,8 @@ const Dashboard: React.FC = () => {
               <svg width="40" height="40" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <rect width="40" height="40" rx="20" fill="#F5F5F5" />
                 <g clipPath="url(#agent_market_arrow_clip)">
-                  <path d="M25 15L15 25" stroke="#C43A92" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                  <path d="M16 15H25V24" stroke="#C43A92" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                  <path d="M25 15L15 25" stroke="var(--brand-primary, #C43A92)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                  <path d="M16 15H25V24" stroke="var(--brand-primary, #C43A92)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                 </g>
                 <defs>
                   <clipPath id="agent_market_arrow_clip">
@@ -3906,7 +3906,7 @@ const Dashboard: React.FC = () => {
       <div>
         <div className="home-section-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
           <h2 className="home-section-title" style={{ fontSize: 18, fontWeight: 600, color: "var(--app-text, #262626)", margin: 0 }}>{t.conversationsTitle}</h2>
-          <button onClick={() => navigate("/convers")} style={{ background: "none", border: "none", color: "#C43A92", fontSize: 14, fontWeight: 600, cursor: "pointer" }}>{t.seeAllConversations}</button>
+          <button onClick={() => navigate("/convers")} style={{ background: "none", border: "none", color: "var(--brand-primary, #C43A92)", fontSize: 14, fontWeight: 600, cursor: "pointer" }}>{t.seeAllConversations}</button>
         </div>
         {conversations.length === 0 ? (
           <p style={{ color: "#8C8C8C", fontSize: 14 }}>{t.noConversations}</p>
@@ -3924,8 +3924,8 @@ const Dashboard: React.FC = () => {
                 {/* Icon */}
                 <svg width="36" height="36" viewBox="0 0 40 40" fill="none">
                   <rect width="40" height="40" rx="20" fill="#F5EDFF" />
-                  <path d="M15 18H25M17 22H22" stroke="#C43A92" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                  <path d="M20 11c5.52 0 9 3.5 9 9 0 5.52-3.48 9-9 9-1.8 0-3.5-.5-4.9-1.4l-4.1 1.4 1.4-4.1C11.5 23.5 11 21.8 11 20c0-5.5 3.5-9 9-9z" stroke="#C43A92" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                  <path d="M15 18H25M17 22H22" stroke="var(--brand-primary, #C43A92)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                  <path d="M20 11c5.52 0 9 3.5 9 9 0 5.52-3.48 9-9 9-1.8 0-3.5-.5-4.9-1.4l-4.1 1.4 1.4-4.1C11.5 23.5 11 21.8 11 20c0-5.5 3.5-9 9-9z" stroke="var(--brand-primary, #C43A92)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
                 {/* Title */}
                 <div style={{ fontSize: 13, fontWeight: 600, color: "var(--app-text, #262626)", lineHeight: 1.4, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" } as React.CSSProperties}>

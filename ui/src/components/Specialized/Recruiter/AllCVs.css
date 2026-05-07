@@ -173,7 +173,7 @@ body {
 
 .tab:hover {
   background-color: #FAF7FF;
-  color: #C43A92;
+  color: var(--brand-primary, #C43A92);
   outline: none !important;
   box-shadow: none !important;
   border: none !important;
@@ -204,7 +204,7 @@ body {
 
 .tab.active {
   background-color:  #FAF7FF;
-  color: #C43A92;
+  color: var(--brand-primary, #C43A92);
   font-weight: 500;
   outline: none ! important;
   box-shadow:  none !important;
@@ -245,7 +245,7 @@ body {
   left: 0;
   right: 0;
   height: 2px;
-  background-color: #F5822E;
+  background-color: var(--brand-gradient-from, #F5822E);
   border-radius: 2px 2px 0 0;
 }
 
@@ -328,9 +328,9 @@ body {
   align-items: center;
   justify-content: center;
   padding: 0 20px;
-  background:   #C43A92 ! important;
+  background:   var(--brand-primary, #C43A92) ! important;
   background-image:   none !important;
-  background-color: #C43A92 !important;
+  background-color: var(--brand-primary, #C43A92) !important;
   color: white;
   border: none;
   border-radius: 50px;
@@ -464,7 +464,7 @@ body {
 }
 
 .btn-filter:hover {
-  border-color: #F5822E;
+  border-color: var(--brand-gradient-from, #F5822E);
 }
 
 .filter-counter {
@@ -474,7 +474,7 @@ body {
   min-width: 18px;
   height: 18px;
   padding: 0 5px;
-  background-color: #F5822E;
+  background-color: var(--brand-gradient-from, #F5822E);
   color: white;
   border-radius: 50%;
   font-size: 10px;
@@ -526,13 +526,13 @@ body {
 }
 
 .filter-option.selected span {
-  color: #EF4D7A;
+  color: var(--brand-accent, #EF4D7A);
   font-weight: 500;
 }
 
 .filter-checkbox:checked {
-  background-color: #EF4D7A;
-  border-color: #EF4D7A;
+  background-color: var(--brand-accent, #EF4D7A);
+  border-color: var(--brand-accent, #EF4D7A);
 }
 
 .filter-checkbox:checked::after {
@@ -551,7 +551,7 @@ body {
   border: 1.5px solid #D1D5DB;
   border-radius: 4px;
   cursor: pointer;
-  accent-color: #F5822E;
+  accent-color: var(--brand-gradient-from, #F5822E);
   appearance: none;
   -webkit-appearance: none;
   background-color: white;
@@ -562,8 +562,8 @@ body {
 
 .checkbox:checked {
   opacity: 1;
-  background-color: #F5822E;
-  border-color:  #F5822E;
+  background-color: var(--brand-gradient-from, #F5822E);
+  border-color:  var(--brand-gradient-from, #F5822E);
 }
 
 .checkbox:checked::after {
@@ -612,7 +612,7 @@ body {
 
 .filter-chip-label {
   font-weight: 500;
-  color:  #EF4D7A;
+  color:  var(--brand-accent, #EF4D7A);
 }
 
 .filter-chip-value {
@@ -656,7 +656,7 @@ body {
 }
 
 .filter-chip.has-value .filter-chip-remove:hover {
-  color: #EF4D7A;
+  color: var(--brand-accent, #EF4D7A);
 }
 
 .filter-chip-dropdown {
@@ -696,7 +696,7 @@ body {
 
 .filter-chip-option.selected {
   background-color: #F5F3FF;
-  color: #F5822E;
+  color: var(--brand-gradient-from, #F5822E);
   font-weight: 500;
 }
 
@@ -818,8 +818,8 @@ body {
 
 .selection-info.checkbox {
   opacity: 1;
-  background-color: #F5822E;
-  border-color: #F5822E;
+  background-color: var(--brand-gradient-from, #F5822E);
+  border-color: var(--brand-gradient-from, #F5822E);
   width: 12px;
   height: 12px;
   flex-shrink: 0;
@@ -1006,7 +1006,7 @@ body {
   width: 14px;
   height: 14px;
   cursor: pointer;
-  accent-color: #F5822E;
+  accent-color: var(--brand-gradient-from, #F5822E);
   margin: 0 auto;
   display: block;
   -webkit-appearance: none;
@@ -1240,7 +1240,7 @@ body {
 }
 
 .rows-select:focus {
-  border-color: #F5822E;
+  border-color: var(--brand-gradient-from, #F5822E);
 }
 
 .pagination-controls {
@@ -1293,7 +1293,7 @@ body {
 }
 
 .pagination-num.active {
-  background-color: #F5822E;
+  background-color: var(--brand-gradient-from, #F5822E);
   color: white;
 }
 
@@ -1325,7 +1325,7 @@ body {
 }
 
 .link {
-  color: #F5822E;
+  color: var(--brand-gradient-from, #F5822E);
   text-decoration: none;
   font-weight: 500;
 }

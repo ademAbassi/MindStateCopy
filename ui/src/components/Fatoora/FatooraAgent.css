@@ -281,7 +281,7 @@
 .fatoora-stat-card.green::before { background: linear-gradient(90deg, #059669, #34d399); }
 .fatoora-stat-card.blue::before { background: linear-gradient(90deg, #2563eb, #60a5fa); }
 .fatoora-stat-card.red::before { background: linear-gradient(90deg, #dc2626, #f87171); }
-.fatoora-stat-card.purple::before { background: linear-gradient(90deg, #7c3aed, #F5822E); }
+.fatoora-stat-card.purple::before { background: linear-gradient(90deg, #7c3aed, var(--brand-gradient-from, #F5822E)); }
 
 .fatoora-stat-card:hover {
     transform: translateY(-2px);

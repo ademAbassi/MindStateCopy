@@ -117,7 +117,7 @@ const EditAgentModal: React.FC<EditAgentModalProps> = ({ agent, onClose, onSubmi
                 onChange={handleChange}
                 required
                 placeholder="Entrer le nom de l'agent"
-                className="w-full h-11 px-2 py-3 bg-white rounded-xl outline outline-1 outline-zinc-300 focus:outline-[#EF4D7A] text-neutral-800 text-sm font-medium font-['Inter'] leading-4"
+                className="w-full h-11 px-2 py-3 bg-white rounded-xl outline outline-1 outline-zinc-300 focus:outline-[var(--brand-accent)] text-neutral-800 text-sm font-medium font-['Inter'] leading-4"
               />
             </div>
 
@@ -132,7 +132,7 @@ const EditAgentModal: React.FC<EditAgentModalProps> = ({ agent, onClose, onSubmi
                 onChange={handleChange}
                 rows={3}
                 placeholder="Entrer la description"
-                className="w-full min-h-20 px-2 py-3 bg-white rounded-xl outline outline-1 outline-zinc-300 focus:outline-[#EF4D7A] resize-none text-neutral-800 text-sm font-medium font-['Inter'] leading-4"
+                className="w-full min-h-20 px-2 py-3 bg-white rounded-xl outline outline-1 outline-zinc-300 focus:outline-[var(--brand-accent)] resize-none text-neutral-800 text-sm font-medium font-['Inter'] leading-4"
               />
             </div>
 
@@ -151,7 +151,7 @@ const EditAgentModal: React.FC<EditAgentModalProps> = ({ agent, onClose, onSubmi
                 required
                 rows={3}
                 placeholder="Entrer l'invite"
-                className="w-full min-h-20 px-2 py-3 bg-white rounded-xl outline outline-1 outline-zinc-300 focus:outline-[#EF4D7A] resize-none text-neutral-800 text-sm font-medium font-['Inter'] leading-4"
+                className="w-full min-h-20 px-2 py-3 bg-white rounded-xl outline outline-1 outline-zinc-300 focus:outline-[var(--brand-accent)] resize-none text-neutral-800 text-sm font-medium font-['Inter'] leading-4"
               />
             </div>
 
@@ -168,7 +168,7 @@ const EditAgentModal: React.FC<EditAgentModalProps> = ({ agent, onClose, onSubmi
               <div className="w-full h-5 bg-neutral-100 rounded-full relative overflow-hidden">
                 {/* Barre mauve */}
                 <div
-                  className="absolute inset-y-0 left-0 bg-[#C43A92] rounded-full transition-all duration-200"
+                  className="absolute inset-y-0 left-0 bg-[var(--brand-primary)] rounded-full transition-all duration-200"
                   style={{ width: `${formData.temperature * 100}%` }}
                 />
                 {/* Cercle blanc */}
@@ -208,7 +208,7 @@ const EditAgentModal: React.FC<EditAgentModalProps> = ({ agent, onClose, onSubmi
                 className="flex-1 px-4 py-3 rounded-2xl flex justify-center items-center text-white text-base font-semibold font-['Inter'] disabled:opacity-50 transition-all duration-200"
                 style={{
                   borderRadius: "16px",
-                  backgroundColor: "#C43A92",
+                  backgroundColor: "var(--brand-primary, #C43A92)",
                   opacity: (formData.name.trim() && formData.basePrompt.trim()) ? 1 : 0.5
                 }}
               >

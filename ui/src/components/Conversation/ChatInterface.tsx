@@ -802,7 +802,7 @@ const AgentModal: React.FC<AgentModalProps> = ({
                                     style={{
                                         height: "100%",
                                         width: `${agent.temperature * 100}%`,
-                                        background: "#C43A92",
+                                        background: "var(--brand-primary, #C43A92)",
                                         borderRadius: "9999px 0 0 9999px",
                                     }}
                                 />
@@ -853,7 +853,7 @@ const AgentModal: React.FC<AgentModalProps> = ({
                             style={{
                                 flex: 1,
                                 padding: "12px 16px",
-                                background: "#C43A92",
+                                background: "var(--brand-primary, #C43A92)",
                                 borderRadius: 12,
                                 border: "none",
                                 color: "#fff",
@@ -1067,7 +1067,7 @@ const getModelIcon = (llm: LLM) => {
         return { node: <img src={minimaxIcon} alt="MiniMax" width={18} height={18} />, color: "#EC4899" };
     }
     if (source.includes("mindstate")) {
-        return { node: <MindStateIcon />, color: "#C43A92" };
+        return { node: <MindStateIcon />, color: "var(--brand-primary, #C43A92)" };
     }
     if (source.includes("anthropic") || source.includes("claude")) {
         return { node: <AnthropicIcon />, color: "#F97316" };
@@ -1079,7 +1079,7 @@ const getModelIcon = (llm: LLM) => {
         return { node: <DeepSeekIcon />, color: "#4F46E5" };
     }
     if (source.includes("qwen")) {
-        return { node: <QwenIcon />, color: "#C43A92" };
+        return { node: <QwenIcon />, color: "var(--brand-primary, #C43A92)" };
     }
     if (source.includes("nvidia") || source.includes("nemotron")) {
         return { node: <NvidiaIcon />, color: "#76B900" };
@@ -1088,7 +1088,7 @@ const getModelIcon = (llm: LLM) => {
         return { node: <img src={minimaxIcon} alt="MiniMax" width={18} height={18} />, color: "#EC4899" };
     }
     if (source.includes("moonshot") || source.includes("kimi")) {
-        return { node: <MindStateIcon />, color: "#C43A92" };
+        return { node: <MindStateIcon />, color: "var(--brand-primary, #C43A92)" };
     }
     if (source.includes("google") || source.includes("gemini")) {
         return { node: <GoogleIcon />, color: "#2563EB" };
@@ -1141,7 +1141,7 @@ interface ChatInterfaceProps {
 
 /*charting libs */
 // MindState premium palette — Stripe/Notion-inspired
-const CHART_COLORS = ['#C43A92', '#EF4D7A', '#F5822E', '#7C3AED', '#06B6D4', '#10B981', '#FBBF24', '#6366F1'];
+const CHART_COLORS = ['var(--brand-primary, #C43A92)', 'var(--brand-accent, #EF4D7A)', 'var(--brand-gradient-from, #F5822E)', '#7C3AED', '#06B6D4', '#10B981', '#FBBF24', '#6366F1'];
 
 // Enhanced chart info carrier
 type ChartInfo = {
@@ -2040,7 +2040,7 @@ const ChartRenderer: React.FC<ChartRendererProps> = ({ type: initialType, data, 
                                 tickFormatter={formatNumber}
                                 width={52}
                             />
-                            <Tooltip content={<CustomTooltip />} cursor={{ stroke: '#C43A92', strokeOpacity: 0.3, strokeWidth: 1.5 }} />
+                            <Tooltip content={<CustomTooltip />} cursor={{ stroke: 'var(--brand-primary, #C43A92)', strokeOpacity: 0.3, strokeWidth: 1.5 }} />
                             <Legend
                                 layout="horizontal"
                                 verticalAlign="bottom"
@@ -2287,22 +2287,22 @@ const AddFilesIcon: React.FC = () => (
 // Web Search Icon
 const WebSearchIcon: React.FC<{ active?: boolean }> = ({ active }) => (
     <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-        <circle cx="10" cy="10" r="7.5" stroke={active ? "#C43A92" : "#595959"} strokeWidth="1.5" />
-        <path d="M2.5 10H17.5" stroke={active ? "#C43A92" : "#595959"} strokeWidth="1.5" />
+        <circle cx="10" cy="10" r="7.5" stroke={active ? "var(--brand-primary, #C43A92)" : "#595959"} strokeWidth="1.5" />
+        <path d="M2.5 10H17.5" stroke={active ? "var(--brand-primary, #C43A92)" : "#595959"} strokeWidth="1.5" />
         <path
             d="M10 2.5C11.93 4.63 13.04 7.25 13.17 10C13.04 12.75 11.93 15.37 10 17.5C8.07 15.37 6.96 12.75 6.83 10C6.96 7.25 8.07 4.63 10 2.5Z"
-            stroke={active ? "#C43A92" : "#595959"} strokeWidth="1.5" />
+            stroke={active ? "var(--brand-primary, #C43A92)" : "#595959"} strokeWidth="1.5" />
     </svg>
 );
 
 // Code Integrator Icon
 const CodeIntegratorIcon: React.FC<{ active?: boolean }> = ({ active }) => (
     <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-        <rect x="2.5" y="6.67" width="3.33" height="6.67" rx="0.5" stroke={active ? "#C43A92" : "#595959"}
+        <rect x="2.5" y="6.67" width="3.33" height="6.67" rx="0.5" stroke={active ? "var(--brand-primary, #C43A92)" : "#595959"}
             strokeWidth="1.5" />
-        <rect x="14.17" y="6.67" width="3.33" height="6.67" rx="0.5" stroke={active ? "#C43A92" : "#595959"}
+        <rect x="14.17" y="6.67" width="3.33" height="6.67" rx="0.5" stroke={active ? "var(--brand-primary, #C43A92)" : "#595959"}
             strokeWidth="1.5" />
-        <rect x="8.33" y="3.33" width="3.33" height="13.33" rx="0.5" stroke={active ? "#C43A92" : "#595959"}
+        <rect x="8.33" y="3.33" width="3.33" height="13.33" rx="0.5" stroke={active ? "var(--brand-primary, #C43A92)" : "#595959"}
             strokeWidth="1.5" />
     </svg>
 );
@@ -3411,7 +3411,7 @@ export default function ChatInterface({
             el.style.lineHeight = "1.6";
             el.style.padding = "2px 8px";
             el.style.background = "#F0ECFF";
-            el.style.color = "#C43A92";
+            el.style.color = "var(--brand-primary, #C43A92)";
             el.style.fontSize = "11px";
             el.style.borderRadius = "999px";
             el.style.textDecoration = "none";
@@ -3596,7 +3596,7 @@ export default function ChatInterface({
         header.style.justifyContent = "space-between";
         header.style.marginBottom = "20px";
         header.style.paddingBottom = "14px";
-        header.style.borderBottom = "2px solid #C43A92";
+        header.style.borderBottom = "2px solid var(--brand-primary, #C43A92)";
         header.style.pageBreakInside = "avoid";
         header.style.breakInside = "avoid";
         header.style.width = "100%";
@@ -3612,7 +3612,7 @@ export default function ChatInterface({
         brandName.style.fontFamily = "'Syne', sans-serif";
         brandName.style.fontSize = "26px";
         brandName.style.fontWeight = "800";
-        brandName.style.color = "#C43A92";
+        brandName.style.color = "var(--brand-primary, #C43A92)";
         brandName.style.letterSpacing = "-0.5px";
 
         const brandSub = document.createElement("span");
@@ -4771,9 +4771,9 @@ export default function ChatInterface({
                                             style={{
                                                 display: 'flex', alignItems: 'center', gap: 6,
                                                 padding: '5px 12px', borderRadius: 20, cursor: 'pointer',
-                                                border: isShared ? '1px solid #C43A92' : '1px solid #D9D9D9',
+                                                border: isShared ? '1px solid var(--brand-primary, #C43A92)' : '1px solid #D9D9D9',
                                                 background: isShared ? '#F5F3FF' : '#FAFAFA',
-                                                color: isShared ? '#C43A92' : '#595959',
+                                                color: isShared ? 'var(--brand-primary, #C43A92)' : '#595959',
                                                 fontSize: 12, fontWeight: 600,
                                             }}
                                         >
@@ -4804,13 +4804,13 @@ export default function ChatInterface({
                                                     setShowHeaderMenu(false);
                                                 }}
                                             >
-                                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#C43A92" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--brand-primary, #C43A92)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                                                     <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
                                                     <polyline points="14 2 14 8 20 8"/>
                                                     <line x1="9" y1="13" x2="15" y2="13"/>
                                                     <line x1="9" y1="17" x2="15" y2="17"/>
                                                 </svg>
-                                                <span style={{ color: '#C43A92', fontWeight: 600 }}>Fichiers générés</span>
+                                                <span style={{ color: 'var(--brand-primary, #C43A92)', fontWeight: 600 }}>Fichiers générés</span>
                                             </div>
                                             <div
                                                 className="header-menu-item"
@@ -4893,7 +4893,7 @@ export default function ChatInterface({
                                         </span>
                                         <button
                                             onClick={() => { navigator.clipboard.writeText(`${window.location.origin}/chat/${activeConversationId}`); }}
-                                            style={{ background: '#C43A92', color: '#fff', border: 'none', borderRadius: 8, padding: '5px 10px', fontSize: 12, cursor: 'pointer', whiteSpace: 'nowrap' }}
+                                            style={{ background: 'var(--brand-primary, #C43A92)', color: '#fff', border: 'none', borderRadius: 8, padding: '5px 10px', fontSize: 12, cursor: 'pointer', whiteSpace: 'nowrap' }}
                                         >
                                             Copy Link
                                         </button>
@@ -4909,7 +4909,7 @@ export default function ChatInterface({
                                         }}
                                         style={{
                                             flex: 1, padding: '10px', borderRadius: 10, border: 'none', cursor: 'pointer',
-                                            background: isShared ? '#FEE2E2' : '#C43A92',
+                                            background: isShared ? '#FEE2E2' : 'var(--brand-primary, #C43A92)',
                                             color: isShared ? '#DC2626' : '#fff',
                                             fontWeight: 600, fontSize: 14,
                                         }}
@@ -5583,7 +5583,7 @@ export default function ChatInterface({
                                 }}>
                                     <div>
                                         <div style={{ fontSize: 13, fontWeight: 700, color: '#5B21B6' }}>👁 Read-Only Mode</div>
-                                        <div style={{ fontSize: 12, color: '#C43A92', marginTop: 2 }}>Fork this conversation to continue the chat in your own workspace.</div>
+                                        <div style={{ fontSize: 12, color: 'var(--brand-primary, #C43A92)', marginTop: 2 }}>Fork this conversation to continue the chat in your own workspace.</div>
                                     </div>
                                     <button
                                         id="fork-conversation-btn"
@@ -5602,7 +5602,7 @@ export default function ChatInterface({
                                         }}
                                         style={{
                                             padding: '8px 16px', borderRadius: 10, border: 'none', cursor: isForking ? 'not-allowed' : 'pointer',
-                                            background: isForking ? '#C4B5FD' : '#C43A92', color: '#fff',
+                                            background: isForking ? '#C4B5FD' : 'var(--brand-primary, #C43A92)', color: '#fff',
                                             fontSize: 13, fontWeight: 700, whiteSpace: 'nowrap', flexShrink: 0,
                                             opacity: isForking ? 0.7 : 1,
                                         }}
@@ -5884,21 +5884,21 @@ export default function ChatInterface({
                                                     <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
                                                         <path
                                                             d="M2.5 5.83301V14.1663C2.5 14.6087 2.67559 15.0329 2.98816 15.3455C3.30072 15.6581 3.72464 15.8337 4.16667 15.8337H15.8333C16.2754 15.8337 16.6993 15.6581 17.0118 15.3455C17.3244 15.0329 17.5 14.6087 17.5 14.1663V5.83301C17.5 5.39098 17.3244 4.96706 17.0118 4.65449C16.6993 4.34193 16.2754 4.16634 15.8333 4.16634H4.16667C3.72464 4.16634 3.30072 4.34193 2.98816 4.65449C2.67559 4.96706 2.5 5.39098 2.5 5.83301Z"
-                                                            stroke={enableWorkspaceFiles ? "#C43A92" : "#595959"}
+                                                            stroke={enableWorkspaceFiles ? "var(--brand-primary, #C43A92)" : "#595959"}
                                                             strokeWidth="1.5"
                                                             strokeLinecap="round"
                                                             strokeLinejoin="round"
                                                         />
                                                         <path
                                                             d="M13.3337 8.33301H6.66699"
-                                                            stroke={enableWorkspaceFiles ? "#C43A92" : "#595959"}
+                                                            stroke={enableWorkspaceFiles ? "var(--brand-primary, #C43A92)" : "#595959"}
                                                             strokeWidth="1.5"
                                                             strokeLinecap="round"
                                                             strokeLinejoin="round"
                                                         />
                                                         <path
                                                             d="M13.3337 11.667H6.66699"
-                                                            stroke={enableWorkspaceFiles ? "#C43A92" : "#595959"}
+                                                            stroke={enableWorkspaceFiles ? "var(--brand-primary, #C43A92)" : "#595959"}
                                                             strokeWidth="1.5"
                                                             strokeLinecap="round"
                                                             strokeLinejoin="round"
@@ -5980,9 +5980,9 @@ export default function ChatInterface({
                                     {enableWorkspaceFiles && (
                                         <div className="active-tool-chip" onClick={() => setEnableWorkspaceFiles(false)}>
                                             <svg width="16" height="16" viewBox="0 0 20 20" fill="none">
-                                                <path d="M2.5 5.83301V14.1663C2.5 14.6087 2.67559 15.0329 2.98816 15.3455C3.30072 15.6581 3.72464 15.8337 4.16667 15.8337H15.8333C16.2754 15.8337 16.6993 15.6581 17.0118 15.3455C17.3244 15.0329 17.5 14.6087 17.5 14.1663V5.83301C17.5 5.39098 17.3244 4.96706 17.0118 4.65449C16.6993 4.34193 16.2754 4.16634 15.8333 4.16634H4.16667C3.72464 4.16634 3.30072 4.34193 2.98816 4.65449C2.67559 4.96706 2.5 5.39098 2.5 5.83301Z" stroke="#C43A92" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                                                <path d="M13.3337 8.33301H6.66699" stroke="#C43A92" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                                                <path d="M13.3337 11.667H6.66699" stroke="#C43A92" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                                                <path d="M2.5 5.83301V14.1663C2.5 14.6087 2.67559 15.0329 2.98816 15.3455C3.30072 15.6581 3.72464 15.8337 4.16667 15.8337H15.8333C16.2754 15.8337 16.6993 15.6581 17.0118 15.3455C17.3244 15.0329 17.5 14.6087 17.5 14.1663V5.83301C17.5 5.39098 17.3244 4.96706 17.0118 4.65449C16.6993 4.34193 16.2754 4.16634 15.8333 4.16634H4.16667C3.72464 4.16634 3.30072 4.34193 2.98816 4.65449C2.67559 4.96706 2.5 5.39098 2.5 5.83301Z" stroke="var(--brand-primary, #C43A92)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                                                <path d="M13.3337 8.33301H6.66699" stroke="var(--brand-primary, #C43A92)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                                                <path d="M13.3337 11.667H6.66699" stroke="var(--brand-primary, #C43A92)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                                             </svg>
                                             <span>{t.workspaceFilesMenu}</span>
                                             <button type="button" className="active-tool-remove"><FaTimes size={10} /></button>
@@ -6220,8 +6220,8 @@ export default function ChatInterface({
                                     padding: '12px 16px',
                                     fontSize: '14px',
                                     fontWeight: '500',
-                                    color: gitHubActiveTab === 'analyze' ? '#C43A92' : '#6B7280',
-                                    borderBottom: gitHubActiveTab === 'analyze' ? '2px solid #C43A92' : '2px solid transparent',
+                                    color: gitHubActiveTab === 'analyze' ? 'var(--brand-primary, #C43A92)' : '#6B7280',
+                                    borderBottom: gitHubActiveTab === 'analyze' ? '2px solid var(--brand-primary, #C43A92)' : '2px solid transparent',
                                     background: 'none',
                                     borderTop: 'none',
                                     borderLeft: 'none',
@@ -6238,8 +6238,8 @@ export default function ChatInterface({
                                     padding: '12px 16px',
                                     fontSize: '14px',
                                     fontWeight: '500',
-                                    color: gitHubActiveTab === 'pr' ? '#C43A92' : '#6B7280',
-                                    borderBottom: gitHubActiveTab === 'pr' ? '2px solid #C43A92' : '2px solid transparent',
+                                    color: gitHubActiveTab === 'pr' ? 'var(--brand-primary, #C43A92)' : '#6B7280',
+                                    borderBottom: gitHubActiveTab === 'pr' ? '2px solid var(--brand-primary, #C43A92)' : '2px solid transparent',
                                     background: 'none',
                                     borderTop: 'none',
                                     borderLeft: 'none',
@@ -6256,8 +6256,8 @@ export default function ChatInterface({
                                     padding: '12px 16px',
                                     fontSize: '14px',
                                     fontWeight: '500',
-                                    color: (gitHubActiveTab as any) === 'mcp' ? '#C43A92' : '#6B7280',
-                                    borderBottom: (gitHubActiveTab as any) === 'mcp' ? '2px solid #C43A92' : '2px solid transparent',
+                                    color: (gitHubActiveTab as any) === 'mcp' ? 'var(--brand-primary, #C43A92)' : '#6B7280',
+                                    borderBottom: (gitHubActiveTab as any) === 'mcp' ? '2px solid var(--brand-primary, #C43A92)' : '2px solid transparent',
                                     background: 'none',
                                     borderTop: 'none',
                                     borderLeft: 'none',
@@ -6341,7 +6341,7 @@ export default function ChatInterface({
                                                 padding: '10px 20px',
                                                 border: 'none',
                                                 borderRadius: '8px',
-                                                backgroundColor: !gitHubRepoUrl.trim() ? '#D1D5DB' : '#C43A92',
+                                                backgroundColor: !gitHubRepoUrl.trim() ? '#D1D5DB' : 'var(--brand-primary, #C43A92)',
                                                 color: 'white',
                                                 fontSize: '14px',
                                                 fontWeight: '500',
@@ -6391,7 +6391,7 @@ export default function ChatInterface({
                                         <div style={{
                                             width: '40px',
                                             height: '20px',
-                                            backgroundColor: enableGithubMcp ? '#C43A92' : '#D1D5DB',
+                                            backgroundColor: enableGithubMcp ? 'var(--brand-primary, #C43A92)' : '#D1D5DB',
                                             borderRadius: '20px',
                                             position: 'relative',
                                             transition: 'background-color 0.2s',
@@ -6521,7 +6521,7 @@ export default function ChatInterface({
                                                 padding: '10px 20px',
                                                 border: 'none',
                                                 borderRadius: '8px',
-                                                backgroundColor: (!gitHubRepoUrl.trim() || !gitHubPrTitle.trim() || !gitHubPrHead.trim()) ? '#D1D5DB' : '#C43A92',
+                                                backgroundColor: (!gitHubRepoUrl.trim() || !gitHubPrTitle.trim() || !gitHubPrHead.trim()) ? '#D1D5DB' : 'var(--brand-primary, #C43A92)',
                                                 color: 'white',
                                                 fontSize: '14px',
                                                 fontWeight: '500',
@@ -6616,8 +6616,8 @@ export default function ChatInterface({
                                     padding: '0',
                                     fontSize: '14px',
                                     fontWeight: '500',
-                                    color: sharePointActiveTab === 'analyze' ? '#C43A92' : '#6B7280',
-                                    borderBottom: sharePointActiveTab === 'analyze' ? '2px solid #C43A92' : '2px solid transparent',
+                                    color: sharePointActiveTab === 'analyze' ? 'var(--brand-primary, #C43A92)' : '#6B7280',
+                                    borderBottom: sharePointActiveTab === 'analyze' ? '2px solid var(--brand-primary, #C43A92)' : '2px solid transparent',
                                     background: 'none',
                                     border: 'none',
                                     cursor: 'pointer',
@@ -6633,8 +6633,8 @@ export default function ChatInterface({
                                     padding: '0',
                                     fontSize: '14px',
                                     fontWeight: '500',
-                                    color: sharePointActiveTab === 'mcp' ? '#C43A92' : '#6B7280',
-                                    borderBottom: sharePointActiveTab === 'mcp' ? '2px solid #C43A92' : '2px solid transparent',
+                                    color: sharePointActiveTab === 'mcp' ? 'var(--brand-primary, #C43A92)' : '#6B7280',
+                                    borderBottom: sharePointActiveTab === 'mcp' ? '2px solid var(--brand-primary, #C43A92)' : '2px solid transparent',
                                     background: 'none',
                                     border: 'none',
                                     cursor: 'pointer',
@@ -6730,7 +6730,7 @@ export default function ChatInterface({
                                                 padding: '10px 20px',
                                                 border: 'none',
                                                 borderRadius: '8px',
-                                                backgroundColor: !sharePointFolderUrl.trim() ? '#D1D5DB' : '#C43A92',
+                                                backgroundColor: !sharePointFolderUrl.trim() ? '#D1D5DB' : 'var(--brand-primary, #C43A92)',
                                                 color: 'white',
                                                 fontSize: '14px',
                                                 fontWeight: '500',
@@ -6758,7 +6758,7 @@ export default function ChatInterface({
                                     <p style={{
                                         margin: 0,
                                         fontSize: '13px',
-                                        color: '#C43A92',
+                                        color: 'var(--brand-primary, #C43A92)',
                                         lineHeight: '1.6',
                                         fontWeight: '500',
                                     }}>
@@ -6784,7 +6784,7 @@ export default function ChatInterface({
                                     <div style={{
                                         width: '40px',
                                         height: '20px',
-                                        backgroundColor: enableSharePointMcp ? '#C43A92' : '#D1D5DB',
+                                        backgroundColor: enableSharePointMcp ? 'var(--brand-primary, #C43A92)' : '#D1D5DB',
                                         borderRadius: '20px',
                                         position: 'relative',
                                         transition: 'background-color 0.2s',

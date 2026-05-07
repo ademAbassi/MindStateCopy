@@ -73,7 +73,7 @@
     width: 140px;
     height: 140px;
     border-radius: 50%;
-    background: radial-gradient(circle at 35% 35%, #F5822E, #F5822E 55%, #5B21B6 90%);
+    background: radial-gradient(circle at 35% 35%, var(--brand-gradient-from, #F5822E), var(--brand-gradient-from, #F5822E) 55%, #5B21B6 90%);
     box-shadow:
         0 0 60px rgba(124, 58, 237, 0.35),
         0 0 120px rgba(124, 58, 237, 0.12),
@@ -230,7 +230,7 @@
     color: rgba(255, 255, 255, 0.92);
 }
 .vt-live.ai {
-    color: #F5822E;
+    color: var(--brand-gradient-from, #F5822E);
     font-style: italic;
 }
 

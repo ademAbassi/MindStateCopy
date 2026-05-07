@@ -570,7 +570,7 @@ const CarteGriseForm: React.FC<{
       direction: ltr;
     `;
     tempDiv.innerHTML = `
-      <h2 style="text-align:center; color: #EF4D7A; margin-bottom: 30px;">${t.extractedInfoTitle}</h2>
+      <h2 style="text-align:center; color: var(--brand-accent, #EF4D7A); margin-bottom: 30px;">${t.extractedInfoTitle}</h2>
       <div style="font-size: 14px; line-height: 1.6;">
         ${htmlContent}
       </div>
@@ -849,7 +849,7 @@ const PermisForm: React.FC<{
       direction: ltr;
     `;
     tempDiv.innerHTML = `
-      <h2 style="text-align:center; color: #EF4D7A; margin-bottom: 30px;">${t.extractedInfoTitle}</h2>
+      <h2 style="text-align:center; color: var(--brand-accent, #EF4D7A); margin-bottom: 30px;">${t.extractedInfoTitle}</h2>
       <div style="font-size: 14px; line-height: 1.6;">
         ${htmlContent}
       </div>
@@ -2085,12 +2085,12 @@ const Insurance: React.FC = () => {
                   {permisData && (
                       <div className="bg-gradient-to-r from-purple-50 to-pink-50 border border-purple-200 rounded-xl p-6 mb-6">
                         <div className="flex items-center gap-3 mb-4">
-                          <div className="w-6 h-6 text-[#EF4D7A]">🚗</div>
+                          <div className="w-6 h-6 text-[var(--brand-accent)]">🚗</div>
                           <div>
                             <h4 className="font-semibold text-purple-800">
                               {t.permisTitle}
                             </h4>
-                            <p className="text-sm text-[#C43A92]">
+                            <p className="text-sm text-[var(--brand-primary)]">
                               {t.ocrDataSubtitle} (
                               {dataLanguage === "french" ? "Français" : "العربية"})
                             </p>

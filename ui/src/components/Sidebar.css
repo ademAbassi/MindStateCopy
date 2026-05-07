@@ -3,8 +3,8 @@
    ================================================ */
 
 :root {
-    --primary-purple: #EF4D7A;
-    --button-purple: #C43A92;
+    --primary-purple: var(--brand-accent, #EF4D7A);
+    --button-purple: var(--brand-primary, #C43A92);
     --border-color: #F0F0F0;
     --bg-light: #FCFCFC;
     --bg-white: #FFF;
@@ -28,8 +28,8 @@
 }
 
 [data-theme="dark"] {
-    --primary-purple: #F5822E;
-    --button-purple: #EF4D7A;
+    --primary-purple: var(--brand-gradient-from, #F5822E);
+    --button-purple: var(--brand-accent, #EF4D7A);
     --border-color: #2d2d44;
     --bg-light: #0f0f1a;
     --bg-white: #1a1a2e;
@@ -106,7 +106,7 @@
     font-family: 'Syne', sans-serif;
     font-weight: 800;
     font-size: 22px;
-    background: linear-gradient(100deg, #F5822E 0%, #EF4D7A 55%, #C43A92 100%);
+    background: linear-gradient(100deg, var(--brand-gradient-from, #F5822E) 0%, var(--brand-accent, #EF4D7A) 55%, var(--brand-primary, #C43A92) 100%);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
@@ -185,7 +185,7 @@
     background: #FFFFFF;
     border: 1px solid #F0F0F0;
     border-radius: 12px;
-    color: #C43A92;
+    color: var(--brand-primary, #C43A92);
     font-weight: 500;
     box-shadow: 0px 1px 3px rgba(0, 0, 0, 0.05);
 }
@@ -193,12 +193,12 @@
 [data-theme="dark"] .dashboard-link.expanded {
     background: var(--bg-white) !important;
     border-color: var(--border-color) !important;
-    color: #F5822E !important;
+    color: var(--brand-gradient-from, #F5822E) !important;
     box-shadow: 0px 1px 3px rgba(0, 0, 0, 0.2) !important;
 }
 
 [data-theme="dark"] .dashboard-link .dashboard-icon {
-    color: #F5822E !important;
+    color: var(--brand-gradient-from, #F5822E) !important;
 }
 
 .sidebar-logo-container::after {
@@ -506,7 +506,7 @@
 .dropdown-item.selected {
     border-radius: 8px;
     background: #F8F0FF;
-    color: #C43A92;
+    color: var(--brand-primary, #C43A92);
     font-weight: 600;
     position: relative;
 }
@@ -837,7 +837,7 @@
     [data-theme="dark"] .mobile-hamburger-btn {
         background: var(--bg-white);
         border-color: var(--border-color);
-        color: #F5822E;
+        color: var(--brand-gradient-from, #F5822E);
         box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
     }
 }
@@ -1034,7 +1034,7 @@ html {
     color: #e2e8f0;
 }
 [data-theme="dark"] .intelligo-logo-dot {
-    color: #F5822E;
+    color: var(--brand-gradient-from, #F5822E);
 }
 [data-theme="dark"] .intelligo-logo-by {
     color: #718096;

@@ -371,7 +371,7 @@
 }
 
 .am-rowsSelect:focus {
-    border-color: #F5822E;
+    border-color: var(--brand-gradient-from, #F5822E);
 }
 
 /* ─── Pagination ─── */

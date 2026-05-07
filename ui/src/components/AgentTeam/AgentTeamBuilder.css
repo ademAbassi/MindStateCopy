@@ -38,7 +38,7 @@
 }
 
 .team-builder-sidebar-title svg {
-    color: #F5822E;
+    color: var(--brand-gradient-from, #F5822E);
 }
 
 .team-builder-new-btn {
@@ -48,7 +48,7 @@
     gap: 8px;
     width: 100%;
     padding: 10px 14px;
-    background: linear-gradient(100deg, #F5822E 0%, #EF4D7A 55%, #C43A92 100%);
+    background: linear-gradient(100deg, var(--brand-gradient-from, #F5822E) 0%, var(--brand-accent, #EF4D7A) 55%, var(--brand-primary, #C43A92) 100%);
     color: #FFFFFF;
     border: none;
     border-radius: 24px;
@@ -99,13 +99,13 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    color: #F5822E;
+    color: var(--brand-gradient-from, #F5822E);
     flex-shrink: 0;
     transition: background 0.16s ease, color 0.16s ease;
 }
 
 .team-builder-team-item.active .team-item-icon {
-    background: linear-gradient(135deg, #F5822E 0%, #EF4D7A 55%, #C43A92 100%);
+    background: linear-gradient(135deg, var(--brand-gradient-from, #F5822E) 0%, var(--brand-accent, #EF4D7A) 55%, var(--brand-primary, #C43A92) 100%);
     color: #FFFFFF;
 }
 
@@ -196,7 +196,7 @@
 .team-builder-name-input:hover { background: #f8fafc; }
 .team-builder-name-input:focus {
     background: #ffffff;
-    border-color: #C43A92;
+    border-color: var(--brand-primary, #C43A92);
     box-shadow: 0 0 0 3px rgba(196, 58, 146, 0.12);
 }
 
@@ -279,7 +279,7 @@
     width: 28px;
     height: 28px;
     border-radius: 7px;
-    background: linear-gradient(135deg, #F5822E 0%, #EF4D7A 55%, #C43A92 100%);
+    background: linear-gradient(135deg, var(--brand-gradient-from, #F5822E) 0%, var(--brand-accent, #EF4D7A) 55%, var(--brand-primary, #C43A92) 100%);
     color: #fff;
     display: flex;
     align-items: center;
@@ -370,7 +370,7 @@
 }
 
 .team-toolbar-btn.save {
-    background: linear-gradient(100deg, #F5822E 0%, #EF4D7A 55%, #C43A92 100%);
+    background: linear-gradient(100deg, var(--brand-gradient-from, #F5822E) 0%, var(--brand-accent, #EF4D7A) 55%, var(--brand-primary, #C43A92) 100%);
     color: #ffffff;
     border-color: transparent;
     box-shadow: 0 6px 18px -4px rgba(196, 58, 146, 0.42);
@@ -400,7 +400,7 @@
 [data-theme="dark"] .team-builder-name-input:hover { background: rgba(255,255,255,0.04); }
 [data-theme="dark"] .team-builder-name-input:focus {
     background: rgba(255,255,255,0.06);
-    border-color: #C43A92;
+    border-color: var(--brand-primary, #C43A92);
 }
 [data-theme="dark"] .team-toolbar-btn,
 [data-theme="dark"] .team-toolbar-btn.delete {
@@ -442,7 +442,7 @@
 
 .team-flow .react-flow__controls-button:hover {
     background: rgba(245, 130, 46, 0.08);
-    color: #F5822E;
+    color: var(--brand-gradient-from, #F5822E);
 }
 
 .team-flow .react-flow__minimap {
@@ -490,7 +490,7 @@
 }
 
 .team-builder-agents-header svg {
-    color: #F5822E;
+    color: var(--brand-gradient-from, #F5822E);
 }
 
 .team-builder-agents-search {
@@ -570,7 +570,7 @@
     width: 30px;
     height: 30px;
     border-radius: 8px;
-    background: linear-gradient(135deg, #F5822E 0%, #EF4D7A 55%, #C43A92 100%);
+    background: linear-gradient(135deg, var(--brand-gradient-from, #F5822E) 0%, var(--brand-accent, #EF4D7A) 55%, var(--brand-primary, #C43A92) 100%);
     color: #fff;
     display: flex;
     align-items: center;
@@ -636,7 +636,7 @@
 }
 
 .react-flow__node.selected .agent-node {
-    border-color: #C43A92;
+    border-color: var(--brand-primary, #C43A92);
     box-shadow: 0 0 0 2px rgba(196, 58, 146, 0.20), 0 8px 24px rgba(196, 58, 146, 0.14);
 }
 
@@ -645,7 +645,7 @@
     height: 10px !important;
     min-width: 10px !important;
     min-height: 10px !important;
-    background: #C43A92 !important;
+    background: var(--brand-primary, #C43A92) !important;
     border: 2px solid #ffffff !important;
     border-radius: 50% !important;
     cursor: crosshair !important;
@@ -679,12 +679,12 @@
 
 /* Ensure React Flow edge paths are visible */
 .team-flow .react-flow__edge-path {
-    stroke: #F5822E;
+    stroke: var(--brand-gradient-from, #F5822E);
     stroke-width: 2;
 }
 
 .team-flow .react-flow__connection-path {
-    stroke: #F5822E !important;
+    stroke: var(--brand-gradient-from, #F5822E) !important;
     stroke-width: 2 !important;
 }
 
@@ -904,7 +904,7 @@
     padding: 9px 22px;
     border: none;
     border-radius: 24px;
-    background: linear-gradient(100deg, #F5822E 0%, #EF4D7A 55%, #C43A92 100%);
+    background: linear-gradient(100deg, var(--brand-gradient-from, #F5822E) 0%, var(--brand-accent, #EF4D7A) 55%, var(--brand-primary, #C43A92) 100%);
     color: #FFFFFF;
     font-size: 13px;
     font-weight: 600;
@@ -985,7 +985,7 @@
 
 [data-theme="dark"] .sidebar-collapse-btn:hover {
     background: #252540;
-    border-color: #F5822E;
+    border-color: var(--brand-gradient-from, #F5822E);
 }
 
 /* ── Adaptation du bouton "Nouvelle Team" en mode collapsed ── */
@@ -1091,7 +1091,7 @@
 
 [data-theme="dark"] .agents-collapse-btn:hover {
     background: #252540;
-    border-color: #F5822E;
+    border-color: var(--brand-gradient-from, #F5822E);
 }
 
 /* ── Agents panel collapsed state ── */

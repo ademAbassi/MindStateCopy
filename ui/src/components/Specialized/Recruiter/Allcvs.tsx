@@ -1049,8 +1049,8 @@ const AllCVs: React.FC<AllCVsProps> = ({ onMatch, onNavigate }) => {
 
             <button className="btn-add" onClick={() => uploadInputRef.current?.click()} disabled={loading}>
               <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
-                <path d="M8 3V13" stroke="#C43A92" strokeWidth="1.5" strokeLinecap="round" />
-                <path d="M3 8H13" stroke="#C43A92" strokeWidth="1.5" strokeLinecap="round" />
+                <path d="M8 3V13" stroke="var(--brand-primary, #C43A92)" strokeWidth="1.5" strokeLinecap="round" />
+                <path d="M3 8H13" stroke="var(--brand-primary, #C43A92)" strokeWidth="1.5" strokeLinecap="round" />
               </svg>
               {t.addCv}
             </button>

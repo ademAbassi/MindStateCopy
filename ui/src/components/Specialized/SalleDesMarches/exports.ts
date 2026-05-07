@@ -23,8 +23,8 @@ import type {
 } from "./demoData";
 
 // ── Brand tokens ───────────────────────────────────────────────────────────
-const AMEN_PINK: [number, number, number] = [196, 58, 146];   // #C43A92
-const AMEN_ORANGE: [number, number, number] = [245, 130, 46]; // #F5822E
+const AMEN_PINK: [number, number, number] = [196, 58, 146];   // var(--brand-primary, #C43A92)
+const AMEN_ORANGE: [number, number, number] = [245, 130, 46]; // var(--brand-gradient-from, #F5822E)
 const TEXT_DARK: [number, number, number] = [28, 28, 30];     // #1C1C1E
 const TEXT_MUTED: [number, number, number] = [140, 140, 140]; // #8C8C8C
 const BORDER_LIGHT: [number, number, number] = [229, 229, 229];

@@ -869,7 +869,7 @@ const BankAgentChat: React.FC = () => {
         wrapper.style.boxSizing = "border-box";
 
         const header = document.createElement("div");
-        header.style.borderBottom = "2px solid #C43A92";
+        header.style.borderBottom = "2px solid var(--brand-primary, #C43A92)";
         header.style.paddingBottom = "12px";
         header.style.marginBottom = "20px";
         header.style.pageBreakInside = "avoid";
@@ -1897,7 +1897,7 @@ const BankAgentChat: React.FC = () => {
         }
 
         .bank-sidebar-collapse-btn:hover {
-            color: #C43A92;
+            color: var(--brand-primary, #C43A92);
             transform: scale(1.1);
         }
 
@@ -2084,7 +2084,7 @@ const BankAgentChat: React.FC = () => {
         .bank-conversation-indicator {
             width: 8px;
             height: 8px;
-            background: #EF4D7A;
+            background: var(--brand-accent, #EF4D7A);
             flex-shrink: 0;
             border-radius: 50%;
         }
