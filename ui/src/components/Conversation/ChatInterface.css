@@ -10,9 +10,9 @@
     --chat-brand-bg: #fbfaf8;
     --chat-brand-canvas: linear-gradient(
         145deg,
-        rgba(var(--brand-primary-rgb), 0.026) 0%,
-        rgba(255, 255, 255, 0.92) 38%,
-        rgba(var(--brand-accent-rgb), 0.022) 100%
+        rgba(var(--brand-primary-rgb), 0.052) 0%,
+        rgba(255, 255, 255, 0.86) 36%,
+        rgba(var(--brand-accent-rgb), 0.045) 100%
     );
     --chat-brand-surface: rgba(255, 255, 255, 0.94);
 }
@@ -3688,29 +3688,29 @@ html[data-design-mode="legacy"] .chat-input-animated-placeholder {
 .chat-container-modern::before {
     content: '';
     position: absolute;
-    top: 92px;
-    right: -170px;
-    width: 540px;
-    height: 540px;
+    top: 48px;
+    right: -150px;
+    width: 610px;
+    height: 610px;
     background:
-        radial-gradient(circle at 52% 42%, rgba(251, 250, 248, 0.76) 0 18%, transparent 19%),
-        conic-gradient(from 215deg, rgba(var(--brand-primary-rgb), 0.055), rgba(var(--brand-accent-rgb), 0.035), rgba(var(--brand-primary-rgb), 0.055));
-    opacity: 0.38;
+        radial-gradient(circle at 53% 42%, rgba(251, 250, 248, 0.64) 0 16%, transparent 17%),
+        conic-gradient(from 215deg, rgba(var(--brand-primary-rgb), 0.105), rgba(var(--brand-accent-rgb), 0.06), rgba(var(--brand-primary-rgb), 0.105));
+    opacity: 0.62;
     pointer-events: none;
     z-index: 0;
     border-radius: 50%;
-    filter: blur(0.5px);
+    filter: blur(0.6px);
 }
 
 .chat-container-modern::after {
     content: '';
     position: absolute;
-    bottom: -260px;
-    left: -260px;
-    width: 560px;
-    height: 560px;
-    background: radial-gradient(circle, rgba(var(--brand-primary-rgb), 0.035) 0%, rgba(var(--brand-accent-rgb), 0.025) 46%, transparent 72%);
-    opacity: 0.7;
+    bottom: -250px;
+    left: -240px;
+    width: 610px;
+    height: 610px;
+    background: radial-gradient(circle, rgba(var(--brand-primary-rgb), 0.075) 0%, rgba(var(--brand-accent-rgb), 0.042) 44%, transparent 72%);
+    opacity: 0.82;
     pointer-events: none;
     z-index: 0;
     border-radius: 50%;
