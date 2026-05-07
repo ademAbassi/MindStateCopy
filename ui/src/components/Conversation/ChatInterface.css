@@ -7,11 +7,11 @@
     --secondary-violet: var(--brand-accent, #EF4D7A);
     --bg-purple-light: #FFF0F5;
     --input-safe-area: clamp(200px, 24vh, 280px);
-    --chat-brand-bg: #fbfaf8;
+    --chat-brand-bg: var(--app-bg, #F6F4F0);
     --chat-brand-canvas: linear-gradient(
         145deg,
         rgba(var(--brand-primary-rgb), 0.052) 0%,
-        rgba(255, 255, 255, 0.86) 36%,
+        rgba(246, 244, 240, 0.88) 36%,
         rgba(var(--brand-accent-rgb), 0.045) 100%
     );
     --chat-brand-surface: rgba(255, 255, 255, 0.94);
@@ -50,7 +50,7 @@
     align-items: center;
     padding: 12px 24px;
     border-bottom: 0.5px solid #D9D9D9;
-    background: rgba(251, 250, 248, 0.78);
+    background: rgba(246, 244, 240, 0.82);
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
     flex-shrink: 0;
@@ -1100,7 +1100,7 @@
     content: "";
     position: absolute;
     inset: 0;
-    background: linear-gradient(180deg, rgba(251, 250, 248, 0) 0%, rgba(251, 250, 248, 0.72) 54%, rgba(251, 250, 248, 0.94) 100%);
+    background: linear-gradient(180deg, rgba(246, 244, 240, 0) 0%, rgba(246, 244, 240, 0.72) 54%, rgba(246, 244, 240, 0.96) 100%);
     pointer-events: none;
     z-index: -1;
 }
@@ -3693,7 +3693,7 @@ html[data-design-mode="legacy"] .chat-input-animated-placeholder {
     width: 610px;
     height: 610px;
     background:
-        radial-gradient(circle at 53% 42%, rgba(251, 250, 248, 0.64) 0 16%, transparent 17%),
+        radial-gradient(circle at 53% 42%, rgba(246, 244, 240, 0.68) 0 16%, transparent 17%),
         conic-gradient(from 215deg, rgba(var(--brand-primary-rgb), 0.105), rgba(var(--brand-accent-rgb), 0.06), rgba(var(--brand-primary-rgb), 0.105));
     opacity: 0.62;
     pointer-events: none;
@@ -4093,7 +4093,7 @@ html[data-design-mode="legacy"][data-theme="dark"] .microphone-btn-new:hover {
         bottom: 0;
         z-index: 25;
         padding: 8px 10px calc(10px + env(safe-area-inset-bottom)) 10px;
-        background: linear-gradient(180deg, rgba(250, 250, 248, 0) 0%, rgba(250, 250, 248, 0.96) 30%, #fafaf8 100%);
+        background: linear-gradient(180deg, rgba(246, 244, 240, 0) 0%, rgba(246, 244, 240, 0.96) 30%, var(--app-bg, #F6F4F0) 100%);
         backdrop-filter: blur(12px);
         -webkit-backdrop-filter: blur(12px);
     }
