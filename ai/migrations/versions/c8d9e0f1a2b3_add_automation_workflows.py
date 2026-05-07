@@ -1,7 +1,8 @@
-"""add automation_workflows + automation_workflow_runs tables
+"""add automation_workflows + automation_workflow_runs tables (also merges
+the parallel head b7c8d9e0f1a2 from add_connectors_to_user_profiles).
 
-Revision ID: b7c8d9e0f1a2
-Revises: a6b7c8d9e0f1
+Revision ID: c8d9e0f1a2b3
+Revises: a6b7c8d9e0f1, b7c8d9e0f1a2
 Create Date: 2026-05-06
 """
 from typing import Sequence, Union
@@ -11,8 +12,8 @@ import sqlalchemy as sa
 from sqlalchemy.dialects import postgresql
 
 
-revision: str = 'b7c8d9e0f1a2'
-down_revision: Union[str, Sequence[str], None] = 'a6b7c8d9e0f1'
+revision: str = 'c8d9e0f1a2b3'
+down_revision: Union[str, Sequence[str], None] = ('a6b7c8d9e0f1', 'b7c8d9e0f1a2')
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
