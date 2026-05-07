@@ -19,8 +19,6 @@ import {
   Save,
   Play,
   RotateCcw,
-  ZoomIn,
-  ZoomOut,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { nodeTypes, WorkflowNode } from "./WorkflowNodes";
@@ -69,11 +67,12 @@ export const WorkflowEditor: React.FC<WorkflowEditorProps> = ({
   const addNode = (type: "Trigger" | "Agent" | "Condition" | "End") => {
     if (readOnly) return;
 
+    const typeCount = nodes.filter((node) => node.type === type).length + 1;
     const newNode: Node = {
       id: `${type}-${Date.now()}`,
       type,
-      position: { x: Math.random() * 500, y: Math.random() * 500 },
-      data: { label: type },
+      position: { x: 220 + nodes.length * 42, y: 120 + nodes.length * 34 },
+      data: { label: typeCount > 1 ? `${type} ${typeCount}` : type },
     };
     setNodes((nds) => [...nds, newNode]);
     toast.success(`${type} node ajouté`);
@@ -137,15 +136,20 @@ export const WorkflowEditor: React.FC<WorkflowEditorProps> = ({
         onPaneClick={onPaneClick}
         nodeTypes={nodeTypes}
         fitView
+        defaultEdgeOptions={{
+          animated: true,
+          style: { stroke: "#64748B", strokeWidth: 2.5 },
+        }}
+        connectionLineStyle={{ stroke: "#DB2F9A", strokeWidth: 2.5 }}
       >
-        <Background />
-        <Controls />
-        <MiniMap />
+        <Background color="#CBD5E1" gap={28} size={1.4} />
+        <Controls showInteractive={false} />
+        <MiniMap pannable zoomable />
 
         {/* Toolbar - Top Left */}
         <Panel position="top-left" className="workflow-toolbar">
           <div className="toolbar-group">
-            <h3 className="toolbar-title">Ajouter un node</h3>
+            <h3 className="toolbar-title">Ajouter</h3>
             <div className="toolbar-buttons">
               {!readOnly && (
                 <>
@@ -189,6 +193,10 @@ export const WorkflowEditor: React.FC<WorkflowEditorProps> = ({
 
         {/* Toolbar - Top Right */}
         <Panel position="top-right" className="workflow-actions">
+          <div className="workflow-summary" aria-label="Résumé du workflow">
+            <span>{nodes.length} nodes</span>
+            <span>{edges.length} liens</span>
+          </div>
           <div className="action-buttons">
             {!readOnly && (
               <>
@@ -240,6 +248,7 @@ export const WorkflowEditor: React.FC<WorkflowEditorProps> = ({
               <button
                 onClick={() => setSelectedNode(null)}
                 className="close-btn"
+                title="Fermer"
               >
                 ✕
               </button>

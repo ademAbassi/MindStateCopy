@@ -1651,15 +1651,15 @@ const WorkflowsTab: React.FC = () => {
     if (subTab === "editor" && selectedWorkflow) {
         return (
             <div>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-                    <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: "#0F172A" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
+                    <h3 style={{ margin: 0, fontSize: 18, fontWeight: 800, color: "#0F172A" }}>
                         Éditeur : {selectedWorkflow.name}
                     </h3>
                     <button onClick={() => { setSelectedWorkflow(null); setSubTab("list"); }} style={secondaryBtn}>
                         ← Retour
                     </button>
                 </div>
-                <div style={{ background: "#fff", borderRadius: 8, border: "1px solid #E2E8F0", height: "calc(100vh - 300px)", overflow: "hidden" }}>
+                <div style={{ background: "#fff", borderRadius: 8, border: "1px solid #D8E1EC", height: "calc(100vh - 260px)", minHeight: 620, overflow: "hidden", boxShadow: "0 18px 48px rgba(15, 23, 42, 0.08)" }}>
                     <WorkflowEditor
                         workflowId={selectedWorkflow.id}
                         definition={selectedWorkflow.definition}

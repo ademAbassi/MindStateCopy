@@ -1,66 +1,81 @@
 .workflow-editor {
   width: 100%;
   height: 100%;
-  background: #F8FAFC;
+  background:
+    radial-gradient(circle at 20% 12%, rgba(219, 47, 154, 0.08), transparent 26%),
+    linear-gradient(180deg, #F8FAFC 0%, #EEF4FB 100%);
   position: relative;
+  overflow: hidden;
 }
 
-.workflow-editor .react-flow__viewport {
-  background: linear-gradient(
-    45deg,
-    #F1F5F9 25%,
-    transparent 25%,
-    transparent 75%,
-    #F1F5F9 75%,
-    #F1F5F9
-  );
-  background-size: 20px 20px;
-  background-position: 0 0;
+.workflow-editor::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.78), transparent 22%, transparent 78%, rgba(255, 255, 255, 0.72));
+  z-index: 1;
+}
+
+.workflow-editor .react-flow {
+  position: relative;
+  z-index: 2;
+}
+
+.workflow-editor .react-flow__pane {
+  cursor: grab;
+}
+
+.workflow-editor .react-flow__pane:active {
+  cursor: grabbing;
 }
 
 /* Toolbar */
 .workflow-toolbar {
-  background: #fff;
-  border: 1px solid #E2E8F0;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(203, 213, 225, 0.9);
   border-radius: 8px;
-  padding: 12px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  padding: 10px;
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.12);
   z-index: 10;
+  backdrop-filter: blur(12px);
 }
 
 .toolbar-title {
-  margin: 0 0 8px 0;
-  font-size: 13px;
+  margin: 0 0 10px 0;
+  font-size: 11px;
   font-weight: 700;
-  color: #1F2937;
+  color: #475569;
   text-transform: uppercase;
-  letter-spacing: 0.5px;
+  letter-spacing: 0;
 }
 
 .toolbar-buttons {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 
 .toolbar-btn {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 8px 12px;
-  border: none;
+  gap: 8px;
+  width: 152px;
+  padding: 10px 12px;
+  border: 1px solid transparent;
   border-radius: 6px;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 700;
   cursor: pointer;
   transition: all 0.2s ease;
-  color: #fff;
+  color: #0F172A;
   white-space: nowrap;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.42);
 }
 
 .toolbar-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  transform: translateX(2px);
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.16);
 }
 
 .toolbar-btn:active {
@@ -68,29 +83,58 @@
 }
 
 .toolbar-btn.trigger {
-  background: linear-gradient(135deg, #10B981 0%, #059669 100%);
+  background: #DDFCF1;
+  border-color: #99F6D6;
+  color: #047857;
 }
 
 .toolbar-btn.agent {
-  background: linear-gradient(135deg, #3B82F6 0%, #1D4ED8 100%);
+  background: #E5EEFF;
+  border-color: #B8CCFF;
+  color: #1D4ED8;
 }
 
 .toolbar-btn.condition {
-  background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%);
+  background: #FFF3D7;
+  border-color: #FCD982;
+  color: #B45309;
 }
 
 .toolbar-btn.end {
-  background: linear-gradient(135deg, #EF4444 0%, #DC2626 100%);
+  background: #FFE4E7;
+  border-color: #FDA4AF;
+  color: #BE123C;
 }
 
 /* Action Buttons */
 .workflow-actions {
-  background: #fff;
-  border: 1px solid #E2E8F0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(203, 213, 225, 0.9);
   border-radius: 8px;
-  padding: 12px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  padding: 10px;
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.12);
   z-index: 10;
+  backdrop-filter: blur(12px);
+}
+
+.workflow-summary {
+  display: flex;
+  gap: 6px;
+  padding-right: 2px;
+}
+
+.workflow-summary span {
+  border: 1px solid #E2E8F0;
+  border-radius: 999px;
+  color: #475569;
+  background: #F8FAFC;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  padding: 8px 10px;
 }
 
 .action-buttons {
@@ -102,63 +146,65 @@
 .action-btn {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 8px 12px;
+  gap: 8px;
+  min-height: 38px;
+  padding: 9px 13px;
   border: 1px solid #E2E8F0;
   border-radius: 6px;
   background: #fff;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 700;
   cursor: pointer;
   transition: all 0.2s ease;
-  color: #1F2937;
+  color: #0F172A;
 }
 
 .action-btn:hover:not(:disabled) {
-  background: #F1F5F9;
-  border-color: #CBD5E1;
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  transform: translateY(-1px);
+  box-shadow: 0 10px 22px rgba(15, 23, 42, 0.12);
 }
 
 .action-btn:disabled {
-  opacity: 0.5;
+  opacity: 0.42;
   cursor: not-allowed;
+  box-shadow: none;
 }
 
 .action-btn.save {
-  background: linear-gradient(135deg, #10B981 0%, #059669 100%);
+  background: #0EA571;
   color: #fff;
   border: none;
 }
 
 .action-btn.save:hover:not(:disabled) {
-  background: linear-gradient(135deg, #059669 0%, #047857 100%);
+  background: #047857;
 }
 
 .action-btn.delete {
-  background: linear-gradient(135deg, #EF4444 0%, #DC2626 100%);
-  color: #fff;
-  border: none;
+  background: #FEE2E2;
+  color: #B91C1C;
+  border-color: #FECACA;
 }
 
-.action-btn.delete:hover:not(:disabled) {
-  background: linear-gradient(135deg, #DC2626 0%, #B91C1C 100%);
+.action-btn.delete:not(:disabled):hover {
+  background: #FCA5A5;
+  color: #fff;
 }
 
 .action-btn.run {
-  background: linear-gradient(135deg, #3B82F6 0%, #1D4ED8 100%);
+  background: #2558D8;
   color: #fff;
   border: none;
 }
 
 .action-btn.run:hover:not(:disabled) {
-  background: linear-gradient(135deg, #1D4ED8 0%, #1E40AF 100%);
+  background: #1E40AF;
 }
 
 .action-btn.reset {
-  background: #F3F4F6;
-  border-color: #D1D5DB;
+  background: #F8FAFC;
+  border-color: #CBD5E1;
+  color: #334155;
 }
 
 .action-btn.reset:hover:not(:disabled) {
@@ -168,15 +214,16 @@
 
 /* Properties Panel */
 .properties-panel {
-  background: #fff;
-  border: 1px solid #E2E8F0;
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid rgba(203, 213, 225, 0.9);
   border-radius: 8px;
-  padding: 12px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  padding: 14px;
+  box-shadow: 0 18px 45px rgba(15, 23, 42, 0.14);
   z-index: 10;
-  max-width: 280px;
-  max-height: 400px;
+  width: 300px;
+  max-height: 420px;
   overflow-y: auto;
+  backdrop-filter: blur(12px);
 }
 
 .properties-header {
@@ -190,20 +237,20 @@
 
 .properties-header h4 {
   margin: 0;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
-  color: #1F2937;
+  color: #0F172A;
 }
 
 .close-btn {
-  background: none;
-  border: none;
-  font-size: 18px;
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  font-size: 15px;
   cursor: pointer;
-  color: #9CA3AF;
+  color: #64748B;
   padding: 0;
-  width: 24px;
-  height: 24px;
+  width: 28px;
+  height: 28px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -237,10 +284,10 @@
 }
 
 .property-input {
-  padding: 6px 8px;
+  padding: 9px 10px;
   border: 1px solid #E2E8F0;
-  border-radius: 4px;
-  font-size: 12px;
+  border-radius: 6px;
+  font-size: 13px;
   background: #F9FAFB;
   color: #1F2937;
   transition: all 0.2s ease;
@@ -263,15 +310,20 @@
 .react-flow__controls {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
+  padding: 6px;
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid #E2E8F0;
+  border-radius: 8px;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.12);
 }
 
 .react-flow__controls-button {
-  background: #fff;
+  background: transparent;
   border: 1px solid #E2E8F0;
   border-radius: 6px;
-  width: 32px;
-  height: 32px;
+  width: 34px;
+  height: 34px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -291,9 +343,10 @@
 
 /* Mini Map */
 .react-flow__minimap {
-  background: #fff;
-  border: 1px solid #E2E8F0;
-  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid #CBD5E1;
+  border-radius: 8px;
+  box-shadow: 0 14px 30px rgba(15, 23, 42, 0.12);
 }
 
 .react-flow__minimap-mask {

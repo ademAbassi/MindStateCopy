@@ -8,29 +8,6 @@ import "./WorkflowNodes.css";
  * Types : Trigger, Agent, Condition, End
  */
 
-const nodeStyles = {
-  trigger: {
-    background: "#10B981",
-    border: "2px solid #059669",
-    color: "#fff",
-  },
-  agent: {
-    background: "#3B82F6",
-    border: "2px solid #1D4ED8",
-    color: "#fff",
-  },
-  condition: {
-    background: "#F59E0B",
-    border: "2px solid #D97706",
-    color: "#fff",
-  },
-  end: {
-    background: "#EF4444",
-    border: "2px solid #DC2626",
-    color: "#fff",
-  },
-};
-
 interface TriggerNodeData {
   label?: string;
   triggerType?: string;
@@ -43,7 +20,6 @@ export const TriggerNode: React.FC<NodeProps<TriggerNodeData>> = ({
   return (
     <div
       className={`workflow-node trigger-node ${selected ? "selected" : ""}`}
-      style={nodeStyles.trigger}
     >
       <Handle type="output" position={Position.Bottom} />
       <div className="node-icon">
@@ -73,7 +49,6 @@ export const AgentNode: React.FC<NodeProps<AgentNodeData>> = ({
   return (
     <div
       className={`workflow-node agent-node ${selected ? "selected" : ""}`}
-      style={nodeStyles.agent}
     >
       <Handle type="input" position={Position.Top} />
       <Handle type="output" position={Position.Bottom} />
@@ -102,7 +77,6 @@ export const ConditionNode: React.FC<NodeProps<ConditionNodeData>> = ({
   return (
     <div
       className={`workflow-node condition-node ${selected ? "selected" : ""}`}
-      style={nodeStyles.condition}
     >
       <Handle type="input" position={Position.Top} />
       <Handle type="output" position={Position.Bottom} id="true" />
@@ -134,7 +108,6 @@ export const EndNode: React.FC<NodeProps<EndNodeData>> = ({
   return (
     <div
       className={`workflow-node end-node ${selected ? "selected" : ""}`}
-      style={nodeStyles.end}
     >
       <Handle type="input" position={Position.Top} />
       <div className="node-icon">
