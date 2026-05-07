@@ -1,14 +1,14 @@
 # ai/src/generic_agents/api/routes/teams.py
 import json
 import os
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 from typing import Optional, List
 
 from ai.src.data.db import get_db
 from ai.src.platform_core.db.models import (
-    Agent, AgentShare, AgentTeam, AgentTeamMember, AgentTeamConnection,
+    Agent, AgentShare, AgentTeam, AgentTeamShare, AgentTeamMember, AgentTeamConnection, UserModel,
 )
 from ai.src.platform_core.utils.logger import log
 from ...api.schema.teams import (
@@ -16,9 +16,56 @@ from ...api.schema.teams import (
     TeamMemberCreate, TeamMemberOut,
     TeamConnectionCreate, TeamConnectionOut,
     TeamLayoutSave,
+    TeamShareRequest,
 )
 
 router = APIRouter(prefix="/agent-teams", tags=["Agent Teams"])
+
+
+def _request_context(request: Request, db: Session) -> tuple[UserModel | None, set[str]]:
+    state_user = getattr(request.state, "user", {}) or {}
+    user_id = state_user.get("user_id") or state_user.get("sub")
+    roles = set(state_user.get("realm_access", {}).get("roles", []) or [])
+    user = db.get(UserModel, user_id) if user_id else None
+    if user and user.role:
+        roles.add(user.role)
+    return user, roles
+
+
+def _require_admin(request: Request, db: Session) -> tuple[UserModel, set[str]]:
+    user, roles = _request_context(request, db)
+    if not user:
+        raise HTTPException(status_code=401, detail="Authentication required")
+    if "admin" not in roles and "super_admin" not in roles:
+        raise HTTPException(status_code=403, detail="Admin access required")
+    return user, roles
+
+
+def _display_name(user: UserModel | None) -> str | None:
+    if not user:
+        return None
+    full_name = " ".join(part for part in [user.first_name, user.last_name] if part).strip()
+    return full_name or user.email or user.id
+
+
+def _ensure_agent_share(db: Session, agent: Agent, target_user_id: str, created_by_user_id: str) -> None:
+    if not agent.id or target_user_id == agent.user_id:
+        return
+    exists = db.query(AgentShare.id).filter(
+        AgentShare.agent_id == agent.id,
+        AgentShare.target_user_id == target_user_id,
+    ).first()
+    if exists:
+        return
+    db.add(
+        AgentShare(
+            agent_id=agent.id,
+            owner_user_id=agent.user_id or created_by_user_id,
+            target_user_id=target_user_id,
+            created_by_user_id=created_by_user_id,
+            access_level="use",
+        )
+    )
 
 
 # ─── TEAM CRUD ────────────────────────────────────────────
@@ -43,7 +90,101 @@ def list_teams(user_id: str, workspace_id: Optional[str] = None, db: Session = D
     if workspace_id:
         query = query.filter(AgentTeam.workspace_id == workspace_id)
     teams = query.order_by(AgentTeam.updated_at.desc()).all()
-    return {"teams": [_team_to_dict(t) for t in teams]}
+    shared_rows = (
+        db.query(AgentTeam, UserModel)
+        .join(AgentTeamShare, AgentTeamShare.team_id == AgentTeam.id)
+        .outerjoin(UserModel, UserModel.id == AgentTeam.user_id)
+        .filter(AgentTeamShare.target_user_id == user_id)
+        .order_by(AgentTeamShare.created_at.desc())
+        .all()
+    )
+    return {
+        "teams": [_team_to_dict(t) for t in teams] + [
+            _team_to_dict(team, is_shared=True, can_edit=False, owner_name=_display_name(owner))
+            for team, owner in shared_rows
+        ]
+    }
+
+
+@router.get("/{team_id}/shares")
+def list_team_shares(team_id: int, request: Request, db: Session = Depends(get_db)):
+    current_user, roles = _require_admin(request, db)
+    team = db.get(AgentTeam, team_id)
+    if not team:
+        raise HTTPException(status_code=404, detail="Team not found")
+    if "super_admin" not in roles and team.user_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Only the owner can manage this team")
+
+    shares = (
+        db.query(AgentTeamShare, UserModel)
+        .outerjoin(UserModel, UserModel.id == AgentTeamShare.target_user_id)
+        .filter(AgentTeamShare.team_id == team_id)
+        .order_by(AgentTeamShare.created_at.desc())
+        .all()
+    )
+    return {
+        "shares": [
+            {
+                "id": share.id,
+                "team_id": share.team_id,
+                "target_user_id": share.target_user_id,
+                "targetUserId": share.target_user_id,
+                "target_name": _display_name(user),
+                "targetName": _display_name(user),
+                "target_email": user.email if user else None,
+                "targetEmail": user.email if user else None,
+            }
+            for share, user in shares
+        ]
+    }
+
+
+@router.put("/{team_id}/shares")
+def replace_team_shares(
+    team_id: int,
+    payload: TeamShareRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    current_user, roles = _require_admin(request, db)
+    team = db.get(AgentTeam, team_id)
+    if not team:
+        raise HTTPException(status_code=404, detail="Team not found")
+    if "super_admin" not in roles and team.user_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Only the owner can manage this team")
+
+    target_ids = {target_id for target_id in payload.target_user_ids if target_id and target_id != team.user_id}
+    valid_targets = set()
+    if target_ids:
+        valid_targets = {
+            user.id
+            for user in db.query(UserModel).filter(UserModel.id.in_(target_ids)).all()
+        }
+
+    existing = db.query(AgentTeamShare).filter(AgentTeamShare.team_id == team_id).all()
+    existing_target_ids = {share.target_user_id for share in existing}
+    for share in existing:
+        if share.target_user_id not in valid_targets:
+            db.delete(share)
+
+    for target_user_id in valid_targets - existing_target_ids:
+        db.add(
+            AgentTeamShare(
+                team_id=team.id,
+                owner_user_id=team.user_id,
+                target_user_id=target_user_id,
+                created_by_user_id=current_user.id,
+                access_level="use",
+            )
+        )
+
+    for target_user_id in valid_targets:
+        for member in team.members or []:
+            if member.agent:
+                _ensure_agent_share(db, member.agent, target_user_id, current_user.id)
+
+    db.commit()
+    return {"ok": True, "targetUserIds": sorted(valid_targets)}
 
 
 @router.get("/{team_id}", response_model=TeamFullOut)
@@ -168,16 +309,30 @@ def save_layout(team_id: int, payload: TeamLayoutSave, db: Session = Depends(get
 
 # ─── HELPERS ──────────────────────────────────────────────
 
-def _team_to_dict(team: AgentTeam) -> dict:
+def _team_to_dict(
+    team: AgentTeam,
+    *,
+    is_shared: bool = False,
+    can_edit: bool = True,
+    owner_name: str | None = None,
+) -> dict:
     return {
         "id": team.id,
         "name": team.name,
         "description": team.description,
         "user_id": team.user_id,
+        "userId": team.user_id,
         "workspace_id": team.workspace_id,
+        "workspaceId": team.workspace_id,
         "created_at": team.created_at,
         "updated_at": team.updated_at,
         "member_count": len(team.members) if team.members else 0,
+        "is_shared": is_shared,
+        "isShared": is_shared,
+        "can_edit": can_edit,
+        "canEdit": can_edit,
+        "owner_name": owner_name,
+        "ownerName": owner_name,
     }
 
 

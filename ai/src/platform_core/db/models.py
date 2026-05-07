@@ -220,6 +220,23 @@ class AgentTeam(Base, TimestampMixin):
 
     members = relationship("AgentTeamMember", back_populates="team", cascade="all, delete-orphan")
     connections = relationship("AgentTeamConnection", back_populates="team", cascade="all, delete-orphan")
+    shares = relationship("AgentTeamShare", back_populates="team", cascade="all, delete-orphan")
+
+
+class AgentTeamShare(Base, TimestampMixin):
+    __tablename__ = "agent_team_shares"
+    __table_args__ = (
+        UniqueConstraint("team_id", "target_user_id", name="uq_agent_team_share_target"),
+    )
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    team_id = Column(Integer, ForeignKey("agent_teams.id", ondelete="CASCADE"), nullable=False, index=True)
+    owner_user_id = Column(String, nullable=False, index=True)
+    target_user_id = Column(String, nullable=False, index=True)
+    created_by_user_id = Column(String, nullable=False, index=True)
+    access_level = Column(String, nullable=False, default="use")
+
+    team = relationship("AgentTeam", back_populates="shares")
 
 
 class AgentTeamMember(Base, TimestampMixin):

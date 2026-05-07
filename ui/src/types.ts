@@ -49,10 +49,18 @@ export interface AgentTeam {
     name: string;
     description?: string;
     user_id: string;
+    userId?: string;
     workspace_id?: string;
+    workspaceId?: string;
     created_at?: string;
     updated_at?: string;
     member_count?: number;
+    isShared?: boolean;
+    is_shared?: boolean;
+    canEdit?: boolean;
+    can_edit?: boolean;
+    ownerName?: string | null;
+    owner_name?: string | null;
 }
 
 export interface AgentTeamMember {

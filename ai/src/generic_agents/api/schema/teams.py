@@ -69,6 +69,13 @@ class TeamFullOut(TeamOut):
     connections: List[TeamConnectionOut] = []
 
 
+class TeamShareRequest(BaseModel):
+    target_user_ids: List[str] = Field(default_factory=list, alias="targetUserIds")
+
+    class Config:
+        populate_by_name = True
+
+
 class LayoutMember(BaseModel):
     agent_id: int = Field(alias="agentId")
     position_x: float = Field(alias="positionX")

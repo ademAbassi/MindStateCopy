@@ -27,6 +27,24 @@ export const deleteTeam = async (teamId: number) => {
     return res.data;
 };
 
+export interface TeamShare {
+    id: number;
+    team_id: number;
+    targetUserId: string;
+    targetName?: string | null;
+    targetEmail?: string | null;
+}
+
+export const getTeamShares = async (teamId: number) => {
+    const res = await apiClient.get(`/agent-teams/${teamId}/shares`);
+    return res.data.shares as TeamShare[];
+};
+
+export const replaceTeamShares = async (teamId: number, targetUserIds: string[]) => {
+    const res = await apiClient.put(`/agent-teams/${teamId}/shares`, { targetUserIds });
+    return res.data;
+};
+
 export const addTeamMember = async (teamId: number, data: { agentId: number; positionX: number; positionY: number; role?: string }) => {
     const res = await apiClient.post(`/agent-teams/${teamId}/members`, data);
     return res.data;

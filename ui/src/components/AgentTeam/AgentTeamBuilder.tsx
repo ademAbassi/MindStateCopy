@@ -19,18 +19,20 @@ import {
     type DefaultEdgeOptions,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
-import { Plus, Save, Trash2, Bot, Network, GripVertical, Search, ArrowLeft, LayoutGrid, RotateCcw, Sparkles, Loader2 } from "lucide-react";
+import { Plus, Save, Trash2, Bot, Network, GripVertical, Search, ArrowLeft, LayoutGrid, RotateCcw, Sparkles, Loader2, Share2, X, Check } from "lucide-react";
 import toast from "react-hot-toast";
 
 import AgentNode, { type AgentNodeData } from "./AgentNode";
 import { useKeycloakUser } from "../../auth/KeycloakProvider";
-import { getAgentsByUser } from "../../api/agents";
+import { getAgentShareTargets, getAgentsByUser, type AgentShareTarget } from "../../api/agents";
 import {
     getTeamsByUser,
     getTeam,
     createTeam,
     updateTeam,
     deleteTeam,
+    getTeamShares,
+    replaceTeamShares,
     saveTeamLayout,
     suggestTeam,
     type TeamSuggestion,
@@ -153,10 +155,27 @@ const translations: Record<string, Record<string, string>> = {
 
 /* ── Inner component that uses useReactFlow (must be inside ReactFlowProvider) ── */
 const AgentTeamBuilderInner: React.FC = () => {
-    const { userId } = useKeycloakUser();
+    const { userId, roles } = useKeycloakUser();
     const lang = getLanguageName();
     const t = translations[lang] || translations.Français;
+    const shareText = {
+        title: lang === "English" ? "Share team" : "Partager la team",
+        subtitle: lang === "English"
+            ? "Selected users will receive this team and access to all its agents."
+            : "Les utilisateurs selectionnes recevront cette team et l'acces a tous ses agents.",
+        button: lang === "English" ? "Share" : "Partager",
+        readOnly: lang === "English" ? "Shared team" : "Team partagee",
+        sharedBy: lang === "English" ? "Shared by" : "Partagee par",
+        search: lang === "English" ? "Search users..." : "Rechercher des utilisateurs...",
+        noUsers: lang === "English" ? "No users found." : "Aucun utilisateur trouve.",
+        save: lang === "English" ? "Save sharing" : "Enregistrer le partage",
+        saving: lang === "English" ? "Saving..." : "Enregistrement...",
+        saved: lang === "English" ? "Team sharing updated." : "Partage de la team mis a jour.",
+        error: lang === "English" ? "Unable to update team sharing." : "Impossible de mettre a jour le partage.",
+        cancel: lang === "English" ? "Cancel" : "Annuler",
+    };
     const { screenToFlowPosition } = useReactFlow();
+    const isTeamShareAdmin = roles.includes("super_admin") || roles.includes("admin");
 
     // State
     const [teams, setTeams] = useState<AgentTeam[]>([]);
@@ -175,6 +194,12 @@ const AgentTeamBuilderInner: React.FC = () => {
     const [tooltip, setTooltip] = useState<{text: string; top: number; left: number} | null>(null);
     const [showAgentSelection, setShowAgentSelection] = useState(false);
     const [agentSelectionSearch, setAgentSelectionSearch] = useState("");
+    const [shareTeam, setShareTeam] = useState<AgentTeam | null>(null);
+    const [shareTargets, setShareTargets] = useState<AgentShareTarget[]>([]);
+    const [selectedShareTargetIds, setSelectedShareTargetIds] = useState<Set<string>>(new Set());
+    const [shareSearch, setShareSearch] = useState("");
+    const [isShareLoading, setIsShareLoading] = useState(false);
+    const [isShareSaving, setIsShareSaving] = useState(false);
     const agentSelectionRef = useRef<HTMLDivElement>(null);
 
     // Close agent selection when clicking outside
@@ -210,6 +235,68 @@ const AgentTeamBuilderInner: React.FC = () => {
         }).catch(() => {});
     }, [userId]);
 
+    const selectedTeamSummary = useMemo(
+        () => teams.find((team) => team.id === selectedTeamId) || null,
+        [teams, selectedTeamId]
+    );
+    const selectedTeamIsShared = Boolean(selectedTeamSummary?.isShared || selectedTeamSummary?.is_shared);
+    const canEditSelectedTeam = Boolean(selectedTeamId && !selectedTeamIsShared && (selectedTeamSummary?.canEdit ?? selectedTeamSummary?.can_edit ?? true));
+    const canShareSelectedTeam = Boolean(selectedTeamId && isTeamShareAdmin && !selectedTeamIsShared);
+
+    const filteredShareTargets = shareTargets.filter(target => {
+        const query = shareSearch.trim().toLowerCase();
+        if (!query) return true;
+        const label = `${target.first_name || ""} ${target.last_name || ""} ${target.email || ""} ${target.role || ""}`.toLowerCase();
+        return label.includes(query);
+    });
+
+    const openShareModal = async () => {
+        if (!selectedTeamSummary || !canShareSelectedTeam) return;
+        setShareTeam(selectedTeamSummary);
+        setShareSearch("");
+        setIsShareLoading(true);
+        try {
+            const [targets, shares] = await Promise.all([
+                getAgentShareTargets(),
+                getTeamShares(selectedTeamSummary.id),
+            ]);
+            setShareTargets(targets);
+            setSelectedShareTargetIds(new Set(shares.map((share) => share.targetUserId)));
+        } catch {
+            toast.error(shareText.error);
+            setShareTargets([]);
+            setSelectedShareTargetIds(new Set());
+        } finally {
+            setIsShareLoading(false);
+        }
+    };
+
+    const toggleShareTarget = (targetUserId: string) => {
+        setSelectedShareTargetIds(prev => {
+            const next = new Set(prev);
+            if (next.has(targetUserId)) {
+                next.delete(targetUserId);
+            } else {
+                next.add(targetUserId);
+            }
+            return next;
+        });
+    };
+
+    const saveTeamShares = async () => {
+        if (!shareTeam) return;
+        setIsShareSaving(true);
+        try {
+            await replaceTeamShares(shareTeam.id, Array.from(selectedShareTargetIds));
+            toast.success(shareText.saved);
+            setShareTeam(null);
+        } catch {
+            toast.error(shareText.error);
+        } finally {
+            setIsShareSaving(false);
+        }
+    };
+
     // Delete node
     const handleDeleteNode = useCallback(
         (nodeId: string) => {
@@ -230,7 +317,9 @@ const AgentTeamBuilderInner: React.FC = () => {
             return;
         }
         getTeam(selectedTeamId).then((team: AgentTeamFull) => {
-            setSelectedTeam(team);
+            const decoratedTeam = selectedTeamSummary ? { ...team, ...selectedTeamSummary } : team;
+            const teamIsShared = Boolean(decoratedTeam.isShared || decoratedTeam.is_shared);
+            setSelectedTeam(decoratedTeam);
             // Convert members to nodes
             const flowNodes: Node[] = (team.members || []).map((m, idx) => ({
                 id: `member-${m.id}`,
@@ -242,7 +331,7 @@ const AgentTeamBuilderInner: React.FC = () => {
                     description: m.agent_description || "",
                     role: m.role || "",
                     isRoot: idx === 0,
-                    onDelete: handleDeleteNode,
+                    onDelete: teamIsShared ? undefined : handleDeleteNode,
                 } as AgentNodeData,
             }));
             // Convert connections to edges
@@ -259,7 +348,7 @@ const AgentTeamBuilderInner: React.FC = () => {
             setNodes(flowNodes);
             setEdges(flowEdges);
         }).catch(() => {});
-    }, [selectedTeamId, handleDeleteNode]);
+    }, [selectedTeamId, selectedTeamSummary, handleDeleteNode]);
 
     // Connect edges
     const onConnect = useCallback(
@@ -272,12 +361,14 @@ const AgentTeamBuilderInner: React.FC = () => {
 
     // Drag & drop agent onto canvas
     const onDragOver = useCallback((e: React.DragEvent) => {
+        if (!canEditSelectedTeam) return;
         e.preventDefault();
         e.dataTransfer.dropEffect = "move";
-    }, []);
+    }, [canEditSelectedTeam]);
 
     const onDrop = useCallback(
         (e: React.DragEvent) => {
+            if (!canEditSelectedTeam) return;
             e.preventDefault();
             const agentData = e.dataTransfer.getData("application/agent");
             if (!agentData) return;
@@ -306,13 +397,14 @@ const AgentTeamBuilderInner: React.FC = () => {
 
             setNodes((nds) => [...nds, newNode]);
         },
-        [setNodes, handleDeleteNode, screenToFlowPosition, nodes.length]
+        [canEditSelectedTeam, setNodes, handleDeleteNode, screenToFlowPosition, nodes.length]
     );
 
     // Auto Layout — arranges nodes top-down in a single column.
     // For more complex DAGs we'd use dagre; this clean vertical pass
     // matches the canvas pattern used for chained agent teams.
     const handleAutoLayout = useCallback(() => {
+        if (!canEditSelectedTeam) return;
         if (!nodes.length) return;
         const colX = 600;        // horizontal center of the column
         const startY = 80;       // top padding
@@ -322,14 +414,15 @@ const AgentTeamBuilderInner: React.FC = () => {
             position: { x: colX, y: startY + i * stepY },
         }));
         setNodes(updated);
-    }, [nodes, setNodes]);
+    }, [canEditSelectedTeam, nodes, setNodes]);
 
     // Revert — reload the team from the backend, dropping unsaved changes.
     const handleRevert = useCallback(() => {
-        if (!selectedTeamId) return;
+        if (!selectedTeamId || !canEditSelectedTeam) return;
         // Re-trigger the same loader path the useEffect uses on team selection.
         getTeam(selectedTeamId).then((team: AgentTeamFull) => {
-            setSelectedTeam(team);
+            const decoratedTeam = selectedTeamSummary ? { ...team, ...selectedTeamSummary } : team;
+            setSelectedTeam(decoratedTeam);
             const flowNodes: Node[] = (team.members || []).map((m, idx) => ({
                 id: `member-${m.id}`,
                 type: "agentNode",
@@ -357,12 +450,13 @@ const AgentTeamBuilderInner: React.FC = () => {
             setEdges(flowEdges);
             toast.success("Reverted to last saved state");
         }).catch(() => toast.error("Could not revert"));
-    }, [selectedTeamId, handleDeleteNode, setNodes, setEdges]);
+    }, [selectedTeamId, selectedTeamSummary, canEditSelectedTeam, handleDeleteNode, setNodes, setEdges]);
 
     // Add Agent — picks the first available custom agent and drops it
     // at the next vertical slot. For a richer UX users can still drag
     // from the right panel.
     const handleAddAgentInline = useCallback((agent: AgentConfig) => {
+        if (!canEditSelectedTeam) return;
         const lastY = nodes.reduce((max, n) => Math.max(max, n.position.y), 0);
         const newNode: Node = {
             id: `new-${agent.id}-${Date.now()}`,
@@ -380,7 +474,7 @@ const AgentTeamBuilderInner: React.FC = () => {
         setNodes((nds) => [...nds, newNode]);
         setShowAgentSelection(false);
         setAgentSelectionSearch("");
-    }, [nodes, setNodes, handleDeleteNode]);
+    }, [canEditSelectedTeam, nodes, setNodes, handleDeleteNode]);
 
     const filteredSelectionAgents = useMemo(() => {
         if (!agentSelectionSearch.trim()) return customAgents;
@@ -394,7 +488,7 @@ const AgentTeamBuilderInner: React.FC = () => {
 
     // Save layout
     const handleSave = async () => {
-        if (!selectedTeamId) return;
+        if (!selectedTeamId || !canEditSelectedTeam) return;
         const members = nodes.map((n, i) => ({
             agentId: (n.data as AgentNodeData).agentId,
             positionX: n.position.x,
@@ -538,7 +632,7 @@ const AgentTeamBuilderInner: React.FC = () => {
 
     // Delete team
     const handleDeleteTeam = async () => {
-        if (!selectedTeamId) return;
+        if (!selectedTeamId || !canEditSelectedTeam) return;
         if (!window.confirm("Delete this team?")) return;
         try {
             await deleteTeam(selectedTeamId);
@@ -611,6 +705,9 @@ const AgentTeamBuilderInner: React.FC = () => {
                                     {team.member_count !== undefined && (
                                         <div className="team-item-count">
                                             {team.member_count} agent{team.member_count !== 1 ? "s" : ""}
+                                            {(team.isShared || team.is_shared) && (
+                                                <span className="team-shared-chip">{shareText.readOnly}</span>
+                                            )}
                                         </div>
                                     )}
                                 </div>
@@ -651,6 +748,7 @@ const AgentTeamBuilderInner: React.FC = () => {
                             <input
                                 className="team-builder-name-input"
                                 value={selectedTeam?.name || ""}
+                                disabled={!canEditSelectedTeam}
                                 onChange={(e) =>
                                     setSelectedTeam((prev) =>
                                         prev ? { ...prev, name: e.target.value } : null
@@ -664,6 +762,25 @@ const AgentTeamBuilderInner: React.FC = () => {
                                 placeholder={t.teamName}
                             />
                             <div className="team-builder-toolbar-actions">
+                                {selectedTeamIsShared && (
+                                    <div className="team-toolbar-shared-badge">
+                                        <Share2 size={14} />
+                                        <span>{shareText.readOnly}{selectedTeamSummary?.ownerName || selectedTeamSummary?.owner_name ? ` · ${shareText.sharedBy} ${selectedTeamSummary.ownerName || selectedTeamSummary.owner_name}` : ""}</span>
+                                    </div>
+                                )}
+                                {canShareSelectedTeam && (
+                                    <button
+                                        type="button"
+                                        className="team-toolbar-btn ghost"
+                                        onClick={openShareModal}
+                                        title={shareText.button}
+                                    >
+                                        <Share2 size={15} strokeWidth={2} />
+                                        <span>{shareText.button}</span>
+                                    </button>
+                                )}
+                                {canEditSelectedTeam && (
+                                    <>
                                     <button
                                         type="button"
                                         className="team-toolbar-btn ghost"
@@ -747,6 +864,8 @@ const AgentTeamBuilderInner: React.FC = () => {
                                 >
                                     <Trash2 size={15} strokeWidth={2} />
                                 </button>
+                                    </>
+                                )}
                             </div>
                         </div>
                         <ReactFlow
@@ -757,12 +876,15 @@ const AgentTeamBuilderInner: React.FC = () => {
                             onConnect={onConnect}
                             onDrop={onDrop}
                             onDragOver={onDragOver}
+                            nodesDraggable={canEditSelectedTeam}
+                            nodesConnectable={canEditSelectedTeam}
+                            elementsSelectable={canEditSelectedTeam}
                             nodeTypes={nodeTypes}
                             defaultEdgeOptions={defaultEdgeOptions}
                             connectionMode={ConnectionMode.Loose}
                             connectionLineStyle={{ stroke: "var(--brand-primary, #C43A92)", strokeWidth: 2 }}
                             fitView
-                            deleteKeyCode="Delete"
+                            deleteKeyCode={canEditSelectedTeam ? "Delete" : null}
                             className="team-flow"
                             proOptions={{ hideAttribution: true }}
                         >
@@ -804,8 +926,9 @@ const AgentTeamBuilderInner: React.FC = () => {
                                 <div
                                     key={String(agent.id)}
                                     className="team-agent-card"
-                                    draggable
+                                    draggable={canEditSelectedTeam}
                                     onDragStart={(e) => {
+                                        if (!canEditSelectedTeam) return;
                                         e.dataTransfer.setData(
                                             "application/agent",
                                             JSON.stringify(agent)
@@ -827,7 +950,9 @@ const AgentTeamBuilderInner: React.FC = () => {
                             ))}
                         </div>
                         {filteredAgents.length > 0 && (
-                            <div className="team-builder-drag-hint">{t.dragHint}</div>
+                            <div className="team-builder-drag-hint">
+                                {canEditSelectedTeam ? t.dragHint : shareText.readOnly}
+                            </div>
                         )}
                     </>
                 )}
@@ -872,6 +997,81 @@ const AgentTeamBuilderInner: React.FC = () => {
                     pointerEvents: 'none' as const,
                 }}>
                     {tooltip.text}
+                </div>
+            )}
+
+            {shareTeam && (
+                <div className="team-modal-overlay" onClick={() => setShareTeam(null)}>
+                    <div className="team-modal team-share-modal" onClick={(e) => e.stopPropagation()}>
+                        <div className="team-share-header">
+                            <div>
+                                <div className="team-share-kicker">
+                                    <Share2 size={14} />
+                                    {shareText.button}
+                                </div>
+                                <h3>{shareText.title}</h3>
+                                <p>{shareText.subtitle}</p>
+                            </div>
+                            <button type="button" className="team-share-close" onClick={() => setShareTeam(null)} aria-label={shareText.cancel}>
+                                <X size={18} />
+                            </button>
+                        </div>
+                        <div className="team-share-summary">
+                            <Network size={18} />
+                            <div>
+                                <strong>{shareTeam.name}</strong>
+                                <span>{shareTeam.member_count || selectedTeam?.members?.length || 0} agents</span>
+                            </div>
+                        </div>
+                        <div className="team-share-search">
+                            <Search size={15} />
+                            <input
+                                value={shareSearch}
+                                onChange={(e) => setShareSearch(e.target.value)}
+                                placeholder={shareText.search}
+                            />
+                        </div>
+                        <div className="team-share-list">
+                            {isShareLoading ? (
+                                <div className="team-share-empty">
+                                    <Loader2 size={18} className="team-spin" />
+                                    {t.noTeams === "No teams created" ? "Loading..." : "Chargement..."}
+                                </div>
+                            ) : filteredShareTargets.length === 0 ? (
+                                <div className="team-share-empty">{shareText.noUsers}</div>
+                            ) : filteredShareTargets.map(target => {
+                                const checked = selectedShareTargetIds.has(target.id);
+                                const name = `${target.first_name || ""} ${target.last_name || ""}`.trim() || target.email || target.id;
+                                const initials = name.split(/\s+/).map(part => part[0]).join("").slice(0, 2).toUpperCase();
+                                return (
+                                    <button
+                                        type="button"
+                                        key={target.id}
+                                        className={`team-share-user ${checked ? "selected" : ""}`}
+                                        onClick={() => toggleShareTarget(target.id)}
+                                    >
+                                        <span className="team-share-avatar">{initials}</span>
+                                        <span className="team-share-user-info">
+                                            <strong>{name}</strong>
+                                            <small>{target.email || target.role || target.id}</small>
+                                        </span>
+                                        <span className="team-share-check">
+                                            {checked && <Check size={13} strokeWidth={3} />}
+                                        </span>
+                                    </button>
+                                );
+                            })}
+                        </div>
+                        <div className="team-modal-actions">
+                            <button type="button" className="team-modal-cancel" onClick={() => setShareTeam(null)}>
+                                {shareText.cancel}
+                            </button>
+                            <button type="button" className="team-modal-create" onClick={saveTeamShares} disabled={isShareSaving}>
+                                {isShareSaving ? <Loader2 size={15} className="team-spin" /> : <Check size={15} />}
+                                {isShareSaving ? shareText.saving : shareText.save}
+                            </button>
+                        </div>
+                    </div>
                 </div>
             )}
 
