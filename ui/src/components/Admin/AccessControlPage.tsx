@@ -45,6 +45,8 @@ const DEFAULT_FEATURES = [
 const formatUserName = (user: User) =>
   `${user.first_name || ""} ${user.last_name || ""}`.trim() || user.email || "Utilisateur";
 
+const formatClientName = (user: User) => user.client_name || user.client_id || "Sans client";
+
 const normalizeAgents = (payload: any): AgentConfig[] => {
   if (Array.isArray(payload)) return payload;
   if (Array.isArray(payload?.agents)) return payload.agents;
@@ -109,6 +111,14 @@ const AccessControlPage: React.FC = () => {
   }, [selectedUserId]);
 
   const selectedUser = users.find((user) => user.id === selectedUserId) || null;
+  const groupedUsers = useMemo(() => {
+    const groups = new Map<string, User[]>();
+    users.forEach((user) => {
+      const key = formatClientName(user);
+      groups.set(key, [...(groups.get(key) || []), user]);
+    });
+    return Array.from(groups.entries()).sort(([a], [b]) => a.localeCompare(b));
+  }, [users]);
   const featureSet = useMemo(() => new Set(access.features || []), [access.features]);
   const agentSet = useMemo(() => new Set((access.catalogueAgentIds || []).map(String)), [access.catalogueAgentIds]);
   const fullCatalogue = featureSet.has("catalogue") && agentSet.size === 0;
@@ -232,21 +242,30 @@ const AccessControlPage: React.FC = () => {
               <UserCog size={18} />
               Utilisateurs
             </div>
-            <div className="max-h-[70vh] space-y-2 overflow-y-auto pr-1">
+            <div className="max-h-[70vh] space-y-4 overflow-y-auto pr-1">
               {loading && <p className="text-sm text-[var(--app-text-secondary)]">Chargement...</p>}
-              {users.map((user) => (
-                <button
-                  key={user.id}
-                  onClick={() => setSelectedUserId(user.id || "")}
-                  className={`w-full rounded-xl border px-4 py-3 text-left transition ${
-                    selectedUserId === user.id
-                      ? "border-[var(--brand-primary)] bg-[var(--brand-surface)]"
-                      : "border-transparent hover:border-[var(--app-border)] hover:bg-[var(--app-hover)]"
-                  }`}
-                >
-                  <div className="font-semibold">{formatUserName(user)}</div>
-                  <div className="truncate text-xs text-[var(--app-text-secondary)]">{user.email}</div>
-                </button>
+              {groupedUsers.map(([clientName, clientUsers]) => (
+                <div key={clientName}>
+                  <div className="mb-2 px-2 text-xs font-bold uppercase tracking-wide text-[var(--app-text-secondary)]">
+                    {clientName}
+                  </div>
+                  <div className="space-y-2">
+                    {clientUsers.map((user) => (
+                      <button
+                        key={user.id}
+                        onClick={() => setSelectedUserId(user.id || "")}
+                        className={`w-full rounded-xl border px-4 py-3 text-left transition ${
+                          selectedUserId === user.id
+                            ? "border-[var(--brand-primary)] bg-[var(--brand-surface)]"
+                            : "border-transparent hover:border-[var(--app-border)] hover:bg-[var(--app-hover)]"
+                        }`}
+                      >
+                        <div className="font-semibold">{formatUserName(user)}</div>
+                        <div className="truncate text-xs text-[var(--app-text-secondary)]">{user.email}</div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
               ))}
             </div>
           </aside>
@@ -256,7 +275,7 @@ const AccessControlPage: React.FC = () => {
               <div className="mb-4">
                 <h2 className="text-xl font-bold">{selectedUser ? formatUserName(selectedUser) : "Selectionnez un utilisateur"}</h2>
                 <p className="text-sm text-[var(--app-text-secondary)]">
-                  Acces par defaut : {DEFAULT_FEATURES.join(", ")}.
+                  {selectedUser ? `${formatClientName(selectedUser)} - ` : ""}Acces par defaut : {DEFAULT_FEATURES.join(", ")}.
                 </p>
               </div>
               <div className="grid gap-3 md:grid-cols-2">

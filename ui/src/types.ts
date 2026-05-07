@@ -105,6 +105,8 @@ export interface User {
     costs_limit?: number;
     costs?: number;
     plan?: string;
+    client_id?: string | null;
+    client_name?: string | null;
 }
 
 export interface Client {

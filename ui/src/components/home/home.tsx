@@ -3201,26 +3201,18 @@ const Dashboard: React.FC = () => {
           {/* Client brand icon */}
           <div style={{ position: "relative", zIndex: 1 }}>
             {dashboardBrandLogo ? (
-              <div
+              <img
+                src={dashboardBrandLogo}
+                alt="Client"
                 style={{
-                  minWidth: 72,
-                  height: 72,
-                  padding: 10,
-                  borderRadius: 24,
-                  background: "color-mix(in srgb, var(--brand-surface, #fff0f7) 72%, white)",
-                  border: "1px solid var(--app-border, #e8e8e8)",
-                  boxShadow: "0 18px 44px color-mix(in srgb, var(--brand-primary, #C43A92) 20%, transparent)",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
+                  maxWidth: 150,
+                  maxHeight: 64,
+                  width: "auto",
+                  height: "auto",
+                  objectFit: "contain",
+                  filter: "drop-shadow(0 16px 28px color-mix(in srgb, var(--brand-primary, #C43A92) 18%, transparent))",
                 }}
-              >
-                <img
-                  src={dashboardBrandLogo}
-                  alt="Client"
-                  style={{ maxWidth: 140, maxHeight: 52, width: "auto", height: "auto", objectFit: "contain" }}
-                />
-              </div>
+              />
             ) : (
             <svg width="40" height="40" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
                                                         <g filter="url(#filter0_i_995_15198)">

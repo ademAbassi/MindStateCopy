@@ -123,6 +123,8 @@ def serialize_user(record: UserModel, db_session: Session) -> dict:
         "created_at": record.created_at.isoformat() if record.created_at else None,
         "last_connection": record.last_connection.isoformat() if record.last_connection else None,
         "default_workspace_id": record.default_workspace_id,
+        "client_id": record.client_id,
+        "client_name": None,
         "profile_image": record.profile_image,  # filename
         "profile_image_url": None,
         "costs_limit": record.costs_limit or 5.0,
@@ -135,6 +137,14 @@ def serialize_user(record: UserModel, db_session: Session) -> dict:
     # docker hostname `minio:9000` and don't resolve from the browser).
     if record.profile_image:
         obj["profile_image_url"] = build_profile_image_url(record.id)
+
+    if record.client_id:
+        try:
+            client = db_session.get(Client, record.client_id)
+            if client:
+                obj["client_name"] = client.display_name or client.name
+        except Exception:
+            obj["client_name"] = None
 
     # default workspace minimal info (unchanged)
     if record.default_workspace_id:
@@ -382,20 +392,20 @@ def list_users(request: Request, db: Session = Depends(get_db), client_id: Optio
         if not target_client:
             raise HTTPException(status_code=400, detail="Client not found")
         effective_client_id = client_id
+    elif is_super_admin:
+        effective_client_id = None
 
-    if not effective_client_id:
+    if not effective_client_id and not is_super_admin:
         # If the admin has no client_id, you can decide:
         # - return empty list
         # - raise error
         # For now, we'll return empty list (or you can raise 403)
         return {"users": []}
 
-    # Query users with the same client_id, ordered by creation date descending
-    query = (
-        select(UserModel)
-        .where(UserModel.client_id == effective_client_id)
-        .order_by(UserModel.created_at.desc())
-    )
+    # Super admins see every client by default; regular admins stay scoped.
+    query = select(UserModel).order_by(UserModel.created_at.desc())
+    if effective_client_id:
+        query = query.where(UserModel.client_id == effective_client_id)
     users = db.execute(query).scalars().all()
 
     return {"users": [serialize_user(r,db) for r in users]}
