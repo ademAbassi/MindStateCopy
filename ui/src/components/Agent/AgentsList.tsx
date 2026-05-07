@@ -1,10 +1,19 @@
 import React, { JSX, useEffect, useMemo, useState } from "react";
 import "../styles.css";
-import { deleteAgent, getAgentsByUser, updateAgent, createAgent } from "../../api/agents";
+import {
+    deleteAgent,
+    getAgentShares,
+    getAgentShareTargets,
+    getAgentsByUser,
+    replaceAgentShares,
+    updateAgent,
+    createAgent,
+} from "../../api/agents";
+import type { AgentShareTarget } from "../../api/agents";
 import type { AgentConfig } from "../../types";
 import { useNavigate, useLocation } from "react-router-dom";
 import Recruiter from "../Specialized/Recruiter/Recruiter";
-import { FiEdit3, FiTrash2, FiSearch, FiArrowUpRight } from "react-icons/fi";
+import { FiEdit3, FiShare2, FiTrash2, FiSearch, FiArrowUpRight } from "react-icons/fi";
 import EditAgentModal from "./EditAgentModal";
 import { useKeycloakUser } from "../../auth/KeycloakProvider";
 import { Bot, Building2, Rocket, X, Sparkles, BarChart3, PenLine, Compass, Code2, Lightbulb, Check, Loader2, Eye } from "lucide-react";
@@ -63,9 +72,36 @@ const AgentsList: React.FC<AgentsListProps> = ({
 
     const navigate = useNavigate();
     const location = useLocation();
-    const { userId, isAuthenticated } = useKeycloakUser();
+    const { userId, isAuthenticated, roles } = useKeycloakUser();
+    const isAgentShareAdmin = roles.includes("super_admin") || roles.includes("admin");
+    const [shareAgent, setShareAgent] = useState<AgentConfig | null>(null);
+    const [shareTargets, setShareTargets] = useState<AgentShareTarget[]>([]);
+    const [selectedShareTargetIds, setSelectedShareTargetIds] = useState<Set<string>>(new Set());
+    const [shareSearch, setShareSearch] = useState("");
+    const [isShareLoading, setIsShareLoading] = useState(false);
+    const [isShareSaving, setIsShareSaving] = useState(false);
+    const [currentLanguage, setCurrentLanguage] = useState(() => {
+        return localStorage.getItem("selectedLanguage") || "Français";
+    });
 
     // Auto-open the Create Agent modal when URL has ?create=1 (e.g. from sidebar shortcut)
+    const shareText = {
+        title: currentLanguage === "English" ? "Share agent" : "Partager l'agent",
+        subtitle: currentLanguage === "English"
+            ? "Give selected users access without duplicating this agent."
+            : "Donnez acces aux utilisateurs selectionnes sans dupliquer cet agent.",
+        button: currentLanguage === "English" ? "Share" : "Partager",
+        readOnly: currentLanguage === "English" ? "Shared agent" : "Agent partage",
+        sharedBy: currentLanguage === "English" ? "Shared by" : "Partage par",
+        search: currentLanguage === "English" ? "Search users..." : "Rechercher des utilisateurs...",
+        noUsers: currentLanguage === "English" ? "No users found." : "Aucun utilisateur trouve.",
+        save: currentLanguage === "English" ? "Save sharing" : "Enregistrer le partage",
+        saving: currentLanguage === "English" ? "Saving..." : "Enregistrement...",
+        saved: currentLanguage === "English" ? "Sharing updated." : "Partage mis a jour.",
+        error: currentLanguage === "English" ? "Unable to update sharing." : "Impossible de mettre a jour le partage.",
+        cancel: currentLanguage === "English" ? "Cancel" : "Annuler",
+    };
+
     useEffect(() => {
         const params = new URLSearchParams(location.search);
         if (params.get("create") === "1") {
@@ -75,10 +111,6 @@ const AgentsList: React.FC<AgentsListProps> = ({
             navigate({ pathname: location.pathname, search: qs ? `?${qs}` : "" }, { replace: true });
         }
     }, [location.search, location.pathname, navigate]);
-
-    const [currentLanguage, setCurrentLanguage] = useState(() => {
-        return localStorage.getItem("selectedLanguage") || "Français";
-    });
 
     const translations = {
         'Français': {
@@ -751,6 +783,72 @@ const AgentsList: React.FC<AgentsListProps> = ({
         }
     };
 
+    const canManageAgentSharing = (agent: AgentConfig) => {
+        const idString = String(agent.id || "");
+        const isStatic = idString.startsWith("static-");
+        const isShared = Boolean(agent.isShared || agent.is_shared);
+        return isAgentShareAdmin && !isStatic && !isShared;
+    };
+
+    const canEditAgent = (agent: AgentConfig) => {
+        const idString = String(agent.id || "");
+        const isStatic = idString.startsWith("static-");
+        const isShared = Boolean(agent.isShared || agent.is_shared);
+        const canEdit = agent.canEdit ?? agent.can_edit ?? true;
+        return !isStatic && !isShared && canEdit;
+    };
+
+    const openShareModal = async (agent: AgentConfig) => {
+        const numericId = Number(agent.id);
+        if (!canManageAgentSharing(agent) || Number.isNaN(numericId)) return;
+        setShareAgent(agent);
+        setShareSearch("");
+        setIsShareLoading(true);
+        try {
+            const [targets, shares] = await Promise.all([
+                getAgentShareTargets(),
+                getAgentShares(numericId),
+            ]);
+            setShareTargets(targets);
+            setSelectedShareTargetIds(new Set(shares.map((share) => share.targetUserId)));
+        } catch (err) {
+            toast.error(shareText.error);
+            setShareTargets([]);
+            setSelectedShareTargetIds(new Set());
+        } finally {
+            setIsShareLoading(false);
+        }
+    };
+
+    const toggleShareTarget = (targetUserId: string) => {
+        setSelectedShareTargetIds(prev => {
+            const next = new Set(prev);
+            if (next.has(targetUserId)) {
+                next.delete(targetUserId);
+            } else {
+                next.add(targetUserId);
+            }
+            return next;
+        });
+    };
+
+    const saveAgentShares = async () => {
+        if (!shareAgent?.id) return;
+        const numericId = Number(shareAgent.id);
+        if (Number.isNaN(numericId)) return;
+        setIsShareSaving(true);
+        try {
+            await replaceAgentShares(numericId, Array.from(selectedShareTargetIds));
+            toast.success(shareText.saved);
+            setShareAgent(null);
+            fetchAgents();
+        } catch (err) {
+            toast.error(shareText.error);
+        } finally {
+            setIsShareSaving(false);
+        }
+    };
+
     const AGENT_CONFIGS: Record<AgentKey, {
         icon: JSX.Element;
         iconBgColor: string;
@@ -1410,6 +1508,12 @@ const AgentsList: React.FC<AgentsListProps> = ({
 
     const filteredStaticAgents = getFilteredStaticAgents();
     const filteredDynamicAgents = getFilteredDynamicAgents();
+    const filteredShareTargets = shareTargets.filter(target => {
+        const query = shareSearch.trim().toLowerCase();
+        if (!query) return true;
+        const label = `${target.first_name || ""} ${target.last_name || ""} ${target.email || ""} ${target.role || ""}`.toLowerCase();
+        return label.includes(query);
+    });
 
     const dynamicAgentGroups = useMemo(() => {
         type AgentGroup = { groupName: string; groupAgents: AgentConfig[]; groupType: "folder" | "workspace" | "none" };
@@ -1687,6 +1791,8 @@ const AgentsList: React.FC<AgentsListProps> = ({
                                                 const idString = String(agent.id || "");
                                                 const assignedFolder = agentFolders[idString]?.trim();
                                                 const isStatic = idString.startsWith("static-");
+                                                const isShared = Boolean(agent.isShared || agent.is_shared);
+                                                const showEditActions = canEditAgent(agent);
                                                 const config = getAgentConfig(agent.agentKey);
                                                 const subtitle = getAgentSubtitle(agent.agentKey);
 
@@ -1725,6 +1831,11 @@ const AgentsList: React.FC<AgentsListProps> = ({
                                                                             {t.folderLabel}: {assignedFolder}
                                                                         </div>
                                                                     )}
+                                                                    {isShared && (
+                                                                        <div className="inline-flex w-fit items-center rounded-full bg-[color-mix(in_srgb,var(--brand-primary)_10%,white)] px-2 py-1 text-[11px] font-semibold text-[var(--brand-primary)]">
+                                                                            {shareText.readOnly}{agent.ownerName || agent.owner_name ? ` · ${shareText.sharedBy} ${agent.ownerName || agent.owner_name}` : ""}
+                                                                        </div>
+                                                                    )}
                                                                     <div className="justify-start text-zinc-600 text-xs font-medium font-['Inter'] leading-4 line-clamp-2 min-h-[32px]">
                                                                         {agent.description || t.noDescription}
                                                                     </div>
@@ -1744,28 +1855,44 @@ const AgentsList: React.FC<AgentsListProps> = ({
                                                                     </span>
                                                                 </button>
 
-                                                                {!isStatic && (
+                                                                {(showEditActions || canManageAgentSharing(agent)) && (
                                                                     <div className="flex gap-1.5">
-                                                                        <button
-                                                                            onClick={(e) => {
-                                                                                e.stopPropagation();
-                                                                                handleEditAgent(agent);
-                                                                            }}
-                                                                            title={t.edit}
-                                                                            className="text-gray-500 hover:text-gray-700 transition-colors p-1"
-                                                                        >
-                                                                            <FiEdit3 size={16} />
-                                                                        </button>
-                                                                        <button
-                                                                            onClick={(e) => {
-                                                                                e.stopPropagation();
-                                                                                handleDeleteAgent(agent.id, agent.name);
-                                                                            }}
-                                                                            title={t.delete}
-                                                                            className="text-gray-500 hover:text-red-600 transition-colors p-1"
-                                                                        >
-                                                                            <FiTrash2 size={16} />
-                                                                        </button>
+                                                                        {canManageAgentSharing(agent) && (
+                                                                            <button
+                                                                                onClick={(e) => {
+                                                                                    e.stopPropagation();
+                                                                                    openShareModal(agent);
+                                                                                }}
+                                                                                title={shareText.button}
+                                                                                className="text-gray-500 hover:text-[var(--brand-primary)] transition-colors p-1"
+                                                                            >
+                                                                                <FiShare2 size={16} />
+                                                                            </button>
+                                                                        )}
+                                                                        {showEditActions && (
+                                                                            <>
+                                                                                <button
+                                                                                    onClick={(e) => {
+                                                                                        e.stopPropagation();
+                                                                                        handleEditAgent(agent);
+                                                                                    }}
+                                                                                    title={t.edit}
+                                                                                    className="text-gray-500 hover:text-gray-700 transition-colors p-1"
+                                                                                >
+                                                                                    <FiEdit3 size={16} />
+                                                                                </button>
+                                                                                <button
+                                                                                    onClick={(e) => {
+                                                                                        e.stopPropagation();
+                                                                                        handleDeleteAgent(agent.id, agent.name);
+                                                                                    }}
+                                                                                    title={t.delete}
+                                                                                    className="text-gray-500 hover:text-red-600 transition-colors p-1"
+                                                                                >
+                                                                                    <FiTrash2 size={16} />
+                                                                                </button>
+                                                                            </>
+                                                                        )}
                                                                     </div>
                                                                 )}
                                                             </div>
@@ -1899,6 +2026,123 @@ const AgentsList: React.FC<AgentsListProps> = ({
                         </div>
                     );
                 })}
+                </div>
+            )}
+
+            {shareAgent && (
+                <div
+                    className="fixed inset-0 z-[1200] flex items-center justify-center bg-black/35 px-4 backdrop-blur-sm"
+                    onMouseDown={(e) => {
+                        if (e.target === e.currentTarget) setShareAgent(null);
+                    }}
+                >
+                    <div className="w-full max-w-2xl overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-2xl">
+                        <div className="border-b border-zinc-100 px-6 py-5">
+                            <div className="flex items-start justify-between gap-4">
+                                <div>
+                                    <div className="inline-flex items-center gap-2 rounded-full bg-[color-mix(in_srgb,var(--brand-primary)_10%,white)] px-3 py-1 text-xs font-semibold text-[var(--brand-primary)]">
+                                        <FiShare2 size={14} />
+                                        {shareText.button}
+                                    </div>
+                                    <h2 className="mt-3 text-xl font-bold text-gray-950">{shareText.title}</h2>
+                                    <p className="mt-1 text-sm text-gray-600">{shareText.subtitle}</p>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => setShareAgent(null)}
+                                    className="rounded-xl border border-zinc-200 p-2 text-gray-500 transition hover:bg-zinc-50 hover:text-gray-900"
+                                    aria-label={shareText.cancel}
+                                >
+                                    <X size={18} />
+                                </button>
+                            </div>
+                            <div className="mt-4 rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-3">
+                                <div className="text-sm font-semibold text-gray-950">{shareAgent.name}</div>
+                                <div className="mt-1 line-clamp-2 text-xs text-gray-500">{shareAgent.description || t.noDescription}</div>
+                            </div>
+                        </div>
+
+                        <div className="px-6 py-5">
+                            <div className="relative">
+                                <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
+                                <input
+                                    type="text"
+                                    value={shareSearch}
+                                    onChange={(e) => setShareSearch(e.target.value)}
+                                    placeholder={shareText.search}
+                                    className="w-full rounded-xl border border-zinc-200 bg-white py-3 pl-10 pr-4 text-sm outline-none transition focus:border-[var(--brand-primary)] focus:ring-2 focus:ring-[color-mix(in_srgb,var(--brand-primary)_16%,transparent)]"
+                                />
+                            </div>
+
+                            <div className="mt-4 max-h-[360px] space-y-2 overflow-y-auto pr-1">
+                                {isShareLoading ? (
+                                    <div className="flex items-center justify-center rounded-xl border border-dashed border-zinc-200 py-10 text-sm text-gray-500">
+                                        <Loader2 className="mr-2 animate-spin" size={18} />
+                                        {t.loading}
+                                    </div>
+                                ) : filteredShareTargets.length === 0 ? (
+                                    <div className="rounded-xl border border-dashed border-zinc-200 py-10 text-center text-sm text-gray-500">
+                                        {shareText.noUsers}
+                                    </div>
+                                ) : filteredShareTargets.map(target => {
+                                    const isChecked = selectedShareTargetIds.has(target.id);
+                                    const fullName = `${target.first_name || ""} ${target.last_name || ""}`.trim() || target.email || target.id;
+                                    const initials = fullName
+                                        .split(/\s+/)
+                                        .map(part => part[0])
+                                        .join("")
+                                        .slice(0, 2)
+                                        .toUpperCase();
+                                    return (
+                                        <button
+                                            key={target.id}
+                                            type="button"
+                                            onClick={() => toggleShareTarget(target.id)}
+                                            className={`flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left transition ${
+                                                isChecked
+                                                    ? "border-[var(--brand-primary)] bg-[color-mix(in_srgb,var(--brand-primary)_8%,white)]"
+                                                    : "border-zinc-200 bg-white hover:bg-zinc-50"
+                                            }`}
+                                        >
+                                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-sm font-bold text-gray-700">
+                                                {initials}
+                                            </span>
+                                            <span className="min-w-0 flex-1">
+                                                <span className="block truncate text-sm font-semibold text-gray-950">{fullName}</span>
+                                                <span className="block truncate text-xs text-gray-500">{target.email || target.role || target.id}</span>
+                                            </span>
+                                            <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
+                                                isChecked
+                                                    ? "border-[var(--brand-primary)] bg-[var(--brand-primary)] text-white"
+                                                    : "border-zinc-300 bg-white"
+                                            }`}>
+                                                {isChecked && <Check size={13} strokeWidth={3} />}
+                                            </span>
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        </div>
+
+                        <div className="flex items-center justify-end gap-3 border-t border-zinc-100 bg-zinc-50 px-6 py-4">
+                            <button
+                                type="button"
+                                onClick={() => setShareAgent(null)}
+                                className="rounded-xl border border-zinc-200 bg-white px-4 py-2 text-sm font-semibold text-gray-700 transition hover:bg-zinc-100"
+                            >
+                                {shareText.cancel}
+                            </button>
+                            <button
+                                type="button"
+                                onClick={saveAgentShares}
+                                disabled={isShareSaving}
+                                className="inline-flex items-center gap-2 rounded-xl bg-[var(--brand-primary)] px-4 py-2 text-sm font-semibold text-white transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-70"
+                            >
+                                {isShareSaving ? <Loader2 className="animate-spin" size={16} /> : <Check size={16} />}
+                                {isShareSaving ? shareText.saving : shareText.save}
+                            </button>
+                        </div>
+                    </div>
                 </div>
             )}
 

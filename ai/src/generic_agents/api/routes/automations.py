@@ -25,7 +25,7 @@ from ai.src.generic_agents.db.models import (
     AutomationWorkflowRun,
     ScheduledAgentJob,
 )
-from ai.src.platform_core.db.models import Agent
+from ai.src.platform_core.db.models import Agent, AgentShare
 from ...services.scheduler_service import attach, detach, reattach, run_now
 from ...services.webhook_service import run_webhook_in_background, verify_signature
 
@@ -39,6 +39,15 @@ def _current_user_id(request: Request) -> str:
     if not uid:
         raise HTTPException(401, "Not authenticated")
     return uid
+
+
+def _can_use_agent(db: Session, agent: Agent, user_id: str) -> bool:
+    if not agent.user_id or agent.user_id == user_id:
+        return True
+    return db.query(AgentShare.id).filter(
+        AgentShare.agent_id == agent.id,
+        AgentShare.target_user_id == user_id,
+    ).first() is not None
 
 
 # ── Schemas ──────────────────────────────────────────────────────────
@@ -136,9 +145,8 @@ def create_schedule(
     agent = db.get(Agent, payload.agent_id)
     if not agent:
         raise HTTPException(404, "Agent not found")
-    # Allow user's own agents OR shared ones (agent.user_id null/match)
-    if agent.user_id and agent.user_id != user_id:
-        raise HTTPException(403, "Agent not owned by you")
+    if not _can_use_agent(db, agent, user_id):
+        raise HTTPException(403, "Agent not shared with you")
 
     row = ScheduledAgentJob(
         name=payload.name,
@@ -293,8 +301,8 @@ def create_webhook(payload: WebhookCreate, request: Request, db: Session = Depen
     agent = db.get(Agent, payload.agent_id)
     if not agent:
         raise HTTPException(404, "Agent not found")
-    if agent.user_id and agent.user_id != user_id:
-        raise HTTPException(403, "Agent not owned by you")
+    if not _can_use_agent(db, agent, user_id):
+        raise HTTPException(403, "Agent not shared with you")
 
     row = AgentWebhook(
         name=payload.name,

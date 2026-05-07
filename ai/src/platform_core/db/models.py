@@ -27,6 +27,23 @@ class Agent(Base, TimestampMixin):
     client_id = Column(String)
     workspace_id = Column(String)
     user_id = Column(String, index=True)
+    shares = relationship("AgentShare", back_populates="agent", cascade="all, delete-orphan")
+
+
+class AgentShare(Base, TimestampMixin):
+    __tablename__ = "agent_shares"
+    __table_args__ = (
+        UniqueConstraint("agent_id", "target_user_id", name="uq_agent_share_target"),
+    )
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    agent_id = Column(Integer, ForeignKey("agents.id", ondelete="CASCADE"), nullable=False, index=True)
+    owner_user_id = Column(String, nullable=False, index=True)
+    target_user_id = Column(String, nullable=False, index=True)
+    created_by_user_id = Column(String, nullable=False, index=True)
+    access_level = Column(String, nullable=False, default="use")
+
+    agent = relationship("Agent", back_populates="shares")
 
 
 class UserModel(Base, TimestampMixin):

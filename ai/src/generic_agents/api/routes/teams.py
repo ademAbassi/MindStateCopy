@@ -8,7 +8,7 @@ from typing import Optional, List
 
 from ai.src.data.db import get_db
 from ai.src.platform_core.db.models import (
-    Agent, AgentTeam, AgentTeamMember, AgentTeamConnection,
+    Agent, AgentShare, AgentTeam, AgentTeamMember, AgentTeamConnection,
 )
 from ai.src.platform_core.utils.logger import log
 from ...api.schema.teams import (
@@ -315,8 +315,14 @@ def _call_suggest_llm(prompt_payload: str) -> dict | None:
 
 @router.post("/suggest", response_model=SuggestResponse)
 def suggest_team(payload: SuggestRequest, db: Session = Depends(get_db)):
-    # Load the user's available agents (custom only)
-    agents = db.query(Agent).filter(Agent.user_id == payload.user_id).all()
+    owned_agents = db.query(Agent).filter(Agent.user_id == payload.user_id).all()
+    shared_agents = (
+        db.query(Agent)
+        .join(AgentShare, AgentShare.agent_id == Agent.id)
+        .filter(AgentShare.target_user_id == payload.user_id)
+        .all()
+    )
+    agents = owned_agents + [agent for agent in shared_agents if agent.id not in {a.id for a in owned_agents}]
     if not agents:
         raise HTTPException(400, "No custom agents available to assemble a team")
 

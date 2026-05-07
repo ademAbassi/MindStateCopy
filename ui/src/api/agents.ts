@@ -2,6 +2,23 @@ import { AgentConfig } from "../types";
 import { apiClient } from "./client/apiClient";
 import keycloak from "../auth/keycloak";
 
+export interface AgentShareTarget {
+    id: string;
+    first_name?: string;
+    last_name?: string;
+    email?: string;
+    role?: string;
+    client_id?: string | null;
+}
+
+export interface AgentShare {
+    id: number;
+    agent_id: number;
+    targetUserId: string;
+    targetName?: string | null;
+    targetEmail?: string | null;
+}
+
 
 export const getAgents = async () => {
     const res = await apiClient.get("/agents");
@@ -30,6 +47,21 @@ export const updateAgent = async (agentId: number, agentData: Partial<AgentConfi
 
 export const deleteAgent = async (agentId: number) => {
     const res = await apiClient.delete(`/agents/${agentId}`);
+    return res.data;
+};
+
+export const getAgentShareTargets = async () => {
+    const res = await apiClient.get("/agents/share-targets");
+    return res.data.users as AgentShareTarget[];
+};
+
+export const getAgentShares = async (agentId: number) => {
+    const res = await apiClient.get(`/agents/${agentId}/shares`);
+    return res.data.shares as AgentShare[];
+};
+
+export const replaceAgentShares = async (agentId: number, targetUserIds: string[]) => {
+    const res = await apiClient.put(`/agents/${agentId}/shares`, { targetUserIds });
     return res.data;
 };
 

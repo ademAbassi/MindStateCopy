@@ -19,6 +19,12 @@ export interface AgentConfig {
     basePrompt: string;
     temperature: number;
     workspaceId?: string;
+    isShared?: boolean;
+    is_shared?: boolean;
+    canEdit?: boolean;
+    can_edit?: boolean;
+    ownerName?: string | null;
+    owner_name?: string | null;
     agentKey?:
     | "recruiter"
     | "qaTester"

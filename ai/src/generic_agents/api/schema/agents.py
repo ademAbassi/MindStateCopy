@@ -20,6 +20,10 @@ class AgentOut(BaseModel):
     temperature: float
     client_id: Optional[str]
     workspace_id: Optional[str]
+    user_id: Optional[str] = None
+    is_shared: bool = False
+    can_edit: bool = True
+    owner_name: Optional[str] = None
 
     class Config:
         orm_mode = True
@@ -38,6 +42,13 @@ class AgentConfig(BaseModel):
     temperature: float = 0.7
     workspace_id: str | None = Field(default=None, alias="workspaceId")
     user_id: str | None = Field(default=None, alias="userId")
+
+    class Config:
+        allow_population_by_field_name = True
+
+
+class AgentShareRequest(BaseModel):
+    target_user_ids: list[str] = Field(default_factory=list, alias="targetUserIds")
 
     class Config:
         allow_population_by_field_name = True
