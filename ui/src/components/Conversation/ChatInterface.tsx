@@ -5481,8 +5481,13 @@ export default function ChatInterface({
                                             </div>
                                             <div className="tool-suggestion-card">
                                                 <div className="tool-suggestion-header">
-                                                    <Zap size={14} className="tool-suggestion-zap" />
-                                                    <span className="tool-suggestion-title">Suggestion d'outil</span>
+                                                    <div className="tool-suggestion-zap">
+                                                        <Zap size={15} />
+                                                    </div>
+                                                    <div className="tool-suggestion-heading">
+                                                        <span className="tool-suggestion-title">Outil recommandé</span>
+                                                        <span className="tool-suggestion-subtitle">Activez-le pour une réponse plus fiable.</span>
+                                                    </div>
                                                 </div>
                                                 {pendingSuggestions.map((suggestion, idx) => (
                                                     <div key={idx} className="tool-suggestion-item">
