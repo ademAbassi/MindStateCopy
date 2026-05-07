@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle } from "lucide-react";
-import { Upload, Save, RefreshCw, Eye, Check, Image as ImageIcon, Trash2 } from "lucide-react";
+import { Upload, Save, RefreshCw, Eye, Check, Image as ImageIcon, Trash2, Maximize2, MoveHorizontal, MoveVertical } from "lucide-react";
 import toast from "react-hot-toast";
 import {
     getClients,
@@ -21,7 +21,22 @@ interface BrandingForm {
     gradient_to: string;
 }
 
+type AssetKind = "logo" | "icon";
+
+interface AssetAdjust {
+    src: string;
+    scale: number;
+    offsetX: number;
+    offsetY: number;
+    dirty: boolean;
+}
+
 const HEX_RE = /^#(?:[0-9a-fA-F]{3}){1,2}$/;
+
+const ASSET_TARGET: Record<AssetKind, { width: number; height: number; label: string }> = {
+    logo: { width: 320, height: 80, label: "logo" },
+    icon: { width: 80, height: 80, label: "icon" },
+};
 
 const BrandingEditor: React.FC = () => {
     const { previewBranding, refresh } = useBranding();
@@ -36,6 +51,8 @@ const BrandingEditor: React.FC = () => {
         gradient_from: DEFAULT_BRANDING.gradient_from,
         gradient_to: DEFAULT_BRANDING.gradient_to,
     });
+    const [logoAdjust, setLogoAdjust] = useState<AssetAdjust | null>(null);
+    const [iconAdjust, setIconAdjust] = useState<AssetAdjust | null>(null);
 
     const logoInputRef = useRef<HTMLInputElement>(null);
     const iconInputRef = useRef<HTMLInputElement>(null);
@@ -72,7 +89,16 @@ const BrandingEditor: React.FC = () => {
             gradient_from: selected.gradient_from || DEFAULT_BRANDING.gradient_from,
             gradient_to: selected.gradient_to || DEFAULT_BRANDING.gradient_to,
         });
+        setLogoAdjust(selected.logo_url ? { src: selected.logo_url, scale: 100, offsetX: 0, offsetY: 0, dirty: false } : null);
+        setIconAdjust(selected.icon_url ? { src: selected.icon_url, scale: 100, offsetX: 0, offsetY: 0, dirty: false } : null);
     }, [selected]);
+
+    useEffect(() => {
+        return () => {
+            if (logoAdjust?.src.startsWith("blob:")) URL.revokeObjectURL(logoAdjust.src);
+            if (iconAdjust?.src.startsWith("blob:")) URL.revokeObjectURL(iconAdjust.src);
+        };
+    }, [logoAdjust?.src, iconAdjust?.src]);
 
     // live preview while editing
     useEffect(() => {
@@ -80,15 +106,15 @@ const BrandingEditor: React.FC = () => {
         previewBranding({
             client_id: selected.id,
             display_name: form.display_name,
-            logo_url: selected.logo_url,
-            icon_url: selected.icon_url,
+            logo_url: logoAdjust?.src || selected.logo_url,
+            icon_url: iconAdjust?.src || selected.icon_url,
             primary_color: form.primary_color,
             accent_color: form.accent_color,
             gradient_from: form.gradient_from,
             gradient_to: form.gradient_to,
         });
         return () => previewBranding(null);
-    }, [form, selected, previewBranding]);
+    }, [form, selected, logoAdjust?.src, iconAdjust?.src, previewBranding]);
 
     const handleSave = async () => {
         if (!selected) return;
@@ -100,16 +126,30 @@ const BrandingEditor: React.FC = () => {
         }
         setSaving(true);
         try {
-            const updated = await updateClient(selected.id, {
+            let updated = await updateClient(selected.id, {
                 display_name: form.display_name || null,
                 primary_color: form.primary_color,
                 accent_color: form.accent_color,
                 gradient_from: form.gradient_from,
                 gradient_to: form.gradient_to,
             });
+            if (logoAdjust?.dirty) {
+                updated = await uploadClientLogo(selected.id, await renderAdjustedAsset("logo", logoAdjust));
+            }
+            if (iconAdjust?.dirty) {
+                updated = await uploadClientIcon(selected.id, await renderAdjustedAsset("icon", iconAdjust));
+            }
+            const v = Date.now();
+            const withCacheBust = {
+                ...updated,
+                logo_url: updated.logo_url ? `${updated.logo_url}?v=${v}` : updated.logo_url,
+                icon_url: updated.icon_url ? `${updated.icon_url}?v=${v}` : updated.icon_url,
+            };
             setClients((prev) =>
-                prev.map((c) => (c.id === updated.id ? { ...c, ...updated } : c))
+                prev.map((c) => (c.id === updated.id ? { ...c, ...withCacheBust } : c))
             );
+            setLogoAdjust(withCacheBust.logo_url ? { src: withCacheBust.logo_url, scale: 100, offsetX: 0, offsetY: 0, dirty: false } : null);
+            setIconAdjust(withCacheBust.icon_url ? { src: withCacheBust.icon_url, scale: 100, offsetX: 0, offsetY: 0, dirty: false } : null);
             toast.success("Branding saved");
             await refresh();
         } catch (e: any) {
@@ -162,6 +202,19 @@ const BrandingEditor: React.FC = () => {
         }
     };
 
+    const handleDraftUpload = (kind: AssetKind, file: File) => {
+        const src = URL.createObjectURL(file);
+        const next = { src, scale: 100, offsetX: 0, offsetY: 0, dirty: true };
+        if (kind === "logo") {
+            if (logoAdjust?.src.startsWith("blob:")) URL.revokeObjectURL(logoAdjust.src);
+            setLogoAdjust(next);
+        } else {
+            if (iconAdjust?.src.startsWith("blob:")) URL.revokeObjectURL(iconAdjust.src);
+            setIconAdjust(next);
+        }
+        toast.success(`${kind === "logo" ? "Logo" : "Icône"} prêt à ajuster`);
+    };
+
     const handleReset = () => {
         setForm({
             display_name: selected?.name || "",
@@ -170,6 +223,8 @@ const BrandingEditor: React.FC = () => {
             gradient_from: DEFAULT_BRANDING.gradient_from,
             gradient_to: DEFAULT_BRANDING.gradient_to,
         });
+        setLogoAdjust(selected?.logo_url ? { src: selected.logo_url, scale: 100, offsetX: 0, offsetY: 0, dirty: false } : null);
+        setIconAdjust(selected?.icon_url ? { src: selected.icon_url, scale: 100, offsetX: 0, offsetY: 0, dirty: false } : null);
     };
 
     return (
@@ -282,16 +337,18 @@ const BrandingEditor: React.FC = () => {
                                 <UploadCard
                                     title="Logo (sidebar ouverte)"
                                     hint="Wordmark horizontal — PNG/SVG ~ 320×80"
-                                    url={selected.logo_url}
+                                    asset={logoAdjust}
+                                    onAdjust={setLogoAdjust}
                                     onPick={() => logoInputRef.current?.click()}
-                                    onRemove={selected.logo_url ? () => setConfirmKind("logo") : undefined}
+                                    onRemove={logoAdjust?.dirty ? () => setLogoAdjust(selected.logo_url ? { src: selected.logo_url, scale: 100, offsetX: 0, offsetY: 0, dirty: false } : null) : selected.logo_url ? () => setConfirmKind("logo") : undefined}
                                 />
                                 <UploadCard
                                     title="Icône (sidebar fermée)"
                                     hint="Carré — PNG/SVG 80×80"
-                                    url={selected.icon_url}
+                                    asset={iconAdjust}
+                                    onAdjust={setIconAdjust}
                                     onPick={() => iconInputRef.current?.click()}
-                                    onRemove={selected.icon_url ? () => setConfirmKind("icon") : undefined}
+                                    onRemove={iconAdjust?.dirty ? () => setIconAdjust(selected.icon_url ? { src: selected.icon_url, scale: 100, offsetX: 0, offsetY: 0, dirty: false } : null) : selected.icon_url ? () => setConfirmKind("icon") : undefined}
                                     square
                                 />
                                 <input
@@ -301,7 +358,7 @@ const BrandingEditor: React.FC = () => {
                                     style={{ display: "none" }}
                                     onChange={(e) => {
                                         const f = e.target.files?.[0];
-                                        if (f) handleUpload("logo", f);
+                                        if (f) handleDraftUpload("logo", f);
                                         e.target.value = "";
                                     }}
                                 />
@@ -312,7 +369,7 @@ const BrandingEditor: React.FC = () => {
                                     style={{ display: "none" }}
                                     onChange={(e) => {
                                         const f = e.target.files?.[0];
-                                        if (f) handleUpload("icon", f);
+                                        if (f) handleDraftUpload("icon", f);
                                         e.target.value = "";
                                     }}
                                 />
@@ -423,6 +480,41 @@ const BrandingEditor: React.FC = () => {
 };
 
 /* ── In-app confirmation modal (platform UI, not browser native) ── */
+const loadImage = (src: string) =>
+    new Promise<HTMLImageElement>((resolve, reject) => {
+        const img = new Image();
+        if (!src.startsWith("blob:") && !src.startsWith("data:")) img.crossOrigin = "anonymous";
+        img.onload = () => resolve(img);
+        img.onerror = reject;
+        img.src = src;
+    });
+
+const renderAdjustedAsset = async (kind: AssetKind, asset: AssetAdjust): Promise<File> => {
+    const target = ASSET_TARGET[kind];
+    const image = await loadImage(asset.src);
+    const canvas = document.createElement("canvas");
+    canvas.width = target.width;
+    canvas.height = target.height;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("Canvas unavailable");
+    ctx.clearRect(0, 0, target.width, target.height);
+
+    const sourceWidth = image.naturalWidth || image.width || target.width;
+    const sourceHeight = image.naturalHeight || image.height || target.height;
+    const baseScale = Math.min(target.width / sourceWidth, target.height / sourceHeight);
+    const scale = baseScale * (asset.scale / 100);
+    const width = sourceWidth * scale;
+    const height = sourceHeight * scale;
+    const x = (target.width - width) / 2 + asset.offsetX;
+    const y = (target.height - height) / 2 + asset.offsetY;
+    ctx.drawImage(image, x, y, width, height);
+
+    const blob = await new Promise<Blob>((resolve, reject) => {
+        canvas.toBlob((value) => value ? resolve(value) : reject(new Error("Image export failed")), "image/png");
+    });
+    return new File([blob], `client-${target.label}.png`, { type: "image/png" });
+};
+
 const ConfirmModal: React.FC<{
     title: string;
     message: string;
@@ -600,14 +692,43 @@ const ColorField: React.FC<{ label: string; value: string; onChange: (v: string)
     </Field>
 );
 
+const AssetSlider: React.FC<{
+    icon: React.ReactNode;
+    label: string;
+    value: number;
+    min: number;
+    max: number;
+    suffix: string;
+    onChange: (value: number) => void;
+}> = ({ icon, label, value, min, max, suffix, onChange }) => (
+    <label style={{ display: "grid", gridTemplateColumns: "92px 1fr 58px", gap: 8, alignItems: "center", fontSize: 12, color: "#475569" }}>
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontWeight: 600 }}>
+            {icon}
+            {label}
+        </span>
+        <input
+            type="range"
+            min={min}
+            max={max}
+            value={value}
+            onChange={(e) => onChange(Number(e.target.value))}
+            style={{ width: "100%", accentColor: "var(--brand-primary, #C43A92)" }}
+        />
+        <span style={{ fontFamily: "monospace", color: "#0F172A", textAlign: "right" }}>
+            {value}{suffix}
+        </span>
+    </label>
+);
+
 const UploadCard: React.FC<{
     title: string;
     hint: string;
-    url?: string | null;
+    asset: AssetAdjust | null;
+    onAdjust: React.Dispatch<React.SetStateAction<AssetAdjust | null>>;
     onPick: () => void;
     onRemove?: () => void;
     square?: boolean;
-}> = ({ title, hint, url, onPick, onRemove, square }) => (
+}> = ({ title, hint, asset, onAdjust, onPick, onRemove, square }) => (
     <div
         style={{
             border: "1px dashed #CBD5E1",
@@ -632,15 +753,63 @@ const UploadCard: React.FC<{
                 overflow: "hidden",
             }}
         >
-            {url ? (
-                <img src={url} alt="" style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }} />
+            {asset ? (
+                <img
+                    src={asset.src}
+                    alt=""
+                    style={{
+                        maxWidth: "100%",
+                        maxHeight: "100%",
+                        objectFit: "contain",
+                        transform: `translate(${asset.offsetX}px, ${asset.offsetY}px) scale(${asset.scale / 100})`,
+                        transformOrigin: "center",
+                    }}
+                />
             ) : (
                 <ImageIcon size={28} color="#CBD5E1" />
             )}
         </div>
+        {asset && (
+            <div style={{ display: "grid", gap: 8, marginBottom: 10 }}>
+                <AssetSlider
+                    icon={<Maximize2 size={13} />}
+                    label="Taille"
+                    value={asset.scale}
+                    min={40}
+                    max={190}
+                    suffix="%"
+                    onChange={(scale) => onAdjust((prev) => prev ? { ...prev, scale, dirty: true } : prev)}
+                />
+                <AssetSlider
+                    icon={<MoveHorizontal size={13} />}
+                    label="Horizontal"
+                    value={asset.offsetX}
+                    min={-80}
+                    max={80}
+                    suffix="px"
+                    onChange={(offsetX) => onAdjust((prev) => prev ? { ...prev, offsetX, dirty: true } : prev)}
+                />
+                <AssetSlider
+                    icon={<MoveVertical size={13} />}
+                    label="Vertical"
+                    value={asset.offsetY}
+                    min={-40}
+                    max={40}
+                    suffix="px"
+                    onChange={(offsetY) => onAdjust((prev) => prev ? { ...prev, offsetY, dirty: true } : prev)}
+                />
+                <button
+                    type="button"
+                    onClick={() => onAdjust((prev) => prev ? { ...prev, scale: 100, offsetX: 0, offsetY: 0, dirty: true } : prev)}
+                    style={{ ...secondaryBtn, justifyContent: "center", padding: "8px 10px", fontSize: 12 }}
+                >
+                    <RefreshCw size={13} /> Réinitialiser l'image
+                </button>
+            </div>
+        )}
         <div style={{ display: "flex", gap: 8 }}>
             <button onClick={onPick} style={{ ...secondaryBtn, flex: 1, justifyContent: "center" }}>
-                <Upload size={14} /> {url ? "Remplacer" : "Téléverser"}
+                <Upload size={14} /> {asset ? "Remplacer" : "Téléverser"}
             </button>
             {onRemove && (
                 <button
