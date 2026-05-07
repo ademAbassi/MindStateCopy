@@ -32,6 +32,13 @@ interface AssetAdjust {
     dirty: boolean;
 }
 
+interface PaletteSuggestion {
+    primary_color: string;
+    accent_color: string;
+    gradient_from: string;
+    gradient_to: string;
+}
+
 const getAssetAdjust = (client: Client, kind: AssetKind): AssetAdjust | null => {
     const src = kind === "logo" ? client.logo_url : client.icon_url;
     if (!src) return null;
@@ -68,6 +75,7 @@ const BrandingEditor: React.FC = () => {
     });
     const [logoAdjust, setLogoAdjust] = useState<AssetAdjust | null>(null);
     const [iconAdjust, setIconAdjust] = useState<AssetAdjust | null>(null);
+    const [paletteSuggestion, setPaletteSuggestion] = useState<PaletteSuggestion | null>(null);
 
     const logoInputRef = useRef<HTMLInputElement>(null);
     const iconInputRef = useRef<HTMLInputElement>(null);
@@ -312,12 +320,17 @@ const BrandingEditor: React.FC = () => {
         }
     };
 
-    const handleDraftUpload = (kind: AssetKind, file: File) => {
+    const handleDraftUpload = async (kind: AssetKind, file: File) => {
         const src = URL.createObjectURL(file);
         const next = { src, file, scale: 100, offsetX: 0, offsetY: 0, dirty: true };
         if (kind === "logo") {
             if (logoAdjust?.src.startsWith("blob:")) URL.revokeObjectURL(logoAdjust.src);
             setLogoAdjust(next);
+            try {
+                setPaletteSuggestion(await extractPaletteFromImage(src));
+            } catch {
+                toast("Palette non détectée automatiquement");
+            }
         } else {
             if (iconAdjust?.src.startsWith("blob:")) URL.revokeObjectURL(iconAdjust.src);
             setIconAdjust(next);
@@ -585,6 +598,17 @@ const BrandingEditor: React.FC = () => {
                     }}
                 />
             )}
+            {paletteSuggestion && (
+                <PaletteSuggestionModal
+                    suggestion={paletteSuggestion}
+                    onCancel={() => setPaletteSuggestion(null)}
+                    onApply={() => {
+                        setForm((prev) => ({ ...prev, ...paletteSuggestion }));
+                        setPaletteSuggestion(null);
+                        toast.success("Palette appliquée. Pensez à enregistrer.");
+                    }}
+                />
+            )}
         </div>
     );
 };
@@ -622,6 +646,89 @@ const renderAdjustedAsset = async (kind: AssetKind, asset: AssetAdjust): Promise
         canvas.toBlob((value) => value ? resolve(value) : reject(new Error("Image export failed")), "image/png");
     });
     return new File([blob], `client-${target.label}.png`, { type: "image/png" });
+};
+
+const rgbToHex = (r: number, g: number, b: number) =>
+    `#${[r, g, b].map((value) => Math.max(0, Math.min(255, Math.round(value))).toString(16).padStart(2, "0")).join("")}`;
+
+const hexToRgbTuple = (hex: string): [number, number, number] => {
+    const value = hex.replace("#", "");
+    return [parseInt(value.slice(0, 2), 16), parseInt(value.slice(2, 4), 16), parseInt(value.slice(4, 6), 16)];
+};
+
+const mixHex = (a: string, b: string, amount: number) => {
+    const [ar, ag, ab] = hexToRgbTuple(a);
+    const [br, bg, bb] = hexToRgbTuple(b);
+    return rgbToHex(ar + (br - ar) * amount, ag + (bg - ag) * amount, ab + (bb - ab) * amount);
+};
+
+const colorScore = (r: number, g: number, b: number, count: number) => {
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
+    const saturation = max === 0 ? 0 : (max - min) / max;
+    const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    const contrastPenalty = luminance < 35 || luminance > 235 ? 0.35 : 1;
+    return count * (0.55 + saturation) * contrastPenalty;
+};
+
+const extractPaletteFromImage = async (src: string): Promise<PaletteSuggestion> => {
+    const image = await loadImage(src);
+    const canvas = document.createElement("canvas");
+    const size = 96;
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    if (!ctx) throw new Error("Canvas unavailable");
+
+    ctx.clearRect(0, 0, size, size);
+    const sourceWidth = image.naturalWidth || image.width || size;
+    const sourceHeight = image.naturalHeight || image.height || size;
+    const scale = Math.min(size / sourceWidth, size / sourceHeight);
+    const width = sourceWidth * scale;
+    const height = sourceHeight * scale;
+    ctx.drawImage(image, (size - width) / 2, (size - height) / 2, width, height);
+
+    const pixels = ctx.getImageData(0, 0, size, size).data;
+    const buckets = new Map<string, { r: number; g: number; b: number; count: number }>();
+    for (let i = 0; i < pixels.length; i += 4) {
+        const alpha = pixels[i + 3];
+        if (alpha < 150) continue;
+        const r = pixels[i];
+        const g = pixels[i + 1];
+        const b = pixels[i + 2];
+        const max = Math.max(r, g, b);
+        const min = Math.min(r, g, b);
+        const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        if (luminance > 245 || luminance < 18 || max - min < 12) continue;
+        const qr = Math.round(r / 24) * 24;
+        const qg = Math.round(g / 24) * 24;
+        const qb = Math.round(b / 24) * 24;
+        const key = `${qr},${qg},${qb}`;
+        const bucket = buckets.get(key) || { r: 0, g: 0, b: 0, count: 0 };
+        bucket.r += r;
+        bucket.g += g;
+        bucket.b += b;
+        bucket.count += 1;
+        buckets.set(key, bucket);
+    }
+
+    const colors = [...buckets.values()]
+        .map((bucket) => ({
+            hex: rgbToHex(bucket.r / bucket.count, bucket.g / bucket.count, bucket.b / bucket.count),
+            score: colorScore(bucket.r / bucket.count, bucket.g / bucket.count, bucket.b / bucket.count, bucket.count),
+        }))
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 6);
+
+    const primary = colors[0]?.hex || DEFAULT_BRANDING.primary_color;
+    const accent = colors.find((color) => color.hex !== primary)?.hex || mixHex(primary, "#ffffff", 0.28);
+
+    return {
+        primary_color: primary,
+        accent_color: accent,
+        gradient_from: mixHex(accent, "#ffffff", 0.12),
+        gradient_to: mixHex(primary, "#000000", 0.18),
+    };
 };
 
 const ConfirmModal: React.FC<{
@@ -766,6 +873,82 @@ const secondaryBtn: React.CSSProperties = {
     fontWeight: 600,
     fontSize: 14,
     cursor: "pointer",
+};
+
+const PaletteSuggestionModal: React.FC<{
+    suggestion: PaletteSuggestion;
+    onApply: () => void;
+    onCancel: () => void;
+}> = ({ suggestion, onApply, onCancel }) => {
+    const swatches = [
+        ["Primaire", suggestion.primary_color],
+        ["Accent", suggestion.accent_color],
+        ["Dégradé début", suggestion.gradient_from],
+        ["Dégradé fin", suggestion.gradient_to],
+    ];
+
+    return (
+        <div
+            onClick={onCancel}
+            style={{
+                position: "fixed",
+                inset: 0,
+                background: "rgba(15, 23, 42, 0.45)",
+                backdropFilter: "blur(2px)",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                zIndex: 9999,
+            }}
+        >
+            <div
+                onClick={(e) => e.stopPropagation()}
+                role="dialog"
+                aria-modal="true"
+                style={{
+                    width: "min(520px, 92vw)",
+                    background: "white",
+                    borderRadius: 16,
+                    padding: 22,
+                    boxShadow: "0 20px 60px rgba(0,0,0,0.22)",
+                }}
+            >
+                <h3 style={{ margin: 0, fontSize: 17, fontWeight: 700, color: "#0F172A" }}>
+                    Palette détectée depuis le logo
+                </h3>
+                <p style={{ margin: "8px 0 16px", color: "#64748B", fontSize: 13, lineHeight: 1.5 }}>
+                    Ces couleurs peuvent être appliquées à toute la plateforme pour ce client. Vous gardez le contrôle avant sauvegarde.
+                </p>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 16 }}>
+                    {swatches.map(([label, color]) => (
+                        <div key={label} style={{ display: "flex", alignItems: "center", gap: 10, border: "1px solid #E2E8F0", borderRadius: 10, padding: 10 }}>
+                            <div style={{ width: 34, height: 34, borderRadius: 8, background: color, border: "1px solid #CBD5E1" }} />
+                            <div>
+                                <div style={{ fontSize: 12, color: "#475569", fontWeight: 600 }}>{label}</div>
+                                <div style={{ fontSize: 12, color: "#0F172A", fontFamily: "monospace" }}>{color}</div>
+                            </div>
+                        </div>
+                    ))}
+                </div>
+                <div
+                    style={{
+                        height: 54,
+                        borderRadius: 12,
+                        background: `linear-gradient(100deg, ${suggestion.gradient_from} 0%, ${suggestion.accent_color} 55%, ${suggestion.gradient_to} 100%)`,
+                        marginBottom: 18,
+                    }}
+                />
+                <div style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
+                    <button onClick={onCancel} style={secondaryBtn}>
+                        Garder mes couleurs
+                    </button>
+                    <button onClick={onApply} style={primaryBtn}>
+                        <Check size={16} /> Appliquer
+                    </button>
+                </div>
+            </div>
+        </div>
+    );
 };
 
 const Field: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
