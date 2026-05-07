@@ -4314,22 +4314,22 @@ html[data-design-mode="legacy"][data-theme="dark"] .microphone-btn-new:hover {
 }
 
 .thinking-steps-orb {
-    width: 34px;
-    height: 34px;
+    width: 38px;
+    height: 38px;
     border-radius: 12px;
     display: grid;
     place-items: center;
-    color: #fff;
-    background: var(--brand-gradient, linear-gradient(135deg, var(--brand-gradient-from), var(--brand-primary)));
-    box-shadow: 0 10px 24px rgba(var(--brand-primary-rgb), 0.24);
+    background: #fff;
+    border: 1px solid rgba(var(--brand-primary-rgb), 0.16);
+    box-shadow: 0 10px 24px rgba(var(--brand-primary-rgb), 0.14), 0 0 0 5px rgba(var(--brand-primary-rgb), 0.06);
     animation: thinkingOrb 2.2s ease-in-out infinite;
     flex-shrink: 0;
     overflow: hidden;
 }
 
 .thinking-steps-brand-icon {
-    width: 22px;
-    height: 22px;
+    width: 28px;
+    height: 28px;
     object-fit: contain;
     display: block;
 }
