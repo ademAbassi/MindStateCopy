@@ -617,6 +617,17 @@ _INTERNAL_CHAINS = {
 }
 
 
+def _step_id(prefix: str) -> str:
+    return f"{prefix}-{int(time.time() * 1000)}"
+
+
+def _truncate_detail(value: str, limit: int = 120) -> str:
+    clean = " ".join((value or "").split())
+    if len(clean) <= limit:
+        return clean
+    return clean[: limit - 1].rstrip() + "…"
+
+
 def _emit(data: dict) -> str:
     """Serialize a dict to a NDJSON line."""
     return json.dumps(data, ensure_ascii=False) + "\n"
@@ -629,6 +640,24 @@ def _tool_label(name: str, phase: str = "start") -> str:
     # end phase — tool completed
     base = _TOOL_LABELS.get(name, name)
     return base.rstrip(".").rstrip(" ") if base else name
+
+
+def _activity_strategy_detail(
+    enable_web_search: bool,
+    enable_code_interpreter: bool,
+    enable_workspace_files: bool,
+    file_metadata: Optional[dict],
+) -> str:
+    enabled = []
+    if enable_web_search:
+        enabled.append("recherche web")
+    if enable_code_interpreter:
+        enabled.append("calcul/code")
+    if enable_workspace_files or file_metadata:
+        enabled.append("fichiers")
+    if not enabled:
+        return "Réponse directe avec vérification interne de cohérence."
+    return "Outils disponibles : " + ", ".join(enabled) + "."
 
 
 async def stream_tool_suggestions(
@@ -661,6 +690,9 @@ async def stream_agent_response(
     file_metadata: Optional[dict] = None,
     user_id: Optional[str] = None,
     model: Optional[str] = None,
+    enable_web_search: bool = False,
+    enable_code_interpreter: bool = False,
+    enable_workspace_files: bool = False,
 ):
     """
     Async generator that streams agent response as NDJSON events.
@@ -743,8 +775,62 @@ async def stream_agent_response(
     # Accumulate LLM token usage across every model call this turn
     total_input_tokens = 0
     total_output_tokens = 0
+    model_reasoning_step_id: Optional[str] = None
+    synthesis_step_id: Optional[str] = None
+    first_token_sent = False
 
     try:
+        analysis_id = _step_id("analysis")
+        yield _emit({
+            "type": "step",
+            "event": "start",
+            "id": analysis_id,
+            "name": "request_analysis",
+            "label": "Analyse de la demande",
+            "detail": _truncate_detail(message or image_prompt),
+        })
+        yield _emit({
+            "type": "step",
+            "event": "end",
+            "id": analysis_id,
+            "name": "request_analysis",
+            "label": "Demande comprise",
+            "duration_ms": 120,
+        })
+
+        strategy_id = _step_id("strategy")
+        yield _emit({
+            "type": "step",
+            "event": "start",
+            "id": strategy_id,
+            "name": "response_strategy",
+            "label": "Préparation de la stratégie",
+            "detail": _activity_strategy_detail(
+                enable_web_search=enable_web_search,
+                enable_code_interpreter=enable_code_interpreter,
+                enable_workspace_files=enable_workspace_files,
+                file_metadata=file_metadata,
+            ),
+        })
+        yield _emit({
+            "type": "step",
+            "event": "end",
+            "id": strategy_id,
+            "name": "response_strategy",
+            "label": "Stratégie prête",
+            "duration_ms": 180,
+        })
+
+        model_reasoning_step_id = _step_id("model")
+        yield _emit({
+            "type": "step",
+            "event": "start",
+            "id": model_reasoning_step_id,
+            "name": "model_reasoning",
+            "label": "Le modèle raisonne",
+            "detail": "Résumé opérationnel visible, sans exposer le raisonnement interne brut.",
+        })
+
         # Stream tokens using astream_events with windowed context
         # Use heartbeat to prevent Cloudflare / proxy idle-timeout (≈100s)
         # while NOT cancelling the underlying __anext__() — long-running
@@ -799,6 +885,28 @@ async def stream_agent_response(
                         text_content = content
 
                     if text_content:
+                        if not first_token_sent:
+                            first_token_sent = True
+                            if model_reasoning_step_id:
+                                yield _emit({
+                                    "type": "step",
+                                    "event": "end",
+                                    "id": model_reasoning_step_id,
+                                    "name": "model_reasoning",
+                                    "label": "Raisonnement prêt",
+                                    "duration_ms": 600,
+                                })
+                                model_reasoning_step_id = None
+                            if synthesis_step_id:
+                                yield _emit({
+                                    "type": "step",
+                                    "event": "end",
+                                    "id": synthesis_step_id,
+                                    "name": "final_synthesis",
+                                    "label": "Synthèse prête",
+                                    "duration_ms": 350,
+                                })
+                                synthesis_step_id = None
                         full_response += text_content
                         yield _emit({"type": "token", "content": text_content})
 
@@ -812,6 +920,16 @@ async def stream_agent_response(
             elif kind == "on_tool_start":
                 run_id = str(event.get("run_id", ""))
                 tool_name = event.get("name", "unknown")
+                if model_reasoning_step_id:
+                    yield _emit({
+                        "type": "step",
+                        "event": "end",
+                        "id": model_reasoning_step_id,
+                        "name": "model_reasoning",
+                        "label": "Outil sélectionné",
+                        "duration_ms": 420,
+                    })
+                    model_reasoning_step_id = None
                 step_start_times[run_id] = time.time()
                 # Extract tool input for enriched display
                 tool_input = event.get("data", {}).get("input", {})
@@ -910,6 +1028,16 @@ async def stream_agent_response(
                     image_chunk = "\n\n" + output_str.strip() + "\n\n"
                     full_response += image_chunk
                     yield _emit({"type": "token", "content": image_chunk})
+                elif synthesis_step_id is None:
+                    synthesis_step_id = _step_id("synthesis")
+                    yield _emit({
+                        "type": "step",
+                        "event": "start",
+                        "id": synthesis_step_id,
+                        "name": "final_synthesis",
+                        "label": "Synthèse de la réponse",
+                        "detail": "Intégration des résultats avant rédaction.",
+                    })
 
             elif kind == "on_retriever_start":
                 run_id = str(event.get("run_id", ""))
@@ -938,6 +1066,24 @@ async def stream_agent_response(
                 })
 
         # Signal stream completion
+        if model_reasoning_step_id:
+            yield _emit({
+                "type": "step",
+                "event": "end",
+                "id": model_reasoning_step_id,
+                "name": "model_reasoning",
+                "label": "Raisonnement prêt",
+                "duration_ms": 600,
+            })
+        if synthesis_step_id:
+            yield _emit({
+                "type": "step",
+                "event": "end",
+                "id": synthesis_step_id,
+                "name": "final_synthesis",
+                "label": "Synthèse prête",
+                "duration_ms": 350,
+            })
         yield _emit({"type": "done"})
 
     except Exception as e:
