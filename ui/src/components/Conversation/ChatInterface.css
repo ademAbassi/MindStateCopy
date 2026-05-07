@@ -4262,6 +4262,14 @@ html[data-design-mode="legacy"][data-theme="dark"] .microphone-btn-new:hover {
     box-shadow: 0 10px 24px rgba(var(--brand-primary-rgb), 0.24);
     animation: thinkingOrb 2.2s ease-in-out infinite;
     flex-shrink: 0;
+    overflow: hidden;
+}
+
+.thinking-steps-brand-icon {
+    width: 22px;
+    height: 22px;
+    object-fit: contain;
+    display: block;
 }
 
 .thinking-steps-copy {

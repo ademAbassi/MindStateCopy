@@ -1,7 +1,8 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Loader2, Check, Search, Code, Globe, Mail, FileText, MessageSquare, Settings, User, Sparkles } from 'lucide-react';
+import { Loader2, Check, Search, Code, Globe, Mail, FileText, MessageSquare, Settings, User } from 'lucide-react';
 import { ActivityStep } from '../../api/agents';
+import mindstateIcon from "../../assets/lastfav.png";
 
 interface ThinkingStepsProps {
     steps: ActivityStep[];
@@ -56,11 +57,11 @@ const ThinkingSteps: React.FC<ThinkingStepsProps> = ({ steps, isVisible }) => {
         >
             <div className="thinking-steps-header">
                 <div className="thinking-steps-orb">
-                    <Sparkles size={15} />
+                    <img src={mindstateIcon} alt="MindState" className="thinking-steps-brand-icon" />
                 </div>
                 <div className="thinking-steps-copy">
                     <span className="thinking-steps-title">
-                        {runningStep ? "L'assistant travaille" : "Travail terminé"}
+                        {runningStep ? "L'agent travaille" : "Travail terminé"}
                     </span>
                     <span className="thinking-steps-subtitle">
                         {runningStep?.detail || runningStep?.label || "Analyse, recherche et synthèse en cours"}
