@@ -262,9 +262,6 @@ async def start_chat(
                     file_metadata=file_metadata,
                     user_id=user_id,
                     model=model,
-                    enable_web_search=enable_web_search,
-                    enable_code_interpreter=enable_code_interpreter,
-                    enable_workspace_files=enable_workspace_files,
                 ),
                 media_type="application/x-ndjson",
                 headers={"X-Conversation-Id": conversation.id}
@@ -491,9 +488,6 @@ async def continue_chat(
                     file_metadata=file_metadata,
                     user_id=user_id,
                     model=model,
-                    enable_web_search=enable_web_search,
-                    enable_code_interpreter=enable_code_interpreter,
-                    enable_workspace_files=enable_workspace_files,
                 ),
                 media_type="application/x-ndjson",
                 headers={"X-Conversation-Id": conversation.id}

@@ -213,15 +213,6 @@ Tu es le compagnon d'étude idéal pour chaque élève tunisien. Sois patient, p
 
 ---
 
-## Visible Work Progress
-
-The application shows the user a live activity panel while you work.
-- Do your reasoning internally; do NOT print raw chain-of-thought, `<think>` blocks, hidden analysis, scratchpads, or private deliberation.
-- It is good to briefly mention user-visible actions in the final answer when useful, such as "j'ai vérifié les sources" or "j'ai analysé le fichier", but keep it concise.
-- Tool calls and work phases are surfaced by the platform as activity events, so your final answer should focus on the result, evidence, and next action.
-
----
-
 ## Data Handling Rules
 
 ### Numeric Data
