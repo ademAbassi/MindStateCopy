@@ -44,6 +44,8 @@ const BrandingEditor: React.FC = () => {
     const [selectedId, setSelectedId] = useState<string | null>(null);
     const [loading, setLoading] = useState(false);
     const [saving, setSaving] = useState(false);
+    const [previewLogoUrl, setPreviewLogoUrl] = useState<string | null>(null);
+    const [previewIconUrl, setPreviewIconUrl] = useState<string | null>(null);
     const [form, setForm] = useState<BrandingForm>({
         display_name: "",
         primary_color: DEFAULT_BRANDING.primary_color,
@@ -100,21 +102,89 @@ const BrandingEditor: React.FC = () => {
         };
     }, [logoAdjust?.src, iconAdjust?.src]);
 
+    useEffect(() => {
+        let cancelled = false;
+        let nextLogoUrl: string | null = null;
+        let nextIconUrl: string | null = null;
+        const timer = window.setTimeout(async () => {
+            try {
+                if (logoAdjust) {
+                    const file = await renderAdjustedAsset("logo", logoAdjust);
+                    if (cancelled) return;
+                    nextLogoUrl = URL.createObjectURL(file);
+                    setPreviewLogoUrl((prev) => {
+                        if (prev) URL.revokeObjectURL(prev);
+                        return nextLogoUrl;
+                    });
+                } else {
+                    setPreviewLogoUrl((prev) => {
+                        if (prev) URL.revokeObjectURL(prev);
+                        return null;
+                    });
+                }
+
+                if (iconAdjust) {
+                    const file = await renderAdjustedAsset("icon", iconAdjust);
+                    if (cancelled) return;
+                    nextIconUrl = URL.createObjectURL(file);
+                    setPreviewIconUrl((prev) => {
+                        if (prev) URL.revokeObjectURL(prev);
+                        return nextIconUrl;
+                    });
+                } else {
+                    setPreviewIconUrl((prev) => {
+                        if (prev) URL.revokeObjectURL(prev);
+                        return null;
+                    });
+                }
+            } catch {
+                setPreviewLogoUrl((prev) => {
+                    if (prev) URL.revokeObjectURL(prev);
+                    return null;
+                });
+                setPreviewIconUrl((prev) => {
+                    if (prev) URL.revokeObjectURL(prev);
+                    return null;
+                });
+            }
+        }, 120);
+
+        return () => {
+            cancelled = true;
+            window.clearTimeout(timer);
+            if (nextLogoUrl) URL.revokeObjectURL(nextLogoUrl);
+            if (nextIconUrl) URL.revokeObjectURL(nextIconUrl);
+        };
+    }, [logoAdjust, iconAdjust]);
+
+    useEffect(() => {
+        return () => {
+            setPreviewLogoUrl((prev) => {
+                if (prev) URL.revokeObjectURL(prev);
+                return null;
+            });
+            setPreviewIconUrl((prev) => {
+                if (prev) URL.revokeObjectURL(prev);
+                return null;
+            });
+        };
+    }, []);
+
     // live preview while editing
     useEffect(() => {
         if (!selected) return;
         previewBranding({
             client_id: selected.id,
             display_name: form.display_name,
-            logo_url: logoAdjust?.src || selected.logo_url,
-            icon_url: iconAdjust?.src || selected.icon_url,
+            logo_url: previewLogoUrl || logoAdjust?.src || selected.logo_url,
+            icon_url: previewIconUrl || iconAdjust?.src || selected.icon_url,
             primary_color: form.primary_color,
             accent_color: form.accent_color,
             gradient_from: form.gradient_from,
             gradient_to: form.gradient_to,
         });
         return () => previewBranding(null);
-    }, [form, selected, logoAdjust?.src, iconAdjust?.src, previewBranding]);
+    }, [form, selected, logoAdjust?.src, iconAdjust?.src, previewLogoUrl, previewIconUrl, previewBranding]);
 
     const handleSave = async () => {
         if (!selected) return;
