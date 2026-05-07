@@ -91,16 +91,16 @@ const AgentsList: React.FC<AgentsListProps> = ({
         title: currentLanguage === "English" ? "Share agent" : "Partager l'agent",
         subtitle: currentLanguage === "English"
             ? "Give selected users access without duplicating this agent."
-            : "Donnez acces aux utilisateurs selectionnes sans dupliquer cet agent.",
+            : "Donnez accès aux utilisateurs sélectionnés sans dupliquer cet agent.",
         button: currentLanguage === "English" ? "Share" : "Partager",
-        readOnly: currentLanguage === "English" ? "Shared agent" : "Agent partage",
-        sharedBy: currentLanguage === "English" ? "Shared by" : "Partage par",
+        readOnly: currentLanguage === "English" ? "Shared agent" : "Agent partagé",
+        sharedBy: currentLanguage === "English" ? "Shared by" : "Partagé par",
         search: currentLanguage === "English" ? "Search users..." : "Rechercher des utilisateurs...",
-        noUsers: currentLanguage === "English" ? "No users found." : "Aucun utilisateur trouve.",
+        noUsers: currentLanguage === "English" ? "No users found." : "Aucun utilisateur trouvé.",
         save: currentLanguage === "English" ? "Save sharing" : "Enregistrer le partage",
         saving: currentLanguage === "English" ? "Saving..." : "Enregistrement...",
-        saved: currentLanguage === "English" ? "Sharing updated." : "Partage mis a jour.",
-        error: currentLanguage === "English" ? "Unable to update sharing." : "Impossible de mettre a jour le partage.",
+        saved: currentLanguage === "English" ? "Sharing updated." : "Partage mis à jour.",
+        error: currentLanguage === "English" ? "Unable to update sharing." : "Impossible de mettre à jour le partage.",
         cancel: currentLanguage === "English" ? "Cancel" : "Annuler",
     };
 

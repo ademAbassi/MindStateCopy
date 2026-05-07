@@ -56,23 +56,23 @@ const getLanguageName = (): string => {
 
 const translations: Record<string, Record<string, string>> = {
     Français: {
-        title: "Teams d'Agents",
+        title: "Équipes d'agents",
         subtitle: "Créez des équipes d'agents qui collaborent ensemble",
-        newTeam: "Nouvelle Team",
+        newTeam: "Nouvelle équipe",
         save: "Sauvegarder",
         delete: "Supprimer",
         agents: "Agents disponibles",
         searchAgents: "Rechercher un agent...",
-        teamName: "Nom de la team",
+        teamName: "Nom de l'équipe",
         teamDesc: "Description",
-        noTeams: "Aucune team créée",
-        noAgents: "Aucun agent custom trouvé",
+        noTeams: "Aucune équipe créée",
+        noAgents: "Aucun agent personnalisé trouvé",
         dragHint: "Glissez un agent sur le canvas",
-        selectTeam: "Sélectionnez ou créez une team",
-        saved: "Team sauvegardée !",
-        deleted: "Team supprimée",
-        created: "Team créée !",
-        createTeamName: "Nom de la nouvelle team",
+        selectTeam: "Sélectionnez ou créez une équipe",
+        saved: "Équipe sauvegardée !",
+        deleted: "Équipe supprimée",
+        created: "Équipe créée !",
+        createTeamName: "Nom de la nouvelle équipe",
         cancel: "Annuler",
         create: "Créer",
         autoLayout: "Mise en page auto",
@@ -159,19 +159,19 @@ const AgentTeamBuilderInner: React.FC = () => {
     const lang = getLanguageName();
     const t = translations[lang] || translations.Français;
     const shareText = {
-        title: lang === "English" ? "Share team" : "Partager la team",
+        title: lang === "English" ? "Share team" : "Partager l'équipe",
         subtitle: lang === "English"
             ? "Selected users will receive this team and access to all its agents."
-            : "Les utilisateurs selectionnes recevront cette team et l'acces a tous ses agents.",
+            : "Les utilisateurs sélectionnés recevront cette équipe et l'accès à tous ses agents.",
         button: lang === "English" ? "Share" : "Partager",
-        readOnly: lang === "English" ? "Shared team" : "Team partagee",
-        sharedBy: lang === "English" ? "Shared by" : "Partagee par",
+        readOnly: lang === "English" ? "Shared team" : "Équipe partagée",
+        sharedBy: lang === "English" ? "Shared by" : "Partagée par",
         search: lang === "English" ? "Search users..." : "Rechercher des utilisateurs...",
-        noUsers: lang === "English" ? "No users found." : "Aucun utilisateur trouve.",
+        noUsers: lang === "English" ? "No users found." : "Aucun utilisateur trouvé.",
         save: lang === "English" ? "Save sharing" : "Enregistrer le partage",
         saving: lang === "English" ? "Saving..." : "Enregistrement...",
-        saved: lang === "English" ? "Team sharing updated." : "Partage de la team mis a jour.",
-        error: lang === "English" ? "Unable to update team sharing." : "Impossible de mettre a jour le partage.",
+        saved: lang === "English" ? "Team sharing updated." : "Partage de l'équipe mis à jour.",
+        error: lang === "English" ? "Unable to update team sharing." : "Impossible de mettre à jour le partage.",
         cancel: lang === "English" ? "Cancel" : "Annuler",
     };
     const { screenToFlowPosition } = useReactFlow();
@@ -542,11 +542,11 @@ const AgentTeamBuilderInner: React.FC = () => {
     const handleSuggestTeam = async () => {
         if (!aiInstructions.trim() || !userId) return;
         if (!customAgents.length) {
-            toast.error("Aucun agent custom disponible — créez d'abord des agents.");
+            toast.error("Aucun agent personnalisé disponible — créez d'abord des agents.");
             return;
         }
         setIsSuggesting(true);
-        const toastId = toast.loading("L'IA assemble votre team…");
+        const toastId = toast.loading("L'IA assemble votre équipe…");
         try {
             const suggestion: TeamSuggestion = await suggestTeam({
                 userId,
@@ -614,8 +614,8 @@ const AgentTeamBuilderInner: React.FC = () => {
             setCreateMode("manual");
             toast.success(
                 suggestion.rationale
-                    ? `Team créée : ${suggestion.rationale}`
-                    : "Team générée par l'IA",
+                    ? `Équipe créée : ${suggestion.rationale}`
+                    : "Équipe générée par l'IA",
                 { id: toastId, duration: 5000 }
             );
         } catch (err: any) {
@@ -1162,7 +1162,7 @@ const AgentTeamBuilderInner: React.FC = () => {
                         ) : (
                             <>
                                 <p style={{ fontSize: 12, color: "#64748B", margin: "0 0 8px", lineHeight: 1.5 }}>
-                                    Décrivez l'objectif de votre team. L'IA choisira les agents les plus pertinents
+                                    Décrivez l'objectif de votre équipe. L'IA choisira les agents les plus pertinents
                                     parmi vos {customAgents.length} agent{customAgents.length > 1 ? "s" : ""} disponible
                                     {customAgents.length > 1 ? "s" : ""} et les assemblera.
                                 </p>

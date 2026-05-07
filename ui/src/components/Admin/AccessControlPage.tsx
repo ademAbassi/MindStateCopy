@@ -15,22 +15,22 @@ const CONTROLLED_FEATURES = [
   {
     key: "catalogue",
     title: "Catalogue agents",
-    description: "Acces complet au catalogue ou acces limite a certains agents.",
+    description: "Accès complet au catalogue ou accès limité à certains agents.",
   },
   {
     key: "salle_des_marches",
-    title: "Salle des marches",
-    description: "Cockpit marche, donnees et analyses operationnelles.",
+    title: "Salle des marchés",
+    description: "Cockpit marché, données et analyses opérationnelles.",
   },
   {
     key: "automations",
     title: "Automatisations",
-    description: "Planifications, webhooks, regles et workflows.",
+    description: "Planifications, webhooks, règles et workflows.",
   },
   {
     key: "market_analysis",
-    title: "Analyse de Marche",
-    description: "Veille strategique et analyses concurrentielles.",
+    title: "Analyse de Marché",
+    description: "Veille stratégique et analyses concurrentielles.",
   },
 ];
 
@@ -76,7 +76,7 @@ const AccessControlPage: React.FC = () => {
         setAgents(normalizeAgents(agentPayload));
         if (userRows[0]?.id) setSelectedUserId(userRows[0].id);
       } catch (err: any) {
-        toast.error(err?.message || "Impossible de charger les acces.");
+        toast.error(err?.message || "Impossible de charger les accès.");
       } finally {
         if (mounted) setLoading(false);
       }
@@ -128,7 +128,7 @@ const AccessControlPage: React.FC = () => {
       ...agent,
       id: agent.agentKey || agent.id,
       name: agent.agentKey || "Agent",
-      description: "Agent catalogue integre",
+      description: "Agent catalogue intégré",
     })) as AgentConfig[];
 
     const dynamicAgents = agents.map((agent) => ({
@@ -203,7 +203,7 @@ const AccessControlPage: React.FC = () => {
       };
       const data = await updateUserPlatformAccess(selectedUserId, payload);
       setAccess(data);
-      toast.success("Acces enregistres.");
+      toast.success("Accès enregistrés.");
     } catch (err: any) {
       toast.error(err?.message || "Enregistrement impossible.");
     } finally {
@@ -220,9 +220,9 @@ const AccessControlPage: React.FC = () => {
               <ShieldCheck size={16} />
               Superadmin / Admin
             </div>
-            <h1 className="text-3xl font-bold">Controle des acces plateforme</h1>
+            <h1 className="text-3xl font-bold">Contrôle des accès plateforme</h1>
             <p className="mt-2 max-w-3xl text-sm text-[var(--app-text-secondary)]">
-              Les modules essentiels restent disponibles pour tout le monde. Vous accordez ici les modules sensibles et, si besoin, une selection precise d'agents du catalogue.
+              Les modules essentiels restent disponibles pour tout le monde. Vous accordez ici les modules sensibles et, si besoin, une sélection précise d'agents du catalogue.
             </p>
           </div>
           <button
@@ -232,7 +232,7 @@ const AccessControlPage: React.FC = () => {
             style={{ background: "var(--brand-primary)" }}
           >
             <Check size={18} />
-            {saving ? "Enregistrement..." : "Enregistrer les acces"}
+            {saving ? "Enregistrement..." : "Enregistrer les accès"}
           </button>
         </div>
 
@@ -273,9 +273,9 @@ const AccessControlPage: React.FC = () => {
           <main className="space-y-6">
             <section className="rounded-2xl border border-[var(--app-border)] bg-white/80 p-5 shadow-sm">
               <div className="mb-4">
-                <h2 className="text-xl font-bold">{selectedUser ? formatUserName(selectedUser) : "Selectionnez un utilisateur"}</h2>
+                <h2 className="text-xl font-bold">{selectedUser ? formatUserName(selectedUser) : "Sélectionnez un utilisateur"}</h2>
                 <p className="text-sm text-[var(--app-text-secondary)]">
-                  {selectedUser ? `${formatClientName(selectedUser)} - ` : ""}Acces par defaut : {DEFAULT_FEATURES.join(", ")}.
+                  {selectedUser ? `${formatClientName(selectedUser)} - ` : ""}Accès par défaut : {DEFAULT_FEATURES.join(", ")}.
                 </p>
               </div>
               <div className="grid gap-3 md:grid-cols-2">
@@ -316,10 +316,10 @@ const AccessControlPage: React.FC = () => {
                 <div>
                   <h2 className="flex items-center gap-2 text-xl font-bold">
                     <Sparkles size={20} />
-                    Selection d'agents catalogue
+                    Sélection d'agents catalogue
                   </h2>
                   <p className="text-sm text-[var(--app-text-secondary)]">
-                    Si le catalogue complet est active, tous les agents sont disponibles. Sinon, choisissez les agents visibles pour cet utilisateur.
+                    Si le catalogue complet est activé, tous les agents sont disponibles. Sinon, choisissez les agents visibles pour cet utilisateur.
                   </p>
                 </div>
                 <div className="relative w-full md:w-80">
@@ -336,7 +336,7 @@ const AccessControlPage: React.FC = () => {
               <div className="mb-4 flex items-center justify-between rounded-xl border border-[var(--app-border)] bg-[var(--app-hover)] px-4 py-3">
                 <div>
                   <div className="font-semibold">Catalogue complet</div>
-                  <div className="text-xs text-[var(--app-text-secondary)]">Donne acces a tous les agents actuels et futurs.</div>
+                  <div className="text-xs text-[var(--app-text-secondary)]">Donne accès à tous les agents actuels et futurs.</div>
                 </div>
                 <button
                   type="button"
@@ -346,7 +346,7 @@ const AccessControlPage: React.FC = () => {
                   }`}
                   style={fullCatalogue ? { background: "var(--brand-primary)" } : undefined}
                 >
-                  {fullCatalogue ? "Active" : "Activer"}
+                  {fullCatalogue ? "Activé" : "Activer"}
                 </button>
               </div>
 
