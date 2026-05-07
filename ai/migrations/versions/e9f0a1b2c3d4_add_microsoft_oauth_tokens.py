@@ -1,6 +1,6 @@
 """Add Microsoft OAuth token columns to user_profiles
 
-Revision ID: c8d9e0f1a2b3
+Revision ID: e9f0a1b2c3d4
 Revises: b7c8d9e0f1a2
 Create Date: 2026-03-22 15:00:00.000000
 
@@ -11,7 +11,7 @@ from alembic import op
 import sqlalchemy as sa
 from sqlalchemy import inspect
 
-revision: str = 'c8d9e0f1a2b3'
+revision: str = 'e9f0a1b2c3d4'
 down_revision: Union[str, Sequence[str], None] = 'b7c8d9e0f1a2'
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None

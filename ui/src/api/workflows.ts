@@ -1,4 +1,4 @@
-import apiClient from "./client";
+import apiClient from "./client/apiClient";
 
 /**
  * Types pour les Workflows (Frontend D, v0.1)
