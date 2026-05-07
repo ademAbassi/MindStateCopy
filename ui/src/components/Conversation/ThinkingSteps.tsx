@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Loader2, Check, Search, Code, Globe, Mail, FileText, MessageSquare, Settings, User } from 'lucide-react';
+import { Loader2, Check, Search, Code, Globe, Mail, FileText, MessageSquare, Settings, User, Sparkles } from 'lucide-react';
 import { ActivityStep } from '../../api/agents';
 
 interface ThinkingStepsProps {
@@ -35,9 +35,49 @@ const ThinkingSteps: React.FC<ThinkingStepsProps> = ({ steps, isVisible }) => {
         return icons[name] || <Settings size={14} className="text-gray-400" />;
     };
 
+    const runningStep = steps.find((step) => step.status === 'running');
+    const doneCount = steps.filter((step) => step.status === 'done').length;
+    const progress = Math.max(18, Math.round((doneCount / Math.max(steps.length, 1)) * 100));
+    const sourceLabel = (url: string, title?: string) => {
+        if (title) return title;
+        try {
+            return new URL(url).hostname;
+        } catch {
+            return url;
+        }
+    };
+
     return (
-        <div className="thinking-steps-container my-2" style={{ maxWidth: '100%' }}>
-            <div className="flex flex-col gap-2">
+        <motion.div
+            className="thinking-steps-container my-2"
+            initial={{ opacity: 0, y: 14, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ type: "spring", stiffness: 360, damping: 28 }}
+        >
+            <div className="thinking-steps-header">
+                <div className="thinking-steps-orb">
+                    <Sparkles size={15} />
+                </div>
+                <div className="thinking-steps-copy">
+                    <span className="thinking-steps-title">
+                        {runningStep ? "L'assistant travaille" : "Travail terminé"}
+                    </span>
+                    <span className="thinking-steps-subtitle">
+                        {runningStep?.detail || runningStep?.label || "Analyse, recherche et synthèse en cours"}
+                    </span>
+                </div>
+                <span className="thinking-steps-count">{doneCount}/{steps.length}</span>
+            </div>
+
+            <div className="thinking-steps-progress" aria-hidden="true">
+                <motion.span
+                    initial={{ width: "12%" }}
+                    animate={{ width: `${progress}%` }}
+                    transition={{ type: "spring", stiffness: 180, damping: 24 }}
+                />
+            </div>
+
+            <div className="thinking-steps-list">
                 <AnimatePresence mode="popLayout">
                     {steps.map((step, index) => (
                         <motion.div
@@ -51,46 +91,53 @@ const ThinkingSteps: React.FC<ThinkingStepsProps> = ({ steps, isVisible }) => {
                                 damping: 30,
                                 delay: index * 0.05 
                             }}
-                            className={`flex items-center gap-2.5 p-2 px-3 rounded-2xl border transition-all duration-300 ${
-                                step.status === 'running' 
-                                    ? 'bg-orange-50/40 border-orange-100/50 shadow-sm' 
-                                    : 'bg-gray-50/50 border-gray-100 shadow-none'
-                            }`}
-                            style={{ width: 'fit-content', maxWidth: '100%' }}
+                            className={`thinking-step-card ${step.status}`}
                         >
-                            <div className={`flex items-center justify-center w-6 h-6 rounded-full flex-shrink-0 ${
-                                step.status === 'running' ? 'bg-orange-100' : 'bg-white border border-gray-100'
-                            }`}>
+                            <div className="thinking-step-icon">
                                 {getIcon(step.name, step.status)}
                             </div>
                             
-                            <div className="flex flex-col min-w-0 overflow-hidden">
-                                <div className="flex items-center gap-2">
-                                    <span className={`text-[13px] font-medium truncate ${
-                                        step.status === 'running' ? 'text-orange-700' : 'text-gray-600'
-                                    }`}>
+                            <div className="thinking-step-body">
+                                <div className="thinking-step-line">
+                                    <span className="thinking-step-label">
                                         {step.label}
                                     </span>
                                     {step.status === 'done' && (
                                         <motion.div
                                             initial={{ scale: 0 }}
                                             animate={{ scale: 1 }}
-                                            className="flex items-center justify-center w-3.5 h-3.5 rounded-full bg-green-100 flex-shrink-0"
+                                            className="thinking-step-check"
                                         >
-                                            <Check size={10} className="text-green-600" />
+                                            <Check size={10} />
                                         </motion.div>
                                     )}
                                 </div>
                                 
                                 {step.detail && (
-                                    <span className="text-[11px] text-gray-400 truncate">
+                                    <span className="thinking-step-detail">
                                         {step.detail}
                                     </span>
+                                )}
+
+                                {step.sources && step.sources.length > 0 && (
+                                    <div className="thinking-step-sources">
+                                        {step.sources.slice(0, 3).map((source, sourceIndex) => (
+                                            <a
+                                                key={`${step.id}-source-${sourceIndex}`}
+                                                href={source.url}
+                                                target="_blank"
+                                                rel="noreferrer"
+                                                className="thinking-step-source"
+                                            >
+                                                {sourceLabel(source.url, source.title)}
+                                            </a>
+                                        ))}
+                                    </div>
                                 )}
                             </div>
 
                             {step.duration_ms != null && step.status === 'done' && (
-                                <span className="text-[9px] font-bold text-gray-400 bg-white border border-gray-100 px-1.5 py-0.5 rounded-full flex-shrink-0">
+                                <span className="thinking-step-duration">
                                     {(step.duration_ms / 1000).toFixed(1)}s
                                 </span>
                             )}
@@ -98,7 +145,7 @@ const ThinkingSteps: React.FC<ThinkingStepsProps> = ({ steps, isVisible }) => {
                     ))}
                 </AnimatePresence>
             </div>
-        </div>
+        </motion.div>
     );
 };
 
