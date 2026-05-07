@@ -362,8 +362,10 @@ const Sidebar: React.FC = () => {
 
     // On mobile, when drawer is open, treat sidebar as expanded
     const effectiveCollapsed = isMobile ? !mobileDrawerOpen : isCollapsed;
-    const logoTransform = `translate(${branding.logo_offset_x ?? 0}px, ${branding.logo_offset_y ?? 0}px) scale(${(branding.logo_scale ?? 100) / 100})`;
-    const iconTransform = `translate(${branding.icon_offset_x ?? 0}px, ${branding.icon_offset_y ?? 0}px) scale(${(branding.icon_scale ?? 100) / 100})`;
+    const logoScale = (branding.logo_scale ?? 100) / 100;
+    const iconScale = (branding.icon_scale ?? 100) / 100;
+    const logoTransform = `translate(${branding.logo_offset_x ?? 0}px, ${branding.logo_offset_y ?? 0}px)`;
+    const iconTransform = `translate(${branding.icon_offset_x ?? 0}px, ${branding.icon_offset_y ?? 0}px)`;
 
     return (
         <>
@@ -398,7 +400,7 @@ const Sidebar: React.FC = () => {
                                 src={branding.icon_url || lastFavImage}
                                 alt={branding.display_name || "MindState AI"}
                                 className="client-icon-img"
-                                style={{ transform: iconTransform }}
+                                style={{ transform: iconTransform, width: `${40 * iconScale}px`, height: `${40 * iconScale}px` }}
                                 onError={(e) => {
                                     const img = e.currentTarget;
                                     if (img.src !== lastFavImage) img.src = lastFavImage;
@@ -416,7 +418,7 @@ const Sidebar: React.FC = () => {
                                     src={branding.logo_url}
                                     alt={branding.display_name || "Client logo"}
                                     className="client-logo-img"
-                                    style={{ transform: logoTransform }}
+                                    style={{ transform: logoTransform, height: `${46 * logoScale}px` }}
                                     onError={(e) => {
                                         // If branded logo fails, swap container back to MindState text
                                         e.currentTarget.style.display = "none";

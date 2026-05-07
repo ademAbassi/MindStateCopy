@@ -146,13 +146,14 @@
 }
 
 .client-logo-frame {
-    width: min(230px, 100%);
+    width: auto;
+    max-width: min(230px, calc(100% - 92px));
     height: 52px;
-    display: flex;
+    display: inline-flex;
     align-items: center;
     justify-content: flex-start;
     overflow: hidden;
-    flex: 1 1 auto;
+    flex: 0 1 auto;
     min-width: 0;
 }
 
@@ -175,8 +176,7 @@
     letter-spacing: 0.2px;
     line-height: 1.1;
     white-space: nowrap;
-    margin-left: auto;
-    padding-left: 8px;
+    margin-left: 0;
     flex-shrink: 0;
 }
 
