@@ -45,7 +45,7 @@ const BrandingContext = createContext<BrandingContextValue>({
 /** Resolve a backend-relative path to the absolute API URL when needed. */
 function absolutize(url: string | null | undefined): string | null {
     if (!url) return null;
-    if (/^https?:\/\//i.test(url)) return url;
+    if (/^(https?:|blob:|data:)/i.test(url)) return url;
     try {
         return buildApiUrl(url);
     } catch {
