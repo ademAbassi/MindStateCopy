@@ -1234,6 +1234,7 @@
     padding: 0;
     border: none;
     outline: none;
+    box-shadow: none;
     font-size: 15px;
     font-family: 'Inter', sans-serif;
     font-weight: 400;
@@ -1243,6 +1244,17 @@
     resize: none;
     min-height: 36px;
     max-height: 200px;
+}
+
+.message-input-new:focus,
+.message-input-new:focus-visible,
+.message-input-new:active,
+.message-input-new.chat-input-with-mirror:focus,
+.message-input-new.chat-input-with-mirror:focus-visible,
+.message-input-new.chat-input-mirror {
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
 }
 
 .message-input-new::placeholder {
