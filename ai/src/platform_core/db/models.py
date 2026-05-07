@@ -97,6 +97,19 @@ class UserModel(Base, TimestampMixin):
     )
 
 
+class PlatformFeatureAccess(Base, TimestampMixin):
+    __tablename__ = "platform_feature_access"
+    __table_args__ = (
+        UniqueConstraint("user_id", "feature_key", "resource_id", name="uq_platform_feature_access"),
+    )
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    user_id = Column(String, nullable=False, index=True)
+    feature_key = Column(String, nullable=False, index=True)
+    resource_id = Column(String, nullable=False, default="*", server_default="*")
+    granted_by_user_id = Column(String, nullable=True, index=True)
+
+
 class Client(Base, TimestampMixin):
     __tablename__ = "clients"
 

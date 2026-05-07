@@ -10,6 +10,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ThemeProvider } from "./hooks/ThemeContext";
 import { DesignModeProvider } from "./hooks/DesignModeContext";
 import { BrandingProvider } from "./contexts/BrandingContext";
+import { PlatformAccessProvider, usePlatformAccess } from "./contexts/PlatformAccessContext";
 import WorkspaceDashboard from "./components/Workspace/WorkspaceDashboard";
 import ConfigForm from "./components/Agent/ConfigForm";
 import WorkspacesInterface from "./components/Workspace/WorkspaceInterface";
@@ -17,6 +18,7 @@ import TranslatorInterface from "./components/Translate/TranslateInterface";
 import ConversationsInterface from "./components/Conversation/ConversationsInterface";
 import AgentsList from "./components/Agent/AgentsList";
 import AdminDashboard from "./components/Admin/AdminDashboard";
+import AccessControlPage from "./components/Admin/AccessControlPage";
 import RegistrationsDashboard from "./components/Admin/RegistrationsDashboard";
 import BrandingEditor from "./components/Admin/BrandingEditor";
 import AuditTrail from "./components/Admin/AuditTrail";
@@ -136,6 +138,15 @@ const PlanProtectedRoute: React.FC<{
   return allowed ? <>{children}</> : <Navigate to="/convers" replace />;
 };
 
+const FeatureProtectedRoute: React.FC<{
+  children: React.ReactNode;
+  feature: string;
+}> = ({ children, feature }) => {
+  const { hasFeature, loading } = usePlatformAccess();
+  if (loading) return null;
+  return hasFeature(feature) ? <>{children}</> : <Navigate to="/home" replace />;
+};
+
 // 🔁 Séparation des routes pour pouvoir utiliser useLocation
 const AnimatedRoutes: React.FC = () => {
   const location = useLocation();
@@ -198,9 +209,11 @@ const AnimatedRoutes: React.FC = () => {
                   path="/salle-des-marches"
                   element={
                       <ProtectedRoute allowedRoles={["admin", "super_admin", "user"]}>
+                      <FeatureProtectedRoute feature="salle_des_marches">
                       <PageTransition>
                           <SalleDesMarches />
                       </PageTransition>
+                      </FeatureProtectedRoute>
                       </ProtectedRoute>
                   }
               />
@@ -275,9 +288,11 @@ const AnimatedRoutes: React.FC = () => {
               path="/agents"
               element={
                 <PlanProtectedRoute allowedPlans={["pro", "enterprise"]}>
+                <FeatureProtectedRoute feature="catalogue">
                 <PageTransition>
                   <AgentsList />
                 </PageTransition>
+                </FeatureProtectedRoute>
                 </PlanProtectedRoute>
               }
             />
@@ -286,9 +301,11 @@ const AnimatedRoutes: React.FC = () => {
               path="/agents/my"
               element={
                 <PlanProtectedRoute allowedPlans={["pro", "enterprise"]}>
+                <FeatureProtectedRoute feature="catalogue">
                 <PageTransition>
                   <AgentsList onlyDynamic />
                 </PageTransition>
+                </FeatureProtectedRoute>
                 </PlanProtectedRoute>
               }
             />
@@ -296,7 +313,7 @@ const AnimatedRoutes: React.FC = () => {
             <Route
               path="/agent-teams"
               element={
-                <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
+                <ProtectedRoute allowedRoles={["admin", "super_admin", "user", "starter", "pro", "enterprise", "trial"]}>
                 <PageTransition>
                   <AgentTeamBuilder />
                 </PageTransition>
@@ -327,6 +344,17 @@ const AnimatedRoutes: React.FC = () => {
             />
 
             <Route
+              path="/admin/access"
+              element={
+                <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
+                  <PageTransition>
+                    <AccessControlPage />
+                  </PageTransition>
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
               path="/admin/branding"
               element={
                 <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
@@ -351,18 +379,22 @@ const AnimatedRoutes: React.FC = () => {
             <Route
               path="/automations"
               element={
+                <FeatureProtectedRoute feature="automations">
                 <PageTransition>
                   <AutomationsPage />
                 </PageTransition>
+                </FeatureProtectedRoute>
               }
             />
 
             <Route
               path="/workflows"
               element={
+                <FeatureProtectedRoute feature="automations">
                 <PageTransition>
                   <WorkflowsPage />
                 </PageTransition>
+                </FeatureProtectedRoute>
               }
             />
 
@@ -416,9 +448,11 @@ const AnimatedRoutes: React.FC = () => {
               path="/market-analysis"
               element={
                 <PlanProtectedRoute allowedPlans={["pro", "enterprise"]}>
+                <FeatureProtectedRoute feature="market_analysis">
                 <PageTransition>
                   <InsightAgentChat />
                 </PageTransition>
+                </FeatureProtectedRoute>
                 </PlanProtectedRoute>
               }
             />
@@ -623,11 +657,13 @@ function App() {
     <DesignModeProvider>
       <ThemeProvider>
         <BrandingProvider>
-          <Router>
-            <RequireDefaultWorkspace>
-              <AnimatedRoutes />
-            </RequireDefaultWorkspace>
-          </Router>
+          <PlatformAccessProvider>
+            <Router>
+              <RequireDefaultWorkspace>
+                <AnimatedRoutes />
+              </RequireDefaultWorkspace>
+            </Router>
+          </PlatformAccessProvider>
         </BrandingProvider>
       </ThemeProvider>
     </DesignModeProvider>

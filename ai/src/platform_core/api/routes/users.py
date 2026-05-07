@@ -8,9 +8,10 @@ from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 from typing import Optional
 from uuid import uuid4
+from pydantic import BaseModel, Field
 from ai.src.data.db import get_db
 from ai.src.platform_core.api.schema.users import AdminCreateUser, AdminUpdateUser
-from ai.src.platform_core.db.models import UserModel , Client , Workspace
+from ai.src.platform_core.db.models import UserModel , Client , Workspace, PlatformFeatureAccess
 from ai.src.platform_core.utils.logger import log
 from fastapi import UploadFile, File
 from fastapi.responses import StreamingResponse
@@ -28,6 +29,64 @@ USERS_IMAGES_PREFIX = "users_images"
 router = APIRouter(prefix="/users", tags=["Users"])
 
 _PUBLIC_AI_URL = os.getenv("PUBLIC_AI_URL", "").rstrip("/")
+
+DEFAULT_PLATFORM_FEATURES = {
+    "dashboard",
+    "conversations",
+    "agent_teams",
+    "translator",
+    "calendar",
+}
+
+CONTROLLED_PLATFORM_FEATURES = {
+    "catalogue",
+    "catalogue_agent",
+    "salle_des_marches",
+    "automations",
+    "market_analysis",
+}
+
+
+class PlatformAccessUpdate(BaseModel):
+    features: list[str] = Field(default_factory=list)
+    catalogue_agent_ids: list[str] = Field(default_factory=list, alias="catalogueAgentIds")
+
+    class Config:
+        populate_by_name = True
+
+
+def _serialize_platform_access(user_id: str, db: Session) -> dict:
+    rows = db.query(PlatformFeatureAccess).filter(PlatformFeatureAccess.user_id == user_id).all()
+    feature_set = set(DEFAULT_PLATFORM_FEATURES)
+    catalogue_agent_ids: list[str] = []
+
+    for row in rows:
+        if row.feature_key == "catalogue_agent":
+            catalogue_agent_ids.append(row.resource_id)
+        elif row.resource_id == "*":
+            feature_set.add(row.feature_key)
+
+    if catalogue_agent_ids:
+        feature_set.add("catalogue")
+
+    return {
+        "features": sorted(feature_set),
+        "catalogueAgentIds": sorted(set(catalogue_agent_ids)),
+        "defaults": sorted(DEFAULT_PLATFORM_FEATURES),
+    }
+
+
+def _require_access_admin(request: Request, db: Session) -> tuple[UserModel, set[str]]:
+    roles = set(request.state.user.get("realm_access", {}).get("roles", []) or [])
+    admin_id = request.state.user.get("user_id") or request.state.user.get("sub")
+    admin = db.get(UserModel, admin_id) if admin_id else None
+    if admin and admin.role:
+        roles.add(admin.role)
+    if not admin:
+        raise HTTPException(status_code=401, detail="Authentication required")
+    if "admin" not in roles and "super_admin" not in roles:
+        raise HTTPException(status_code=403, detail="Forbidden: admin required")
+    return admin, roles
 
 
 def build_profile_image_url(user_id: str) -> str:
@@ -618,6 +677,66 @@ def get_user_roles(user_id: str, request: Request, db: Session = Depends(get_db)
     token = get_keycloak_admin_token()
     current_roles = get_current_realm_roles(user_id, token)
     return {"roles": [r["name"] for r in current_roles]}
+
+
+@router.get("/me/platform-access")
+def get_my_platform_access(request: Request, db: Session = Depends(get_db)):
+    parsed = getattr(request.state, "user", None) or {}
+    user_id = parsed.get("user_id") or parsed.get("sub")
+    if not user_id:
+        raise HTTPException(status_code=401, detail="Authentication required")
+    return _serialize_platform_access(user_id, db)
+
+
+@router.get("/{user_id}/platform-access")
+def get_user_platform_access(user_id: str, request: Request, db: Session = Depends(get_db)):
+    _require_access_admin(request, db)
+    if not db.get(UserModel, user_id):
+        raise HTTPException(status_code=404, detail="User not found")
+    return _serialize_platform_access(user_id, db)
+
+
+@router.put("/{user_id}/platform-access")
+def update_user_platform_access(
+    user_id: str,
+    payload: PlatformAccessUpdate,
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    admin, roles = _require_access_admin(request, db)
+    target = db.get(UserModel, user_id)
+    if not target:
+        raise HTTPException(status_code=404, detail="User not found")
+    if "super_admin" not in roles and admin.client_id != target.client_id:
+        raise HTTPException(status_code=403, detail="Forbidden: user outside your client")
+
+    allowed_features = {f for f in payload.features if f in CONTROLLED_PLATFORM_FEATURES and f != "catalogue_agent"}
+    catalogue_agent_ids = {str(agent_id) for agent_id in payload.catalogue_agent_ids if str(agent_id).strip()}
+
+    db.query(PlatformFeatureAccess).filter(PlatformFeatureAccess.user_id == user_id).delete(synchronize_session=False)
+
+    for feature in sorted(allowed_features):
+        db.add(
+            PlatformFeatureAccess(
+                user_id=user_id,
+                feature_key=feature,
+                resource_id="*",
+                granted_by_user_id=admin.id,
+            )
+        )
+
+    for agent_id in sorted(catalogue_agent_ids):
+        db.add(
+            PlatformFeatureAccess(
+                user_id=user_id,
+                feature_key="catalogue_agent",
+                resource_id=agent_id,
+                granted_by_user_id=admin.id,
+            )
+        )
+
+    db.commit()
+    return _serialize_platform_access(user_id, db)
 
 @router.put("/{user_id}")
 def update_user(user_id: str, payload: AdminUpdateUser, request: Request, db: Session = Depends(get_db)):

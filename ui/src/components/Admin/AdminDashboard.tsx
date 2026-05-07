@@ -862,6 +862,13 @@ const AdminDashboard: React.FC = () => {
                 </div>
                 <div className="flex items-center gap-3">
                     <button
+                        onClick={() => navigate("/admin/access")}
+                        className="flex items-center gap-2 px-4 py-2.5 rounded-xl font-semibold border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 transition-all duration-200"
+                        title="Controle des acces plateforme"
+                    >
+                        Acces plateforme
+                    </button>
+                    <button
                         onClick={() => navigate("/admin/audit")}
                         className="flex items-center gap-2 px-4 py-2.5 rounded-xl font-semibold border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 transition-all duration-200"
                         title="Audit trail des actions agents"

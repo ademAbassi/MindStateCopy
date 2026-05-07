@@ -20,6 +20,7 @@ import { Bot, Building2, Rocket, X, Sparkles, BarChart3, PenLine, Compass, Code2
 import { STATIC_AGENTS_BASE } from "../../constants/staticAgents";
 import toast from "react-hot-toast";
 import { listWorkspaces } from "../../api/workspaces";
+import { usePlatformAccess } from "../../contexts/PlatformAccessContext";
 
 export interface Workspace {
     id: string;
@@ -73,6 +74,7 @@ const AgentsList: React.FC<AgentsListProps> = ({
     const navigate = useNavigate();
     const location = useLocation();
     const { userId, isAuthenticated, roles } = useKeycloakUser();
+    const { hasFullCatalogueAccess, canUseCatalogueAgent } = usePlatformAccess();
     const isAgentShareAdmin = roles.includes("super_admin") || roles.includes("admin");
     const [shareAgent, setShareAgent] = useState<AgentConfig | null>(null);
     const [shareTargets, setShareTargets] = useState<AgentShareTarget[]>([]);
@@ -1452,7 +1454,7 @@ const AgentsList: React.FC<AgentsListProps> = ({
     );
 
     const getFilteredStaticAgents = () => {
-        let filtered = staticAgents;
+        let filtered = staticAgents.filter(agent => canUseCatalogueAgent(agent.agentKey || agent.id));
 
         if (selectedCategory !== "Tout") {
             const categoryAgents = agentCategories[selectedCategory] || [];
@@ -1474,7 +1476,9 @@ const AgentsList: React.FC<AgentsListProps> = ({
     };
 
     const getFilteredDynamicAgents = () => {
-        let filtered = dynamicAgents;
+        let filtered = dynamicAgents.filter(agent =>
+            Boolean(agent.isShared || agent.is_shared) || canUseCatalogueAgent(agent.id || agent.agentKey)
+        );
 
         if (searchQuery.trim() !== "") {
             const query = searchQuery.toLowerCase();
@@ -1911,7 +1915,7 @@ const AgentsList: React.FC<AgentsListProps> = ({
 
             {!onlyDynamic && (
                 <div className="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {selectedCategory === "Tout" && (
+                    {selectedCategory === "Tout" && hasFullCatalogueAccess() && (
                         <div
                             className="w-full h-56 relative bg-[#F8F0FF] rounded-xl outline outline-2 outline-offset-[-1px] outline-[#E0C0FF] overflow-hidden cursor-pointer shadow-lg hover:shadow-xl transition-all duration-300 flex flex-col"
                             onClick={() => setIsCreateModalOpen(true)}

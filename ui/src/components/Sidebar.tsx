@@ -12,6 +12,7 @@ import {User} from "../types";
 import {useThemeContext} from "../hooks/ThemeContext";
 import {useDesignModeContext} from "../hooks/DesignModeContext";
 import {useBranding} from "../contexts/BrandingContext";
+import {usePlatformAccess} from "../contexts/PlatformAccessContext";
 import ConversationPanel from "./Sidebar/ConversationPanel";
 import {useConversationSidebar} from "../contexts/ConversationSidebarContext";
 
@@ -30,6 +31,7 @@ const Sidebar: React.FC = () => {
     const { theme, toggleTheme } = useThemeContext();
     const { designMode, toggleDesignMode } = useDesignModeContext();
     const { branding } = useBranding();
+    const { hasFeature, hasFullCatalogueAccess } = usePlatformAccess();
 
     const { isConversationRoute } = useConversationSidebar();
 
@@ -666,7 +668,7 @@ const Sidebar: React.FC = () => {
                     {/* Bouton Créer un agent — admin/legacy only.
                         Routes to /agents?create=1 so AgentsList auto-opens
                         the polished creation modal (templates + live preview). */}
-                    {showInternalFeatures && (
+                    {hasFullCatalogueAccess() && (
                         <button onClick={() => navigate("/agents?create=1")} className="create-agent-btn">
                             <Plus size={20}/>
                             <span className="create-text">{translatedText.createAgent}</span>
@@ -730,7 +732,7 @@ const Sidebar: React.FC = () => {
                         </Link>
 
                         {/* Salle des Marchés — internal trading-floor cockpit (Amen Bank) */}
-                        <Link to="/salle-des-marches" className={`sidebar-link ${isActive("/salle-des-marches") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.salleMarches)} onMouseLeave={handleTooltipLeave}>
+                        {hasFeature("salle_des_marches") && <Link to="/salle-des-marches" className={`sidebar-link ${isActive("/salle-des-marches") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.salleMarches)} onMouseLeave={handleTooltipLeave}>
                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" className="nav-icon">
                                 <path d="M3 3v17a1 1 0 0 0 1 1h17" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/>
                                 <path d="M7 14l3-3 3 3 5-6" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/>
@@ -738,10 +740,10 @@ const Sidebar: React.FC = () => {
                             </svg>
                             <span>{translatedText.salleMarches}</span>
                             {!effectiveCollapsed && <span style={{ marginLeft: 'auto', fontSize: 10, fontWeight: 700, background: 'linear-gradient(135deg, var(--brand-primary, #C43A92), var(--brand-accent, #EF4D7A))', color: 'white', padding: '2px 8px', borderRadius: 12, letterSpacing: 0.5, textTransform: 'uppercase' as const }}>New</span>}
-                        </Link>
+                        </Link>}
 
                         {/* Market Analysis / Veille Stratégique — pro+ only */}
-                        {isPro && <Link to="/market-analysis"
+                        {isPro && hasFeature("market_analysis") && <Link to="/market-analysis"
                                         className={`sidebar-link ${isActive("/market-analysis") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.marketAnalysis)} onMouseLeave={handleTooltipLeave}>
                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
                                  fill="none" className="nav-icon">
@@ -782,7 +784,7 @@ const Sidebar: React.FC = () => {
                         </Link>}
 
                         {/* Catalogue Agents — visible pour tous les plans Pro+ */}
-                        {isPro && <Link to="/agents" className={`sidebar-link ${isActive("/agents") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.agents)} onMouseLeave={handleTooltipLeave}>
+                        {isPro && hasFeature("catalogue") && <Link to="/agents" className={`sidebar-link ${isActive("/agents") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.agents)} onMouseLeave={handleTooltipLeave}>
                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
                                  fill="none" className="nav-icon">
                                 <g clipPath="url(#clip0_82_1747)">
@@ -820,7 +822,7 @@ const Sidebar: React.FC = () => {
                             <span>{translatedText.agents}</span>
                         </Link>}
 
-                        {showInternalFeatures && <Link to="/agent-teams" className={`sidebar-link ${isActive("/agent-teams") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.agentTeams)} onMouseLeave={handleTooltipLeave}>
+                        <Link to="/agent-teams" className={`sidebar-link ${isActive("/agent-teams") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.agentTeams)} onMouseLeave={handleTooltipLeave}>
                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
                                  fill="none" className="nav-icon" stroke="currentColor" strokeWidth="1.5"
                                  strokeLinecap="round" strokeLinejoin="round">
@@ -832,10 +834,10 @@ const Sidebar: React.FC = () => {
                                 <line x1="5" y1="19" x2="19" y2="19" />
                             </svg>
                             <span>{translatedText.agentTeams}</span>
-                        </Link>}
+                        </Link>
 
                         {/* Automations — accessible to every authenticated user */}
-                        <Link to="/automations" className={`sidebar-link ${isActive("/automations") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, "Automatisations")} onMouseLeave={handleTooltipLeave}>
+                        {hasFeature("automations") && <Link to="/automations" className={`sidebar-link ${isActive("/automations") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, "Automatisations")} onMouseLeave={handleTooltipLeave}>
                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
                                  fill="none" className="nav-icon" stroke="currentColor" strokeWidth="1.5"
                                  strokeLinecap="round" strokeLinejoin="round">
@@ -843,7 +845,7 @@ const Sidebar: React.FC = () => {
                                 <polyline points="12 7 12 12 15 14" />
                             </svg>
                             <span>Automatisations</span>
-                        </Link>
+                        </Link>}
 
                         <Link to="/translate" className={`sidebar-link ${isActive("/translate") ? "active" : ""}`} onClick={handleMobileNavClick} onMouseEnter={(e) => handleTooltipEnter(e, translatedText.translator)} onMouseLeave={handleTooltipLeave}>
                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"

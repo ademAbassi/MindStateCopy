@@ -159,3 +159,24 @@ export async function uploadUserImage(userId: string, file: File) {
     throw new Error(message);
   }
 }
+
+export interface PlatformAccess {
+  features: string[];
+  catalogueAgentIds: string[];
+  defaults?: string[];
+}
+
+export async function getMyPlatformAccess(): Promise<PlatformAccess> {
+  const res = await apiClient.get("/users/me/platform-access");
+  return res.data;
+}
+
+export async function getUserPlatformAccess(userId: string): Promise<PlatformAccess> {
+  const res = await apiClient.get(`/users/${userId}/platform-access`);
+  return res.data;
+}
+
+export async function updateUserPlatformAccess(userId: string, payload: PlatformAccess): Promise<PlatformAccess> {
+  const res = await apiClient.put(`/users/${userId}/platform-access`, payload);
+  return res.data;
+}

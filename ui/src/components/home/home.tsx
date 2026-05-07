@@ -23,6 +23,8 @@ import outlookIcon from "/icons/outlook.png";
 import sharepointIcon from "/icons/sharepoint.png";
 import { FileIcon } from "@untitledui/file-icons";
 import { Rocket, Mail, NotebookPen, GitPullRequest, BarChart3, X, Sparkles, PenLine, Compass, Code2, Lightbulb, Check, Loader2, Eye } from "lucide-react";
+import { useBranding } from "../../contexts/BrandingContext";
+import { usePlatformAccess } from "../../contexts/PlatformAccessContext";
 
 // ─── Quick action icon map ───────────────────────────────────────────────────
 const quickActionIcons: Record<string, { Icon: React.ComponentType<{ size?: number; strokeWidth?: number }>; color: string; bg: string }> = {
@@ -2875,6 +2877,8 @@ interface Conversation { id: string; title: string; created_at: string; updated_
 const Dashboard: React.FC = () => {
   const navigate = useNavigate();
   const { userId, isAuthenticated } = useKeycloakUser();
+  const { branding } = useBranding();
+  const { hasFeature } = usePlatformAccess();
 
   // Language
   const [currentLanguage, setCurrentLanguage] = useState(() => localStorage.getItem("selectedLanguage") || "Français");
@@ -2898,6 +2902,7 @@ const Dashboard: React.FC = () => {
     () => getHomeTimeGreeting(currentLanguage, firstName),
     [currentLanguage, firstName]
   );
+  const dashboardBrandLogo = branding.icon_url || branding.logo_url;
 
   // Default workspace
   const [defaultWorkspace, setDefaultWorkspace] = useState<Workspace | null>(null);
@@ -3190,11 +3195,33 @@ const Dashboard: React.FC = () => {
           <div style={{
             position: "absolute", width: 60, height: 60, left: "50%", top: "50%",
             transform: "translate(-50%, -50%)",
-            background: "linear-gradient(179.25deg, #F68B46 4.43%, #EE5A87 49.14%, #C24F9D 99.55%)",
+            background: "linear-gradient(179.25deg, var(--brand-gradient-start, #F68B46), var(--brand-primary, #C43A92), var(--brand-accent, #EF4D7A))",
             filter: "blur(20px)", borderRadius: "50%", zIndex: 0, opacity: 0.55, pointerEvents: "none",
           }} />
-          {/* Mindstate icon */}
+          {/* Client brand icon */}
           <div style={{ position: "relative", zIndex: 1 }}>
+            {dashboardBrandLogo ? (
+              <div
+                style={{
+                  minWidth: 72,
+                  height: 72,
+                  padding: 10,
+                  borderRadius: 24,
+                  background: "color-mix(in srgb, var(--brand-surface, #fff0f7) 72%, white)",
+                  border: "1px solid var(--app-border, #e8e8e8)",
+                  boxShadow: "0 18px 44px color-mix(in srgb, var(--brand-primary, #C43A92) 20%, transparent)",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <img
+                  src={dashboardBrandLogo}
+                  alt="Client"
+                  style={{ maxWidth: 140, maxHeight: 52, width: "auto", height: "auto", objectFit: "contain" }}
+                />
+              </div>
+            ) : (
             <svg width="40" height="40" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
                                                         <g filter="url(#filter0_i_995_15198)">
                                                             <rect width="64" height="64" rx="32" fill="url(#paint0_linear_995_15198)" />
@@ -3218,6 +3245,7 @@ const Dashboard: React.FC = () => {
                                                             </linearGradient>
                                                         </defs>
                                                     </svg>
+            )}
           </div>
         </div>
         <h1 className="home-hero-title" style={{ fontSize: 28, fontWeight: 700, color: "var(--app-text, #262626)", margin: "0 0 8px" }}>
@@ -3861,6 +3889,7 @@ const Dashboard: React.FC = () => {
           </div>
 
           {/* Market Agent */}
+          {hasFeature("market_analysis") && (
           <div
             onClick={() => navigate("/market-analysis")}
             className="agent-card2 home-agent-card"
@@ -3899,6 +3928,7 @@ const Dashboard: React.FC = () => {
             </div>
             <span style={{ alignSelf: "flex-start", padding: "6px 14px", background: "var(--app-hover, #F5F5F5)", border: "1px solid var(--app-border, #E8E8E8)", borderRadius: 10, fontSize: 12, fontWeight: 600, color: "var(--app-text-secondary, #595959)" }}>{t.marketAgentLabel}</span>
           </div>
+          )}
         </div>
       </div>
 
