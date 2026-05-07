@@ -64,6 +64,8 @@ const AccessControlPage: React.FC = () => {
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [expandedClientName, setExpandedClientName] = useState<string | null>(null);
+  const [bulkSavingClientName, setBulkSavingClientName] = useState<string | null>(null);
 
   useEffect(() => {
     let mounted = true;
@@ -122,6 +124,10 @@ const AccessControlPage: React.FC = () => {
   const featureSet = useMemo(() => new Set(access.features || []), [access.features]);
   const agentSet = useMemo(() => new Set((access.catalogueAgentIds || []).map(String)), [access.catalogueAgentIds]);
   const fullCatalogue = featureSet.has("catalogue") && agentSet.size === 0;
+  const expandedClientUsers = useMemo(() => {
+    if (!expandedClientName) return [];
+    return users.filter((user) => formatClientName(user) === expandedClientName && user.id);
+  }, [expandedClientName, users]);
 
   const catalogueAgents = useMemo(() => {
     const staticAgents = STATIC_AGENTS_BASE.map((agent) => ({
@@ -198,7 +204,9 @@ const AccessControlPage: React.FC = () => {
     setSaving(true);
     try {
       const payload = {
-        features: (access.features || []).filter((feature) => feature !== "catalogue_agent"),
+        features: (access.features || []).filter((feature) =>
+          feature !== "catalogue_agent" && ((access.catalogueAgentIds || []).length === 0 || feature !== "catalogue")
+        ),
         catalogueAgentIds: access.catalogueAgentIds || [],
       };
       const data = await updateUserPlatformAccess(selectedUserId, payload);
@@ -208,6 +216,43 @@ const AccessControlPage: React.FC = () => {
       toast.error(err?.message || "Enregistrement impossible.");
     } finally {
       setSaving(false);
+    }
+  };
+
+  const applyCatalogueToClient = async (clientName: string, enabled: boolean) => {
+    const clientUsers = users.filter((user) => formatClientName(user) === clientName && user.id);
+    if (clientUsers.length === 0) return;
+
+    setBulkSavingClientName(clientName);
+    try {
+      await Promise.all(
+        clientUsers.map(async (user) => {
+          const current = await getUserPlatformAccess(user.id || "");
+          const features = new Set((current.features || []).filter((feature) => feature !== "catalogue_agent"));
+          if (enabled) features.add("catalogue");
+          else features.delete("catalogue");
+
+          await updateUserPlatformAccess(user.id || "", {
+            features: Array.from(features),
+            catalogueAgentIds: [],
+          });
+        })
+      );
+
+      if (selectedUser && formatClientName(selectedUser) === clientName) {
+        const data = await getUserPlatformAccess(selectedUser.id || "");
+        setAccess({
+          features: data.features || [],
+          catalogueAgentIds: data.catalogueAgentIds || [],
+          defaults: data.defaults,
+        });
+      }
+
+      toast.success(enabled ? "Catalogue activé pour ce client." : "Catalogue retiré pour ce client.");
+    } catch (err: any) {
+      toast.error(err?.message || "Impossible de modifier l'accès catalogue du client.");
+    } finally {
+      setBulkSavingClientName(null);
     }
   };
 
@@ -246,9 +291,33 @@ const AccessControlPage: React.FC = () => {
               {loading && <p className="text-sm text-[var(--app-text-secondary)]">Chargement...</p>}
               {groupedUsers.map(([clientName, clientUsers]) => (
                 <div key={clientName}>
-                  <div className="mb-2 px-2 text-xs font-bold uppercase tracking-wide text-[var(--app-text-secondary)]">
+                  <button
+                    type="button"
+                    onClick={() => setExpandedClientName((current) => current === clientName ? null : clientName)}
+                    className="mb-2 w-full px-2 text-left text-xs font-bold uppercase tracking-wide text-[var(--app-text-secondary)]"
+                  >
                     {clientName}
-                  </div>
+                  </button>
+                  {expandedClientName === clientName && (
+                    <div className="mb-3 grid grid-cols-2 gap-2 px-1">
+                      <button
+                        type="button"
+                        disabled={bulkSavingClientName === clientName}
+                        onClick={() => applyCatalogueToClient(clientName, true)}
+                        className="rounded-lg border border-[var(--brand-primary)] bg-[var(--brand-primary)] px-3 py-2 text-xs font-semibold text-white disabled:opacity-60"
+                      >
+                        Activer catalogue
+                      </button>
+                      <button
+                        type="button"
+                        disabled={bulkSavingClientName === clientName}
+                        onClick={() => applyCatalogueToClient(clientName, false)}
+                        className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 disabled:opacity-60"
+                      >
+                        Retirer catalogue
+                      </button>
+                    </div>
+                  )}
                   <div className="space-y-2">
                     {clientUsers.map((user) => (
                       <button
@@ -277,6 +346,11 @@ const AccessControlPage: React.FC = () => {
                 <p className="text-sm text-[var(--app-text-secondary)]">
                   {selectedUser ? `${formatClientName(selectedUser)} - ` : ""}Accès par défaut : {DEFAULT_FEATURES.join(", ")}.
                 </p>
+                {expandedClientUsers.length > 0 && (
+                  <p className="mt-2 text-xs font-semibold text-[var(--brand-primary)]">
+                    Actions client ouvertes pour {expandedClientName} : {expandedClientUsers.length} utilisateur{expandedClientUsers.length > 1 ? "s" : ""}.
+                  </p>
+                )}
               </div>
               <div className="grid gap-3 md:grid-cols-2">
                 {CONTROLLED_FEATURES.map((feature) => {

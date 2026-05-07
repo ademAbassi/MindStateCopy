@@ -722,6 +722,8 @@ def update_user_platform_access(
 
     allowed_features = {f for f in payload.features if f in CONTROLLED_PLATFORM_FEATURES and f != "catalogue_agent"}
     catalogue_agent_ids = {str(agent_id) for agent_id in payload.catalogue_agent_ids if str(agent_id).strip()}
+    if catalogue_agent_ids:
+        allowed_features.discard("catalogue")
 
     db.query(PlatformFeatureAccess).filter(PlatformFeatureAccess.user_id == user_id).delete(synchronize_session=False)
 

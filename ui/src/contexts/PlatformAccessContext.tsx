@@ -26,7 +26,7 @@ export const PlatformAccessProvider: React.FC<{ children: React.ReactNode }> = (
     const { isAuthenticated, roles } = useKeycloakUser();
     const [access, setAccess] = useState<PlatformAccess>({ features: DEFAULT_FEATURES, catalogueAgentIds: [] });
     const [loading, setLoading] = useState(false);
-    const isAdmin = roles.includes("admin") || roles.includes("super_admin");
+    const isSuperAdmin = roles.includes("super_admin");
 
     const refresh = useCallback(async () => {
         if (!isAuthenticated) return;
@@ -57,12 +57,12 @@ export const PlatformAccessProvider: React.FC<{ children: React.ReactNode }> = (
             access,
             loading,
             refresh,
-            hasFeature: (feature: string) => isAdmin || DEFAULT_FEATURES.includes(feature) || featureSet.has(feature),
-            hasFullCatalogueAccess: () => isAdmin || hasFullCatalogue,
+            hasFeature: (feature: string) => isSuperAdmin || DEFAULT_FEATURES.includes(feature) || featureSet.has(feature),
+            hasFullCatalogueAccess: () => isSuperAdmin || hasFullCatalogue,
             canUseCatalogueAgent: (agentIdOrKey?: string | number | null) =>
-                isAdmin || hasFullCatalogue || (!!agentIdOrKey && catalogueAgents.has(String(agentIdOrKey))),
+                isSuperAdmin || hasFullCatalogue || (!!agentIdOrKey && catalogueAgents.has(String(agentIdOrKey))),
         };
-    }, [access, loading, refresh, isAdmin]);
+    }, [access, loading, refresh, isSuperAdmin]);
 
     return <PlatformAccessContext.Provider value={value}>{children}</PlatformAccessContext.Provider>;
 };
