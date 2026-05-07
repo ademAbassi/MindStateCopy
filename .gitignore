@@ -5,6 +5,8 @@ __pycache__/
 
 # C extensions
 *.so
+*.jar
+!infra/prod/vultr/keycloak/providers/README.md
 
 # Distribution / packaging
 .Python

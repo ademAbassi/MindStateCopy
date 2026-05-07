@@ -1,0 +1,96 @@
+# MFA SMS OTP Keycloak
+
+Cette stack de production garde Keycloak comme fournisseur d'identité et ajoute
+un second facteur SMS OTP via un provider d'authentification Keycloak.
+
+## Compatibilité
+
+La stack Vultr utilise actuellement :
+
+```bash
+docker compose exec keycloak /opt/keycloak/bin/kc.sh --version
+```
+
+Famille attendue : Keycloak `26.0.x`.
+
+Utilisez une release compatible de `netzbegruenung/keycloak-mfa-plugins`,
+idéalement `v26.0.x`, pour le JAR SMS :
+
+```text
+netzbegruenung.keycloak-2fa-sms-authenticator.jar
+```
+
+N'installez pas automatiquement la dernière release du plugin si Keycloak reste
+pinné sur `quay.io/keycloak/keycloak:26.0`.
+
+## Installer le provider
+
+Depuis `infra/prod/vultr` sur le serveur :
+
+```bash
+mkdir -p keycloak/providers
+cp netzbegruenung.keycloak-2fa-sms-authenticator.jar keycloak/providers/
+docker compose up -d --force-recreate keycloak
+docker compose logs -f keycloak
+```
+
+Si Keycloak n'affiche pas l'authenticator après le redémarrage, lancez un build
+dans le container recréé puis redémarrez Keycloak :
+
+```bash
+docker compose exec keycloak /opt/keycloak/bin/kc.sh build
+docker compose restart keycloak
+```
+
+## Configuration Twilio
+
+Ne stockez jamais les secrets Twilio dans Git. Gardez-les dans le gestionnaire
+de secrets serveur ou dans l'environnement de déploiement.
+
+Dans la configuration de l'exécution Keycloak `SMS Authentication (2FA)`,
+Twilio se mappe généralement comme ceci :
+
+```text
+SMS API URL: https://api.twilio.com/2010-04-01/Accounts/<ACCOUNT_SID>/Messages.json
+URL encode data: enabled
+Basic Auth Username: <ACCOUNT_SID>
+API Secret: <TWILIO_AUTH_TOKEN>
+Message Attribute: Body
+Receiver Phone Number Attribute: To
+Sender Phone Number Attribute: From
+SenderId: <TWILIO_FROM_NUMBER>
+```
+
+Utilisez le vrai numéro émetteur Twilio comme `SenderId`, par exemple
+`+15551234567`.
+
+## Flow d'authentification
+
+Dans l'administration Keycloak :
+
+1. Allez dans `Authentication -> Required actions`.
+2. Activez `Phone Validation`.
+3. Activez `Update Mobile Number`.
+4. Allez dans `Authentication -> Flows`.
+5. Copiez le flow `Browser` actuel. Ne modifiez pas directement le flow natif.
+6. Dans le flow copié, ajoutez `SMS Authentication (2FA)` à côté de l'étape OTP existante.
+7. Mettez-le en `Alternative` si TOTP reste le facteur principal avec SMS en fallback.
+8. Nommez la première exécution SMS `sms-2fa`.
+9. Configurez les champs HTTP Twilio sur cette exécution.
+10. Allez dans `Authentication -> Bindings`.
+11. Définissez `Browser Flow` sur le flow copié.
+
+Les utilisateurs pourront ensuite configurer leur numéro depuis la console de
+compte.
+
+## Attribut téléphone
+
+Le plugin gère la validation du téléphone via ses required actions. Si vous
+initialisez des utilisateurs manuellement, gardez les numéros au format E.164 :
+
+```text
++33612345678
+```
+
+Si un import ou une migration custom écrit directement les attributs utilisateur,
+vérifiez le nom exact attendu par la version du plugin installée.

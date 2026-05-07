@@ -107,6 +107,7 @@ services:
     volumes:
       - ../../dev/keycloak/realm-mindstate.json:/opt/keycloak/data/import/realm-mindstate.json:ro
       - ../../themes/mindstate:/opt/keycloak/themes/mindstate:ro
+      - ./keycloak/providers:/opt/keycloak/providers:ro
     depends_on:
       postgres:
         condition: service_healthy
