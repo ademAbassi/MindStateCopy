@@ -2,6 +2,16 @@
 import { apiClient } from "./client/apiClient";
 import { Client } from "../types";
 
+const extractApiError = (error: any, fallback: string) => {
+    const detail = error?.response?.data?.detail;
+    if (Array.isArray(detail)) {
+        return detail
+            .map((item) => item?.msg || item?.message || String(item))
+            .join(" ");
+    }
+    return detail || error?.message || fallback;
+};
+
 // This matches your style: create uses ClientConfig + PATCH uses Partial<ClientConfig>
 export interface ClientConfig {
     id?: string;
@@ -55,8 +65,12 @@ export const getClientById = async (
 export const createClient = async (
     data: ClientConfig
 ): Promise<Client> => {
-    const res = await apiClient.post("/clients", data);
-    return res.data;
+    try {
+        const res = await apiClient.post("/clients", data);
+        return res.data;
+    } catch (error: any) {
+        throw new Error(extractApiError(error, "Failed to create client"));
+    }
 };
 
 /* ========================
@@ -66,8 +80,12 @@ export const updateClient = async (
     clientId: string,
     updates: Partial<ClientConfig>
 ): Promise<Client> => {
-    const res = await apiClient.patch(`/clients/${clientId}`, updates);
-    return res.data;
+    try {
+        const res = await apiClient.patch(`/clients/${clientId}`, updates);
+        return res.data;
+    } catch (error: any) {
+        throw new Error(extractApiError(error, "Failed to update client"));
+    }
 };
 
 /* ========================

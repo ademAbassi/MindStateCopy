@@ -24,6 +24,15 @@ import { listWorkspaces } from "../api/workspaces";
 import { useNavigate } from "react-router-dom";
 
 const PAGE_SIZE = 7;
+const DEFAULT_CLIENT_COLOR = "#C43A92";
+const HEX_COLOR_RE = /^#(?:[0-9a-fA-F]{3}){1,2}$/;
+
+const normalizeClientColor = (value?: string | null) => {
+  if (!value) return DEFAULT_CLIENT_COLOR;
+  const trimmed = value.trim();
+  if (HEX_COLOR_RE.test(trimmed)) return trimmed;
+  return trimmed.match(/#(?:[0-9a-fA-F]{3}){1,2}/)?.[0] || DEFAULT_CLIENT_COLOR;
+};
 
 const ChatGPTLogo = ({ className = "h-4 w-4" }: { className?: string }) => (
   <svg
@@ -113,7 +122,7 @@ const ClientsInterface: React.FC = () => {
 
   const [form, setForm] = useState({
     name: "",
-    prompt: "var(--brand-primary, #C43A92)",
+    prompt: DEFAULT_CLIENT_COLOR,
     selected_workspace_id: "",
   });
 
@@ -381,7 +390,7 @@ const ClientsInterface: React.FC = () => {
   const openCreateModal = () => {
     setForm({
       name: "",
-      prompt: "var(--brand-primary, #C43A92)",
+      prompt: DEFAULT_CLIENT_COLOR,
       selected_workspace_id: "",
     });
     setEditing(false);
@@ -392,7 +401,7 @@ const ClientsInterface: React.FC = () => {
   const openEditModal = (client: ClientApiType) => {
     setForm({
       name: client.name,
-      prompt: client.prompt || "var(--brand-primary, #C43A92)",
+      prompt: normalizeClientColor(client.prompt),
       selected_workspace_id: client.selected_workspace_id || "",
     });
     setEditingId(client.id);
@@ -408,6 +417,11 @@ const ClientsInterface: React.FC = () => {
       alert("Veuillez entrer un nom de client.");
       return;
     }
+    const color = normalizeClientColor(form.prompt);
+    if (!HEX_COLOR_RE.test(color)) {
+      setError("Veuillez saisir une couleur HEX valide, par exemple #C43A92.");
+      return;
+    }
 
     setCreating(true);
     setError(null);
@@ -415,7 +429,7 @@ const ClientsInterface: React.FC = () => {
     try {
       const payload: ClientConfig = {
         name: form.name,
-        prompt: form.prompt,
+        prompt: color,
         selected_workspace_id: form.selected_workspace_id || undefined,
       };
 
@@ -423,7 +437,7 @@ const ClientsInterface: React.FC = () => {
       setClients((prev) => [newClient, ...prev]);
       setForm({
         name: "",
-        prompt: "var(--brand-primary, #C43A92)",
+        prompt: DEFAULT_CLIENT_COLOR,
         selected_workspace_id: "",
       });
       setShowModal(false);
@@ -440,9 +454,15 @@ const ClientsInterface: React.FC = () => {
     if (!editingId) return;
 
     try {
+      const color = normalizeClientColor(form.prompt);
+      if (!HEX_COLOR_RE.test(color)) {
+        setError("Veuillez saisir une couleur HEX valide, par exemple #C43A92.");
+        return;
+      }
+
       const payload: ClientConfig = {
         name: form.name,
-        prompt: form.prompt,
+        prompt: color,
         selected_workspace_id: form.selected_workspace_id || undefined,
       };
 
