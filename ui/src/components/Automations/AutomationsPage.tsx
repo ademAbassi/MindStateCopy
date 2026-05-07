@@ -44,6 +44,16 @@ import { getAgentsByUser } from "../../api/agents";
 import { useKeycloakUser } from "../../auth/KeycloakProvider";
 import type { AgentConfig } from "../../types";
 import CustomSelect from "./CustomSelect";
+import {
+    listWorkflows,
+    deleteWorkflow,
+    createWorkflow,
+    listWorkflowRuns,
+    type AutomationWorkflow,
+    type WorkflowRun,
+    type WorkflowDefinition,
+} from "../../api/workflows";
+import { WorkflowEditor } from "../Workflows/WorkflowEditor";
 
 type Tab = "schedules" | "webhooks" | "recipes" | "workflows";
 
@@ -84,13 +94,13 @@ const AutomationsPage: React.FC = () => {
                 <TabBtn active={tab === "schedules"} onClick={() => setTab("schedules")} icon={CalendarIcon} label="Planifications" />
                 <TabBtn active={tab === "webhooks"} onClick={() => setTab("webhooks")} icon={Webhook} label="Webhooks" />
                 <TabBtn active={tab === "recipes"} onClick={() => setTab("recipes")} icon={GitBranch} label="Règles" />
-                <TabBtn active={tab === "workflows"} onClick={() => setTab("workflows")} icon={Workflow} label="Workflows" badge="bientôt" />
+                <TabBtn active={tab === "workflows"} onClick={() => setTab("workflows")} icon={Workflow} label="Workflows" />
             </div>
 
             {tab === "schedules" && <SchedulesTab />}
             {tab === "webhooks" && <WebhooksTab />}
             {tab === "recipes" && <RecipesTab />}
-            {tab === "workflows" && <ComingSoonTab title="Workflows visuels" description="Builder visuel multi-étapes avec nœuds Agent, Condition, Délai, Webhook. Comme n8n / Make, mais avec vos agents IA en first-class." />}
+            {tab === "workflows" && <WorkflowsTab />}
         </div>
     );
 };
@@ -1434,3 +1444,311 @@ const badgeOff: React.CSSProperties = {
 };
 
 export default AutomationsPage;
+
+
+/**
+ * Workflows Tab — Visual automation builder with React Flow
+ * Nodes: Trigger, Agent, Condition, End
+ * Sequential execution v0.1 with shared context
+ */
+const WorkflowsTab: React.FC = () => {
+    const [workflows, setWorkflows] = useState<AutomationWorkflow[]>([]);
+    const [selectedWorkflow, setSelectedWorkflow] = useState<AutomationWorkflow | null>(null);
+    const [selectedWorkflowRuns, setSelectedWorkflowRuns] = useState<WorkflowRun[]>([]);
+    const [isCreating, setIsCreating] = useState(false);
+    const [newWorkflowName, setNewWorkflowName] = useState("");
+    const [loading, setLoading] = useState(true);
+    const [subTab, setSubTab] = useState<"list" | "editor" | "runs">("list");
+
+    // Load workflows on mount
+    useEffect(() => {
+        loadWorkflows();
+    }, []);
+
+    const loadWorkflows = async () => {
+        setLoading(true);
+        try {
+            const data = await listWorkflows();
+            setWorkflows(data);
+        } catch (err) {
+            toast.error("Erreur lors du chargement des workflows");
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleCreateWorkflow = async () => {
+        if (!newWorkflowName.trim()) {
+            toast.error("Veuillez entrer un nom");
+            return;
+        }
+        try {
+            const newWorkflow = await createWorkflow({
+                name: newWorkflowName,
+                description: "",
+                definition: { nodes: [], edges: [] },
+            });
+            setWorkflows([...workflows, newWorkflow]);
+            setSelectedWorkflow(newWorkflow);
+            setSubTab("editor");
+            setIsCreating(false);
+            setNewWorkflowName("");
+            toast.success("Workflow créé");
+        } catch (err: any) {
+            toast.error(err?.response?.data?.detail || "Erreur lors de la création");
+        }
+    };
+
+    const handleDeleteWorkflow = async (id: number) => {
+        if (!confirm("Êtes-vous sûr de vouloir supprimer ce workflow ?")) return;
+        try {
+            await deleteWorkflow(id);
+            setWorkflows(workflows.filter((w) => w.id !== id));
+            if (selectedWorkflow?.id === id) {
+                setSelectedWorkflow(null);
+                setSubTab("list");
+            }
+            toast.success("Workflow supprimé");
+        } catch (err: any) {
+            toast.error(err?.response?.data?.detail || "Erreur lors de la suppression");
+        }
+    };
+
+    const handleEditWorkflow = (workflow: AutomationWorkflow) => {
+        setSelectedWorkflow(workflow);
+        setSubTab("editor");
+    };
+
+    const handleViewRuns = async (workflow: AutomationWorkflow) => {
+        setSelectedWorkflow(workflow);
+        setSubTab("runs");
+        try {
+            const runs = await listWorkflowRuns(workflow.id, 25);
+            setSelectedWorkflowRuns(runs);
+        } catch (err) {
+            toast.error("Erreur lors du chargement des runs");
+        }
+    };
+
+    // List view
+    if (subTab === "list") {
+        return (
+            <div>
+                {/* Create dialog */}
+                {isCreating && (
+                    <div onClick={() => setIsCreating(false)} style={overlay}>
+                        <div onClick={(e) => e.stopPropagation()} style={modal}>
+                            <h3 style={{ margin: "0 0 14px", fontSize: 17, fontWeight: 700, color: "#0F172A" }}>
+                                Créer un nouveau workflow
+                            </h3>
+                            <input
+                                type="text"
+                                placeholder="Nom du workflow"
+                                value={newWorkflowName}
+                                onChange={(e) => setNewWorkflowName(e.target.value)}
+                                style={{ ...inputStyle, marginBottom: 16 }}
+                                autoFocus
+                            />
+                            <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
+                                <button onClick={() => setIsCreating(false)} style={secondaryBtn}>
+                                    Annuler
+                                </button>
+                                <button onClick={handleCreateWorkflow} style={primaryBtn}>
+                                    <Plus size={14} />
+                                    Créer
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                )}
+
+                {/* Header */}
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
+                    <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: "#0F172A" }}>
+                        Workflows visuels
+                    </h3>
+                    <button onClick={() => setIsCreating(true)} style={primaryBtn}>
+                        <Plus size={14} />
+                        Nouveau workflow
+                    </button>
+                </div>
+
+                {/* Workflows list */}
+                {loading ? (
+                    <div style={{ textAlign: "center", padding: "40px 20px", color: "#64748B" }}>
+                        <Loader2 size={24} className="spin" style={{ margin: "0 auto 12px" }} />
+                        Chargement...
+                    </div>
+                ) : workflows.length === 0 ? (
+                    <div style={{ textAlign: "center", padding: "40px 20px", background: "#F9FAFB", borderRadius: 8, border: "2px dashed #E2E8F0", color: "#64748B" }}>
+                        <p>Aucun workflow créé</p>
+                        <button onClick={() => setIsCreating(true)} style={primaryBtn}>
+                            <Plus size={14} />
+                            Créer le premier workflow
+                        </button>
+                    </div>
+                ) : (
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 16 }}>
+                        {workflows.map((workflow) => (
+                            <div key={workflow.id} style={{ background: "#fff", border: "1px solid #E2E8F0", borderRadius: 8, padding: 16, transition: "all 0.2s" }}>
+                                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 12 }}>
+                                    <h4 style={{ margin: 0, fontSize: 14, fontWeight: 700, color: "#0F172A" }}>
+                                        {workflow.name}
+                                    </h4>
+                                    <span style={{ ...badgeOff, fontSize: 10 }}>
+                                        {workflow.enabled ? "Activé" : "Désactivé"}
+                                    </span>
+                                </div>
+                                {workflow.description && (
+                                    <p style={{ margin: "0 0 12px", fontSize: 13, color: "#64748B", lineHeight: 1.4 }}>
+                                        {workflow.description}
+                                    </p>
+                                )}
+                                <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8, padding: "12px 0", borderTop: "1px solid #F1F5F9", borderBottom: "1px solid #F1F5F9", marginBottom: 12 }}>
+                                    <div style={{ textAlign: "center" }}>
+                                        <div style={{ fontSize: 11, color: "#94A3B8", fontWeight: 600 }}>Runs</div>
+                                        <div style={{ fontSize: 14, fontWeight: 700, color: "#0F172A" }}>{workflow.run_count}</div>
+                                    </div>
+                                    {workflow.last_run_at && (
+                                        <div style={{ textAlign: "center" }}>
+                                            <div style={{ fontSize: 11, color: "#94A3B8", fontWeight: 600 }}>Dernier</div>
+                                            <div style={{ fontSize: 12, color: "#0F172A" }}>
+                                                {new Date(workflow.last_run_at).toLocaleDateString("fr-FR")}
+                                            </div>
+                                        </div>
+                                    )}
+                                    {workflow.last_status && (
+                                        <div style={{ textAlign: "center" }}>
+                                            <div style={{ fontSize: 11, color: "#94A3B8", fontWeight: 600 }}>Statut</div>
+                                            <div style={{ fontSize: 12, fontWeight: 700, color: workflow.last_status === "success" ? "#10B981" : "#EF4444" }}>
+                                                {workflow.last_status === "success" ? "✓" : "✗"}
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                                <div style={{ display: "flex", gap: 8 }}>
+                                    <button onClick={() => handleEditWorkflow(workflow)} style={{ ...secondaryBtn, flex: 1 }}>
+                                        <Edit size={14} />
+                                        Éditer
+                                    </button>
+                                    <button onClick={() => handleViewRuns(workflow)} style={{ ...secondaryBtn, flex: 1 }}>
+                                        <Clock size={14} />
+                                        Runs
+                                    </button>
+                                    <button onClick={() => handleDeleteWorkflow(workflow.id)} style={{ ...secondaryBtn, flex: 1, color: "#EF4444", borderColor: "#FCA5A5" }}>
+                                        <Trash2 size={14} />
+                                    </button>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                )}
+            </div>
+        );
+    }
+
+    // Editor view
+    if (subTab === "editor" && selectedWorkflow) {
+        return (
+            <div>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+                    <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: "#0F172A" }}>
+                        Éditeur : {selectedWorkflow.name}
+                    </h3>
+                    <button onClick={() => { setSelectedWorkflow(null); setSubTab("list"); }} style={secondaryBtn}>
+                        ← Retour
+                    </button>
+                </div>
+                <div style={{ background: "#fff", borderRadius: 8, border: "1px solid #E2E8F0", height: "calc(100vh - 300px)", overflow: "hidden" }}>
+                    <WorkflowEditor
+                        workflowId={selectedWorkflow.id}
+                        definition={selectedWorkflow.definition}
+                        onSave={() => {
+                            loadWorkflows();
+                        }}
+                        onRun={() => {
+                            loadWorkflows();
+                        }}
+                    />
+                </div>
+            </div>
+        );
+    }
+
+    // Runs view
+    if (subTab === "runs" && selectedWorkflow) {
+        return (
+            <div>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+                    <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: "#0F172A" }}>
+                        Runs : {selectedWorkflow.name}
+                    </h3>
+                    <button onClick={() => { setSelectedWorkflow(null); setSubTab("list"); }} style={secondaryBtn}>
+                        ← Retour
+                    </button>
+                </div>
+
+                {selectedWorkflowRuns.length === 0 ? (
+                    <div style={{ textAlign: "center", padding: "40px 20px", background: "#F9FAFB", borderRadius: 8, color: "#64748B" }}>
+                        Aucun run pour ce workflow
+                    </div>
+                ) : (
+                    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                        {selectedWorkflowRuns.map((run) => (
+                            <div key={run.id} style={{ background: "#fff", border: `1px solid ${run.status === "success" ? "#D1FAE5" : run.status === "error" ? "#FEE2E2" : "#FEF3C7"}`, borderLeft: `4px solid ${run.status === "success" ? "#10B981" : run.status === "error" ? "#EF4444" : "#F59E0B"}`, borderRadius: 8, padding: 16 }}>
+                                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+                                    <div style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 600, fontSize: 14 }}>
+                                        {run.status === "success" && <CheckCircle2 size={18} color="#10B981" />}
+                                        {run.status === "error" && <AlertCircle size={18} color="#EF4444" />}
+                                        {run.status === "running" && <Loader2 size={18} color="#F59E0B" className="spin" />}
+                                        <span style={{ textTransform: "capitalize" }}>{run.status}</span>
+                                    </div>
+                                    <span style={{ fontSize: 12, color: "#64748B" }}>
+                                        {new Date(run.started_at).toLocaleString("fr-FR")}
+                                    </span>
+                                </div>
+
+                                {run.error && (
+                                    <div style={{ background: "#FEE2E2", border: "1px solid #FECACA", borderRadius: 6, padding: 10, marginBottom: 12, fontSize: 13, color: "#7F1D1D" }}>
+                                        <strong>Erreur :</strong> {run.error}
+                                    </div>
+                                )}
+
+                                {run.trace && run.trace.length > 0 && (
+                                    <div style={{ marginTop: 12, paddingTop: 12, borderTop: "1px solid #E2E8F0" }}>
+                                        <div style={{ fontSize: 12, fontWeight: 700, color: "#64748B", marginBottom: 8, textTransform: "uppercase", letterSpacing: 0.5 }}>
+                                            Trace d'exécution
+                                        </div>
+                                        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                                            {run.trace.map((node, idx) => (
+                                                <div key={idx} style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 8px", background: "#F9FAFB", borderRadius: 4, fontSize: 12, borderLeft: `3px solid ${node.status === "success" ? "#10B981" : "#EF4444"}` }}>
+                                                    <span style={{ fontWeight: 600, flex: 1 }}>{node.label}</span>
+                                                    <span style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", color: "#64748B" }}>
+                                                        {node.status}
+                                                    </span>
+                                                    {node.ms && <span style={{ fontSize: 11, color: "#94A3B8", fontWeight: 600 }}>{node.ms}ms</span>}
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+
+                                {run.finished_at && (
+                                    <div style={{ marginTop: 8, paddingTop: 8, borderTop: "1px solid #E2E8F0", fontSize: 12, color: "#64748B" }}>
+                                        Durée :{" "}
+                                        {Math.round(
+                                            (new Date(run.finished_at).getTime() - new Date(run.started_at).getTime()) / 1000
+                                        )}
+                                        s
+                                    </div>
+                                )}
+                            </div>
+                        ))}
+                    </div>
+                )}
+            </div>
+        );
+    }
+
+    return null;
+};

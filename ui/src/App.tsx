@@ -21,6 +21,7 @@ import RegistrationsDashboard from "./components/Admin/RegistrationsDashboard";
 import BrandingEditor from "./components/Admin/BrandingEditor";
 import AuditTrail from "./components/Admin/AuditTrail";
 import AutomationsPage from "./components/Automations/AutomationsPage";
+import { WorkflowsPage } from "./components/Workflows";
 import ProfilePage from "./components/Profile/ProfilePage";
 import Layout from "./components/Layout";
 import ClientsInterface from "./components/ClientsInterface";
@@ -352,6 +353,15 @@ const AnimatedRoutes: React.FC = () => {
               element={
                 <PageTransition>
                   <AutomationsPage />
+                </PageTransition>
+              }
+            />
+
+            <Route
+              path="/workflows"
+              element={
+                <PageTransition>
+                  <WorkflowsPage />
                 </PageTransition>
               }
             />
