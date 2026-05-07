@@ -7,13 +7,14 @@
     --secondary-violet: var(--brand-accent, #EF4D7A);
     --bg-purple-light: #FFF0F5;
     --input-safe-area: clamp(200px, 24vh, 280px);
-    --chat-brand-bg: linear-gradient(
+    --chat-brand-bg: #fbfaf8;
+    --chat-brand-canvas: linear-gradient(
         145deg,
-        rgba(var(--brand-primary-rgb), 0.08) 0%,
-        rgba(var(--brand-accent-rgb), 0.045) 34%,
-        rgba(var(--brand-primary-rgb), 0.075) 100%
+        rgba(var(--brand-primary-rgb), 0.026) 0%,
+        rgba(255, 255, 255, 0.92) 38%,
+        rgba(var(--brand-accent-rgb), 0.022) 100%
     );
-    --chat-brand-surface: rgba(255, 255, 255, 0.9);
+    --chat-brand-surface: rgba(255, 255, 255, 0.94);
 }
 
 .chat-interface-modern {
@@ -39,10 +40,7 @@
     flex-direction: column;
     gap: 0;
     position: relative;
-    background:
-        radial-gradient(circle at 90% 16%, rgba(var(--brand-primary-rgb), 0.12) 0%, rgba(var(--brand-primary-rgb), 0.04) 24%, transparent 46%),
-        radial-gradient(circle at 10% 88%, rgba(var(--brand-primary-rgb), 0.12) 0%, rgba(var(--brand-accent-rgb), 0.045) 28%, transparent 55%),
-        var(--chat-brand-bg);
+    background: var(--chat-brand-canvas);
 }
 
 /* ========== New Header Design ========== */
@@ -52,7 +50,9 @@
     align-items: center;
     padding: 12px 24px;
     border-bottom: 0.5px solid #D9D9D9;
-    background: transparent;
+    background: rgba(251, 250, 248, 0.78);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
     flex-shrink: 0;
 }
 
@@ -1100,7 +1100,7 @@
     content: "";
     position: absolute;
     inset: 0;
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, rgba(var(--brand-primary-rgb), 0.035) 50%, rgba(255, 255, 255, 0.86) 100%);
+    background: linear-gradient(180deg, rgba(251, 250, 248, 0) 0%, rgba(251, 250, 248, 0.72) 54%, rgba(251, 250, 248, 0.94) 100%);
     pointer-events: none;
     z-index: -1;
 }
@@ -1160,7 +1160,7 @@
     pointer-events: auto;
     z-index: 100;
     backdrop-filter: blur(18px);
-    box-shadow: 0 20px 45px rgba(var(--brand-primary-rgb), 0.13);
+    box-shadow: 0 16px 36px rgba(15, 23, 42, 0.10), 0 0 0 1px rgba(var(--brand-primary-rgb), 0.04);
 }
 
 /* File Preview New */
@@ -3688,28 +3688,29 @@ html[data-design-mode="legacy"] .chat-input-animated-placeholder {
 .chat-container-modern::before {
     content: '';
     position: absolute;
-    top: -80px;
-    right: -140px;
-    width: 640px;
-    height: 640px;
+    top: 92px;
+    right: -170px;
+    width: 540px;
+    height: 540px;
     background:
-        radial-gradient(circle at 52% 42%, rgba(255, 255, 255, 0.46) 0 13%, transparent 14%),
-        conic-gradient(from 210deg, rgba(var(--brand-primary-rgb), 0.16), rgba(var(--brand-accent-rgb), 0.08), rgba(var(--brand-primary-rgb), 0.16));
-    opacity: 0.9;
+        radial-gradient(circle at 52% 42%, rgba(251, 250, 248, 0.76) 0 18%, transparent 19%),
+        conic-gradient(from 215deg, rgba(var(--brand-primary-rgb), 0.055), rgba(var(--brand-accent-rgb), 0.035), rgba(var(--brand-primary-rgb), 0.055));
+    opacity: 0.38;
     pointer-events: none;
     z-index: 0;
     border-radius: 50%;
-    filter: blur(1px);
+    filter: blur(0.5px);
 }
 
 .chat-container-modern::after {
     content: '';
     position: absolute;
-    bottom: -220px;
-    left: -220px;
-    width: 620px;
-    height: 620px;
-    background: radial-gradient(circle, rgba(var(--brand-primary-rgb), 0.10) 0%, rgba(var(--brand-accent-rgb), 0.05) 45%, transparent 70%);
+    bottom: -260px;
+    left: -260px;
+    width: 560px;
+    height: 560px;
+    background: radial-gradient(circle, rgba(var(--brand-primary-rgb), 0.035) 0%, rgba(var(--brand-accent-rgb), 0.025) 46%, transparent 72%);
+    opacity: 0.7;
     pointer-events: none;
     z-index: 0;
     border-radius: 50%;
