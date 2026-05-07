@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Loader2, Check, Search, Code, Globe, Mail, FileText, MessageSquare, Settings, User } from 'lucide-react';
 import { ActivityStep } from '../../api/agents';
@@ -10,6 +10,26 @@ interface ThinkingStepsProps {
 }
 
 const ThinkingSteps: React.FC<ThinkingStepsProps> = ({ steps, isVisible }) => {
+    const activityMessages = useMemo(() => [
+        "Compréhension de votre demande…",
+        "Sélection des meilleurs outils…",
+        "Recherche des informations pertinentes…",
+        "Analyse des sources disponibles…",
+        "Croisement des données…",
+        "Vérification de la cohérence…",
+        "Préparation de la réponse finale…",
+        "Génération de la synthèse…",
+    ], []);
+    const [messageIndex, setMessageIndex] = useState(0);
+
+    useEffect(() => {
+        if (!isVisible || steps.length === 0) return;
+        const timer = window.setInterval(() => {
+            setMessageIndex((index) => (index + 1) % activityMessages.length);
+        }, 1750);
+        return () => window.clearInterval(timer);
+    }, [activityMessages.length, isVisible, steps.length]);
+
     if (!isVisible || steps.length === 0) return null;
 
     const getIcon = (name: string, status: string) => {
@@ -36,9 +56,9 @@ const ThinkingSteps: React.FC<ThinkingStepsProps> = ({ steps, isVisible }) => {
         return icons[name] || <Settings size={14} className="text-gray-400" />;
     };
 
-    const runningStep = steps.find((step) => step.status === 'running');
     const doneCount = steps.filter((step) => step.status === 'done').length;
     const progress = Math.max(18, Math.round((doneCount / Math.max(steps.length, 1)) * 100));
+    const dynamicMessage = activityMessages[messageIndex];
     const sourceLabel = (url: string, title?: string) => {
         if (title) return title;
         try {
@@ -61,11 +81,23 @@ const ThinkingSteps: React.FC<ThinkingStepsProps> = ({ steps, isVisible }) => {
                 </div>
                 <div className="thinking-steps-copy">
                     <span className="thinking-steps-title">
-                        {runningStep ? "L'agent travaille" : "Travail terminé"}
+                        Analyse intelligente en cours
                     </span>
-                    <span className="thinking-steps-subtitle">
-                        {runningStep?.detail || runningStep?.label || "Analyse, recherche et synthèse en cours"}
-                    </span>
+                    <div className="thinking-steps-live-line" aria-live="polite">
+                        <span className="thinking-steps-live-pulse" aria-hidden="true" />
+                        <AnimatePresence mode="wait">
+                            <motion.span
+                                key={dynamicMessage}
+                                className="thinking-steps-subtitle"
+                                initial={{ opacity: 0, y: 7 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={{ opacity: 0, y: -7 }}
+                                transition={{ duration: 0.22, ease: "easeOut" }}
+                            >
+                                {dynamicMessage}
+                            </motion.span>
+                        </AnimatePresence>
+                    </div>
                 </div>
                 <span className="thinking-steps-count">{doneCount}/{steps.length}</span>
             </div>

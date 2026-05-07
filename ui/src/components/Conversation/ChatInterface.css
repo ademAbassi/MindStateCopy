@@ -4366,6 +4366,16 @@ html[data-design-mode="legacy"][data-theme="dark"] .microphone-btn-new:hover {
     animation: thinkingOrb 2.2s ease-in-out infinite;
     flex-shrink: 0;
     overflow: hidden;
+    position: relative;
+}
+
+.thinking-steps-orb::after {
+    content: "";
+    position: absolute;
+    inset: 3px;
+    border-radius: 999px;
+    border: 1px solid rgba(var(--brand-primary-rgb), 0.22);
+    animation: thinkingRingPulse 1.75s ease-in-out infinite;
 }
 
 .thinking-steps-brand-icon {
@@ -4395,6 +4405,25 @@ html[data-design-mode="legacy"][data-theme="dark"] .microphone-btn-new:hover {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+}
+
+.thinking-steps-live-line {
+    min-height: 18px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    color: #667085;
+}
+
+.thinking-steps-live-pulse {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: var(--brand-primary, #C43A92);
+    box-shadow: 0 0 0 0 rgba(var(--brand-primary-rgb), 0.32);
+    animation: thinkingTextPulse 1.5s ease-in-out infinite;
+    flex-shrink: 0;
 }
 
 .thinking-steps-count {
@@ -4429,7 +4458,7 @@ html[data-design-mode="legacy"][data-theme="dark"] .microphone-btn-new:hover {
 .thinking-steps-list {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 7px;
     position: relative;
     z-index: 1;
 }
@@ -4438,23 +4467,25 @@ html[data-design-mode="legacy"][data-theme="dark"] .microphone-btn-new:hover {
     display: flex;
     align-items: flex-start;
     gap: 10px;
-    padding: 10px 12px;
+    padding: 9px 10px;
     border-radius: 14px;
-    border: 1px solid rgba(15, 23, 42, 0.06);
-    background: rgba(255, 255, 255, 0.68);
-    transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
+    border: 1px solid rgba(15, 23, 42, 0.045);
+    background: rgba(255, 255, 255, 0.52);
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.035);
+    transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 .thinking-step-card.running {
-    border-color: rgba(var(--brand-primary-rgb), 0.18);
-    background: rgba(var(--brand-primary-rgb), 0.055);
+    border-color: rgba(var(--brand-primary-rgb), 0.22);
+    background: rgba(var(--brand-primary-rgb), 0.065);
+    box-shadow: 0 12px 26px rgba(var(--brand-primary-rgb), 0.09);
     transform: translateX(2px);
 }
 
 .thinking-step-icon {
-    width: 28px;
-    height: 28px;
-    border-radius: 10px;
+    width: 26px;
+    height: 26px;
+    border-radius: 9px;
     display: grid;
     place-items: center;
     color: var(--brand-primary, #C43A92);
@@ -4489,7 +4520,7 @@ html[data-design-mode="legacy"][data-theme="dark"] .microphone-btn-new:hover {
 
 .thinking-step-label {
     min-width: 0;
-    font-size: 13px;
+    font-size: 12.5px;
     font-weight: 700;
     color: #20242c;
     white-space: nowrap;
@@ -4498,7 +4529,7 @@ html[data-design-mode="legacy"][data-theme="dark"] .microphone-btn-new:hover {
 }
 
 .thinking-step-detail {
-    font-size: 12px;
+    font-size: 11.5px;
     color: #667085;
     white-space: nowrap;
     overflow: hidden;
@@ -4558,6 +4589,51 @@ html[data-design-mode="legacy"][data-theme="dark"] .microphone-btn-new:hover {
 @keyframes thinkingOrb {
     0%, 100% { transform: translateY(0) scale(1); }
     50% { transform: translateY(-1px) scale(1.04); }
+}
+
+@keyframes thinkingRingPulse {
+    0%, 100% { opacity: 0.45; transform: scale(0.92); }
+    50% { opacity: 0.95; transform: scale(1.08); }
+}
+
+@keyframes thinkingTextPulse {
+    0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(var(--brand-primary-rgb), 0.30); }
+    50% { transform: scale(1.18); box-shadow: 0 0 0 6px rgba(var(--brand-primary-rgb), 0); }
+}
+
+[data-theme="dark"] .thinking-steps-container {
+    background:
+        linear-gradient(135deg, rgba(24, 24, 38, 0.92), rgba(18, 18, 30, 0.84)),
+        radial-gradient(circle at 10% 0%, rgba(var(--brand-primary-rgb), 0.18), transparent 34%);
+    border-color: rgba(var(--brand-primary-rgb), 0.28);
+    box-shadow: 0 22px 54px rgba(0, 0, 0, 0.38), 0 0 0 1px rgba(255, 255, 255, 0.05) inset;
+}
+
+[data-theme="dark"] .thinking-steps-title,
+[data-theme="dark"] .thinking-step-label {
+    color: #F8FAFC;
+}
+
+[data-theme="dark"] .thinking-steps-subtitle,
+[data-theme="dark"] .thinking-step-detail,
+[data-theme="dark"] .thinking-steps-live-line {
+    color: #CBD5E1;
+}
+
+[data-theme="dark"] .thinking-step-card {
+    background: rgba(255, 255, 255, 0.07);
+    border-color: rgba(255, 255, 255, 0.10);
+}
+
+[data-theme="dark"] .thinking-step-card.running {
+    background: rgba(var(--brand-primary-rgb), 0.16);
+    border-color: rgba(var(--brand-primary-rgb), 0.34);
+}
+
+[data-theme="dark"] .thinking-step-icon,
+[data-theme="dark"] .thinking-step-duration {
+    background: rgba(255, 255, 255, 0.09);
+    border-color: rgba(255, 255, 255, 0.12);
 }
 
 /* Assistant Avatar Thinking Animation */
