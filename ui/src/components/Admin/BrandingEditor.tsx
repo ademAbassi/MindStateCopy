@@ -228,11 +228,26 @@ const BrandingEditor: React.FC = () => {
                 icon_offset_x: iconAdjust ? iconAdjust.offsetX : null,
                 icon_offset_y: iconAdjust ? iconAdjust.offsetY : null,
             });
-            if (logoAdjust?.file) {
-                updated = await uploadClientLogo(selected.id, logoAdjust.file);
+            const supportsAssetAdjustments =
+                "logo_scale" in updated ||
+                "logo_offset_x" in updated ||
+                "icon_scale" in updated ||
+                "icon_offset_x" in updated;
+            if (logoAdjust?.file || (logoAdjust?.dirty && !supportsAssetAdjustments)) {
+                updated = await uploadClientLogo(
+                    selected.id,
+                    supportsAssetAdjustments && logoAdjust.file
+                        ? logoAdjust.file
+                        : await renderAdjustedAsset("logo", logoAdjust)
+                );
             }
-            if (iconAdjust?.file) {
-                updated = await uploadClientIcon(selected.id, iconAdjust.file);
+            if (iconAdjust?.file || (iconAdjust?.dirty && !supportsAssetAdjustments)) {
+                updated = await uploadClientIcon(
+                    selected.id,
+                    supportsAssetAdjustments && iconAdjust.file
+                        ? iconAdjust.file
+                        : await renderAdjustedAsset("icon", iconAdjust)
+                );
             }
             const v = Date.now();
             const withCacheBust = {
