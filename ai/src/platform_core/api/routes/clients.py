@@ -44,6 +44,12 @@ def _serialize_client(client: Client, with_stats: bool = False, **stats) -> dict
         "prompt": client.prompt,
         "selected_workspace_id": client.selected_workspace_id,
         "display_name": client.display_name,
+        "logo_scale": client.logo_scale,
+        "logo_offset_x": client.logo_offset_x,
+        "logo_offset_y": client.logo_offset_y,
+        "icon_scale": client.icon_scale,
+        "icon_offset_x": client.icon_offset_x,
+        "icon_offset_y": client.icon_offset_y,
         "primary_color": client.primary_color,
         "accent_color": client.accent_color,
         "gradient_from": client.gradient_from,
@@ -139,6 +145,12 @@ def get_my_branding(request: Request, db: Session = Depends(get_db)):
         display_name=client.display_name or client.name,
         logo_url=_build_client_asset_url(client.id, "logo") if client.logo_filename else None,
         icon_url=_build_client_asset_url(client.id, "icon") if client.icon_filename else None,
+        logo_scale=client.logo_scale,
+        logo_offset_x=client.logo_offset_x,
+        logo_offset_y=client.logo_offset_y,
+        icon_scale=client.icon_scale,
+        icon_offset_x=client.icon_offset_x,
+        icon_offset_y=client.icon_offset_y,
         primary_color=client.primary_color,
         accent_color=client.accent_color,
         gradient_from=client.gradient_from,
@@ -185,6 +197,9 @@ def upload_client_logo(
 
     filename = _upload_image_to_minio(file, CLIENTS_BRANDING_PREFIX)
     client.logo_filename = filename
+    client.logo_scale = client.logo_scale or 100
+    client.logo_offset_x = client.logo_offset_x or 0
+    client.logo_offset_y = client.logo_offset_y or 0
     db.commit()
     db.refresh(client)
     return _serialize_client(client)
@@ -208,6 +223,9 @@ def upload_client_icon(
 
     filename = _upload_image_to_minio(file, CLIENTS_BRANDING_PREFIX)
     client.icon_filename = filename
+    client.icon_scale = client.icon_scale or 100
+    client.icon_offset_x = client.icon_offset_x or 0
+    client.icon_offset_y = client.icon_offset_y or 0
     db.commit()
     db.refresh(client)
     return _serialize_client(client)
@@ -225,6 +243,9 @@ def delete_client_logo(client_id: str, request: Request, db: Session = Depends(g
         raise HTTPException(404, "Client not found")
 
     client.logo_filename = None
+    client.logo_scale = None
+    client.logo_offset_x = None
+    client.logo_offset_y = None
     db.commit()
     db.refresh(client)
     return _serialize_client(client)
@@ -242,6 +263,9 @@ def delete_client_icon(client_id: str, request: Request, db: Session = Depends(g
         raise HTTPException(404, "Client not found")
 
     client.icon_filename = None
+    client.icon_scale = None
+    client.icon_offset_x = None
+    client.icon_offset_y = None
     db.commit()
     db.refresh(client)
     return _serialize_client(client)

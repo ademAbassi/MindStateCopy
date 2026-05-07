@@ -92,6 +92,12 @@ class Client(Base, TimestampMixin):
     display_name = Column(String, nullable=True)        # e.g. "Amen Bank"
     logo_filename = Column(String, nullable=True)       # full wordmark, sidebar open
     icon_filename = Column(String, nullable=True)       # square icon, sidebar collapsed
+    logo_scale = Column(Integer, nullable=True)         # percent, sidebar open
+    logo_offset_x = Column(Integer, nullable=True)      # px, sidebar open
+    logo_offset_y = Column(Integer, nullable=True)      # px, sidebar open
+    icon_scale = Column(Integer, nullable=True)         # percent, sidebar collapsed
+    icon_offset_x = Column(Integer, nullable=True)      # px, sidebar collapsed
+    icon_offset_y = Column(Integer, nullable=True)      # px, sidebar collapsed
     primary_color = Column(String, nullable=True)       # HEX, main brand color
     accent_color = Column(String, nullable=True)        # HEX, secondary
     gradient_from = Column(String, nullable=True)       # HEX, gradient start

@@ -160,6 +160,12 @@ export interface Client {
     display_name?: string | null;
     logo_url?: string | null;       // sidebar open
     icon_url?: string | null;       // sidebar collapsed
+    logo_scale?: number | null;
+    logo_offset_x?: number | null;
+    logo_offset_y?: number | null;
+    icon_scale?: number | null;
+    icon_offset_x?: number | null;
+    icon_offset_y?: number | null;
     primary_color?: string | null;
     accent_color?: string | null;
     gradient_from?: string | null;
@@ -171,6 +177,12 @@ export interface Branding {
     display_name?: string | null;
     logo_url?: string | null;
     icon_url?: string | null;
+    logo_scale?: number | null;
+    logo_offset_x?: number | null;
+    logo_offset_y?: number | null;
+    icon_scale?: number | null;
+    icon_offset_x?: number | null;
+    icon_offset_y?: number | null;
     primary_color?: string | null;
     accent_color?: string | null;
     gradient_from?: string | null;

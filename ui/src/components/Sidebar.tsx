@@ -362,6 +362,8 @@ const Sidebar: React.FC = () => {
 
     // On mobile, when drawer is open, treat sidebar as expanded
     const effectiveCollapsed = isMobile ? !mobileDrawerOpen : isCollapsed;
+    const logoTransform = `translate(${branding.logo_offset_x ?? 0}px, ${branding.logo_offset_y ?? 0}px) scale(${(branding.logo_scale ?? 100) / 100})`;
+    const iconTransform = `translate(${branding.icon_offset_x ?? 0}px, ${branding.icon_offset_y ?? 0}px) scale(${(branding.icon_scale ?? 100) / 100})`;
 
     return (
         <>
@@ -390,12 +392,13 @@ const Sidebar: React.FC = () => {
                 <div className={`sidebar-logo-container ${effectiveCollapsed ? "collapsed" : ""}`}>
                     {effectiveCollapsed ? (
                         <div
-                            className="rounded-2xl flex justify-center items-center cursor-pointer p-2 w-full"
+                            className="client-icon-frame rounded-2xl cursor-pointer"
                             onClick={() => window.open("https://www.mindstate.tech/", "_blank")}>
                             <img
                                 src={branding.icon_url || lastFavImage}
                                 alt={branding.display_name || "MindState AI"}
-                                className="w-10 h-10 object-contain"
+                                className="client-icon-img"
+                                style={{ transform: iconTransform }}
                                 onError={(e) => {
                                     const img = e.currentTarget;
                                     if (img.src !== lastFavImage) img.src = lastFavImage;
@@ -408,17 +411,20 @@ const Sidebar: React.FC = () => {
                             onClick={() => window.open("https://www.mindstate.tech/", "_blank")}
                             style={{cursor: "pointer"}}
                         >
-                            <img
-                                src={branding.logo_url}
-                                alt={branding.display_name || "Client logo"}
-                                className="client-logo-img"
-                                onError={(e) => {
-                                    // If branded logo fails, swap container back to MindState text
-                                    e.currentTarget.style.display = "none";
-                                    const sib = e.currentTarget.nextElementSibling as HTMLElement | null;
-                                    if (sib) sib.textContent = "MindState AI";
-                                }}
-                            />
+                            <div className="client-logo-frame">
+                                <img
+                                    src={branding.logo_url}
+                                    alt={branding.display_name || "Client logo"}
+                                    className="client-logo-img"
+                                    style={{ transform: logoTransform }}
+                                    onError={(e) => {
+                                        // If branded logo fails, swap container back to MindState text
+                                        e.currentTarget.style.display = "none";
+                                        const sib = e.currentTarget.parentElement?.nextElementSibling as HTMLElement | null;
+                                        if (sib) sib.textContent = "MindState AI";
+                                    }}
+                                />
+                            </div>
                             <span className="client-logo-by">by MindState AI</span>
                         </div>
                     ) : (

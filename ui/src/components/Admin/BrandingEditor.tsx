@@ -25,11 +25,24 @@ type AssetKind = "logo" | "icon";
 
 interface AssetAdjust {
     src: string;
+    file?: File;
     scale: number;
     offsetX: number;
     offsetY: number;
     dirty: boolean;
 }
+
+const getAssetAdjust = (client: Client, kind: AssetKind): AssetAdjust | null => {
+    const src = kind === "logo" ? client.logo_url : client.icon_url;
+    if (!src) return null;
+    return {
+        src,
+        scale: (kind === "logo" ? client.logo_scale : client.icon_scale) ?? 100,
+        offsetX: (kind === "logo" ? client.logo_offset_x : client.icon_offset_x) ?? 0,
+        offsetY: (kind === "logo" ? client.logo_offset_y : client.icon_offset_y) ?? 0,
+        dirty: false,
+    };
+};
 
 const HEX_RE = /^#(?:[0-9a-fA-F]{3}){1,2}$/;
 
@@ -91,8 +104,8 @@ const BrandingEditor: React.FC = () => {
             gradient_from: selected.gradient_from || DEFAULT_BRANDING.gradient_from,
             gradient_to: selected.gradient_to || DEFAULT_BRANDING.gradient_to,
         });
-        setLogoAdjust(selected.logo_url ? { src: selected.logo_url, scale: 100, offsetX: 0, offsetY: 0, dirty: false } : null);
-        setIconAdjust(selected.icon_url ? { src: selected.icon_url, scale: 100, offsetX: 0, offsetY: 0, dirty: false } : null);
+        setLogoAdjust(getAssetAdjust(selected, "logo"));
+        setIconAdjust(getAssetAdjust(selected, "icon"));
     }, [selected]);
 
     useEffect(() => {
@@ -176,15 +189,21 @@ const BrandingEditor: React.FC = () => {
         previewBranding({
             client_id: selected.id,
             display_name: form.display_name,
-            logo_url: previewLogoUrl || logoAdjust?.src || selected.logo_url,
-            icon_url: previewIconUrl || iconAdjust?.src || selected.icon_url,
+            logo_url: logoAdjust?.src || selected.logo_url,
+            icon_url: iconAdjust?.src || selected.icon_url,
+            logo_scale: logoAdjust?.scale ?? selected.logo_scale,
+            logo_offset_x: logoAdjust?.offsetX ?? selected.logo_offset_x,
+            logo_offset_y: logoAdjust?.offsetY ?? selected.logo_offset_y,
+            icon_scale: iconAdjust?.scale ?? selected.icon_scale,
+            icon_offset_x: iconAdjust?.offsetX ?? selected.icon_offset_x,
+            icon_offset_y: iconAdjust?.offsetY ?? selected.icon_offset_y,
             primary_color: form.primary_color,
             accent_color: form.accent_color,
             gradient_from: form.gradient_from,
             gradient_to: form.gradient_to,
         });
         return () => previewBranding(null);
-    }, [form, selected, logoAdjust?.src, iconAdjust?.src, previewLogoUrl, previewIconUrl, previewBranding]);
+    }, [form, selected, logoAdjust, iconAdjust, previewBranding]);
 
     const handleSave = async () => {
         if (!selected) return;
@@ -202,12 +221,18 @@ const BrandingEditor: React.FC = () => {
                 accent_color: form.accent_color,
                 gradient_from: form.gradient_from,
                 gradient_to: form.gradient_to,
+                logo_scale: logoAdjust ? logoAdjust.scale : null,
+                logo_offset_x: logoAdjust ? logoAdjust.offsetX : null,
+                logo_offset_y: logoAdjust ? logoAdjust.offsetY : null,
+                icon_scale: iconAdjust ? iconAdjust.scale : null,
+                icon_offset_x: iconAdjust ? iconAdjust.offsetX : null,
+                icon_offset_y: iconAdjust ? iconAdjust.offsetY : null,
             });
-            if (logoAdjust?.dirty) {
-                updated = await uploadClientLogo(selected.id, await renderAdjustedAsset("logo", logoAdjust));
+            if (logoAdjust?.file) {
+                updated = await uploadClientLogo(selected.id, logoAdjust.file);
             }
-            if (iconAdjust?.dirty) {
-                updated = await uploadClientIcon(selected.id, await renderAdjustedAsset("icon", iconAdjust));
+            if (iconAdjust?.file) {
+                updated = await uploadClientIcon(selected.id, iconAdjust.file);
             }
             const v = Date.now();
             const withCacheBust = {
@@ -218,8 +243,8 @@ const BrandingEditor: React.FC = () => {
             setClients((prev) =>
                 prev.map((c) => (c.id === updated.id ? { ...c, ...withCacheBust } : c))
             );
-            setLogoAdjust(withCacheBust.logo_url ? { src: withCacheBust.logo_url, scale: 100, offsetX: 0, offsetY: 0, dirty: false } : null);
-            setIconAdjust(withCacheBust.icon_url ? { src: withCacheBust.icon_url, scale: 100, offsetX: 0, offsetY: 0, dirty: false } : null);
+            setLogoAdjust(getAssetAdjust(withCacheBust, "logo"));
+            setIconAdjust(getAssetAdjust(withCacheBust, "icon"));
             toast.success("Branding saved");
             await refresh();
         } catch (e: any) {
@@ -274,7 +299,7 @@ const BrandingEditor: React.FC = () => {
 
     const handleDraftUpload = (kind: AssetKind, file: File) => {
         const src = URL.createObjectURL(file);
-        const next = { src, scale: 100, offsetX: 0, offsetY: 0, dirty: true };
+        const next = { src, file, scale: 100, offsetX: 0, offsetY: 0, dirty: true };
         if (kind === "logo") {
             if (logoAdjust?.src.startsWith("blob:")) URL.revokeObjectURL(logoAdjust.src);
             setLogoAdjust(next);
@@ -293,8 +318,8 @@ const BrandingEditor: React.FC = () => {
             gradient_from: DEFAULT_BRANDING.gradient_from,
             gradient_to: DEFAULT_BRANDING.gradient_to,
         });
-        setLogoAdjust(selected?.logo_url ? { src: selected.logo_url, scale: 100, offsetX: 0, offsetY: 0, dirty: false } : null);
-        setIconAdjust(selected?.icon_url ? { src: selected.icon_url, scale: 100, offsetX: 0, offsetY: 0, dirty: false } : null);
+        setLogoAdjust(selected ? getAssetAdjust(selected, "logo") : null);
+        setIconAdjust(selected ? getAssetAdjust(selected, "icon") : null);
     };
 
     return (
@@ -410,7 +435,7 @@ const BrandingEditor: React.FC = () => {
                                     asset={logoAdjust}
                                     onAdjust={setLogoAdjust}
                                     onPick={() => logoInputRef.current?.click()}
-                                    onRemove={logoAdjust?.dirty ? () => setLogoAdjust(selected.logo_url ? { src: selected.logo_url, scale: 100, offsetX: 0, offsetY: 0, dirty: false } : null) : selected.logo_url ? () => setConfirmKind("logo") : undefined}
+                                    onRemove={logoAdjust?.dirty ? () => setLogoAdjust(getAssetAdjust(selected, "logo")) : selected.logo_url ? () => setConfirmKind("logo") : undefined}
                                 />
                                 <UploadCard
                                     title="Icône (sidebar fermée)"
@@ -418,7 +443,7 @@ const BrandingEditor: React.FC = () => {
                                     asset={iconAdjust}
                                     onAdjust={setIconAdjust}
                                     onPick={() => iconInputRef.current?.click()}
-                                    onRemove={iconAdjust?.dirty ? () => setIconAdjust(selected.icon_url ? { src: selected.icon_url, scale: 100, offsetX: 0, offsetY: 0, dirty: false } : null) : selected.icon_url ? () => setConfirmKind("icon") : undefined}
+                                    onRemove={iconAdjust?.dirty ? () => setIconAdjust(getAssetAdjust(selected, "icon")) : selected.icon_url ? () => setConfirmKind("icon") : undefined}
                                     square
                                 />
                                 <input

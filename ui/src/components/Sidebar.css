@@ -145,14 +145,26 @@
     opacity: 0.85;
 }
 
+.client-logo-frame {
+    width: min(230px, 100%);
+    height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    overflow: hidden;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
 .client-logo-img {
-    height: 40px;
-    max-height: 44px;
-    max-width: 100%;
+    height: 46px;
+    max-height: none;
+    max-width: none;
     width: auto;
     object-fit: contain;
-    flex: 0 1 auto;
-    min-width: 0;
+    flex: 0 0 auto;
+    transform-origin: center;
+    transition: transform 0.16s ease;
 }
 
 .client-logo-by {
@@ -174,6 +186,31 @@
     max-width: 100%;
     max-height: 40px;
     object-fit: contain;
+}
+
+.client-icon-frame {
+    width: 56px;
+    height: 56px;
+    padding: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+
+.client-icon-img {
+    width: 40px;
+    height: 40px;
+    max-width: none;
+    max-height: none;
+    object-fit: contain;
+    transform-origin: center;
+    transition: transform 0.16s ease;
+}
+
+.sidebar-logo-container.collapsed .client-icon-img {
+    max-width: none;
+    max-height: none;
 }
 
 /* ── Dashboard link expanded state ── */

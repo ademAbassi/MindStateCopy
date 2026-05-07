@@ -34,6 +34,12 @@ class ClientUpdate(BaseModel):
 
     # Branding
     display_name: str | None = None
+    logo_scale: int | None = None
+    logo_offset_x: int | None = None
+    logo_offset_y: int | None = None
+    icon_scale: int | None = None
+    icon_offset_x: int | None = None
+    icon_offset_y: int | None = None
     primary_color: str | None = None
     accent_color: str | None = None
     gradient_from: str | None = None
@@ -46,6 +52,30 @@ class ClientUpdate(BaseModel):
     @validator("primary_color", "accent_color", "gradient_from", "gradient_to")
     def validate_branding_color(cls, v):
         return _hex_or_none(v)
+
+    @validator("logo_scale", "icon_scale")
+    def validate_asset_scale(cls, v):
+        if v is None:
+            return v
+        if v < 40 or v > 220:
+            raise ValueError("asset scale must be between 40 and 220")
+        return v
+
+    @validator("logo_offset_x", "icon_offset_x")
+    def validate_asset_offset_x(cls, v):
+        if v is None:
+            return v
+        if v < -160 or v > 160:
+            raise ValueError("asset horizontal offset must be between -160 and 160")
+        return v
+
+    @validator("logo_offset_y", "icon_offset_y")
+    def validate_asset_offset_y(cls, v):
+        if v is None:
+            return v
+        if v < -80 or v > 80:
+            raise ValueError("asset vertical offset must be between -80 and 80")
+        return v
 
 
 class ClientOut(BaseModel):
@@ -62,6 +92,12 @@ class ClientOut(BaseModel):
     display_name: str | None = None
     logo_url: str | None = None       # backend-proxied URL when logo uploaded
     icon_url: str | None = None       # backend-proxied URL when icon uploaded
+    logo_scale: int | None = None
+    logo_offset_x: int | None = None
+    logo_offset_y: int | None = None
+    icon_scale: int | None = None
+    icon_offset_x: int | None = None
+    icon_offset_y: int | None = None
     primary_color: str | None = None
     accent_color: str | None = None
     gradient_from: str | None = None
@@ -77,6 +113,12 @@ class BrandingOut(BaseModel):
     display_name: str | None = None
     logo_url: str | None = None
     icon_url: str | None = None
+    logo_scale: int | None = None
+    logo_offset_x: int | None = None
+    logo_offset_y: int | None = None
+    icon_scale: int | None = None
+    icon_offset_x: int | None = None
+    icon_offset_y: int | None = None
     primary_color: str | None = None
     accent_color: str | None = None
     gradient_from: str | None = None
