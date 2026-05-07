@@ -53,6 +53,25 @@ function absolutize(url: string | null | undefined): string | null {
     }
 }
 
+function hexToRgb(hex: string): { r: number; g: number; b: number } | null {
+    const normalized = hex.replace("#", "").trim();
+    const value =
+        normalized.length === 3
+            ? normalized.split("").map((char) => `${char}${char}`).join("")
+            : normalized;
+    if (!/^[0-9a-fA-F]{6}$/.test(value)) return null;
+    return {
+        r: parseInt(value.slice(0, 2), 16),
+        g: parseInt(value.slice(2, 4), 16),
+        b: parseInt(value.slice(4, 6), 16),
+    };
+}
+
+function rgba(hex: string, alpha: number, fallback: string) {
+    const rgb = hexToRgb(hex);
+    return rgb ? `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${alpha})` : fallback;
+}
+
 function applyCssVars(b: Branding) {
     const root = document.documentElement;
     const primary = b.primary_color || DEFAULT_BRANDING.primary_color;
@@ -72,6 +91,32 @@ function applyCssVars(b: Branding) {
     // Map onto the legacy variables already used in Sidebar.css / others
     root.style.setProperty("--button-purple", primary);
     root.style.setProperty("--primary-purple", accent);
+    root.style.setProperty("--primary-pink", accent);
+    root.style.setProperty("--secondary-violet", accent);
+    root.style.setProperty("--orange", gradFrom);
+    root.style.setProperty("--purple", primary);
+    root.style.setProperty("--purple-dark", primary);
+    root.style.setProperty("--color-purple-primary", primary);
+    root.style.setProperty("--color-purple-dark", primary);
+    root.style.setProperty("--color-purple-light", rgba(primary, 0.08, "rgba(196, 58, 146, 0.08)"));
+    root.style.setProperty("--insight-primary", primary);
+    root.style.setProperty("--qa-primary", primary);
+    root.style.setProperty("--smartdocs-primary", primary);
+    root.style.setProperty("--legal-primary", primary);
+    root.style.setProperty("--travel-primary", primary);
+    root.style.setProperty("--scrapper-primary", primary);
+    root.style.setProperty("--gradient-pink-purple", `linear-gradient(135deg, ${gradFrom} 0%, ${accent} 55%, ${primary} 100%)`);
+    root.style.setProperty("--gradient-pink-purple-hover", `linear-gradient(135deg, ${primary} 0%, ${accent} 100%)`);
+    root.style.setProperty("--ms-gradient", `linear-gradient(100deg, ${gradFrom} 0%, ${accent} 55%, ${primary} 100%)`);
+    root.style.setProperty("--brand-primary-rgb", hexToRgb(primary) ? `${hexToRgb(primary)!.r}, ${hexToRgb(primary)!.g}, ${hexToRgb(primary)!.b}` : "196, 58, 146");
+    root.style.setProperty("--brand-accent-rgb", hexToRgb(accent) ? `${hexToRgb(accent)!.r}, ${hexToRgb(accent)!.g}, ${hexToRgb(accent)!.b}` : "239, 77, 122");
+    root.style.setProperty("--brand-ring", rgba(primary, 0.16, "rgba(196, 58, 146, 0.16)"));
+
+    // New-design tokens: keep every shared surface aligned with tenant branding.
+    root.style.setProperty("--nd-accent", gradFrom);
+    root.style.setProperty("--nd-accent-hover", primary);
+    root.style.setProperty("--nd-accent-grad", `linear-gradient(100deg, ${gradFrom} 0%, ${accent} 55%, ${primary} 100%)`);
+    root.style.setProperty("--nd-accent-ring", rgba(primary, 0.18, "rgba(196, 58, 146, 0.18)"));
 }
 
 export const BrandingProvider: React.FC<{ children: React.ReactNode }> = ({

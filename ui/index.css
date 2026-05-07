@@ -41,6 +41,15 @@
 /* Legacy CSS variables used in the app          */
 /* ────────────────────────────────────────────── */
 :root {
+    --brand-primary: #C43A92;
+    --brand-accent: #EF4D7A;
+    --brand-gradient-from: #F5822E;
+    --brand-gradient-to: #C43A92;
+    --brand-primary-rgb: 196, 58, 146;
+    --brand-accent-rgb: 239, 77, 122;
+    --brand-ring: rgba(196, 58, 146, 0.16);
+    --brand-gradient: linear-gradient(100deg, #F5822E 0%, #EF4D7A 55%, #C43A92 100%);
+
     --orange: #FF5C00;
     --blue-night: #0A1B2A;
     --gray-light: #F5F6FA;
@@ -67,6 +76,156 @@
     --app-scrollbar-track: #f5f5f5;
     --app-scrollbar-thumb: #d1d5db;
     --app-scrollbar-thumb-hover: #9ca3af;
+}
+
+/* ------------------------------------------------------ */
+/* Tenant branding propagation                            */
+/* ------------------------------------------------------ */
+::selection {
+    background: rgba(var(--brand-primary-rgb), 0.22);
+}
+
+a,
+button.link,
+.text-primary,
+.brand-text {
+    color: var(--brand-primary);
+}
+
+input:focus,
+textarea:focus,
+select:focus,
+[contenteditable="true"]:focus,
+.focus-brand:focus,
+.focus-brand:focus-within {
+    border-color: var(--brand-primary) !important;
+    box-shadow: 0 0 0 3px var(--brand-ring) !important;
+    outline-color: var(--brand-primary);
+}
+
+input[type="checkbox"],
+input[type="radio"],
+input[type="range"],
+progress {
+    accent-color: var(--brand-primary);
+}
+
+.btn-primary,
+.primary-btn,
+.action-primary,
+.brand-primary,
+.create-agent-btn,
+.sidebar-create-button,
+.submit-btn,
+.save-btn,
+.run-button,
+.new-button,
+.add-button {
+    background: var(--brand-primary) !important;
+    border-color: var(--brand-primary) !important;
+    color: #fff !important;
+}
+
+.btn-primary:hover,
+.primary-btn:hover,
+.action-primary:hover,
+.brand-primary:hover,
+.create-agent-btn:hover,
+.sidebar-create-button:hover,
+.submit-btn:hover,
+.save-btn:hover,
+.run-button:hover,
+.new-button:hover,
+.add-button:hover {
+    background: var(--brand-accent) !important;
+    border-color: var(--brand-accent) !important;
+}
+
+.gradient-primary,
+.brand-gradient,
+.premium-gradient,
+.icon-gradient,
+.ms-gradient {
+    background: var(--brand-gradient) !important;
+}
+
+.active,
+.selected,
+.tab-active,
+.is-active,
+[aria-selected="true"] {
+    --active-brand-color: var(--brand-primary);
+}
+
+.tab-active,
+.is-active,
+[aria-selected="true"] {
+    color: var(--brand-primary);
+    border-color: var(--brand-primary);
+}
+
+[class*="text-[#C43A92]"],
+[class*="text-[#c43a92]"],
+[class*="text-[#F5822E]"],
+[class*="text-[#f5822e]"],
+[class*="text-[#EF4D7A]"],
+[class*="text-[#ef4d7a]"],
+[class*="text-purple-"],
+[class*="text-pink-"] {
+    color: var(--brand-primary) !important;
+}
+
+[class*="bg-[#C43A92]"],
+[class*="bg-[#c43a92]"],
+[class*="bg-purple-600"],
+[class*="bg-purple-700"],
+[class*="bg-pink-600"],
+[class*="bg-pink-700"] {
+    background-color: var(--brand-primary) !important;
+}
+
+[class*="bg-[#F5822E]"],
+[class*="bg-[#f5822e]"],
+[class*="bg-[#EF4D7A]"],
+[class*="bg-[#ef4d7a]"] {
+    background-color: var(--brand-accent) !important;
+}
+
+[class*="border-[#C43A92]"],
+[class*="border-[#c43a92]"],
+[class*="border-[#F5822E]"],
+[class*="border-[#f5822e]"],
+[class*="border-[#EF4D7A]"],
+[class*="border-[#ef4d7a]"],
+[class*="border-purple-"],
+[class*="border-pink-"],
+[class*="ring-purple-"],
+[class*="ring-pink-"] {
+    border-color: var(--brand-primary) !important;
+    --tw-ring-color: var(--brand-ring) !important;
+}
+
+[class*="from-purple-"],
+[class*="from-pink-"],
+[class*="from-[#C43A92]"],
+[class*="from-[#F5822E]"] {
+    --tw-gradient-from: var(--brand-gradient-from) var(--tw-gradient-from-position) !important;
+    --tw-gradient-to: rgba(var(--brand-primary-rgb), 0) var(--tw-gradient-to-position) !important;
+    --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to) !important;
+}
+
+[class*="via-purple-"],
+[class*="via-pink-"],
+[class*="via-[#EF4D7A]"] {
+    --tw-gradient-via: var(--brand-accent) var(--tw-gradient-via-position) !important;
+    --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-via), var(--tw-gradient-to) !important;
+}
+
+[class*="to-purple-"],
+[class*="to-pink-"],
+[class*="to-[#C43A92]"],
+[class*="to-[#EF4D7A]"] {
+    --tw-gradient-to: var(--brand-primary) var(--tw-gradient-to-position) !important;
 }
 
 [data-theme="dark"] {
