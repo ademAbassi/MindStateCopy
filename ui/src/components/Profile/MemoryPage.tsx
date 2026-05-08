@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Brain, Plus, Trash2 } from "lucide-react";
+import { Brain, Check, ChevronDown, Plus, Trash2 } from "lucide-react";
 import { createUserMemory, deleteUserMemory, listUserMemories, MemoryType, UserMemory } from "../../api/memories";
 import { useKeycloakUser } from "../../auth/KeycloakProvider";
 import "./memory.css";
@@ -25,6 +25,7 @@ export default function MemoryPage() {
     const [saving, setSaving] = useState(false);
     const [content, setContent] = useState("");
     const [type, setType] = useState<MemoryType>("preference");
+    const [typeMenuOpen, setTypeMenuOpen] = useState(false);
     const [notice, setNotice] = useState("");
 
     const grouped = useMemo(() => {
@@ -85,11 +86,38 @@ export default function MemoryPage() {
 
             <section className="memory-composer">
                 <div className="memory-composer-row">
-                    <select value={type} onChange={event => setType(event.target.value as MemoryType)}>
-                        {TYPE_OPTIONS.map(option => (
-                            <option key={option.value} value={option.value}>{option.label}</option>
-                        ))}
-                    </select>
+                    <div className={`memory-type-picker ${typeMenuOpen ? "open" : ""}`}>
+                        <button
+                            type="button"
+                            className="memory-type-trigger"
+                            onClick={() => setTypeMenuOpen(prev => !prev)}
+                            aria-haspopup="listbox"
+                            aria-expanded={typeMenuOpen}
+                        >
+                            <span>{TYPE_OPTIONS.find(option => option.value === type)?.label}</span>
+                            <ChevronDown size={17} />
+                        </button>
+                        {typeMenuOpen && (
+                            <div className="memory-type-menu" role="listbox">
+                                {TYPE_OPTIONS.map(option => (
+                                    <button
+                                        type="button"
+                                        key={option.value}
+                                        role="option"
+                                        aria-selected={type === option.value}
+                                        className={`memory-type-option ${type === option.value ? "selected" : ""}`}
+                                        onClick={() => {
+                                            setType(option.value);
+                                            setTypeMenuOpen(false);
+                                        }}
+                                    >
+                                        <span>{option.label}</span>
+                                        {type === option.value && <Check size={16} />}
+                                    </button>
+                                ))}
+                            </div>
+                        )}
+                    </div>
                     <button onClick={handleAdd} disabled={saving || !content.trim()}>
                         <Plus size={18} />
                         Ajouter

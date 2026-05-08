@@ -47,15 +47,16 @@
     border-radius: 18px;
     background: var(--app-card-bg, #fff);
     box-shadow: 0 14px 36px rgba(16, 24, 40, 0.06);
+    overflow: visible;
 }
 
 .memory-composer-row {
     display: flex;
     gap: 12px;
     margin-bottom: 12px;
+    align-items: stretch;
 }
 
-.memory-composer select,
 .memory-composer textarea {
     width: 100%;
     border: 1px solid var(--app-border, #dce4ef);
@@ -65,9 +66,64 @@
     font: inherit;
 }
 
-.memory-composer select {
-    max-width: 260px;
-    padding: 0 14px;
+.memory-type-picker {
+    position: relative;
+    width: min(100%, 292px);
+    z-index: 20;
+}
+
+.memory-type-trigger {
+    width: 100%;
+    min-height: 48px;
+    padding: 0 14px 0 16px;
+    border: 1px solid var(--app-border, #dce4ef);
+    border-radius: 14px;
+    color: var(--app-text, #111827);
+    background: var(--app-card-bg, #fff);
+    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+}
+
+.memory-type-trigger svg {
+    transition: transform 0.18s ease;
+}
+
+.memory-type-picker.open .memory-type-trigger {
+    border-color: color-mix(in srgb, var(--brand-primary, #c43a92) 38%, var(--app-border, #dce4ef));
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--brand-primary, #c43a92) 11%, transparent);
+}
+
+.memory-type-picker.open .memory-type-trigger svg {
+    transform: rotate(180deg);
+}
+
+.memory-type-menu {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    width: 100%;
+    padding: 6px;
+    border: 1px solid var(--app-border, #dce4ef);
+    border-radius: 16px;
+    background: var(--app-card-bg, #fff);
+    box-shadow: 0 18px 42px rgba(16, 24, 40, 0.16);
+    z-index: 30;
+}
+
+.memory-type-option {
+    width: 100%;
+    min-height: 42px;
+    padding: 0 10px 0 12px;
+    border: 0;
+    border-radius: 12px;
+    color: var(--app-text, #111827);
+    background: transparent;
+    font-weight: 700;
+}
+
+.memory-type-option:hover,
+.memory-type-option.selected {
+    color: var(--brand-primary, #c43a92);
+    background: color-mix(in srgb, var(--brand-primary, #c43a92) 9%, var(--app-card-bg, #fff));
 }
 
 .memory-composer textarea {
@@ -197,8 +253,9 @@
         flex-direction: column;
     }
 
-    .memory-composer select,
+    .memory-type-picker,
     .memory-composer button {
+        width: 100%;
         max-width: none;
         min-height: 48px;
     }
