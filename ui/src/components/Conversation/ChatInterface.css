@@ -1687,10 +1687,18 @@ html[data-design-mode="legacy"] .chat-input-animated-placeholder {
     flex: 1;
     border: none;
     outline: none;
+    box-shadow: none;
     background: transparent;
     color: #111827;
     font-size: 14px;
     font-weight: 500;
+}
+
+.workspace-picker-search input:focus,
+.workspace-picker-search input:focus-visible {
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
 }
 
 .workspace-picker-search input::placeholder {
