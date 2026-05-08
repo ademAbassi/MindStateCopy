@@ -2637,12 +2637,15 @@ const WorkspaceDetail = forwardRef(function WorkspaceDetail(
             {/* ==================== CHAT INPUT - ESPACE RÉDUIT ENTRE PLACEHOLDER ET HINT ==================== */}
             <div
                 data-propriété-1="activated"
+                className="workspace-chat-composer"
                 style={{
                   alignSelf: 'stretch',
                   padding: 24,
                   background: 'var(--app-surface, white)',
                   borderRadius: 12,
-                  outline: '1px solid #BB8DFE',
+                  border: '1px solid var(--app-border, #E2E8F0)',
+                  outline: 'none',
+                  boxShadow: '0 10px 28px rgba(15, 23, 42, 0.04)',
                   display: 'flex',
                   flexDirection: 'column',
                   justifyContent: 'flex-end',
@@ -2965,6 +2968,7 @@ const WorkspaceDetail = forwardRef(function WorkspaceDetail(
 
                 {/* ==================== TEXTAREA (message) EN BAS ==================== */}
                 <textarea
+                    className="workspace-chat-textarea"
                     ref={textareaRef}
                     value={message}
                     onChange={handleMessageChange}
