@@ -13,6 +13,10 @@ from ai.src.generic_agents.services.agent import get_chat_history
 from ai.src.generic_agents.services import file_service
 from ai.src.generic_agents.services.report_service import generate_discussion_report_pdf
 from ai.src.generic_agents.utils.logger import log
+from ai.src.platform_core.services.title_service import (
+    generate_conversation_title,
+    should_regenerate_conversation_title,
+)
 
 router = APIRouter(prefix="/conversations", tags=["Conversations"])
 
@@ -381,20 +385,34 @@ def list_conversations(
        
         # Format response
         formatted_conversations = []
+        titles_updated = False
         for conv in conversations:
             # Get chat history to fetch the last message
             chat_history = get_chat_history(conv.id)
             messages = chat_history.messages
             last = None
+            first_user_message = None
             
             # Get last non-system message for preview (skip system messages)
             non_system_msgs = [m for m in messages if m.type != "system"]
             if non_system_msgs:
+                for msg in non_system_msgs:
+                    if msg.type == "human" and msg.content:
+                        first_user_message = msg.content
+                        break
                 last_msg = non_system_msgs[-1]
                 last = {
                     "role": last_msg.type,
                     "content": last_msg.content,
                 }
+
+            if should_regenerate_conversation_title(conv.title, first_user_message):
+                new_title = generate_conversation_title(first_user_message or "", allow_llm=False)
+                if new_title and new_title != conv.title:
+                    conv.title = new_title
+                    db.add(conv)
+                    titles_updated = True
+
             formatted_conversations.append({
                 "id": conv.id,
                 "title": conv.title,
@@ -410,6 +428,9 @@ def list_conversations(
                 "updated_at": conv.updated_at.isoformat() if conv.updated_at else None,
                 "last": last["content"] if last else None,
             })
+
+        if titles_updated:
+            db.commit()
        
         log.info(f"[CONVERSATIONS] Retrieved {len(formatted_conversations)} conversations")
        

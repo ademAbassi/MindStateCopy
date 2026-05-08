@@ -206,8 +206,17 @@ export async function sendMessage(
                 throw new Error(detail);
             }
 
-            // Read conversation ID from header
+            // Read conversation metadata from headers
             const streamConversationId = response.headers.get("X-Conversation-Id") || "";
+            const rawConversationTitle = response.headers.get("X-Conversation-Title") || "";
+            let streamConversationTitle = "";
+            if (rawConversationTitle) {
+                try {
+                    streamConversationTitle = decodeURIComponent(rawConversationTitle);
+                } catch {
+                    streamConversationTitle = rawConversationTitle;
+                }
+            }
 
             const reader = response.body?.getReader();
             if (!reader) {
@@ -301,7 +310,12 @@ export async function sendMessage(
             }
 
             // Return a compatible response structure with conversation_id
-            return { reply: fullResponse, conversation_id: streamConversationId, has_suggestions: hasSuggestions };
+            return {
+                reply: fullResponse,
+                conversation_id: streamConversationId,
+                conversation_title: streamConversationTitle,
+                has_suggestions: hasSuggestions,
+            };
         } else {
             // Original axios behavior
             const response = await apiClient.post(

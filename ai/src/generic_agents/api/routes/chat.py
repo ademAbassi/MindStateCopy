@@ -1,5 +1,6 @@
 # ai/src/generic_agents/api/routes/chat.py
 from datetime import datetime
+from urllib.parse import quote
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, UploadFile, Form, HTTPException, Request
 from fastapi.responses import StreamingResponse
@@ -23,6 +24,13 @@ from ai.src.data.db import get_db
 from ai.src.platform_core.db.models import Agent, LlmUsage, UserModel, Workspace
 from ai.src.platform_core.services import workspace_service
 from ai.src.platform_core.services.title_service import generate_conversation_title
+
+
+def _conversation_headers(conversation: Conversation) -> dict[str, str]:
+    headers = {"X-Conversation-Id": conversation.id}
+    if conversation.title:
+        headers["X-Conversation-Title"] = quote(conversation.title, safe="")
+    return headers
 
 
 def _check_quota(db: Session, user_id: str):
@@ -234,7 +242,7 @@ async def start_chat(
                 return StreamingResponse(
                     chat_service_v2.stream_tool_suggestions(suggestions),
                     media_type="application/x-ndjson",
-                    headers={"X-Conversation-Id": conversation.id}
+                    headers=_conversation_headers(conversation),
                 )
 
         # 7. Resolve sender context (name, email, job_title)
@@ -267,7 +275,7 @@ async def start_chat(
                     model=model,
                 ),
                 media_type="application/x-ndjson",
-                headers={"X-Conversation-Id": conversation.id}
+                headers=_conversation_headers(conversation),
             )
         else:
             ai_reply = chat_service_v2.run_agent_with_history(
@@ -291,6 +299,7 @@ async def start_chat(
                 "reply": ai_reply,
                 "agent_id": agent.id,
                 "workspace_id": workspace.id,
+                "title": conversation.title,
                 "enable_workspace_files": workspace_file_search_enabled,
             }
         
@@ -465,7 +474,7 @@ async def continue_chat(
                 return StreamingResponse(
                     chat_service_v2.stream_tool_suggestions(suggestions),
                     media_type="application/x-ndjson",
-                    headers={"X-Conversation-Id": conversation.id}
+                    headers=_conversation_headers(conversation),
                 )
 
         # 7. Resolve sender context (name, email, job_title)
@@ -498,7 +507,7 @@ async def continue_chat(
                     model=model,
                 ),
                 media_type="application/x-ndjson",
-                headers={"X-Conversation-Id": conversation.id}
+                headers=_conversation_headers(conversation),
             )
         else:
             ai_reply = chat_service_v2.run_agent_with_history(

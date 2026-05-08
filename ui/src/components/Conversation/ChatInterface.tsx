@@ -1267,7 +1267,7 @@ interface ChatInterfaceProps {
     onSendFromDashboard?: (agentId: string | number, prompt: string) => void,
     initialPrompt?: string,
     conversationId?: string | null,
-    onConversationCreated?: (id: string) => void,
+    onConversationCreated?: (id: string, title?: string) => void,
     workspaceId?: string | null,
     workspaceName?: string;                    // fallback (ancien)
     workspaceNameFromParent?: string;          // ← NEW: vrai nom passé par le parent
@@ -4595,7 +4595,7 @@ export default function ChatInterface({
                 if (!activeConversationId && res.conversation_id) {
                     skipNextLoadRef.current = res.conversation_id;
                     setActiveConversationId(res.conversation_id);
-                    onConversationCreatedRef.current?.(res.conversation_id);
+                    onConversationCreatedRef.current?.(res.conversation_id, res.conversation_title || res.title);
                 }
                 return;
             }
@@ -4657,7 +4657,7 @@ export default function ChatInterface({
             if (!activeConversationId && res.conversation_id) {
                 skipNextLoadRef.current = res.conversation_id;
                 setActiveConversationId(res.conversation_id);
-                onConversationCreatedRef.current?.(res.conversation_id);
+                onConversationCreatedRef.current?.(res.conversation_id, res.conversation_title || res.title);
             }
 
             if (onSendFromDashboard && promptOverride) {

@@ -48,13 +48,15 @@ const ConversationsInterface: React.FC = () => {
                         initialTeamsMcp={enableTeamsMcp ?? conversations.find(c => c.id === selectedConversationId)?.enable_teams_mcp ?? false}
                         initialSharePointMcp={enableSharePointMcp ?? conversations.find(c => c.id === selectedConversationId)?.enable_sharepoint_mcp ?? false}
                         initialGithubRepoUrl={gitHubRepoUrl ?? conversations.find(c => c.id === selectedConversationId)?.github_repo_url}
-                        onConversationCreated={newId => {
+                        onConversationCreated={(newId, title) => {
                             setSelectedConversationId(newId);
                             setConversations(prev => {
-                                if (prev.some(c => c.id === newId)) return prev;
+                                if (prev.some(c => c.id === newId)) {
+                                    return prev.map(c => c.id === newId && title ? { ...c, title } : c);
+                                }
                                 return [{
                                     id: newId,
-                                    title: prompt || "New conversation",
+                                    title: title || prompt || "Nouvelle conversation",
                                     created_at: new Date().toISOString(),
                                     updated_at: new Date().toISOString(),
                                 } as any, ...prev];
