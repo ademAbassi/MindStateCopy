@@ -30,6 +30,7 @@ import {
 import keycloak from "../../auth/keycloak";
 import { KeycloakTokenParsed } from "keycloak-js";
 import { useLocation, useNavigate } from "react-router-dom";
+import toast from "react-hot-toast";
 
 const PURPLE = "var(--brand-primary, #C43A92)";
 const ROWS_PER_PAGE = 10;
@@ -694,6 +695,7 @@ const AdminDashboard: React.FC = () => {
 
             setShowForm(false);
             await fetchUsers(selectedClientId || undefined);
+            toast.success("Utilisateur créé avec succès.");
         } catch (err: any) {
             setError(err.message || "Échec de la création de l'utilisateur.");
         } finally {
@@ -741,6 +743,7 @@ const AdminDashboard: React.FC = () => {
 
             setShowEditForm(false);
             await fetchUsers(selectedClientId || undefined);
+            toast.success("Utilisateur enregistré avec succès.");
         } catch (err: any) {
             setError(err.message || "Échec de la mise à jour de l'utilisateur.");
         } finally {

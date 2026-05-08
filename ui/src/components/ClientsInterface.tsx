@@ -441,6 +441,7 @@ const ClientsInterface: React.FC = () => {
         selected_workspace_id: "",
       });
       setShowModal(false);
+      toast.success(`Client "${newClient.name}" créé avec succès.`);
     } catch (err: any) {
       setError(err?.message || "Erreur lors de la création du client.");
     } finally {
@@ -475,6 +476,7 @@ const ClientsInterface: React.FC = () => {
       setShowModal(false);
       setEditing(false);
       setEditingId(null);
+      toast.success(`Client "${updated.name}" enregistré avec succès.`);
     } catch (err: any) {
       alert(err?.message || "Erreur lors de la mise à jour.");
     }

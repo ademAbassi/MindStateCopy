@@ -216,7 +216,7 @@ const AccessControlPage: React.FC = () => {
       };
       const data = await updateUserPlatformAccess(selectedUserId, payload);
       setAccess(data);
-      toast.success("Accès enregistrés.");
+      toast.success("Accès enregistrés avec succès.");
     } catch (err: any) {
       toast.error(err?.message || "Enregistrement impossible.");
     } finally {
