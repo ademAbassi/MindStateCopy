@@ -471,6 +471,224 @@ input#password { padding-right: 48px; }
 /* ─────────────────────────────────────────
    RESPONSIVE
 ───────────────────────────────────────── */
+/* Secondary auth pages: OTP, SMS MFA, phone validation and required actions */
+body:not(:has(.page)) {
+    min-height: 100vh;
+    background:
+        radial-gradient(circle at 18% 18%, rgba(245, 130, 46, 0.16), transparent 26%),
+        radial-gradient(circle at 80% 20%, rgba(196, 58, 146, 0.18), transparent 28%),
+        linear-gradient(135deg, #07000f 0%, #13051f 46%, #080111 100%);
+    color: #0d0122;
+}
+
+body:not(:has(.page))::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background:
+        linear-gradient(120deg, rgba(255,255,255,0.08) 0 1px, transparent 1px 90px),
+        radial-gradient(circle at 50% 50%, rgba(255,255,255,0.08), transparent 44%);
+    opacity: 0.55;
+}
+
+.login-pf-page,
+#kc-container,
+#kc-container-wrapper {
+    min-height: 100vh;
+}
+
+.login-pf-page {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 32px 20px;
+    position: relative;
+    z-index: 1;
+}
+
+.login-pf-page .card-pf,
+#kc-content,
+#kc-content-wrapper {
+    width: min(100%, 460px);
+}
+
+.login-pf-page .card-pf,
+#kc-content-wrapper {
+    background: rgba(255, 255, 255, 0.94);
+    border: 1px solid rgba(255, 255, 255, 0.72);
+    border-radius: 28px;
+    box-shadow: 0 28px 90px rgba(3, 0, 18, 0.34);
+    padding: 34px;
+    backdrop-filter: blur(18px);
+    animation: fadeUp 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#kc-header,
+#kc-header-wrapper {
+    display: none !important;
+}
+
+#kc-page-title,
+.login-pf-page h1,
+.login-pf-page h2 {
+    font-family: 'Syne', sans-serif;
+    font-size: 27px;
+    line-height: 1.15;
+    letter-spacing: -0.35px;
+    color: #0d0122;
+    margin: 0 0 10px;
+}
+
+#kc-page-title::before,
+.login-pf-page h1::before {
+    content: "";
+    display: block;
+    width: 58px;
+    height: 58px;
+    border-radius: 18px;
+    margin-bottom: 18px;
+    background:
+        url("../images/MSAI.svg") center / 34px 34px no-repeat,
+        linear-gradient(135deg, rgba(245, 130, 46, 0.16), rgba(196, 58, 146, 0.16));
+    border: 1px solid rgba(196, 58, 146, 0.18);
+    box-shadow: 0 16px 36px rgba(196, 58, 146, 0.24);
+}
+
+#kc-form,
+#kc-form-wrapper {
+    margin-top: 22px;
+}
+
+#kc-form label,
+.login-pf-page label {
+    display: block;
+    margin-bottom: 8px;
+    color: #334155;
+    font-size: 13.5px;
+    font-weight: 700;
+}
+
+#kc-form input[type="text"],
+#kc-form input[type="tel"],
+#kc-form input[type="number"],
+#kc-form input[type="password"],
+#kc-form input[type="email"],
+.login-pf-page input[type="text"],
+.login-pf-page input[type="tel"],
+.login-pf-page input[type="number"],
+.login-pf-page input[type="password"],
+.login-pf-page input[type="email"] {
+    width: 100%;
+    min-height: 56px;
+    border: 1.5px solid #e8ddea;
+    border-radius: 16px;
+    background: #fff;
+    color: #0f172a;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-align: center;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
+}
+
+#kc-form input:focus,
+.login-pf-page input:focus {
+    border-color: #C43A92;
+    box-shadow: 0 0 0 5px rgba(196, 58, 146, 0.12);
+    transform: translateY(-1px);
+}
+
+#kc-form input::placeholder,
+.login-pf-page input::placeholder {
+    color: #b8aabd;
+    letter-spacing: 0;
+    font-weight: 500;
+    text-align: left;
+}
+
+#kc-form-buttons,
+.login-pf-page .form-actions {
+    margin-top: 22px;
+}
+
+#kc-form-buttons input,
+#kc-form-buttons button,
+.login-pf-page input[type="submit"],
+.login-pf-page button[type="submit"] {
+    width: 100%;
+    min-height: 52px;
+    border: none;
+    border-radius: 16px;
+    background: linear-gradient(100deg, #F5822E 0%, #EF4D7A 52%, #C43A92 100%);
+    color: #fff;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 18px 42px -14px rgba(196, 58, 146, 0.72);
+    transition: transform 0.18s, filter 0.18s, box-shadow 0.18s;
+}
+
+#kc-form-buttons input:hover,
+#kc-form-buttons button:hover,
+.login-pf-page input[type="submit"]:hover,
+.login-pf-page button[type="submit"]:hover {
+    filter: brightness(1.04);
+    transform: translateY(-1px);
+    box-shadow: 0 22px 54px -16px rgba(196, 58, 146, 0.78);
+}
+
+#kc-info,
+#kc-info-wrapper,
+#kc-form-options,
+.instruction,
+.subtitle {
+    color: #667085;
+    font-size: 14px;
+    line-height: 1.65;
+}
+
+#kc-info-wrapper {
+    margin-top: 18px;
+    padding-top: 18px;
+    border-top: 1px solid #f0e7f1;
+}
+
+#kc-info a,
+#kc-form-options a,
+.login-pf-page a {
+    color: #C43A92;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+#kc-info a:hover,
+#kc-form-options a:hover,
+.login-pf-page a:hover {
+    text-decoration: underline;
+}
+
+.login-pf-page .alert,
+#input-error,
+.kc-feedback-text {
+    border-radius: 14px;
+}
+
+.login-pf-page .alert {
+    margin: 18px 0;
+}
+
+.login-pf-page .pf-c-form__helper-text,
+.login-pf-page .pf-c-form__helper-text.pf-m-error,
+.login-pf-page .pf-m-error {
+    color: #b91c1c;
+    font-size: 13px;
+    margin-top: 8px;
+}
+
 @media (max-width: 900px) {
     html, body { overflow: auto; }
     .page { flex-direction: column; }
@@ -485,4 +703,14 @@ input#password { padding-right: 48px; }
     .main { padding: 28px 20px; }
     .form-header h1 { font-size: 24px; }
     .side h1 { font-size: 26px; }
+    .login-pf-page .card-pf,
+    #kc-content-wrapper {
+        border-radius: 22px;
+        padding: 26px 20px;
+    }
+    #kc-page-title,
+    .login-pf-page h1,
+    .login-pf-page h2 {
+        font-size: 23px;
+    }
 }
