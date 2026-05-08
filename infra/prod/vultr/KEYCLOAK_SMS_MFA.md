@@ -30,6 +30,8 @@ Depuis `infra/prod/vultr` sur le serveur :
 ```bash
 mkdir -p keycloak/providers
 cp netzbegruenung.keycloak-2fa-sms-authenticator.jar keycloak/providers/
+cp .env.sms.example .env.sms
+nano .env.sms
 chmod +x scripts/enable-keycloak-sms-mfa.sh
 ./scripts/enable-keycloak-sms-mfa.sh
 ```
@@ -50,6 +52,22 @@ l'interface admin.
 
 Ne stockez jamais les secrets Twilio dans Git. Gardez-les dans le gestionnaire
 de secrets serveur ou dans l'environnement de déploiement.
+
+Important : si un `Auth Token` Twilio a été copié dans un chat, un ticket ou un
+document partagé, il doit être rotaté dans Twilio avant toute mise en production.
+
+Sur le serveur, mettez uniquement ces valeurs dans `infra/prod/vultr/.env.sms`
+qui est ignoré par Git :
+
+```bash
+TWILIO_ACCOUNT_SID=ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+TWILIO_AUTH_TOKEN=replace-with-rotated-token
+TWILIO_FROM_NUMBER=+15551234567
+```
+
+Compte Twilio trial : les SMS ne partiront que vers des numéros vérifiés dans
+Twilio. Pour envoyer à tous les utilisateurs en prod, il faut upgrade le compte
+Twilio et utiliser un numéro émetteur valide.
 
 Dans la configuration de l'exécution Keycloak `SMS Authentication (2FA)`,
 Twilio se mappe généralement comme ceci :

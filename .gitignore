@@ -7,6 +7,7 @@ __pycache__/
 *.so
 *.jar
 !infra/prod/vultr/keycloak/providers/README.md
+infra/prod/vultr/.env.sms
 
 # Distribution / packaging
 .Python
