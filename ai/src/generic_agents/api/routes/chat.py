@@ -20,7 +20,7 @@ from ...tools.email_tool import set_sender_context
 from ...utils.logger import log
 
 from ai.src.data.db import get_db
-from ai.src.platform_core.db.models import Agent, LlmUsage, UserModel
+from ai.src.platform_core.db.models import Agent, LlmUsage, UserModel, Workspace
 from ai.src.platform_core.services import workspace_service
 from ai.src.platform_core.services.title_service import generate_conversation_title
 
@@ -139,6 +139,9 @@ async def start_chat(
         workspace_id = workspace_id if workspace_id else None
         workspace = workspace_service.ensure_workspace(db, workspace_id, user_id, message)
         log.info(f"[CHAT] Using workspace: {workspace.id}")
+        workspace_file_search_enabled = bool(enable_workspace_files or workspace.vector_store_id)
+        if workspace_file_search_enabled and not enable_workspace_files:
+            log.info(f"[CHAT] Auto-enabled workspace file search for workspace {workspace.id}")
         
         # 2a. If a team is tagged, resolve the root agent and build the team prompt
         team_prompt: Optional[str] = None
@@ -188,7 +191,7 @@ async def start_chat(
             workspace_id=workspace.id,
             agent_id=str(agent.id),
             title=generate_conversation_title(message),
-            enable_workspace_files=enable_workspace_files,
+            enable_workspace_files=workspace_file_search_enabled,
             enable_github_mcp=enable_github_mcp,
             enable_outlook_mcp=enable_outlook_mcp,
             enable_teams_mcp=enable_teams_mcp,
@@ -212,10 +215,10 @@ async def start_chat(
             )
 
         # 5. Handle toggle sync (if workspace access enabled and files exist)
-        if enable_workspace_files and conversation.openai_file_ids:
+        if workspace_file_search_enabled and conversation.openai_file_ids:
             chat_service_v2.handle_workspace_toggle_sync(
                 conversation=conversation,
-                enable_workspace_files=enable_workspace_files,
+                enable_workspace_files=workspace_file_search_enabled,
                 db=db
             )
 
@@ -288,7 +291,7 @@ async def start_chat(
                 "reply": ai_reply,
                 "agent_id": agent.id,
                 "workspace_id": workspace.id,
-                "enable_workspace_files": enable_workspace_files,
+                "enable_workspace_files": workspace_file_search_enabled,
             }
         
     except Exception as e:
@@ -346,6 +349,11 @@ async def continue_chat(
         _check_quota(db, user_id)
 
         # Update flags if changed
+        workspace = db.get(Workspace, conversation.workspace_id) if conversation.workspace_id else None
+        workspace_file_search_enabled = bool(enable_workspace_files or (workspace and workspace.vector_store_id))
+        if workspace_file_search_enabled and not enable_workspace_files:
+            log.info(f"[CHAT] Auto-enabled workspace file search for workspace {conversation.workspace_id}")
+
         conversation.enable_github_mcp = enable_github_mcp
         if github_repo_url is not None:
             conversation.github_repo_url = github_repo_url
@@ -441,7 +449,7 @@ async def continue_chat(
         # 5. Handle toggle state change
         chat_service_v2.handle_workspace_toggle_sync(
             conversation=conversation,
-            enable_workspace_files=enable_workspace_files,
+            enable_workspace_files=workspace_file_search_enabled,
             db=db
         )
 
@@ -514,7 +522,7 @@ async def continue_chat(
                 "reply": ai_reply,
                 "agent_id": agent.id,
                 "workspace_id": conversation.workspace_id,
-                "enable_workspace_files": enable_workspace_files,
+                "enable_workspace_files": workspace_file_search_enabled,
             }
         
     except HTTPException:

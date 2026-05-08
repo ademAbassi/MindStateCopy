@@ -2664,7 +2664,9 @@ export default function ChatInterface({
     const [showIntegrationsMenu, setShowIntegrationsMenu] = useState(false);
     const [webSearchEnabled, setWebSearchEnabled] = useState<boolean>(initialWebSearch);
     const [codeIntegratorEnabled, setCodeIntegratorEnabled] = useState<boolean>(initialCodeIntegrator);
-    const [enableWorkspaceFiles, setEnableWorkspaceFiles] = useState<boolean>(initialWorkspaceFiles);
+    const [enableWorkspaceFiles, setEnableWorkspaceFiles] = useState<boolean>(
+        initialWorkspaceFiles || Boolean(workspaceId)
+    );
     const [enableGithubMcp, setEnableGithubMcp] = useState<boolean>(initialGithubMcp);
     const [enableOutlookMcp, setEnableOutlookMcp] = useState<boolean>(initialOutlookMcp);
     const [enableTeamsMcp, setEnableTeamsMcp] = useState<boolean>(initialTeamsMcp);
@@ -2937,7 +2939,7 @@ export default function ChatInterface({
 
             if (!targetId || !userId) {
                 setMessages([]);
-                setEnableWorkspaceFiles(initialWorkspaceFiles);
+                setEnableWorkspaceFiles(initialWorkspaceFiles || Boolean(effectiveWorkspaceId || workspaceId));
                 setEnableGithubMcp(initialGithubMcp);
                 setEnableOutlookMcp(initialOutlookMcp);
                 setEnableTeamsMcp(initialTeamsMcp);
@@ -2989,7 +2991,9 @@ export default function ChatInterface({
                 setIsShared(data.is_shared === true);
 
                 // Restore conversation settings
-                if (data.enable_workspace_files !== undefined) setEnableWorkspaceFiles(data.enable_workspace_files);
+                if (data.enable_workspace_files !== undefined) {
+                    setEnableWorkspaceFiles(data.enable_workspace_files || Boolean(data.workspace_id || effectiveWorkspaceId || workspaceId));
+                }
                 if (data.enable_github_mcp !== undefined) setEnableGithubMcp(data.enable_github_mcp);
                 if (data.enable_outlook_mcp !== undefined) setEnableOutlookMcp(data.enable_outlook_mcp);
                 if (data.enable_teams_mcp !== undefined) setEnableTeamsMcp(data.enable_teams_mcp);

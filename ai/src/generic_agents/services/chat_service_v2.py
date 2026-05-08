@@ -11,14 +11,14 @@ from sqlalchemy.orm import Session
 from langchain_core.messages import SystemMessage, BaseMessage, HumanMessage
 
 
-from ..db.models import AgentActionLog, Conversation
+from ..db.models import AgentActionLog, Conversation, WorkspaceFile
 from ..prompt import BasePrompts
 from ..services import file_service
 from ..services.agent import create_generic_agent, get_chat_history
 from ..services.summarizer import LIVE_BUFFER_SIZE
 from ..tools.tool_context import current_conversation_id, current_user_id
 from ..utils.logger import log
-from ai.src.platform_core.db.models import LlmUsage
+from ai.src.platform_core.db.models import LlmUsage, Workspace
 from ai.src.utils.cost import calculate_cost
 from datetime import datetime as _dt
 
@@ -244,6 +244,49 @@ def build_agent_context(
     all_messages = chat_history.messages
     
     context: List[BaseMessage] = []
+
+    # 0. Add workspace context before the live conversation. This makes a
+    # workspace behave like a real project dossier: the model knows where the
+    # user is working, which documents exist, and whether workspace file search
+    # is available for this turn.
+    if conversation.workspace_id:
+        workspace = db.get(Workspace, conversation.workspace_id)
+        if workspace:
+            files = (
+                db.query(WorkspaceFile)
+                .filter(WorkspaceFile.workspace_id == workspace.id)
+                .order_by(WorkspaceFile.created_at.desc())
+                .limit(12)
+                .all()
+            )
+            file_lines = [
+                f"- {f.filename}"
+                + (f" ({f.content_type})" if f.content_type else "")
+                for f in files
+            ]
+            workspace_context = [
+                "[WORKSPACE CONTEXT]",
+                f"Workspace: {workspace.name}",
+            ]
+            if workspace.description:
+                workspace_context.append(f"Description: {workspace.description}")
+            workspace_context.append(
+                "Workspace file search is "
+                + ("enabled for this conversation." if conversation.enable_workspace_files else "not enabled for this conversation.")
+            )
+            workspace_context.append(
+                "When the user's request may relate to this project, client, dossier, files, prior workspace work, or decisions, use this workspace context first. "
+                "If workspace file search is enabled, use file_search to inspect the relevant workspace documents before answering."
+            )
+            if file_lines:
+                workspace_context.append("Available workspace files:\n" + "\n".join(file_lines))
+            else:
+                workspace_context.append("Available workspace files: none yet.")
+            context.append(SystemMessage(content="\n".join(workspace_context)))
+            log.info(
+                f"[CHAT_SERVICE] Added workspace context: workspace={workspace.id}, "
+                f"files={len(files)}, workspace_files={conversation.enable_workspace_files}"
+            )
     
     # 1. Add existing summary if present (compressed historical context)
     if conversation.summary:
