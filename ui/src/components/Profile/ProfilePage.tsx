@@ -568,7 +568,7 @@ export default function ProfilePage() {
                         {/* Modèle d'IA par défaut */}
                         <div className="field">
                             <div className="field-label">{t.defaultModelLabel}</div>
-                            <div className="dropdown" ref={modelDropdownRef}>
+                            <div className={`dropdown ${isModelDropdownOpen ? "open" : ""}`} ref={modelDropdownRef}>
                                 <div
                                     className="dropdown-trigger"
                                     onClick={() => setIsModelDropdownOpen(!isModelDropdownOpen)}
@@ -618,7 +618,7 @@ export default function ProfilePage() {
                         {/* Language avec dropdown */}
                         <div className="field">
                             <div className="field-label">{t.languageLabel}</div>
-                            <div className="dropdown" ref={languageDropdownRef}>
+                            <div className={`dropdown ${isLanguageDropdownOpen ? "open" : ""}`} ref={languageDropdownRef}>
                                 <div
                                     className="dropdown-trigger"
                                     onClick={() => setIsLanguageDropdownOpen(!isLanguageDropdownOpen)}
@@ -657,7 +657,7 @@ export default function ProfilePage() {
                                 </svg>
                                 {t.defaultWorkspaceLabel}
                             </div>
-                            <div className="dropdown" ref={workspaceDropdownRef}>
+                            <div className={`dropdown ${isWorkspaceDropdownOpen ? "open" : ""}`} ref={workspaceDropdownRef}>
                                 <div
                                     className="dropdown-trigger"
                                     onClick={() => setIsWorkspaceDropdownOpen(!isWorkspaceDropdownOpen)}
