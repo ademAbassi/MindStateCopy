@@ -29,6 +29,9 @@ INSTRUCTION_PATTERNS = [
 FACT_PATTERNS = [
     r"\b(je suis|mon r[oô]le est|je travaille chez|notre entreprise|my role is|i work at)\b.{0,160}",
     r"\b(client|entreprise|soci[eé]t[eé]|company)\b.{0,140}",
+    r"\b(ma|mon|mes|notre|nos)\s+[\w\s'\-]{1,50}\s+(s['’]appelle|sont|est|sont nomm[eé]s?)\b.{0,140}",
+    r"\b(my|our)\s+(mother|father|parent|wife|husband|son|daughter|company|manager|boss|team)\s+(is|is called|name is|names are)\b.{0,140}",
+    r"\b(j'habite|je vis|i live|i am based)\b.{0,140}",
 ]
 
 PROJECT_PATTERNS = [
@@ -44,6 +47,13 @@ def _is_sensitive(text: str) -> bool:
 def _clean_snippet(text: str) -> str:
     text = re.sub(r"\s+", " ", text or "").strip()
     return text[:500]
+
+
+def _is_question(text: str) -> bool:
+    lowered = (text or "").strip().lower()
+    if lowered.endswith("?"):
+        return True
+    return bool(re.match(r"^(comment|quel|quelle|quels|quelles|qui|où|ou|pourquoi|combien|est-ce|what|who|where|why|how)\b", lowered))
 
 
 def _looks_duplicate(db: Session, user_id: str, content: str, workspace_id: Optional[str], agent_id: Optional[str]) -> bool:
@@ -196,10 +206,11 @@ def _candidate_memories(user_message: str, assistant_response: str) -> list[tupl
             candidates.append(("instruction", f"L'utilisateur a donné cette préférence durable : {text}", 0.82))
             break
 
-    for pattern in FACT_PATTERNS:
-        if re.search(pattern, lower, re.IGNORECASE):
-            candidates.append(("fact", f"Information stable sur l'utilisateur ou son organisation : {text}", 0.72))
-            break
+    if not _is_question(text):
+        for pattern in FACT_PATTERNS:
+            if re.search(pattern, lower, re.IGNORECASE):
+                candidates.append(("fact", f"Information stable sur l'utilisateur ou son organisation : {text}", 0.72))
+                break
 
     for pattern in PROJECT_PATTERNS:
         if re.search(pattern, lower, re.IGNORECASE):
