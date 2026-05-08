@@ -29,11 +29,12 @@ import { deleteConversation, forkConversation, generateConversationReport, getCo
 import ConversationAssetsPanel from "./ConversationAssetsPanel";
 import { getLLMs, getUserEffectiveDefault, setDefaultLLM } from "../../api/llms";
 import { getUser } from "../../api/users";
+import { listWorkspaces } from "../../api/workspaces";
 import { apiClient } from "../../api/client/apiClient";
 import { useKeycloakUser } from "../../auth/KeycloakProvider";
 import { useBranding } from "../../contexts/BrandingContext";
 import { usePlatformAccess } from "../../contexts/PlatformAccessContext";
-import { Zap, ChevronDown, Loader2, Check, Search, Code, X, Eye, Download, ThumbsUp, ThumbsDown, Copy, RotateCcw, Clock3 } from "lucide-react";
+import { Zap, ChevronDown, Loader2, Check, Search, Code, X, Eye, Download, ThumbsUp, ThumbsDown, Copy, RotateCcw, Clock3, Layers } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import html2pdf from "html2pdf.js";
@@ -917,6 +918,14 @@ interface LLM {
     id: string;
     name?: string;
     provider?: string;
+}
+
+interface WorkspaceOption {
+    id: string;
+    name: string;
+    description?: string | null;
+    default?: boolean;
+    is_default?: boolean;
 }
 
 interface LLMListResponse {
@@ -2779,6 +2788,10 @@ export default function ChatInterface({
 
     // Plus menu and options states
     const [showPlusMenu, setShowPlusMenu] = useState(false);
+    const [showWorkspaceMenu, setShowWorkspaceMenu] = useState(false);
+    const [workspaceSearch, setWorkspaceSearch] = useState("");
+    const [workspaceOptions, setWorkspaceOptions] = useState<WorkspaceOption[]>([]);
+    const [isLoadingWorkspaceOptions, setIsLoadingWorkspaceOptions] = useState(false);
     const [showIntegrationsMenu, setShowIntegrationsMenu] = useState(false);
     const [webSearchEnabled, setWebSearchEnabled] = useState<boolean>(initialWebSearch);
     const [codeIntegratorEnabled, setCodeIntegratorEnabled] = useState<boolean>(initialCodeIntegrator);
@@ -2790,6 +2803,63 @@ export default function ChatInterface({
     const [enableTeamsMcp, setEnableTeamsMcp] = useState<boolean>(initialTeamsMcp);
     const [enableSharePointMcp, setEnableSharePointMcp] = useState<boolean>(initialSharePointMcp);
     const [gitHubRepoUrl, setGitHubRepoUrl] = useState<string>(initialGithubRepoUrl || "");
+
+    const selectedWorkspaceOption = useMemo(
+        () => workspaceOptions.find((workspace) => String(workspace.id) === String(effectiveWorkspaceId)),
+        [workspaceOptions, effectiveWorkspaceId]
+    );
+
+    const selectedWorkspaceName = selectedWorkspaceOption?.name || displayedWorkspaceName;
+
+    const filteredWorkspaceOptions = useMemo(() => {
+        const query = workspaceSearch.trim().toLowerCase();
+        if (!query) return workspaceOptions;
+        return workspaceOptions.filter((workspace) => {
+            const name = workspace.name?.toLowerCase() || "";
+            const description = workspace.description?.toLowerCase() || "";
+            return name.includes(query) || description.includes(query);
+        });
+    }, [workspaceOptions, workspaceSearch]);
+
+    useEffect(() => {
+        if (!userId) return;
+
+        let cancelled = false;
+        setIsLoadingWorkspaceOptions(true);
+
+        listWorkspaces(userId)
+            .then((data) => {
+                if (cancelled) return;
+                const options: WorkspaceOption[] = Array.isArray(data?.workspaces) ? data.workspaces : [];
+                setWorkspaceOptions(options);
+
+                if (!effectiveWorkspaceId) {
+                    const defaultWorkspace = options.find((workspace) => workspace.default || workspace.is_default) || options[0];
+                    if (defaultWorkspace?.id) {
+                        setEffectiveWorkspaceId(String(defaultWorkspace.id));
+                        setEnableWorkspaceFiles(true);
+                    }
+                }
+            })
+            .catch((err) => {
+                console.error("ChatInterface: failed to load workspaces", err);
+            })
+            .finally(() => {
+                if (!cancelled) setIsLoadingWorkspaceOptions(false);
+            });
+
+        return () => {
+            cancelled = true;
+        };
+    }, [userId, effectiveWorkspaceId]);
+
+    const handleSelectWorkspace = (workspace: WorkspaceOption) => {
+        setEffectiveWorkspaceId(String(workspace.id));
+        setEnableWorkspaceFiles(true);
+        setShowWorkspaceMenu(false);
+        setWorkspaceSearch("");
+        toast.success(`Workspace sélectionné : ${workspace.name}`);
+    };
 
     const handleStartVoice = useCallback(() => {
         const agentId = selectedAgent ? String(selectedAgent) : "1";
@@ -3015,6 +3085,7 @@ export default function ChatInterface({
     const inputRef = useRef<HTMLTextAreaElement>(null);
     const mirrorRef = useRef<HTMLDivElement>(null);
     const plusMenuRef = useRef<HTMLDivElement>(null);
+    const workspaceMenuRef = useRef<HTMLDivElement>(null);
     const integrationsMenuRef = useRef<HTMLDivElement>(null);
     const llmDropdownRef = useRef<HTMLDivElement>(null);
     const headerMenuRef = useRef<HTMLDivElement>(null);
@@ -3032,6 +3103,9 @@ export default function ChatInterface({
         const handleClickOutside = (event: MouseEvent) => {
             if (plusMenuRef.current && !plusMenuRef.current.contains(event.target as Node)) {
                 setShowPlusMenu(false);
+            }
+            if (workspaceMenuRef.current && !workspaceMenuRef.current.contains(event.target as Node)) {
+                setShowWorkspaceMenu(false);
             }
             if (integrationsMenuRef.current && !integrationsMenuRef.current.contains(event.target as Node)) {
                 setShowIntegrationsMenu(false);
@@ -3109,6 +3183,9 @@ export default function ChatInterface({
                 setIsShared(data.is_shared === true);
 
                 // Restore conversation settings
+                if (data.workspace_id) {
+                    setEffectiveWorkspaceId(String(data.workspace_id));
+                }
                 if (data.enable_workspace_files !== undefined) {
                     setEnableWorkspaceFiles(data.enable_workspace_files || Boolean(data.workspace_id || effectiveWorkspaceId || workspaceId));
                 }
@@ -6160,6 +6237,79 @@ export default function ChatInterface({
                                         )}
                                     </div>
 
+                                    {/* Workspace Context Picker */}
+                                    <div className="workspace-picker-wrapper" ref={workspaceMenuRef}>
+                                        <button
+                                            type="button"
+                                            className={`workspace-picker-btn ${showWorkspaceMenu ? "active" : ""}`}
+                                            onClick={() => {
+                                                setShowWorkspaceMenu(!showWorkspaceMenu);
+                                                setShowPlusMenu(false);
+                                                setShowIntegrationsMenu(false);
+                                            }}
+                                            title="Choisir le workspace de cette conversation"
+                                            aria-label="Choisir le workspace de cette conversation"
+                                        >
+                                            <Layers size={20} />
+                                        </button>
+
+                                        {showWorkspaceMenu && (
+                                            <div className="workspace-picker-dropdown">
+                                                <div className="workspace-picker-search">
+                                                    <Search size={17} />
+                                                    <input
+                                                        value={workspaceSearch}
+                                                        onChange={(event) => setWorkspaceSearch(event.target.value)}
+                                                        placeholder="Rechercher un workspace..."
+                                                        autoFocus
+                                                    />
+                                                </div>
+
+                                                <div className="workspace-picker-list">
+                                                    {isLoadingWorkspaceOptions ? (
+                                                        <div className="workspace-picker-empty">
+                                                            <Loader2 size={18} className="workspace-picker-spinner" />
+                                                            <span>Chargement des workspaces...</span>
+                                                        </div>
+                                                    ) : filteredWorkspaceOptions.length === 0 ? (
+                                                        <div className="workspace-picker-empty">
+                                                            Aucun workspace trouvé
+                                                        </div>
+                                                    ) : (
+                                                        filteredWorkspaceOptions.map((workspace) => {
+                                                            const isSelected = String(workspace.id) === String(effectiveWorkspaceId);
+                                                            const isDefault = workspace.default || workspace.is_default;
+                                                            return (
+                                                                <button
+                                                                    key={workspace.id}
+                                                                    type="button"
+                                                                    className={`workspace-picker-item ${isSelected ? "active" : ""}`}
+                                                                    onClick={() => handleSelectWorkspace(workspace)}
+                                                                >
+                                                                    <span className="workspace-picker-item-icon">
+                                                                        <Layers size={17} />
+                                                                    </span>
+                                                                    <span className="workspace-picker-item-text">
+                                                                        <span className="workspace-picker-item-name">
+                                                                            {workspace.name}
+                                                                            {isDefault && <em>Défaut</em>}
+                                                                        </span>
+                                                                        {workspace.description && (
+                                                                            <span className="workspace-picker-item-description">
+                                                                                {workspace.description}
+                                                                            </span>
+                                                                        )}
+                                                                    </span>
+                                                                    {isSelected && <Check size={17} className="workspace-picker-check" />}
+                                                                </button>
+                                                            );
+                                                        })
+                                                    )}
+                                                </div>
+                                            </div>
+                                        )}
+                                    </div>
+
                                     {/* App Integrations Button */}
                                     <div className="integrations-menu-wrapper" ref={integrationsMenuRef}>
                                         <div className="chat-button-group">
@@ -6234,7 +6384,7 @@ export default function ChatInterface({
                                                 <path d="M13.3337 8.33301H6.66699" stroke="var(--brand-primary, #C43A92)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                                                 <path d="M13.3337 11.667H6.66699" stroke="var(--brand-primary, #C43A92)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                                             </svg>
-                                            <span>{t.workspaceFilesMenu}</span>
+                                            <span>{selectedWorkspaceName || t.workspaceFilesMenu}</span>
                                             <button type="button" className="active-tool-remove"><FaTimes size={10} /></button>
                                         </div>
                                     )}
