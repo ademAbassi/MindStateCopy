@@ -25,7 +25,7 @@ import { getTeamsByUser } from "../../api/agentTeams";
 import { getContactsByUser, createContact, deleteContact, type EmailContact } from "../../api/contacts";
 import { STATIC_AGENTS_BASE, translateStaticAgent } from "../../constants/staticAgents";
 import { useRealtimeVoice } from "../../hooks/useRealtimeVoice";
-import { deleteConversation, forkConversation, generateConversationReport, getConversationMessages, shareConversation, updateConversationMcpSettings } from "../../api/conversations";
+import { deleteConversation, deleteConversationFeedback, forkConversation, generateConversationReport, getConversationMessages, saveConversationFeedback, shareConversation, updateConversationMcpSettings } from "../../api/conversations";
 import ConversationAssetsPanel from "./ConversationAssetsPanel";
 import { getLLMs, getUserEffectiveDefault, setDefaultLLM } from "../../api/llms";
 import { getUser } from "../../api/users";
@@ -4727,16 +4727,53 @@ export default function ChatInterface({
         }, 100);
     };
 
-    const handleAssistantFeedback = (messageIndex: number, feedback: "like" | "dislike") => {
+    const handleAssistantFeedback = async (messageIndex: number, feedback: "like" | "dislike") => {
+        const targetMessage = messages[messageIndex];
+        if (!targetMessage || targetMessage.from !== "assistant") return;
+
+        const nextFeedback = targetMessage.feedback === feedback ? null : feedback;
         setMessages(prev => prev.map((message, index) => {
             if (index !== messageIndex || message.from !== "assistant") return message;
             return {
                 ...message,
-                feedback: message.feedback === feedback ? null : feedback,
+                feedback: nextFeedback,
             };
         }));
 
-        toast.success(feedback === "like" ? "Merci, retour enregistré." : "Merci, retour pris en compte.");
+        try {
+            const convId = activeConversationId || conversationId;
+            if (!convId || !userId) {
+                toast.success(nextFeedback ? "Merci, retour noté." : "Retour retiré.");
+                return;
+            }
+
+            if (!nextFeedback) {
+                await deleteConversationFeedback(convId, userId, messageIndex);
+                toast.success("Retour retiré.");
+                return;
+            }
+
+            const previousUserMessage = [...messages]
+                .slice(0, messageIndex)
+                .reverse()
+                .find(message => message.from === "user" && message.text.trim());
+
+            await saveConversationFeedback(convId, {
+                user_id: userId,
+                feedback: nextFeedback,
+                message_index: messageIndex,
+                user_prompt: previousUserMessage?.text,
+                assistant_response: targetMessage.text,
+            });
+
+            toast.success(nextFeedback === "like" ? "Merci, retour enregistré." : "Merci, retour transmis au superadmin.");
+        } catch (err: any) {
+            setMessages(prev => prev.map((message, index) => {
+                if (index !== messageIndex || message.from !== "assistant") return message;
+                return { ...message, feedback: targetMessage.feedback ?? null };
+            }));
+            toast.error(err?.response?.data?.detail || "Impossible d'enregistrer le retour.");
+        }
     };
 
     const handleCopyAssistantResponse = async (text: string) => {

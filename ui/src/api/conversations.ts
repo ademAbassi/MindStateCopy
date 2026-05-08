@@ -112,3 +112,74 @@ export async function deleteConversationAsset(
         params: { user_id: userId },
     });
 }
+
+export type ConversationFeedbackValue = "like" | "dislike";
+
+export interface ConversationFeedbackPayload {
+    user_id: string;
+    feedback: ConversationFeedbackValue;
+    message_index?: number;
+    user_prompt?: string;
+    assistant_response?: string;
+}
+
+export async function saveConversationFeedback(
+    conversationId: string,
+    payload: ConversationFeedbackPayload,
+): Promise<{ id: number; feedback: ConversationFeedbackValue }> {
+    const res = await apiClient.post(`/conversations/${conversationId}/feedback`, payload);
+    return res.data;
+}
+
+export async function deleteConversationFeedback(
+    conversationId: string,
+    userId: string,
+    messageIndex?: number,
+): Promise<{ deleted: number }> {
+    const res = await apiClient.delete(`/conversations/${conversationId}/feedback`, {
+        params: {
+            user_id: userId,
+            ...(messageIndex !== undefined ? { message_index: messageIndex } : {}),
+        },
+    });
+    return res.data;
+}
+
+export interface AdminConversationFeedbackItem {
+    id: number;
+    created_at: string | null;
+    updated_at: string | null;
+    conversation_id: string;
+    user_id: string;
+    user_name: string | null;
+    user_email: string | null;
+    client_id: string | null;
+    client_name: string | null;
+    workspace_id: string | null;
+    workspace_name: string | null;
+    agent_id: string | null;
+    feedback: ConversationFeedbackValue;
+    message_index: number | null;
+    user_prompt: string | null;
+    assistant_response: string | null;
+}
+
+export interface AdminConversationFeedbackPage {
+    total: number;
+    limit: number;
+    offset: number;
+    stats: { likes: number; dislikes: number; total: number };
+    items: AdminConversationFeedbackItem[];
+}
+
+export async function listAdminConversationFeedback(params: {
+    feedback?: ConversationFeedbackValue;
+    client_id?: string;
+    user_id?: string;
+    search?: string;
+    limit?: number;
+    offset?: number;
+} = {}): Promise<AdminConversationFeedbackPage> {
+    const res = await apiClient.get("/conversations/feedback/admin", { params });
+    return res.data;
+}

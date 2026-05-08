@@ -879,6 +879,13 @@ const AdminDashboard: React.FC = () => {
                         Audit
                     </button>
                     <button
+                        onClick={() => navigate("/admin/feedback")}
+                        className="flex items-center gap-2 px-4 py-2.5 rounded-xl font-semibold border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 transition-all duration-200"
+                        title="Retours utilisateurs sur les réponses du chatbot"
+                    >
+                        Retours
+                    </button>
+                    <button
                         onClick={() => navigate("/admin/branding")}
                         className="flex items-center gap-2 px-4 py-2.5 rounded-xl font-semibold border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 transition-all duration-200"
                         title="Branding & white-label"

@@ -21,6 +21,7 @@ import AdminDashboard from "./components/Admin/AdminDashboard";
 import AccessControlPage from "./components/Admin/AccessControlPage";
 import RegistrationsDashboard from "./components/Admin/RegistrationsDashboard";
 import BrandingEditor from "./components/Admin/BrandingEditor";
+import FeedbackDashboard from "./components/Admin/FeedbackDashboard";
 import AuditTrail from "./components/Admin/AuditTrail";
 import AutomationsPage from "./components/Automations/AutomationsPage";
 import { WorkflowsPage } from "./components/Workflows";
@@ -371,6 +372,17 @@ const AnimatedRoutes: React.FC = () => {
                 <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
                   <PageTransition>
                     <AuditTrail />
+                  </PageTransition>
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/admin/feedback"
+              element={
+                <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
+                  <PageTransition>
+                    <FeedbackDashboard />
                   </PageTransition>
                 </ProtectedRoute>
               }

@@ -1,18 +1,42 @@
 # ai/src/generic_agents/api/routes/conversations.py
 from uuid import uuid4
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from pydantic import BaseModel, Field
 from fastapi.responses import HTMLResponse, Response
 from sqlalchemy.orm import Session
-from sqlalchemy import text
+from sqlalchemy import func, or_, text
 
 from ai.src.data.db import get_db
-from ai.src.generic_agents.db.models import Conversation, ConversationAsset, GenericAgentHistory
+from ai.src.generic_agents.db.models import Conversation, ConversationAsset, ConversationFeedback, GenericAgentHistory
+from ai.src.platform_core.db.models import Client, UserModel, Workspace
 from ai.src.generic_agents.services.agent import get_chat_history
 from ai.src.generic_agents.services import file_service
 from ai.src.generic_agents.services.report_service import generate_discussion_report_pdf
 from ai.src.generic_agents.utils.logger import log
 
 router = APIRouter(prefix="/conversations", tags=["Conversations"])
+
+
+class ConversationFeedbackIn(BaseModel):
+    user_id: str
+    feedback: str = Field(pattern="^(like|dislike)$")
+    message_index: int | None = None
+    user_prompt: str | None = None
+    assistant_response: str | None = None
+
+
+def _require_admin(request: Request):
+    parsed = getattr(request.state, "user", None) or {}
+    roles = parsed.get("realm_access", {}).get("roles", [])
+    if "admin" not in roles and "super_admin" not in roles:
+        raise HTTPException(403, "Admin only")
+    return parsed
+
+
+def _clip(value: str | None, limit: int = 12000) -> str | None:
+    if not value:
+        return value
+    return value[:limit]
 
 
 @router.get("/{conversation_id}/messages")
@@ -106,6 +130,151 @@ def get_conversation_messages(
     except Exception as e:
         log.info(f"[CONVERSATIONS] Failed to get messages: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Failed to retrieve messages: {str(e)}")
+
+
+@router.post("/{conversation_id}/feedback")
+def upsert_conversation_feedback(
+    conversation_id: str,
+    payload: ConversationFeedbackIn,
+    db: Session = Depends(get_db),
+):
+    """Create or update the user's feedback for one visible assistant answer."""
+    conversation = db.get(Conversation, conversation_id)
+    if not conversation:
+        raise HTTPException(status_code=404, detail="Conversation not found")
+    if conversation.user_id != payload.user_id:
+        raise HTTPException(status_code=403, detail="Unauthorized feedback")
+
+    row = (
+        db.query(ConversationFeedback)
+        .filter(
+            ConversationFeedback.conversation_id == conversation_id,
+            ConversationFeedback.user_id == payload.user_id,
+            ConversationFeedback.message_index == payload.message_index,
+        )
+        .first()
+    )
+
+    if row:
+        row.feedback = payload.feedback
+        row.user_prompt = _clip(payload.user_prompt)
+        row.assistant_response = _clip(payload.assistant_response)
+    else:
+        row = ConversationFeedback(
+            conversation_id=conversation_id,
+            user_id=payload.user_id,
+            client_id=conversation.client_id,
+            workspace_id=conversation.workspace_id,
+            agent_id=conversation.agent_id,
+            feedback=payload.feedback,
+            message_index=payload.message_index,
+            user_prompt=_clip(payload.user_prompt),
+            assistant_response=_clip(payload.assistant_response),
+        )
+        db.add(row)
+
+    db.commit()
+    db.refresh(row)
+    return {"id": row.id, "feedback": row.feedback}
+
+
+@router.delete("/{conversation_id}/feedback")
+def delete_conversation_feedback(
+    conversation_id: str,
+    user_id: str = Query(...),
+    message_index: int | None = Query(None),
+    db: Session = Depends(get_db),
+):
+    conversation = db.get(Conversation, conversation_id)
+    if not conversation:
+        raise HTTPException(status_code=404, detail="Conversation not found")
+    if conversation.user_id != user_id:
+        raise HTTPException(status_code=403, detail="Unauthorized feedback")
+
+    query = db.query(ConversationFeedback).filter(
+        ConversationFeedback.conversation_id == conversation_id,
+        ConversationFeedback.user_id == user_id,
+    )
+    if message_index is not None:
+        query = query.filter(ConversationFeedback.message_index == message_index)
+    deleted = query.delete(synchronize_session=False)
+    db.commit()
+    return {"deleted": deleted}
+
+
+@router.get("/feedback/admin")
+def list_conversation_feedback(
+    request: Request,
+    db: Session = Depends(get_db),
+    feedback: str | None = Query(None, pattern="^(like|dislike)$"),
+    client_id: str | None = Query(None),
+    user_id: str | None = Query(None),
+    search: str | None = Query(None),
+    limit: int = Query(50, ge=1, le=200),
+    offset: int = Query(0, ge=0),
+):
+    _require_admin(request)
+
+    query = (
+        db.query(ConversationFeedback, UserModel, Client, Workspace)
+        .outerjoin(UserModel, UserModel.id == ConversationFeedback.user_id)
+        .outerjoin(Client, Client.id == ConversationFeedback.client_id)
+        .outerjoin(Workspace, Workspace.id == ConversationFeedback.workspace_id)
+    )
+
+    if feedback:
+        query = query.filter(ConversationFeedback.feedback == feedback)
+    if client_id:
+        query = query.filter(ConversationFeedback.client_id == client_id)
+    if user_id:
+        query = query.filter(ConversationFeedback.user_id == user_id)
+    if search:
+        like = f"%{search}%"
+        query = query.filter(
+            or_(
+                ConversationFeedback.user_prompt.ilike(like),
+                ConversationFeedback.assistant_response.ilike(like),
+            )
+        )
+
+    total = query.with_entities(func.count(ConversationFeedback.id)).scalar() or 0
+    rows = (
+        query.order_by(ConversationFeedback.created_at.desc())
+        .offset(offset)
+        .limit(limit)
+        .all()
+    )
+
+    likes = db.query(func.count(ConversationFeedback.id)).filter(ConversationFeedback.feedback == "like").scalar() or 0
+    dislikes = db.query(func.count(ConversationFeedback.id)).filter(ConversationFeedback.feedback == "dislike").scalar() or 0
+
+    return {
+        "total": total,
+        "limit": limit,
+        "offset": offset,
+        "stats": {"likes": likes, "dislikes": dislikes, "total": likes + dislikes},
+        "items": [
+            {
+                "id": item.id,
+                "created_at": item.created_at.isoformat() if item.created_at else None,
+                "updated_at": item.updated_at.isoformat() if item.updated_at else None,
+                "conversation_id": item.conversation_id,
+                "user_id": item.user_id,
+                "user_name": " ".join(filter(None, [user.first_name if user else None, user.last_name if user else None])) or None,
+                "user_email": user.email if user else None,
+                "client_id": item.client_id,
+                "client_name": (client.display_name or client.name) if client else None,
+                "workspace_id": item.workspace_id,
+                "workspace_name": workspace.name if workspace else None,
+                "agent_id": item.agent_id,
+                "feedback": item.feedback,
+                "message_index": item.message_index,
+                "user_prompt": item.user_prompt,
+                "assistant_response": item.assistant_response,
+            }
+            for item, user, client, workspace in rows
+        ],
+    }
 
 
 @router.delete("/{conversation_id}", status_code=204)
