@@ -6,6 +6,7 @@ import { IconPencil, IconTrash, IconX } from "@tabler/icons-react";
 import { updateWorkspace, deleteWorkspace, WorkspaceIn } from "../../api/workspaces";
 import { getAgentsByUser } from "../../api/agents";
 import { useKeycloakUser } from "../../auth/KeycloakProvider";
+import { usePlatformAccess } from "../../contexts/PlatformAccessContext";
 import DeleteWorkspaceModal from "./Deleteworkspacemodal";
 import toast from "react-hot-toast";
 
@@ -60,6 +61,8 @@ export default function WorkspaceHeader({
     const [showAgentMenu, setShowAgentMenu] = useState(false);
     const agentMenuButtonRef = useRef<HTMLButtonElement>(null);
     const agentMenuPopoverRef = useRef<HTMLDivElement>(null);
+    const { hasFeature } = usePlatformAccess();
+    const canCreateAgent = hasFeature("agent_creation");
 
     const [currentLanguage, setCurrentLanguage] = useState(() => {
         return localStorage.getItem("selectedLanguage") || "Français";
@@ -364,6 +367,10 @@ export default function WorkspaceHeader({
     };
 
     const handleCreateAgent = () => {
+        if (!canCreateAgent) {
+            toast.error("Vous n'avez pas l'accÃ¨s Ã  la crÃ©ation d'agents.");
+            return;
+        }
         onAddAgent();
         setShowAgentMenu(false);
     };
@@ -490,7 +497,7 @@ export default function WorkspaceHeader({
                                             </div>
                                         )}
                                         {/* Option Créer un agent */}
-                                        <div
+                                        {canCreateAgent && <div
                                             onClick={handleCreateAgent}
                                             className="p-3 rounded-lg hover:bg-[#FFF7F0] cursor-pointer transition-colors flex items-center gap-3 group"
                                         >
@@ -504,7 +511,7 @@ export default function WorkspaceHeader({
                                                 <div className="text-[var(--brand-primary)] text-sm font-medium">{t.createAgent}</div>
                                                 <div className="text-zinc-400 text-xs">Créez un nouvel agent IA</div>
                                             </div>
-                                        </div>
+                                        </div>}
                                     </div>
                                 </div>
                             </>,

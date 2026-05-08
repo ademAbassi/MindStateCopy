@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from ...api.schema.agents import AgentConfig, AgentOut, AgentShareRequest, AgentUpdate, SelectAgent
 
 from ai.src.data.db import get_db
-from ai.src.platform_core.db.models import Agent, AgentShare, UserModel
+from ai.src.platform_core.db.models import Agent, AgentShare, PlatformFeatureAccess, UserModel
 
 
 router = APIRouter(prefix="/agents", tags=["Agents"])
@@ -38,6 +38,19 @@ def _display_name(user: UserModel | None) -> str | None:
         return None
     full_name = " ".join(part for part in [user.first_name, user.last_name] if part).strip()
     return full_name or user.email or user.id
+
+
+def _has_platform_feature(user_id: str, feature_key: str, db: Session) -> bool:
+    return (
+        db.query(PlatformFeatureAccess)
+        .filter(
+            PlatformFeatureAccess.user_id == user_id,
+            PlatformFeatureAccess.feature_key == feature_key,
+            PlatformFeatureAccess.resource_id == "*",
+        )
+        .first()
+        is not None
+    )
 
 
 def _agent_to_dict(
@@ -263,8 +276,19 @@ def list_agents_by_user(
 
 
 @router.post("/", response_model=None)
-def create_agent(agent: AgentConfig, db: Session = Depends(get_db)):
-    user = db.query(UserModel).filter(UserModel.id == agent.user_id).first()
+def create_agent(agent: AgentConfig, request: Request, db: Session = Depends(get_db)):
+    current_user, roles = _request_context(request, db)
+    if not current_user:
+        raise HTTPException(status_code=401, detail="Authentication required")
+
+    target_user_id = agent.user_id or current_user.id
+    if target_user_id != current_user.id and "super_admin" not in roles:
+        raise HTTPException(status_code=403, detail="Cannot create an agent for another user")
+
+    if "super_admin" not in roles and not _has_platform_feature(current_user.id, "agent_creation", db):
+        raise HTTPException(status_code=403, detail="Agent creation access required")
+
+    user = db.query(UserModel).filter(UserModel.id == target_user_id).first()
     selected_client_id = user.client_id if user else None
 
     db_agent = Agent(
@@ -274,7 +298,7 @@ def create_agent(agent: AgentConfig, db: Session = Depends(get_db)):
         temperature=agent.temperature,
         client_id=selected_client_id,
         workspace_id=agent.workspace_id,
-        user_id=agent.user_id,
+        user_id=target_user_id,
     )
     db.add(db_agent)
 

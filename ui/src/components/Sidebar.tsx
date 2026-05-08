@@ -31,7 +31,7 @@ const Sidebar: React.FC = () => {
     const { theme, toggleTheme } = useThemeContext();
     const { designMode, toggleDesignMode } = useDesignModeContext();
     const { branding } = useBranding();
-    const { hasFeature, hasFullCatalogueAccess } = usePlatformAccess();
+    const { hasFeature } = usePlatformAccess();
 
     const { isConversationRoute } = useConversationSidebar();
 
@@ -668,7 +668,7 @@ const Sidebar: React.FC = () => {
                     {/* Bouton Créer un agent — admin/legacy only.
                         Routes to /agents?create=1 so AgentsList auto-opens
                         the polished creation modal (templates + live preview). */}
-                    {hasFullCatalogueAccess() && (
+                    {hasFeature("agent_creation") && (
                         <button onClick={() => navigate("/agents?create=1")} className="create-agent-btn">
                             <Plus size={20}/>
                             <span className="create-text">{translatedText.createAgent}</span>

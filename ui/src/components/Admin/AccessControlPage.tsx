@@ -18,6 +18,11 @@ const CONTROLLED_FEATURES = [
     description: "Accès complet au catalogue ou accès limité à certains agents.",
   },
   {
+    key: "agent_creation",
+    title: "CrÃ©ation d'agents",
+    description: "Autorise l'utilisateur Ã  crÃ©er ses propres agents personnalisÃ©s.",
+  },
+  {
     key: "salle_des_marches",
     title: "Salle des marchés",
     description: "Cockpit marché, données et analyses opérationnelles.",

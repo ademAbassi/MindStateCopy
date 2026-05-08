@@ -32,6 +32,7 @@ import { getUser } from "../../api/users";
 import { apiClient } from "../../api/client/apiClient";
 import { useKeycloakUser } from "../../auth/KeycloakProvider";
 import { useBranding } from "../../contexts/BrandingContext";
+import { usePlatformAccess } from "../../contexts/PlatformAccessContext";
 import { Zap, ChevronDown, Loader2, Check, Search, Code, X, Eye, Download } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -2375,6 +2376,8 @@ export default function ChatInterface({
 
     const { userId, isAuthenticated, token: kcToken } = useKeycloakUser();
     const { branding } = useBranding();
+    const { hasFeature } = usePlatformAccess();
+    const canCreateAgent = hasFeature("agent_creation");
     const brandedChatIconUrl = branding.icon_url || null;
     const [currentLanguage, setCurrentLanguage] = useState(getSelectedLanguage());
     const t = getChatTranslations(currentLanguage);
@@ -3964,11 +3967,15 @@ export default function ChatInterface({
                 break;
             }
             case "create-agent": {
-                navigate("/agents?create=1");
+                if (canCreateAgent) {
+                    navigate("/agents?create=1");
+                } else {
+                    toast.error("Vous n'avez pas l'accÃ¨s Ã  la crÃ©ation d'agents.");
+                }
                 break;
             }
         }
-    }, [navigate]);
+    }, [navigate, canCreateAgent]);
 
     const handleInputChange = (e: ChangeEvent<HTMLTextAreaElement>) => {
         const value = e.target.value;
@@ -5878,16 +5885,18 @@ export default function ChatInterface({
 
                                         {showPlusMenu && (
                                             <div className="plus-menu-dropdown">
-                                                <div
-                                                    className="plus-menu-item"
-                                                    onClick={() => {
-                                                        setIsAgentModalOpen(true);
-                                                        setShowPlusMenu(false);
-                                                    }}
-                                                >
-                                                    <CreateAgentIcon />
-                                                    <span>{t.addAgentMenu}</span>
-                                                </div>
+                                                {canCreateAgent && (
+                                                    <div
+                                                        className="plus-menu-item"
+                                                        onClick={() => {
+                                                            setIsAgentModalOpen(true);
+                                                            setShowPlusMenu(false);
+                                                        }}
+                                                    >
+                                                        <CreateAgentIcon />
+                                                        <span>{t.addAgentMenu}</span>
+                                                    </div>
+                                                )}
                                                 <div className="plus-menu-item" onClick={handleFileUploadClick}>
                                                     <AddFilesIcon />
                                                     <span>{t.addFilesMenu}</span>

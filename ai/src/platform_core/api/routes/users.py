@@ -41,6 +41,7 @@ DEFAULT_PLATFORM_FEATURES = {
 CONTROLLED_PLATFORM_FEATURES = {
     "catalogue",
     "catalogue_agent",
+    "agent_creation",
     "salle_des_marches",
     "automations",
     "market_analysis",

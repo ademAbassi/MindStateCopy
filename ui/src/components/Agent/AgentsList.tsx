@@ -74,7 +74,8 @@ const AgentsList: React.FC<AgentsListProps> = ({
     const navigate = useNavigate();
     const location = useLocation();
     const { userId, isAuthenticated, roles } = useKeycloakUser();
-    const { hasFullCatalogueAccess, canUseCatalogueAgent } = usePlatformAccess();
+    const { hasFeature, canUseCatalogueAgent } = usePlatformAccess();
+    const canCreateAgent = hasFeature("agent_creation");
     const isAgentShareAdmin = roles.includes("super_admin") || roles.includes("admin");
     const [shareAgent, setShareAgent] = useState<AgentConfig | null>(null);
     const [shareTargets, setShareTargets] = useState<AgentShareTarget[]>([]);
@@ -107,12 +108,16 @@ const AgentsList: React.FC<AgentsListProps> = ({
     useEffect(() => {
         const params = new URLSearchParams(location.search);
         if (params.get("create") === "1") {
-            setIsCreateModalOpen(true);
+            if (canCreateAgent) {
+                setIsCreateModalOpen(true);
+            } else {
+                toast.error("Vous n'avez pas l'accÃ¨s Ã  la crÃ©ation d'agents.");
+            }
             params.delete("create");
             const qs = params.toString();
             navigate({ pathname: location.pathname, search: qs ? `?${qs}` : "" }, { replace: true });
         }
-    }, [location.search, location.pathname, navigate]);
+    }, [location.search, location.pathname, navigate, canCreateAgent]);
 
     const translations = {
         'Français': {
@@ -1322,6 +1327,10 @@ const AgentsList: React.FC<AgentsListProps> = ({
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        if (!canCreateAgent) {
+            toast.error("Vous n'avez pas l'accÃ¨s Ã  la crÃ©ation d'agents.");
+            return;
+        }
         setIsSubmitting(true);
 
         try {
@@ -1915,7 +1924,7 @@ const AgentsList: React.FC<AgentsListProps> = ({
 
             {!onlyDynamic && (
                 <div className="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {selectedCategory === "Tout" && hasFullCatalogueAccess() && (
+                    {selectedCategory === "Tout" && canCreateAgent && (
                         <div
                             className="w-full h-56 relative bg-[#F8F0FF] rounded-xl outline outline-2 outline-offset-[-1px] outline-[#E0C0FF] overflow-hidden cursor-pointer shadow-lg hover:shadow-xl transition-all duration-300 flex flex-col"
                             onClick={() => setIsCreateModalOpen(true)}

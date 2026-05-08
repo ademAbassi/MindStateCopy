@@ -2879,6 +2879,7 @@ const Dashboard: React.FC = () => {
   const { userId, isAuthenticated } = useKeycloakUser();
   const { branding } = useBranding();
   const { hasFeature } = usePlatformAccess();
+  const canCreateAgent = hasFeature("agent_creation");
 
   // Language
   const [currentLanguage, setCurrentLanguage] = useState(() => localStorage.getItem("selectedLanguage") || "Français");
@@ -3386,9 +3387,11 @@ const Dashboard: React.FC = () => {
                 </button>
                 {showPlusMenu && (
                   <div className="plus-menu-dropdown">
-                    <div className="plus-menu-item" onClick={() => { navigate("/agents?create=1"); setShowPlusMenu(false); }}>
-                      <CreateAgentIcon /><span>{t.createAgentMenu}</span>
-                    </div>
+                    {canCreateAgent && (
+                      <div className="plus-menu-item" onClick={() => { navigate("/agents?create=1"); setShowPlusMenu(false); }}>
+                        <CreateAgentIcon /><span>{t.createAgentMenu}</span>
+                      </div>
+                    )}
                     <div className="plus-menu-item" onClick={() => { fileInputRef.current?.click(); setShowPlusMenu(false); }}>
                       <AddFilesIcon /><span>{t.addFilesMenu}</span>
                     </div>
@@ -3679,7 +3682,8 @@ const Dashboard: React.FC = () => {
         <div className="home-agents-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 16 }}>
           {/* Create Agent */}
 
-          <div
+          {canCreateAgent && (
+            <div
               onClick={() => navigate("/agents?create=1")}
               className="home-agent-card"
               style={{
@@ -3794,7 +3798,8 @@ const Dashboard: React.FC = () => {
             >
               {t.createAgentBtn} →
             </button>
-          </div>
+            </div>
+          )}
 
           {/* Style pour la flèche */}
           <style>{`

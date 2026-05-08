@@ -36,8 +36,17 @@ export const getAgentsByUser = async (userId: string, workspaceId?: string) => {
 };
 
 export const createAgent = async (agent: AgentConfig) => {
-    const res = await apiClient.post("/agents", agent);
-    return res.data;
+    try {
+        const res = await apiClient.post("/agents", agent);
+        return res.data;
+    } catch (error: any) {
+        const message =
+            error.response?.data?.detail ||
+            error.response?.data?.message ||
+            error.message ||
+            "Failed to create agent";
+        throw new Error(message);
+    }
 };
 
 export const updateAgent = async (agentId: number, agentData: Partial<AgentConfig>) => {
