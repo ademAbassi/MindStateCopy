@@ -30,8 +30,8 @@ Depuis `infra/prod/vultr` sur le serveur :
 ```bash
 mkdir -p keycloak/providers
 cp netzbegruenung.keycloak-2fa-sms-authenticator.jar keycloak/providers/
-docker compose up -d --force-recreate keycloak
-docker compose logs -f keycloak
+chmod +x scripts/enable-keycloak-sms-mfa.sh
+./scripts/enable-keycloak-sms-mfa.sh
 ```
 
 Si Keycloak n'affiche pas l'authenticator après le redémarrage, lancez un build
@@ -41,6 +41,10 @@ dans le container recréé puis redémarrez Keycloak :
 docker compose exec keycloak /opt/keycloak/bin/kc.sh build
 docker compose restart keycloak
 ```
+
+Important : le script installe uniquement le provider côté runtime. L'envoi SMS
+ne démarre qu'après la configuration du flow Keycloak et de Twilio dans
+l'interface admin.
 
 ## Configuration Twilio
 

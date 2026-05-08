@@ -61,7 +61,11 @@ The Keycloak service mounts `./keycloak/providers` into
 the base image.
 
 See `KEYCLOAK_SMS_MFA.md` for the compatible plugin version, Twilio field
-mapping, and authentication flow setup.
+mapping, authentication flow setup, and the helper script:
+
+```bash
+./scripts/enable-keycloak-sms-mfa.sh
+```
 
 ## Troubleshooting
 
