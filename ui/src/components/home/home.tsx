@@ -22,7 +22,7 @@ import slackIcon from "/icons/slack.png";
 import outlookIcon from "/icons/outlook.png";
 import sharepointIcon from "/icons/sharepoint.png";
 import { FileIcon } from "@untitledui/file-icons";
-import { Rocket, Mail, NotebookPen, GitPullRequest, BarChart3, X, Sparkles, PenLine, Compass, Code2, Lightbulb, Check, Loader2, Eye } from "lucide-react";
+import { Rocket, Mail, NotebookPen, GitPullRequest, BarChart3, X, Sparkles, PenLine, Compass, Code2, Lightbulb, Check, Loader2, Eye, FolderOpen, MessageSquareText, ArrowRight, Bot } from "lucide-react";
 import { useBranding } from "../../contexts/BrandingContext";
 import { usePlatformAccess } from "../../contexts/PlatformAccessContext";
 
@@ -3187,7 +3187,7 @@ const Dashboard: React.FC = () => {
   };
 
   return (
-    <div className="home-container" style={{ width: "100%", maxWidth: 1200, margin: "0 auto", padding: "40px 24px 80px", fontFamily: "'Inter', sans-serif", boxSizing: "border-box" }}>
+    <div className="home-container home-dashboard" style={{ width: "100%", maxWidth: 1200, margin: "0 auto", padding: "40px 24px 80px", fontFamily: "'Inter', sans-serif", boxSizing: "border-box" }}>
 
       {/* ── Hero ── */}
       <div className="home-hero" style={{ display: "flex", flexDirection: "column", alignItems: "center", marginBottom: 40, textAlign: "center" }}>
@@ -3245,6 +3245,16 @@ const Dashboard: React.FC = () => {
           {homeGreeting.welcome} ! 👋
         </h1>
         <p className="home-hero-subtitle" style={{ fontSize: 18, color: "var(--app-text-secondary, #595959)", margin: 0 }}>{homeGreeting.subtitle}</p>
+        <div className="home-context-pills" aria-label="Contexte de travail">
+          <button type="button" onClick={() => navigate(defaultWorkspace?.id ? `/workspaces/${defaultWorkspace.id}` : "/workspaces")} className="home-context-pill">
+            <FolderOpen size={16} />
+            <span>{defaultWorkspace?.name || "Espace par défaut"}</span>
+          </button>
+          <button type="button" onClick={() => inputRef.current?.focus()} className="home-context-pill">
+            <Sparkles size={16} />
+            <span>{getSelectedLLMName()}</span>
+          </button>
+        </div>
       </div>
 
       {/* ── Input box ── */}
@@ -3648,9 +3658,47 @@ const Dashboard: React.FC = () => {
       </div>
 
       {/* ── Integrations ── */}
+      <section className="home-workbench">
+        <article className="home-workbench-card home-workbench-primary" onClick={() => navigate(defaultWorkspace?.id ? `/workspaces/${defaultWorkspace.id}` : "/workspaces")}>
+          <div className="home-workbench-icon"><FolderOpen size={20} /></div>
+          <div>
+            <span className="home-workbench-kicker">Workspace actif</span>
+            <h3>{defaultWorkspace?.name || "Espace par défaut"}</h3>
+            <p>Contexte, fichiers, agents et conversations liés au travail en cours.</p>
+          </div>
+          <ArrowRight size={18} className="home-workbench-arrow" />
+        </article>
+
+        <article className="home-workbench-card">
+          <div className="home-workbench-icon"><MessageSquareText size={20} /></div>
+          <div>
+            <span className="home-workbench-kicker">Reprendre</span>
+            <h3>{conversations[0]?.title || t.noConversations}</h3>
+            <p>{conversations[0] ? relativeTime(conversations[0].updated_at || conversations[0].created_at, currentLanguage) : "Démarrez une nouvelle discussion depuis l'entrée principale."}</p>
+          </div>
+          {conversations[0] && (
+            <button type="button" onClick={() => navigate("/convers", { state: { conversationId: conversations[0].id } })}>
+              Ouvrir
+            </button>
+          )}
+        </article>
+
+        <article className="home-workbench-card">
+          <div className="home-workbench-icon"><Bot size={20} /></div>
+          <div>
+            <span className="home-workbench-kicker">Agents prêts</span>
+            <h3>{agents.length > 0 ? `${agents.length} agent${agents.length > 1 ? "s" : ""} disponible${agents.length > 1 ? "s" : ""}` : "Catalogue agent"}</h3>
+            <p>{agents.slice(0, 2).map(agent => agent.name).join(", ") || "Créez ou sélectionnez un agent adapté au workspace."}</p>
+          </div>
+          <button type="button" onClick={() => navigate("/agents")}>
+            Voir
+          </button>
+        </article>
+      </section>
+
       <div className="home-integrations" style={{ marginBottom: 48, textAlign: "center" }}>
-        <h2 className="home-integrations-title" style={{ fontSize: 18, fontWeight: 600, color: "var(--app-text, #262626)", margin: "0 0 8px" }}>{t.integrationsTitle}</h2>
-        <p className="home-integrations-subtitle" style={{ fontSize: 14, color: "#8C8C8C", margin: "0 0 20px" }}>{t.integrationsSubtitle}</p>
+        <h2 className="home-integrations-title" style={{ fontSize: 18, fontWeight: 600, color: "var(--app-text, #262626)", margin: "0 0 8px" }}>Outils connectés</h2>
+        <p className="home-integrations-subtitle" style={{ fontSize: 14, color: "#8C8C8C", margin: "0 0 20px" }}>Accédez rapidement aux connecteurs utiles à vos workflows.</p>
         <div className="home-integrations-grid" style={{ display: "flex", gap: 16, justifyContent: "center", flexWrap: "wrap" }}>
           {[
             { src: outlookIcon, alt: "Outlook" },
