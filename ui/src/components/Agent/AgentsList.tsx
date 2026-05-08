@@ -2252,7 +2252,10 @@ const AgentsList: React.FC<AgentsListProps> = ({
                                         return (
                                             <button key={tpl.id} type="button" className="ms-ca-template" onClick={() => applyTemplate(tpl)}>
                                                 <span className="ms-ca-template-icon"><Icon size={18} strokeWidth={1.8} /></span>
-                                                <span className="ms-ca-template-label">{tpl.label}</span>
+                                                <span className="ms-ca-template-copy">
+                                                    <span className="ms-ca-template-label">{tpl.label}</span>
+                                                    <span className="ms-ca-template-desc">{tpl.description}</span>
+                                                </span>
                                             </button>
                                         );
                                     })}
@@ -2447,14 +2450,17 @@ const AgentsList: React.FC<AgentsListProps> = ({
                     position: fixed;
                     inset: 0;
                     z-index: 9999;
-                    background: rgba(15, 23, 42, 0.45);
-                    backdrop-filter: blur(6px);
-                    -webkit-backdrop-filter: blur(6px);
+                    background:
+                        radial-gradient(circle at 18% 10%, color-mix(in srgb, var(--brand-primary, #C43A92) 18%, transparent) 0, transparent 34%),
+                        radial-gradient(circle at 88% 0%, color-mix(in srgb, var(--brand-gradient-from, #F5822E) 15%, transparent) 0, transparent 30%),
+                        rgba(15, 23, 42, 0.48);
+                    backdrop-filter: blur(10px);
+                    -webkit-backdrop-filter: blur(10px);
                     display: flex;
-                    align-items: flex-start;
+                    align-items: center;
                     justify-content: center;
                     overflow-y: auto;
-                    padding: 3.5rem 1rem 2.5rem;
+                    padding: 1.5rem;
                     animation: ms-ca-fade 180ms ease-out;
                     font-family: 'Inter', sans-serif;
                 }
@@ -2465,13 +2471,14 @@ const AgentsList: React.FC<AgentsListProps> = ({
 
                 .ms-createagent-modal {
                     width: 100%;
-                    max-width: 980px;
-                    background: #ffffff;
-                    border-radius: 16px;
+                    max-width: 1060px;
+                    max-height: min(880px, calc(100dvh - 48px));
+                    background: color-mix(in srgb, var(--app-bg, #F7F4EF) 34%, #fff);
+                    border-radius: 22px;
                     overflow: hidden;
-                    box-shadow: 0 20px 45px rgba(15, 23, 42, 0.12), 0 8px 24px rgba(15, 23, 42, 0.06);
+                    box-shadow: 0 30px 80px rgba(15, 23, 42, 0.2), 0 12px 30px rgba(15, 23, 42, 0.1);
                     animation: ms-ca-pop 220ms cubic-bezier(.2,.8,.2,1);
-                    border: 1px solid rgba(229, 229, 229, 0.85);
+                    border: 1px solid rgba(255, 255, 255, 0.72);
                     position: relative;
                 }
                 @keyframes ms-ca-pop {
@@ -2481,7 +2488,7 @@ const AgentsList: React.FC<AgentsListProps> = ({
 
                 /* Thin brand accent on top */
                 .ms-ca-accent {
-                    height: 3px;
+                    height: 4px;
                     background: linear-gradient(100deg, var(--brand-gradient-from, #F5822E) 0%, var(--brand-accent, #EF4D7A) 55%, var(--brand-primary, #C43A92) 100%);
                 }
 
@@ -2490,9 +2497,10 @@ const AgentsList: React.FC<AgentsListProps> = ({
                     display: grid;
                     grid-template-columns: 1fr auto 1fr;
                     align-items: center;
-                    padding: 14px 24px;
-                    border-bottom: 0.5px solid #D9D9D9;
-                    background: #fff;
+                    padding: 16px 26px;
+                    border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+                    background: rgba(255, 255, 255, 0.86);
+                    backdrop-filter: blur(18px);
                 }
                 .ms-ca-header-left { justify-self: start; display: flex; align-items: center; }
                 .ms-ca-header-center { justify-self: center; }
@@ -2502,14 +2510,14 @@ const AgentsList: React.FC<AgentsListProps> = ({
                     display: inline-flex;
                     align-items: center;
                     gap: 8px;
-                    padding: 5px 12px 5px 10px;
+                    padding: 6px 13px 6px 10px;
                     border-radius: 999px;
-                    background: #FAFAFA;
-                    border: 1px solid rgba(229, 229, 229, 0.85);
+                    background: color-mix(in srgb, var(--brand-primary, #C43A92) 8%, #fff);
+                    border: 1px solid color-mix(in srgb, var(--brand-primary, #C43A92) 16%, transparent);
                     font-size: 11px;
-                    font-weight: 600;
+                    font-weight: 700;
                     letter-spacing: 0.04em;
-                    color: #595959;
+                    color: color-mix(in srgb, var(--brand-primary, #C43A92) 80%, #1f2937);
                 }
                 .ms-ca-brand-dot {
                     width: 7px; height: 7px;
@@ -2526,62 +2534,71 @@ const AgentsList: React.FC<AgentsListProps> = ({
 
                 .ms-ca-header-title {
                     margin: 0;
-                    color: #262626;
-                    font-size: 16px;
+                    color: #111827;
+                    font-size: 17px;
                     font-family: 'Inter', sans-serif;
-                    font-weight: 600;
+                    font-weight: 750;
                     line-height: 1.3;
                 }
                 .ms-ca-close {
-                    width: 32px;
-                    height: 32px;
+                    width: 36px;
+                    height: 36px;
                     display: inline-flex;
                     align-items: center;
                     justify-content: center;
-                    border-radius: 8px;
+                    border-radius: 12px;
                     background: transparent;
                     border: 1px solid transparent;
                     color: #595959;
                     cursor: pointer;
                     transition: background .15s ease, color .15s ease, border-color .15s ease;
                 }
-                .ms-ca-close:hover { background: #F5F5F5; color: #262626; border-color: rgba(229, 229, 229, 0.85); }
+                .ms-ca-close:hover { background: #F5F5F5; color: #111827; border-color: rgba(229, 229, 229, 0.85); }
 
                 /* SUBHEADER */
                 .ms-ca-subheader {
-                    padding: 14px 24px 18px;
-                    background: #FAFAFA;
-                    border-bottom: 0.5px solid #D9D9D9;
+                    padding: 14px 28px 16px;
+                    background: rgba(255, 255, 255, 0.64);
+                    border-bottom: 1px solid rgba(15, 23, 42, 0.07);
                 }
                 .ms-ca-subtitle {
                     margin: 0;
-                    font-size: 13.5px;
+                    font-size: 14px;
                     line-height: 1.5;
-                    color: #595959;
-                    max-width: 640px;
+                    color: #5b6472;
+                    max-width: 760px;
                 }
 
                 /* BODY */
                 .ms-ca-body {
                     display: grid;
-                    grid-template-columns: minmax(0, 1.35fr) minmax(280px, 0.85fr);
-                    gap: 0;
-                    background: #FAFAFA;
+                    grid-template-columns: minmax(0, 1.52fr) minmax(300px, 0.88fr);
+                    gap: 20px;
+                    padding: 22px;
+                    background:
+                        linear-gradient(135deg, rgba(255, 255, 255, 0.48), rgba(255, 255, 255, 0.86)),
+                        color-mix(in srgb, var(--app-bg, #F7F4EF) 72%, #fff);
+                    overflow: auto;
+                    max-height: calc(min(880px, 100dvh - 48px) - 114px);
                 }
                 .ms-ca-form {
-                    padding: 22px 24px 24px;
-                    display: flex;
-                    flex-direction: column;
-                    gap: 20px;
-                    background: #FAFAFA;
-                }
-                .ms-ca-aside {
-                    padding: 22px 22px 24px;
-                    background: #fff;
-                    border-left: 0.5px solid #D9D9D9;
+                    padding: 0;
                     display: flex;
                     flex-direction: column;
                     gap: 16px;
+                    background: transparent;
+                    min-width: 0;
+                }
+                .ms-ca-aside {
+                    position: sticky;
+                    top: 0;
+                    padding: 0;
+                    background: transparent;
+                    border-left: none;
+                    display: flex;
+                    flex-direction: column;
+                    gap: 16px;
+                    align-self: start;
                 }
 
                 /* Templates */
@@ -2589,15 +2606,16 @@ const AgentsList: React.FC<AgentsListProps> = ({
                     display: flex;
                     align-items: center;
                     gap: 8px;
+                    padding: 0 2px;
                 }
                 .ms-ca-section-chip {
-                    width: 22px; height: 22px;
+                    width: 24px; height: 24px;
                     display: inline-flex;
                     align-items: center;
                     justify-content: center;
-                    border-radius: 7px;
-                    background: #fff;
-                    border: 1px solid rgba(229, 229, 229, 0.85);
+                    border-radius: 9px;
+                    background: color-mix(in srgb, var(--brand-primary, #C43A92) 10%, #fff);
+                    border: 1px solid color-mix(in srgb, var(--brand-primary, #C43A92) 14%, transparent);
                     color: var(--brand-primary, #C43A92);
                 }
                 .ms-ca-section-label {
@@ -2611,44 +2629,67 @@ const AgentsList: React.FC<AgentsListProps> = ({
                 .ms-ca-templates {
                     display: grid;
                     grid-template-columns: repeat(4, minmax(0, 1fr));
-                    gap: 8px;
+                    gap: 10px;
                 }
                 .ms-ca-template {
                     display: flex;
-                    flex-direction: column;
+                    flex-direction: row;
                     align-items: center;
-                    gap: 8px;
-                    padding: 12px 8px;
-                    border-radius: 10px;
-                    border: 1px solid #E5E5E5;
-                    background: #fff;
+                    gap: 10px;
+                    min-height: 78px;
+                    padding: 12px;
+                    border-radius: 16px;
+                    border: 1px solid rgba(226, 232, 240, 0.9);
+                    background: rgba(255, 255, 255, 0.92);
                     cursor: pointer;
-                    transition: border-color .15s ease, box-shadow .15s ease, transform .15s ease;
+                    transition: border-color .15s ease, box-shadow .15s ease, transform .15s ease, background .15s ease;
                     font-family: 'Inter', sans-serif;
                     color: #595959;
+                    text-align: left;
                 }
                 .ms-ca-template:hover {
-                    border-color: var(--brand-primary, #C43A92);
-                    box-shadow: 0 0 0 3px rgba(196, 58, 146, 0.1);
-                    color: #262626;
+                    transform: translateY(-1px);
+                    border-color: color-mix(in srgb, var(--brand-primary, #C43A92) 44%, #e5e7eb);
+                    box-shadow: 0 14px 28px -20px rgba(15, 23, 42, 0.45), 0 0 0 4px color-mix(in srgb, var(--brand-primary, #C43A92) 8%, transparent);
+                    color: #111827;
+                    background: #fff;
                 }
                 .ms-ca-template-icon {
-                    width: 32px; height: 32px;
+                    width: 36px; height: 36px;
+                    flex: 0 0 36px;
                     display: inline-flex;
                     align-items: center;
                     justify-content: center;
-                    border-radius: 8px;
-                    background: #FFF0F5;
+                    border-radius: 12px;
+                    background: color-mix(in srgb, var(--brand-primary, #C43A92) 10%, #fff);
                     color: var(--brand-primary, #C43A92);
                 }
                 .ms-ca-template:hover .ms-ca-template-icon {
-                    background: #FFE8F0;
+                    background: linear-gradient(135deg, var(--brand-gradient-from, #F5822E), var(--brand-primary, #C43A92));
+                    color: #fff;
+                }
+                .ms-ca-template-copy {
+                    min-width: 0;
+                    display: flex;
+                    flex-direction: column;
+                    gap: 3px;
+                }
+                .ms-ca-template-desc {
+                    display: -webkit-box;
+                    -webkit-line-clamp: 2;
+                    -webkit-box-orient: vertical;
+                    overflow: hidden;
+                    font-size: 11px;
+                    line-height: 1.3;
+                    color: #6b7280;
+                }
+                .ms-ca-template:hover .ms-ca-template-desc {
                     color: var(--brand-primary, #C43A92);
                 }
                 .ms-ca-template-label {
-                    font-size: 12.5px;
-                    font-weight: 600;
-                    color: #262626;
+                    font-size: 13px;
+                    font-weight: 750;
+                    color: #111827;
                     font-family: 'Inter', sans-serif;
                 }
 
@@ -2657,10 +2698,11 @@ const AgentsList: React.FC<AgentsListProps> = ({
                     display: flex;
                     flex-direction: column;
                     gap: 12px;
-                    padding: 16px;
-                    background: #fff;
-                    border: 1px solid rgba(229, 229, 229, 0.85);
-                    border-radius: 12px;
+                    padding: 18px;
+                    background: rgba(255, 255, 255, 0.95);
+                    border: 1px solid rgba(226, 232, 240, 0.95);
+                    border-radius: 18px;
+                    box-shadow: 0 16px 32px -28px rgba(15, 23, 42, 0.45);
                 }
                 .ms-ca-section-head {
                     display: flex;
@@ -2668,21 +2710,21 @@ const AgentsList: React.FC<AgentsListProps> = ({
                     gap: 10px;
                 }
                 .ms-ca-step {
-                    width: 22px; height: 22px;
+                    width: 24px; height: 24px;
                     display: inline-flex;
                     align-items: center;
                     justify-content: center;
                     border-radius: 999px;
                     background: linear-gradient(135deg, var(--brand-gradient-from, #F5822E), var(--brand-primary, #C43A92));
                     color: #fff;
-                    font-size: 11px;
+                    font-size: 12px;
                     font-weight: 700;
                     font-family: 'Inter', sans-serif;
                 }
                 .ms-ca-section-title {
-                    font-size: 14px;
-                    font-weight: 600;
-                    color: #262626;
+                    font-size: 14.5px;
+                    font-weight: 750;
+                    color: #111827;
                     font-family: 'Inter', sans-serif;
                 }
 
@@ -2695,8 +2737,8 @@ const AgentsList: React.FC<AgentsListProps> = ({
                 }
                 .ms-ca-label {
                     font-size: 12.5px;
-                    font-weight: 500;
-                    color: #595959;
+                    font-weight: 650;
+                    color: #374151;
                     font-family: 'Inter', sans-serif;
                 }
                 .ms-ca-counter {
@@ -2708,22 +2750,23 @@ const AgentsList: React.FC<AgentsListProps> = ({
                 }
                 .ms-ca-input {
                     width: 100%;
-                    padding: 10px 12px;
-                    border: 1px solid #E5E5E5;
-                    border-radius: 10px;
+                    padding: 11px 13px;
+                    border: 1px solid #e1e7ef;
+                    border-radius: 13px;
                     font-family: 'Inter', sans-serif;
                     font-size: 14px;
-                    color: #262626;
-                    background: #fff;
-                    transition: border-color .15s ease, box-shadow .15s ease;
+                    color: #111827;
+                    background: rgba(255, 255, 255, 0.96);
+                    transition: border-color .15s ease, box-shadow .15s ease, background .15s ease;
                     box-sizing: border-box;
                     line-height: 1.45;
                 }
-                .ms-ca-input::placeholder { color: #8C8C8C; }
+                .ms-ca-input::placeholder { color: #9aa4b2; }
                 .ms-ca-input:focus {
                     outline: none;
                     border-color: var(--brand-primary, #C43A92);
-                    box-shadow: 0 0 0 4px rgba(196, 58, 146, 0.12);
+                    background: #fff;
+                    box-shadow: 0 0 0 4px color-mix(in srgb, var(--brand-primary, #C43A92) 13%, transparent);
                 }
                 .ms-ca-textarea { resize: vertical; min-height: 64px; max-height: 160px; }
                 .ms-ca-textarea-lg { min-height: 110px; max-height: 220px; }
@@ -2743,8 +2786,8 @@ const AgentsList: React.FC<AgentsListProps> = ({
                     align-items: center;
                     gap: 8px;
                     padding: 3px 4px 3px 10px;
-                    background: #FAFAFA;
-                    border: 1px solid #E5E5E5;
+                    background: color-mix(in srgb, var(--brand-primary, #C43A92) 7%, #fff);
+                    border: 1px solid color-mix(in srgb, var(--brand-primary, #C43A92) 14%, #e5e7eb);
                     border-radius: 999px;
                     font-size: 11.5px;
                     font-weight: 600;
@@ -2756,7 +2799,7 @@ const AgentsList: React.FC<AgentsListProps> = ({
                     background: #fff;
                     border: 1px solid #E5E5E5;
                     border-radius: 999px;
-                    color: #262626;
+                    color: #111827;
                     font-variant-numeric: tabular-nums;
                 }
 
@@ -2817,12 +2860,13 @@ const AgentsList: React.FC<AgentsListProps> = ({
                 .ms-ca-actions {
                     display: flex;
                     gap: 10px;
-                    margin-top: 4px;
+                    margin-top: 2px;
                 }
                 .ms-ca-btn-cancel, .ms-ca-btn-submit {
                     flex: 1;
-                    padding: 11px 18px;
-                    border-radius: 10px;
+                    min-height: 46px;
+                    padding: 12px 18px;
+                    border-radius: 14px;
                     font-family: 'Inter', sans-serif;
                     font-size: 13.5px;
                     font-weight: 600;
@@ -2867,31 +2911,46 @@ const AgentsList: React.FC<AgentsListProps> = ({
                     font-family: 'Inter', sans-serif;
                 }
                 .ms-ca-preview-card {
-                    padding: 18px 16px;
-                    background: #FAFAFA;
-                    border-radius: 12px;
-                    border: 1px solid #E5E5E5;
+                    position: relative;
+                    padding: 20px;
+                    background:
+                        linear-gradient(135deg, rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0.72)),
+                        radial-gradient(circle at top right, color-mix(in srgb, var(--brand-primary, #C43A92) 13%, transparent), transparent 42%);
+                    border-radius: 20px;
+                    border: 1px solid rgba(226, 232, 240, 0.95);
+                    box-shadow: 0 18px 36px -30px rgba(15, 23, 42, 0.55);
                     display: flex;
                     flex-direction: column;
                     gap: 10px;
+                    overflow: hidden;
+                }
+                .ms-ca-preview-card::after {
+                    content: "";
+                    position: absolute;
+                    inset: auto 16px 16px auto;
+                    width: 72px;
+                    height: 72px;
+                    border-radius: 50%;
+                    background: color-mix(in srgb, var(--brand-primary, #C43A92) 8%, transparent);
+                    pointer-events: none;
                 }
                 .ms-ca-preview-avatar {
-                    width: 44px; height: 44px;
-                    border-radius: 12px;
+                    width: 48px; height: 48px;
+                    border-radius: 16px;
                     background: linear-gradient(135deg, var(--brand-gradient-from, #F5822E) 0%, var(--brand-accent, #EF4D7A) 55%, var(--brand-primary, #C43A92) 100%);
                     color: #fff;
                     display: inline-flex;
                     align-items: center;
                     justify-content: center;
                     font-family: 'Inter', sans-serif;
-                    font-size: 15px;
-                    font-weight: 700;
+                    font-size: 16px;
+                    font-weight: 800;
                     letter-spacing: 0.3px;
                 }
                 .ms-ca-preview-name {
                     font-size: 15px;
                     font-weight: 600;
-                    color: #262626;
+                    color: #111827;
                     line-height: 1.3;
                     word-break: break-word;
                     font-family: 'Inter', sans-serif;
@@ -2908,7 +2967,7 @@ const AgentsList: React.FC<AgentsListProps> = ({
                 .ms-ca-preview-meta {
                     margin-top: 4px;
                     padding-top: 12px;
-                    border-top: 1px solid #E5E5E5;
+                    border-top: 1px solid rgba(226, 232, 240, 0.9);
                     display: flex;
                     flex-direction: column;
                     gap: 6px;
@@ -2921,14 +2980,15 @@ const AgentsList: React.FC<AgentsListProps> = ({
                     font-family: 'Inter', sans-serif;
                 }
                 .ms-ca-meta-label { color: #8C8C8C; text-transform: capitalize; }
-                .ms-ca-meta-value { color: #262626; font-weight: 600; }
+                .ms-ca-meta-value { color: #111827; font-weight: 700; text-align: right; }
 
                 /* Tips */
                 .ms-ca-tips {
-                    padding: 14px 16px;
-                    background: #FAFAFA;
-                    border-radius: 12px;
-                    border: 1px solid #E5E5E5;
+                    padding: 16px 18px;
+                    background: rgba(255, 255, 255, 0.86);
+                    border-radius: 18px;
+                    border: 1px solid rgba(226, 232, 240, 0.95);
+                    box-shadow: 0 16px 32px -30px rgba(15, 23, 42, 0.45);
                 }
                 .ms-ca-tips-title {
                     display: flex;
@@ -2956,18 +3016,19 @@ const AgentsList: React.FC<AgentsListProps> = ({
                 /* Responsive */
                 @media (max-width: 860px) {
                     .ms-ca-body { grid-template-columns: 1fr; }
-                    .ms-ca-aside { border-left: none; border-top: 0.5px solid #D9D9D9; }
+                    .ms-ca-aside { position: static; border-left: none; border-top: none; }
                     .ms-ca-templates { grid-template-columns: repeat(2, 1fr); }
                 }
                 @media (max-width: 560px) {
-                    .ms-createagent-overlay { padding: 1rem 0.6rem 1.5rem; }
+                    .ms-createagent-overlay { padding: 0.8rem; align-items: flex-start; }
+                    .ms-createagent-modal { border-radius: 18px; max-height: none; }
+                    .ms-ca-body { padding: 16px; max-height: none; overflow: visible; }
                     .ms-ca-header { padding: 12px 16px; grid-template-columns: auto 1fr auto; }
                     .ms-ca-header-left .ms-ca-brand { display: none; }
                     .ms-ca-header-title { font-size: 15px; }
                     .ms-ca-subheader { padding: 12px 16px 14px; }
-                    .ms-ca-form { padding: 18px 16px 20px; }
-                    .ms-ca-aside { padding: 18px 16px; }
                     .ms-ca-actions { flex-direction: column-reverse; }
+                    .ms-ca-template { min-height: 68px; }
                 }
 
             `}</style>
