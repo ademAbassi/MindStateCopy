@@ -2,7 +2,7 @@
 from datetime import datetime
 from uuid import uuid4
 
-from sqlalchemy import Column, DateTime, String, ForeignKey, Integer, Text, Boolean
+from sqlalchemy import Column, DateTime, String, ForeignKey, Integer, Text, Boolean, Float
 from sqlalchemy.dialects.postgresql import JSONB, ARRAY
 from sqlalchemy.orm import relationship
 
@@ -271,6 +271,26 @@ class ConversationFeedback(Base, TimestampMixin):
     message_index = Column(Integer, nullable=True)
     user_prompt = Column(Text, nullable=True)
     assistant_response = Column(Text, nullable=True)
+
+
+class UserMemory(Base, TimestampMixin):
+    """
+    Durable assistant memory, scoped so one client/workspace/agent can never
+    leak into another context.
+    """
+    __tablename__ = "user_memories"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    user_id = Column(String, nullable=False, index=True)
+    client_id = Column(String, nullable=True, index=True)
+    workspace_id = Column(String, nullable=True, index=True)
+    agent_id = Column(String, nullable=True, index=True)
+    type = Column(String, nullable=False, index=True)  # preference | fact | instruction | project_context
+    content = Column(Text, nullable=False)
+    confidence = Column(Float, nullable=False, default=0.75)
+    source_conversation_id = Column(String, nullable=True, index=True)
+    last_used_at = Column(DateTime, nullable=True)
+    is_active = Column(Boolean, nullable=False, default=True, index=True)
 
 
 class ConversationAsset(Base, TimestampMixin):

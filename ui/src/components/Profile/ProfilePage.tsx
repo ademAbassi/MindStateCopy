@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
-import { Loader2 } from "lucide-react";
+import { Brain, Loader2 } from "lucide-react";
 import "./profile.css";
 import { getUser, updateOwnProfile, uploadUserImage } from "../../api/users";
 import { listWorkspaces } from "../../api/workspaces";
@@ -818,6 +818,13 @@ export default function ProfilePage() {
 
                         {/* Admin shortcuts — only for admin / super_admin
                             (moved out of the sidebar to keep nav focused). */}
+                        <div className="info-row" style={{ flexWrap: "wrap", gap: 12 }}>
+                            <Link to="/profile/memory" className="profile-admin-btn">
+                                <Brain size={16} />
+                                Mémoire IA
+                            </Link>
+                        </div>
+
                         {(() => {
                             const isAdmin = roles.includes("admin") || profile?.role === "admin";
                             const isSuperAdmin = roles.includes("super_admin") || profile?.role === "super_admin";

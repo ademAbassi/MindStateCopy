@@ -26,6 +26,7 @@ import AuditTrail from "./components/Admin/AuditTrail";
 import AutomationsPage from "./components/Automations/AutomationsPage";
 import { WorkflowsPage } from "./components/Workflows";
 import ProfilePage from "./components/Profile/ProfilePage";
+import MemoryPage from "./components/Profile/MemoryPage";
 import Layout from "./components/Layout";
 import ClientsInterface from "./components/ClientsInterface";
 import FinanceAgentInterface from "./components/Specialized/Finance/FinanceAgentInterface";
@@ -415,6 +416,15 @@ const AnimatedRoutes: React.FC = () => {
               element={
                 <PageTransition>
                   <ProfilePage />
+                </PageTransition>
+              }
+            />
+
+            <Route
+              path="/profile/memory"
+              element={
+                <PageTransition>
+                  <MemoryPage />
                 </PageTransition>
               }
             />

@@ -15,6 +15,11 @@ from ..db.models import AgentActionLog, Conversation, WorkspaceFile
 from ..prompt import BasePrompts
 from ..services import file_service
 from ..services.agent import create_generic_agent, get_chat_history
+from ..services.memory_service import (
+    extract_memories_from_turn,
+    format_memories_for_prompt,
+    get_relevant_memories,
+)
 from ..services.summarizer import LIVE_BUFFER_SIZE
 from ..tools.tool_context import current_conversation_id, current_user_id
 from ..utils.logger import log
@@ -295,6 +300,23 @@ def build_agent_context(
         )
         context.append(summary_msg)
         log.info(f"[CHAT_SERVICE] Added summary to context ({len(conversation.summary)} chars)")
+
+    # 1b. Add durable user/workspace/agent memory. This is intentionally
+    # separate from the rolling conversation summary: it stores stable user
+    # preferences and reusable project context across conversations.
+    try:
+        memory_context = format_memories_for_prompt(get_relevant_memories(
+            db,
+            user_id=conversation.user_id,
+            client_id=conversation.client_id,
+            workspace_id=conversation.workspace_id,
+            agent_id=conversation.agent_id,
+        ))
+        if memory_context:
+            context.append(SystemMessage(content=memory_context))
+            log.info("[CHAT_SERVICE] Added durable memory context")
+    except Exception as e:
+        log.warning(f"[CHAT_SERVICE] Failed to load durable memory: {e}")
     
     # 2. Add only last N messages as live buffer (raw recent history)
     # Strip any SystemMessage from the live buffer — providers like Nebius
@@ -630,6 +652,15 @@ def run_agent_with_history(
         total_in += in_t
         total_out += out_t
     _record_llm_usage(db, user_id, model, total_in, total_out, "chat")
+
+    try:
+        extract_memories_from_turn(
+            conversation_id=conversation_id,
+            user_message=message,
+            assistant_response=ai_reply,
+        )
+    except Exception as e:
+        log.warning(f"[CHAT_SERVICE] Memory extraction failed: {e}")
 
     return ai_reply
 
@@ -1013,6 +1044,16 @@ async def stream_agent_response(
             maybe_summarize_conversation(conversation_id, db)
         except Exception as e:
             log.info(f"[CHAT_SERVICE] Background summarization failed: {str(e)}")
+
+        try:
+            asyncio.create_task(asyncio.to_thread(
+                extract_memories_from_turn,
+                conversation_id=conversation_id,
+                user_message=message,
+                assistant_response=full_response,
+            ))
+        except Exception as e:
+            log.warning(f"[CHAT_SERVICE] Failed to schedule memory extraction: {e}")
 
     # Persist token usage so the per-user monthly quota indicator updates.
     _record_llm_usage(db, user_id, model, total_input_tokens, total_output_tokens, "chat")

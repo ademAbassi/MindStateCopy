@@ -1,0 +1,205 @@
+.memory-page {
+    min-height: 100%;
+    padding: 42px clamp(20px, 5vw, 72px);
+    color: var(--app-text, #111827);
+    background: var(--app-bg, #f8f6f2);
+}
+
+.memory-hero {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    max-width: 980px;
+    margin-bottom: 26px;
+}
+
+.memory-hero-icon {
+    width: 62px;
+    height: 62px;
+    display: grid;
+    place-items: center;
+    border-radius: 20px;
+    color: white;
+    background: linear-gradient(135deg, var(--brand-primary, #c43a92), var(--brand-accent, #ff7a59));
+    box-shadow: 0 18px 42px color-mix(in srgb, var(--brand-primary, #c43a92) 28%, transparent);
+}
+
+.memory-hero h1 {
+    margin: 0 0 8px;
+    font-size: 32px;
+    font-weight: 800;
+    letter-spacing: 0;
+}
+
+.memory-hero p {
+    margin: 0;
+    max-width: 820px;
+    color: var(--app-muted, #61708a);
+    font-size: 16px;
+    line-height: 1.55;
+}
+
+.memory-composer {
+    max-width: 980px;
+    margin-bottom: 24px;
+    padding: 18px;
+    border: 1px solid var(--app-border, #dce4ef);
+    border-radius: 18px;
+    background: var(--app-card-bg, #fff);
+    box-shadow: 0 14px 36px rgba(16, 24, 40, 0.06);
+}
+
+.memory-composer-row {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.memory-composer select,
+.memory-composer textarea {
+    width: 100%;
+    border: 1px solid var(--app-border, #dce4ef);
+    border-radius: 14px;
+    color: var(--app-text, #111827);
+    background: var(--app-card-bg, #fff);
+    font: inherit;
+}
+
+.memory-composer select {
+    max-width: 260px;
+    padding: 0 14px;
+}
+
+.memory-composer textarea {
+    resize: vertical;
+    min-height: 92px;
+    padding: 14px 16px;
+    line-height: 1.5;
+}
+
+.memory-composer button,
+.memory-card button {
+    border: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border-radius: 14px;
+    color: white;
+    background: var(--brand-primary, #c43a92);
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.memory-composer button {
+    min-width: 132px;
+    padding: 0 18px;
+}
+
+.memory-composer button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.memory-notice {
+    margin-top: 12px;
+    color: var(--brand-primary, #c43a92);
+    font-weight: 700;
+}
+
+.memory-grid {
+    max-width: 1180px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.memory-group {
+    min-height: 180px;
+    padding: 18px;
+    border: 1px solid var(--app-border, #dce4ef);
+    border-radius: 18px;
+    background: var(--app-card-bg, #fff);
+}
+
+.memory-group h2 {
+    margin: 0 0 14px;
+    font-size: 17px;
+    font-weight: 800;
+}
+
+.memory-card {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 14px;
+    border: 1px solid var(--app-border, #dce4ef);
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--brand-primary, #c43a92) 5%, var(--app-card-bg, #fff));
+}
+
+.memory-card + .memory-card {
+    margin-top: 10px;
+}
+
+.memory-card span {
+    color: var(--brand-primary, #c43a92);
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+}
+
+.memory-card p {
+    margin: 8px 0;
+    color: var(--app-text, #111827);
+    line-height: 1.45;
+}
+
+.memory-card small,
+.memory-muted,
+.memory-empty {
+    color: var(--app-muted, #61708a);
+}
+
+.memory-card button {
+    width: 38px;
+    height: 38px;
+    flex: 0 0 38px;
+    color: #ef4444;
+    border: 1px solid color-mix(in srgb, #ef4444 40%, var(--app-border, #dce4ef));
+    background: var(--app-card-bg, #fff);
+}
+
+.memory-empty {
+    grid-column: 1 / -1;
+    padding: 28px;
+    border: 1px dashed var(--app-border, #dce4ef);
+    border-radius: 18px;
+    background: var(--app-card-bg, #fff);
+    text-align: center;
+}
+
+@media (max-width: 860px) {
+    .memory-page {
+        padding: 28px 16px;
+    }
+
+    .memory-hero {
+        align-items: flex-start;
+    }
+
+    .memory-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .memory-composer-row {
+        flex-direction: column;
+    }
+
+    .memory-composer select,
+    .memory-composer button {
+        max-width: none;
+        min-height: 48px;
+    }
+}
