@@ -15,6 +15,19 @@ import {
     Copy,
     RefreshCw,
     Key,
+    Bot,
+    Send,
+    Power,
+    PowerOff,
+    Activity,
+    CalendarClock,
+    Mail,
+    MessageSquare,
+    Globe2,
+    ShieldCheck,
+    ListChecks,
+    Info,
+    History,
 } from "lucide-react";
 import toast from "react-hot-toast";
 
@@ -33,7 +46,6 @@ import {
     createRecipe,
     updateRecipe,
     deleteRecipe,
-    testRecipe,
     type ScheduledAgentJob,
     type AgentWebhook,
     type AutomationRecipe,
@@ -48,12 +60,14 @@ import {
     listWorkflows,
     deleteWorkflow,
     createWorkflow,
+    runWorkflow,
     listWorkflowRuns,
     type AutomationWorkflow,
     type WorkflowRun,
     type WorkflowDefinition,
 } from "../../api/workflows";
 import { WorkflowEditor } from "../Workflows/WorkflowEditor";
+import "./AutomationsPage.css";
 
 type Tab = "schedules" | "webhooks" | "recipes" | "workflows";
 
@@ -75,25 +89,69 @@ const ACTION_LABELS: Record<ActionType, string> = {
     noop: "Aucune (log seulement)",
 };
 
+const ACTION_ICONS: Record<ActionType, React.ComponentType<any>> = {
+    conversation: MessageSquare,
+    email: Mail,
+    slack: Send,
+    teams: Send,
+    webhook: Globe2,
+    noop: Info,
+};
+
+const formatDateTime = (value?: string | null) => {
+    if (!value) return "Non planifiée";
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "Date invalide";
+    return new Intl.DateTimeFormat("fr-FR", {
+        dateStyle: "short",
+        timeStyle: "short",
+    }).format(date);
+};
+
+const statusLabel = (status?: "success" | "error" | null) => {
+    if (status === "success") return "Dernière exécution réussie";
+    if (status === "error") return "Dernière exécution échouée";
+    return "Jamais exécuté";
+};
+
+const statusClass = (status?: "success" | "error" | null) => {
+    if (status === "success") return "automation-badge automation-badge-ok";
+    if (status === "error") return "automation-badge automation-badge-ko";
+    return "automation-badge automation-badge-neutral";
+};
+
+const activeCount = <T extends { enabled: boolean }>(items: T[]) => items.filter((item) => item.enabled).length;
+const errorCount = <T extends { last_status?: "success" | "error" | null }>(items: T[]) => items.filter((item) => item.last_status === "error").length;
+
 const AutomationsPage: React.FC = () => {
     const [tab, setTab] = useState<Tab>("schedules");
 
     return (
-        <div style={{ padding: "24px", maxWidth: 1200, margin: "0 auto" }}>
-            <div style={{ marginBottom: 18 }}>
-                <h1 style={{ margin: 0, fontSize: 24, fontWeight: 700, color: "#0F172A" }}>
+        <div className="automations-page">
+            <div className="automations-hero">
+                <div>
+                    <div className="automations-kicker">
+                        <Activity size={15} />
+                        Centre d'orchestration
+                    </div>
+                    <h1 style={{ margin: 0, fontSize: 26, fontWeight: 800, color: "#0F172A" }}>
                     Automatisations
-                </h1>
-                <p style={{ margin: "4px 0 0", color: "#64748B", fontSize: 13 }}>
-                    Planifiez vos agents, déclenchez-les via webhook, automatisez vos workflows métier.
-                </p>
+                    </h1>
+                    <p style={{ margin: "6px 0 0", color: "#64748B", fontSize: 14 }}>
+                        Planifiez vos agents, déclenchez-les via webhook, automatisez vos workflows métier.
+                    </p>
+                </div>
+                <div className="automations-hero-note">
+                    <ShieldCheck size={17} />
+                    Les statuts, erreurs et prochaines exécutions sont suivis en temps réel.
+                </div>
             </div>
 
             {/* Tabs */}
-            <div style={{ display: "flex", gap: 4, borderBottom: "1px solid #E2E8F0", marginBottom: 20 }}>
+            <div className="automations-tabs">
                 <TabBtn active={tab === "schedules"} onClick={() => setTab("schedules")} icon={CalendarIcon} label="Planifications" />
                 <TabBtn active={tab === "webhooks"} onClick={() => setTab("webhooks")} icon={Webhook} label="Webhooks" />
-                <TabBtn active={tab === "recipes"} onClick={() => setTab("recipes")} icon={GitBranch} label="Règles" />
+                <TabBtn active={tab === "recipes"} onClick={() => setTab("recipes")} icon={GitBranch} label="Règles d'automatisation" />
                 <TabBtn active={tab === "workflows"} onClick={() => setTab("workflows")} icon={Workflow} label="Workflows" />
             </div>
 
@@ -181,6 +239,48 @@ const ComingSoonTab: React.FC<{ title: string; description: string }> = ({ title
 );
 
 /* ─── Schedules tab ──────────────────────────────────────────── */
+const StatCard: React.FC<{
+    icon: React.ComponentType<any>;
+    label: string;
+    value: string;
+    tone?: "neutral" | "danger";
+    compact?: boolean;
+}> = ({ icon: Icon, label, value, tone = "neutral", compact }) => (
+    <div className={`automation-stat ${tone === "danger" ? "automation-stat-danger" : ""}`}>
+        <div className="automation-stat-icon">
+            <Icon size={16} />
+        </div>
+        <div>
+            <div className="automation-stat-label">{label}</div>
+            <div className={compact ? "automation-stat-value automation-stat-value-compact" : "automation-stat-value"}>{value}</div>
+        </div>
+    </div>
+);
+
+const MetaChip: React.FC<{
+    icon: React.ComponentType<any>;
+    label: string;
+    value: string;
+    strong?: boolean;
+    code?: boolean;
+}> = ({ icon: Icon, label, value, strong, code }) => (
+    <div className="automation-meta-chip">
+        <Icon size={14} />
+        <span className="automation-meta-label">{label}</span>
+        {code ? <code style={cronCode}>{value}</code> : <span className={strong ? "automation-meta-strong" : ""}>{value}</span>}
+    </div>
+);
+
+const ErrorPanel: React.FC<{ message: string }> = ({ message }) => (
+    <div className="automation-error-panel">
+        <AlertCircle size={15} />
+        <div>
+            <strong>Pourquoi c'est en erreur ?</strong>
+            <p>{message}</p>
+        </div>
+    </div>
+);
+
 const SchedulesTab: React.FC = () => {
     const { userId } = useKeycloakUser();
     const [items, setItems] = useState<ScheduledAgentJob[]>([]);
@@ -188,6 +288,7 @@ const SchedulesTab: React.FC = () => {
     const [loading, setLoading] = useState(false);
     const [showModal, setShowModal] = useState(false);
     const [editing, setEditing] = useState<ScheduledAgentJob | null>(null);
+    const [busyId, setBusyId] = useState<number | null>(null);
 
     const refresh = async () => {
         setLoading(true);
@@ -195,7 +296,7 @@ const SchedulesTab: React.FC = () => {
             const data = await listSchedules();
             setItems(data);
         } catch (e: any) {
-            toast.error(e?.response?.data?.detail || "Failed to load schedules");
+            toast.error(e?.response?.data?.detail || "Impossible de charger les planifications");
         } finally {
             setLoading(false);
         }
@@ -214,39 +315,60 @@ const SchedulesTab: React.FC = () => {
     }, [userId]);
 
     const handleToggle = async (job: ScheduledAgentJob) => {
+        setBusyId(job.id);
         try {
             const updated = await updateSchedule(job.id, { enabled: !job.enabled });
             setItems((prev) => prev.map((x) => (x.id === updated.id ? updated : x)));
+            toast.success(updated.enabled ? "Planification activée" : "Planification désactivée");
         } catch (e: any) {
-            toast.error(e?.response?.data?.detail || "Failed to update");
+            toast.error(e?.response?.data?.detail || "Impossible de mettre à jour la planification");
+        } finally {
+            setBusyId(null);
         }
     };
 
     const handleRun = async (job: ScheduledAgentJob) => {
+        setBusyId(job.id);
         try {
             await runScheduleNow(job.id);
-            toast.success("Lancement immédiat en cours…");
+            toast.success("Exécution lancée");
+            await refresh();
+            window.setTimeout(refresh, 2500);
+            window.setTimeout(refresh, 7000);
         } catch (e: any) {
-            toast.error(e?.response?.data?.detail || "Run failed");
+            toast.error(e?.response?.data?.detail || "Impossible de lancer la planification");
+        } finally {
+            setBusyId(null);
         }
     };
 
     const handleDelete = async (job: ScheduledAgentJob) => {
         if (!confirm(`Supprimer la planification "${job.name}" ?`)) return;
+        setBusyId(job.id);
         try {
             await deleteSchedule(job.id);
             setItems((prev) => prev.filter((x) => x.id !== job.id));
+            toast.success("Planification supprimée");
         } catch (e: any) {
-            toast.error(e?.response?.data?.detail || "Delete failed");
+            toast.error(e?.response?.data?.detail || "Impossible de supprimer la planification");
+        } finally {
+            setBusyId(null);
         }
     };
 
+    const nextRun = useMemo(() => {
+        return items
+            .filter((item) => item.enabled && item.next_run_at)
+            .sort((a, b) => new Date(a.next_run_at || "").getTime() - new Date(b.next_run_at || "").getTime())[0]?.next_run_at;
+    }, [items]);
+
     return (
         <div>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
-                <p style={{ margin: 0, color: "#64748B", fontSize: 13 }}>
-                    {items.length} planification{items.length > 1 ? "s" : ""}
-                </p>
+            <div className="automation-toolbar">
+                <div>
+                    <h2>Planifications</h2>
+                    <p>Un agent peut travailler tout seul à une fréquence donnée, avec un suivi clair des réussites et erreurs.</p>
+                </div>
                 <button
                     onClick={() => {
                         setEditing(null);
@@ -256,6 +378,13 @@ const SchedulesTab: React.FC = () => {
                 >
                     <Plus size={14} /> Nouvelle planification
                 </button>
+            </div>
+
+            <div className="automation-stats">
+                <StatCard icon={CalendarClock} label="Planifications" value={String(items.length)} />
+                <StatCard icon={Power} label="Actives" value={String(activeCount(items))} />
+                <StatCard icon={AlertCircle} label="En erreur" value={String(errorCount(items))} tone={errorCount(items) ? "danger" : "neutral"} />
+                <StatCard icon={Clock} label="Prochaine exécution" value={formatDateTime(nextRun)} compact />
             </div>
 
             {loading ? (
@@ -292,6 +421,7 @@ const SchedulesTab: React.FC = () => {
                                 setShowModal(true);
                             }}
                             onDelete={() => handleDelete(job)}
+                            busy={busyId === job.id}
                         />
                     ))}
                 </div>
@@ -327,63 +457,41 @@ const ScheduleRow: React.FC<{
     onRun: () => void;
     onEdit: () => void;
     onDelete: () => void;
-}> = ({ job, onToggle, onRun, onEdit, onDelete }) => {
-    const status = job.last_status;
+    busy?: boolean;
+}> = ({ job, onToggle, onRun, onEdit, onDelete, busy }) => {
+    const ActionIcon = ACTION_ICONS[job.action_type] || Send;
     return (
-        <div
-            style={{
-                background: "white",
-                border: "1px solid #E2E8F0",
-                borderRadius: 12,
-                padding: 14,
-                display: "grid",
-                gridTemplateColumns: "1fr auto",
-                gap: 12,
-                alignItems: "center",
-            }}
-        >
+        <div className={`automation-card ${job.last_status === "error" ? "automation-card-error" : ""}`}>
             <div>
-                <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 6 }}>
-                    <span style={{ fontSize: 14, fontWeight: 700, color: "#0F172A" }}>{job.name}</span>
-                    {status === "success" && (
-                        <span style={badgeOk}>
-                            <CheckCircle2 size={11} /> dernier OK
-                        </span>
-                    )}
-                    {status === "error" && (
-                        <span style={badgeKo}>
-                            <AlertCircle size={11} /> dernier KO
-                        </span>
-                    )}
-                    {!job.enabled && <span style={badgeOff}>désactivé</span>}
-                </div>
-                <div style={{ display: "flex", gap: 14, fontSize: 12, color: "#64748B", flexWrap: "wrap" }}>
-                    <span>
-                        🤖 <strong>{job.agent_name || `agent ${job.agent_id}`}</strong>
+                <div className="automation-card-title-row">
+                    <span className="automation-card-title">{job.name}</span>
+                    <span className={statusClass(job.last_status)}>
+                        {job.last_status === "success" ? <CheckCircle2 size={12} /> : job.last_status === "error" ? <AlertCircle size={12} /> : <History size={12} />}
+                        {statusLabel(job.last_status)}
                     </span>
-                    <span>
-                        ⏰ <code style={cronCode}>{job.cron_expression}</code>
-                    </span>
-                    <span>📤 {ACTION_LABELS[job.action_type] || job.action_type}</span>
-                    {job.next_run_at && (
-                        <span>
-                            <Clock size={11} style={{ verticalAlign: "middle" }} /> prochain : {new Date(job.next_run_at).toLocaleString()}
-                        </span>
-                    )}
-                    <span>· exécutions : {job.run_count}</span>
+                    {!job.enabled && <span className="automation-badge automation-badge-off">Désactivée</span>}
                 </div>
+                <div className="automation-meta-grid">
+                    <MetaChip icon={Bot} label="Agent" value={job.agent_name || `Agent ${job.agent_id}`} strong />
+                    <MetaChip icon={Clock} label="Fréquence" value={job.cron_expression} code />
+                    <MetaChip icon={ActionIcon} label="Action" value={ACTION_LABELS[job.action_type] || job.action_type} />
+                    <MetaChip icon={CalendarClock} label="Prochaine" value={formatDateTime(job.next_run_at)} />
+                    <MetaChip icon={Activity} label="Exécutions" value={String(job.run_count || 0)} />
+                    <MetaChip icon={History} label="Dernière" value={formatDateTime(job.last_run_at)} />
+                </div>
+                {job.last_status === "error" && job.last_error && <ErrorPanel message={job.last_error} />}
             </div>
-            <div style={{ display: "flex", gap: 6 }}>
-                <button onClick={onRun} title="Lancer maintenant" style={iconBtn}>
-                    <Play size={14} />
+            <div className="automation-actions">
+                <button onClick={onRun} title="Lancer maintenant" style={iconBtn} disabled={busy}>
+                    {busy ? <Loader2 size={14} className="spin" /> : <Play size={14} />}
                 </button>
-                <button onClick={onToggle} title={job.enabled ? "Désactiver" : "Activer"} style={iconBtn}>
-                    <span style={{ fontSize: 11, fontWeight: 600 }}>{job.enabled ? "ON" : "OFF"}</span>
+                <button onClick={onToggle} title={job.enabled ? "Désactiver" : "Activer"} style={iconBtn} disabled={busy}>
+                    {job.enabled ? <PowerOff size={14} /> : <Power size={14} />}
                 </button>
-                <button onClick={onEdit} title="Éditer" style={iconBtn}>
+                <button onClick={onEdit} title="Éditer" style={iconBtn} disabled={busy}>
                     <Edit size={14} />
                 </button>
-                <button onClick={onDelete} title="Supprimer" style={{ ...iconBtn, color: "#DC2626", borderColor: "#FCA5A5" }}>
+                <button onClick={onDelete} title="Supprimer" style={{ ...iconBtn, color: "#DC2626", borderColor: "#FCA5A5" }} disabled={busy}>
                     <Trash2 size={14} />
                 </button>
             </div>
@@ -399,6 +507,7 @@ const WebhooksTab: React.FC = () => {
     const [loading, setLoading] = useState(false);
     const [showModal, setShowModal] = useState(false);
     const [editing, setEditing] = useState<AgentWebhook | null>(null);
+    const [busyId, setBusyId] = useState<number | null>(null);
 
     const refresh = async () => {
         setLoading(true);
@@ -406,7 +515,7 @@ const WebhooksTab: React.FC = () => {
             const data = await listWebhooks();
             setItems(data);
         } catch (e: any) {
-            toast.error(e?.response?.data?.detail || "Failed to load webhooks");
+            toast.error(e?.response?.data?.detail || "Impossible de charger les webhooks");
         } finally {
             setLoading(false);
         }
@@ -434,44 +543,57 @@ const WebhooksTab: React.FC = () => {
     };
 
     const handleToggle = async (wh: AgentWebhook) => {
+        setBusyId(wh.id);
         try {
             const updated = await updateWebhook(wh.id, { enabled: !wh.enabled });
             setItems((prev) => prev.map((x) => (x.id === updated.id ? updated : x)));
+            toast.success(updated.enabled ? "Webhook activé" : "Webhook désactivé");
         } catch (e: any) {
-            toast.error(e?.response?.data?.detail || "Failed");
+            toast.error(e?.response?.data?.detail || "Impossible de mettre à jour le webhook");
+        } finally {
+            setBusyId(null);
         }
     };
 
     const handleDelete = async (wh: AgentWebhook) => {
         if (!confirm(`Supprimer le webhook "${wh.name}" ?\nL'URL ne fonctionnera plus.`)) return;
+        setBusyId(wh.id);
         try {
             await deleteWebhook(wh.id);
             setItems((prev) => prev.filter((x) => x.id !== wh.id));
+            toast.success("Webhook supprimé");
         } catch (e: any) {
-            toast.error(e?.response?.data?.detail || "Delete failed");
+            toast.error(e?.response?.data?.detail || "Impossible de supprimer le webhook");
+        } finally {
+            setBusyId(null);
         }
     };
 
     const handleRotate = async (wh: AgentWebhook) => {
         if (!confirm("Régénérer le token ?\nL'ancienne URL ne fonctionnera plus.")) return;
+        setBusyId(wh.id);
         try {
             const updated = await rotateWebhookToken(wh.id);
             setItems((prev) => prev.map((x) => (x.id === updated.id ? updated : x)));
             toast.success("Nouveau token généré");
         } catch (e: any) {
-            toast.error(e?.response?.data?.detail || "Failed");
+            toast.error(e?.response?.data?.detail || "Impossible de régénérer le token");
+        } finally {
+            setBusyId(null);
         }
     };
 
     return (
         <div>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
-                <p style={{ margin: 0, color: "#64748B", fontSize: 13 }}>
-                    {items.length} webhook{items.length > 1 ? "s" : ""}
-                    <span style={{ marginLeft: 12, fontSize: 11, color: "#94A3B8" }}>
-                        Variables disponibles dans le prompt : <code style={cronCode}>{"{{payload.foo}}"}</code> · <code style={cronCode}>{"{{header.X-Bar}}"}</code>
-                    </span>
-                </p>
+            <div className="automation-toolbar">
+                <div>
+                    <h2>Webhooks</h2>
+                    <p>
+                        Déclenchez un agent depuis un système externe. Variables disponibles :
+                        {" "}<code style={cronCode}>{"{{payload.foo}}"}</code>{" "}
+                        <code style={cronCode}>{"{{header.X-Bar}}"}</code>
+                    </p>
+                </div>
                 <button
                     onClick={() => {
                         setEditing(null);
@@ -481,6 +603,13 @@ const WebhooksTab: React.FC = () => {
                 >
                     <Plus size={14} /> Nouveau webhook
                 </button>
+            </div>
+
+            <div className="automation-stats">
+                <StatCard icon={Webhook} label="Webhooks" value={String(items.length)} />
+                <StatCard icon={Power} label="Actifs" value={String(activeCount(items))} />
+                <StatCard icon={ShieldCheck} label="Sécurisés HMAC" value={String(items.filter((item) => item.has_secret).length)} />
+                <StatCard icon={AlertCircle} label="En erreur" value={String(errorCount(items))} tone={errorCount(items) ? "danger" : "neutral"} />
             </div>
 
             {loading ? (
@@ -518,6 +647,7 @@ const WebhooksTab: React.FC = () => {
                             }}
                             onRotate={() => handleRotate(wh)}
                             onDelete={() => handleDelete(wh)}
+                            busy={busyId === wh.id}
                         />
                     ))}
                 </div>
@@ -549,47 +679,39 @@ const WebhookRow: React.FC<{
     onEdit: () => void;
     onRotate: () => void;
     onDelete: () => void;
-}> = ({ wh, onCopy, onToggle, onEdit, onRotate, onDelete }) => (
-    <div
-        style={{
-            background: "white",
-            border: "1px solid #E2E8F0",
-            borderRadius: 12,
-            padding: 14,
-        }}
-    >
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, marginBottom: 8 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                <span style={{ fontSize: 14, fontWeight: 700, color: "#0F172A" }}>{wh.name}</span>
-                {wh.last_status === "success" && (
-                    <span style={badgeOk}>
-                        <CheckCircle2 size={11} /> dernier OK
+    busy?: boolean;
+}> = ({ wh, onCopy, onToggle, onEdit, onRotate, onDelete, busy }) => {
+    const ActionIcon = ACTION_ICONS[wh.action_type] || Send;
+    return (
+    <div className={`automation-card ${wh.last_status === "error" ? "automation-card-error" : ""}`}>
+        <div className="automation-card-head">
+            <div>
+                <div className="automation-card-title-row">
+                    <span className="automation-card-title">{wh.name}</span>
+                    <span className={statusClass(wh.last_status)}>
+                        {wh.last_status === "success" ? <CheckCircle2 size={12} /> : wh.last_status === "error" ? <AlertCircle size={12} /> : <History size={12} />}
+                        {statusLabel(wh.last_status)}
                     </span>
-                )}
-                {wh.last_status === "error" && (
-                    <span style={badgeKo}>
-                        <AlertCircle size={11} /> dernier KO
-                    </span>
-                )}
-                {!wh.enabled && <span style={badgeOff}>désactivé</span>}
-                {wh.has_secret && (
-                    <span style={{ ...badgeOff, background: "#DBEAFE", color: "#1E40AF" }}>
-                        <Key size={10} style={{ verticalAlign: "middle", marginRight: 3 }} />
-                        HMAC
-                    </span>
-                )}
+                    {!wh.enabled && <span className="automation-badge automation-badge-off">Désactivé</span>}
+                    {wh.has_secret && (
+                        <span className="automation-badge automation-badge-secure">
+                            <Key size={11} />
+                            HMAC
+                        </span>
+                    )}
+                </div>
             </div>
-            <div style={{ display: "flex", gap: 6 }}>
-                <button onClick={onToggle} title={wh.enabled ? "Désactiver" : "Activer"} style={iconBtn}>
-                    <span style={{ fontSize: 11, fontWeight: 600 }}>{wh.enabled ? "ON" : "OFF"}</span>
+            <div className="automation-actions">
+                <button onClick={onToggle} title={wh.enabled ? "Désactiver" : "Activer"} style={iconBtn} disabled={busy}>
+                    {wh.enabled ? <PowerOff size={14} /> : <Power size={14} />}
                 </button>
-                <button onClick={onEdit} title="Éditer" style={iconBtn}>
+                <button onClick={onEdit} title="Éditer" style={iconBtn} disabled={busy}>
                     <Edit size={14} />
                 </button>
-                <button onClick={onRotate} title="Régénérer le token" style={iconBtn}>
-                    <RefreshCw size={14} />
+                <button onClick={onRotate} title="Régénérer le token" style={iconBtn} disabled={busy}>
+                    {busy ? <Loader2 size={14} className="spin" /> : <RefreshCw size={14} />}
                 </button>
-                <button onClick={onDelete} title="Supprimer" style={{ ...iconBtn, color: "#DC2626", borderColor: "#FCA5A5" }}>
+                <button onClick={onDelete} title="Supprimer" style={{ ...iconBtn, color: "#DC2626", borderColor: "#FCA5A5" }} disabled={busy}>
                     <Trash2 size={14} />
                 </button>
             </div>
@@ -626,20 +748,16 @@ const WebhookRow: React.FC<{
             </button>
         </div>
 
-        <div style={{ display: "flex", gap: 14, fontSize: 12, color: "#64748B", flexWrap: "wrap" }}>
-            <span>
-                🤖 <strong>{wh.agent_name || `agent ${wh.agent_id}`}</strong>
-            </span>
-            <span>📤 {ACTION_LABELS[wh.action_type] || wh.action_type}</span>
-            {wh.last_called_at && (
-                <span>
-                    <Clock size={11} style={{ verticalAlign: "middle" }} /> dernier appel : {new Date(wh.last_called_at).toLocaleString()}
-                </span>
-            )}
-            <span>· appels : {wh.call_count}</span>
+        <div className="automation-meta-grid">
+            <MetaChip icon={Bot} label="Agent" value={wh.agent_name || `Agent ${wh.agent_id}`} strong />
+            <MetaChip icon={ActionIcon} label="Action" value={ACTION_LABELS[wh.action_type] || wh.action_type} />
+            <MetaChip icon={Clock} label="Dernier appel" value={formatDateTime(wh.last_called_at)} />
+            <MetaChip icon={Activity} label="Appels" value={String(wh.call_count || 0)} />
         </div>
+        {wh.last_status === "error" && wh.last_error && <ErrorPanel message={wh.last_error} />}
     </div>
-);
+    );
+};
 
 const WebhookModal: React.FC<{
     onClose: () => void;
@@ -676,7 +794,7 @@ const WebhookModal: React.FC<{
             toast.success(initial ? "Webhook mis à jour" : "Webhook créé");
             onSaved(saved);
         } catch (e: any) {
-            toast.error(e?.response?.data?.detail || "Save failed");
+            toast.error(e?.response?.data?.detail || "Impossible d'enregistrer le webhook");
         } finally {
             setSaving(false);
         }
@@ -810,13 +928,14 @@ const RecipesTab: React.FC = () => {
     const [loading, setLoading] = useState(false);
     const [showModal, setShowModal] = useState(false);
     const [editing, setEditing] = useState<AutomationRecipe | null>(null);
+    const [busyId, setBusyId] = useState<number | null>(null);
 
     const refresh = async () => {
         setLoading(true);
         try {
             setItems(await listRecipes());
         } catch (e: any) {
-            toast.error(e?.response?.data?.detail || "Failed to load");
+            toast.error(e?.response?.data?.detail || "Impossible de charger les règles");
         } finally {
             setLoading(false);
         }
@@ -827,36 +946,53 @@ const RecipesTab: React.FC = () => {
     }, []);
 
     const handleToggle = async (r: AutomationRecipe) => {
+        setBusyId(r.id);
         try {
             const updated = await updateRecipe(r.id, { enabled: !r.enabled });
             setItems((prev) => prev.map((x) => (x.id === updated.id ? updated : x)));
+            toast.success(updated.enabled ? "Règle activée" : "Règle désactivée");
         } catch (e: any) {
-            toast.error(e?.response?.data?.detail || "Failed");
+            toast.error(e?.response?.data?.detail || "Impossible de mettre à jour la règle");
+        } finally {
+            setBusyId(null);
         }
     };
 
     const handleDelete = async (r: AutomationRecipe) => {
         if (!confirm(`Supprimer la règle "${r.name}" ?`)) return;
+        setBusyId(r.id);
         try {
             await deleteRecipe(r.id);
             setItems((prev) => prev.filter((x) => x.id !== r.id));
+            toast.success("Règle supprimée");
         } catch (e: any) {
-            toast.error(e?.response?.data?.detail || "Delete failed");
+            toast.error(e?.response?.data?.detail || "Impossible de supprimer la règle");
+        } finally {
+            setBusyId(null);
         }
     };
 
     return (
         <div>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
-                <p style={{ margin: 0, color: "#64748B", fontSize: 13 }}>
-                    {items.length} règle{items.length > 1 ? "s" : ""}
-                    <span style={{ marginLeft: 12, fontSize: 11, color: "#94A3B8" }}>
-                        Évaluées après chaque appel d'outil dans le chat. Variables : <code style={cronCode}>{"{{tool.path}}"}</code> · <code style={cronCode}>{"{{value}}"}</code>
-                    </span>
-                </p>
+            <div className="automation-toolbar">
+                <div>
+                    <h2>Règles d'automatisation</h2>
+                    <p>
+                        Exécutez une action après un appel d'outil. Variables :
+                        {" "}<code style={cronCode}>{"{{tool.path}}"}</code>{" "}
+                        <code style={cronCode}>{"{{value}}"}</code>
+                    </p>
+                </div>
                 <button onClick={() => { setEditing(null); setShowModal(true); }} style={primaryBtn}>
                     <Plus size={14} /> Nouvelle règle
                 </button>
+            </div>
+
+            <div className="automation-stats">
+                <StatCard icon={GitBranch} label="Règles" value={String(items.length)} />
+                <StatCard icon={Power} label="Actives" value={String(activeCount(items))} />
+                <StatCard icon={ListChecks} label="Déclenchements" value={String(items.reduce((sum, item) => sum + (item.fire_count || 0), 0))} />
+                <StatCard icon={AlertCircle} label="En erreur" value={String(errorCount(items))} tone={errorCount(items) ? "danger" : "neutral"} />
             </div>
 
             {loading ? (
@@ -889,6 +1025,7 @@ const RecipesTab: React.FC = () => {
                             onToggle={() => handleToggle(r)}
                             onEdit={() => { setEditing(r); setShowModal(true); }}
                             onDelete={() => handleDelete(r)}
+                            busy={busyId === r.id}
                         />
                     ))}
                 </div>
@@ -917,61 +1054,44 @@ const RecipeRow: React.FC<{
     onToggle: () => void;
     onEdit: () => void;
     onDelete: () => void;
-}> = ({ recipe, onToggle, onEdit, onDelete }) => {
+    busy?: boolean;
+}> = ({ recipe, onToggle, onEdit, onDelete, busy }) => {
     const conditionText = recipe.condition_path === "$text" || !recipe.condition_path
         ? `sortie ${OPERATOR_LABELS[recipe.condition_operator]} "${recipe.condition_value || ""}"`
         : `${recipe.condition_path} ${OPERATOR_LABELS[recipe.condition_operator]} "${recipe.condition_value || ""}"`;
+    const ActionIcon = ACTION_ICONS[recipe.action_type] || Send;
 
     return (
-        <div
-            style={{
-                background: "white",
-                border: "1px solid #E2E8F0",
-                borderRadius: 12,
-                padding: 14,
-                display: "grid",
-                gridTemplateColumns: "1fr auto",
-                gap: 12,
-                alignItems: "center",
-            }}
-        >
+        <div className={`automation-card ${recipe.last_status === "error" ? "automation-card-error" : ""}`}>
             <div>
-                <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 6 }}>
-                    <span style={{ fontSize: 14, fontWeight: 700, color: "#0F172A" }}>{recipe.name}</span>
-                    {recipe.last_status === "success" && (
-                        <span style={badgeOk}>
-                            <CheckCircle2 size={11} /> dernier OK
-                        </span>
-                    )}
-                    {recipe.last_status === "error" && (
-                        <span style={badgeKo}>
-                            <AlertCircle size={11} /> dernier KO
-                        </span>
-                    )}
-                    {!recipe.enabled && <span style={badgeOff}>désactivé</span>}
+                <div className="automation-card-title-row">
+                    <span className="automation-card-title">{recipe.name}</span>
+                    <span className={statusClass(recipe.last_status)}>
+                        {recipe.last_status === "success" ? <CheckCircle2 size={12} /> : recipe.last_status === "error" ? <AlertCircle size={12} /> : <History size={12} />}
+                        {statusLabel(recipe.last_status)}
+                    </span>
+                    {!recipe.enabled && <span className="automation-badge automation-badge-off">Désactivée</span>}
                 </div>
                 <div style={{ fontSize: 12, color: "#475569", lineHeight: 1.6 }}>
                     <strong>SI</strong> tool <code style={cronCode}>{recipe.trigger_tool}</code>{" "}
                     et <span style={{ color: "#0F172A" }}>{conditionText}</span>{" "}
                     <strong>ALORS</strong> {ACTION_LABELS[recipe.action_type] || recipe.action_type}
                 </div>
-                <div style={{ display: "flex", gap: 14, fontSize: 11, color: "#94A3B8", marginTop: 4 }}>
-                    {recipe.last_fired_at && (
-                        <span>
-                            <Clock size={11} style={{ verticalAlign: "middle" }} /> dernier déclenchement : {new Date(recipe.last_fired_at).toLocaleString()}
-                        </span>
-                    )}
-                    <span>· déclenchements : {recipe.fire_count}</span>
+                <div className="automation-meta-grid" style={{ marginTop: 10 }}>
+                    <MetaChip icon={ActionIcon} label="Action" value={ACTION_LABELS[recipe.action_type] || recipe.action_type} />
+                    <MetaChip icon={Clock} label="Dernier déclenchement" value={formatDateTime(recipe.last_fired_at)} />
+                    <MetaChip icon={Activity} label="Déclenchements" value={String(recipe.fire_count || 0)} />
                 </div>
+                {recipe.last_status === "error" && recipe.last_error && <ErrorPanel message={recipe.last_error} />}
             </div>
-            <div style={{ display: "flex", gap: 6 }}>
-                <button onClick={onToggle} title={recipe.enabled ? "Désactiver" : "Activer"} style={iconBtn}>
-                    <span style={{ fontSize: 11, fontWeight: 600 }}>{recipe.enabled ? "ON" : "OFF"}</span>
+            <div className="automation-actions">
+                <button onClick={onToggle} title={recipe.enabled ? "Désactiver" : "Activer"} style={iconBtn} disabled={busy}>
+                    {recipe.enabled ? <PowerOff size={14} /> : <Power size={14} />}
                 </button>
-                <button onClick={onEdit} title="Éditer" style={iconBtn}>
+                <button onClick={onEdit} title="Éditer" style={iconBtn} disabled={busy}>
                     <Edit size={14} />
                 </button>
-                <button onClick={onDelete} title="Supprimer" style={{ ...iconBtn, color: "#DC2626", borderColor: "#FCA5A5" }}>
+                <button onClick={onDelete} title="Supprimer" style={{ ...iconBtn, color: "#DC2626", borderColor: "#FCA5A5" }} disabled={busy}>
                     <Trash2 size={14} />
                 </button>
             </div>
@@ -1025,7 +1145,7 @@ const RecipeModal: React.FC<{
             toast.success(initial ? "Règle mise à jour" : "Règle créée");
             onSaved(saved);
         } catch (e: any) {
-            toast.error(e?.response?.data?.detail || "Save failed");
+            toast.error(e?.response?.data?.detail || "Impossible d'enregistrer la règle");
         } finally {
             setSaving(false);
         }
@@ -1197,7 +1317,7 @@ const ScheduleModal: React.FC<{
             toast.success(initial ? "Planification mise à jour" : "Planification créée");
             onSaved(saved);
         } catch (e: any) {
-            toast.error(e?.response?.data?.detail || "Save failed");
+            toast.error(e?.response?.data?.detail || "Impossible d'enregistrer la planification");
         } finally {
             setSaving(false);
         }
@@ -1459,6 +1579,7 @@ const WorkflowsTab: React.FC = () => {
     const [newWorkflowName, setNewWorkflowName] = useState("");
     const [loading, setLoading] = useState(true);
     const [subTab, setSubTab] = useState<"list" | "editor" | "runs">("list");
+    const [runningWorkflowId, setRunningWorkflowId] = useState<number | null>(null);
 
     // Load workflows on mount
     useEffect(() => {
@@ -1530,6 +1651,20 @@ const WorkflowsTab: React.FC = () => {
         }
     };
 
+    const handleRunWorkflow = async (workflow: AutomationWorkflow) => {
+        setRunningWorkflowId(workflow.id);
+        try {
+            await runWorkflow(workflow.id);
+            toast.success("Workflow lancé");
+            await loadWorkflows();
+            window.setTimeout(loadWorkflows, 2500);
+        } catch (err: any) {
+            toast.error(err?.response?.data?.detail || "Erreur lors du lancement");
+        } finally {
+            setRunningWorkflowId(null);
+        }
+    };
+
     // List view
     if (subTab === "list") {
         return (
@@ -1563,14 +1698,22 @@ const WorkflowsTab: React.FC = () => {
                 )}
 
                 {/* Header */}
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
-                    <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: "#0F172A" }}>
-                        Workflows visuels
-                    </h3>
+                <div className="automation-toolbar">
+                    <div>
+                        <h2>Workflows visuels</h2>
+                        <p>Construisez des scénarios multi-agents avec traces, runs et erreurs visibles.</p>
+                    </div>
                     <button onClick={() => setIsCreating(true)} style={primaryBtn}>
                         <Plus size={14} />
                         Nouveau workflow
                     </button>
+                </div>
+
+                <div className="automation-stats">
+                    <StatCard icon={Workflow} label="Workflows" value={String(workflows.length)} />
+                    <StatCard icon={Power} label="Actifs" value={String(activeCount(workflows))} />
+                    <StatCard icon={Activity} label="Runs" value={String(workflows.reduce((sum, item) => sum + (item.run_count || 0), 0))} />
+                    <StatCard icon={AlertCircle} label="En erreur" value={String(errorCount(workflows))} tone={errorCount(workflows) ? "danger" : "neutral"} />
                 </div>
 
                 {/* Workflows list */}
@@ -1588,14 +1731,14 @@ const WorkflowsTab: React.FC = () => {
                         </button>
                     </div>
                 ) : (
-                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 16 }}>
+                    <div className="automation-workflow-grid">
                         {workflows.map((workflow) => (
-                            <div key={workflow.id} style={{ background: "#fff", border: "1px solid #E2E8F0", borderRadius: 8, padding: 16, transition: "all 0.2s" }}>
+                            <div key={workflow.id} className={`automation-workflow-card ${workflow.last_status === "error" ? "automation-card-error" : ""}`}>
                                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 12 }}>
                                     <h4 style={{ margin: 0, fontSize: 14, fontWeight: 700, color: "#0F172A" }}>
                                         {workflow.name}
                                     </h4>
-                                    <span style={{ ...badgeOff, fontSize: 10 }}>
+                                    <span className={workflow.enabled ? "automation-badge automation-badge-ok" : "automation-badge automation-badge-off"}>
                                         {workflow.enabled ? "Activé" : "Désactivé"}
                                     </span>
                                 </div>
@@ -1604,29 +1747,20 @@ const WorkflowsTab: React.FC = () => {
                                         {workflow.description}
                                     </p>
                                 )}
-                                <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8, padding: "12px 0", borderTop: "1px solid #F1F5F9", borderBottom: "1px solid #F1F5F9", marginBottom: 12 }}>
-                                    <div style={{ textAlign: "center" }}>
-                                        <div style={{ fontSize: 11, color: "#94A3B8", fontWeight: 600 }}>Runs</div>
-                                        <div style={{ fontSize: 14, fontWeight: 700, color: "#0F172A" }}>{workflow.run_count}</div>
-                                    </div>
-                                    {workflow.last_run_at && (
-                                        <div style={{ textAlign: "center" }}>
-                                            <div style={{ fontSize: 11, color: "#94A3B8", fontWeight: 600 }}>Dernier</div>
-                                            <div style={{ fontSize: 12, color: "#0F172A" }}>
-                                                {new Date(workflow.last_run_at).toLocaleDateString("fr-FR")}
-                                            </div>
-                                        </div>
-                                    )}
-                                    {workflow.last_status && (
-                                        <div style={{ textAlign: "center" }}>
-                                            <div style={{ fontSize: 11, color: "#94A3B8", fontWeight: 600 }}>Statut</div>
-                                            <div style={{ fontSize: 12, fontWeight: 700, color: workflow.last_status === "success" ? "#10B981" : "#EF4444" }}>
-                                                {workflow.last_status === "success" ? "✓" : "✗"}
-                                            </div>
-                                        </div>
-                                    )}
+                                <div className="automation-workflow-metrics">
+                                    <MetaChip icon={Activity} label="Runs" value={String(workflow.run_count || 0)} />
+                                    <MetaChip icon={History} label="Dernier" value={formatDateTime(workflow.last_run_at)} />
+                                    <span className={statusClass(workflow.last_status)}>
+                                        {workflow.last_status === "success" ? <CheckCircle2 size={12} /> : workflow.last_status === "error" ? <AlertCircle size={12} /> : <History size={12} />}
+                                        {statusLabel(workflow.last_status)}
+                                    </span>
                                 </div>
+                                {workflow.last_status === "error" && workflow.last_error && <ErrorPanel message={workflow.last_error} />}
                                 <div style={{ display: "flex", gap: 8 }}>
+                                    <button onClick={() => handleRunWorkflow(workflow)} style={{ ...secondaryBtn, flex: 1 }} disabled={runningWorkflowId === workflow.id}>
+                                        {runningWorkflowId === workflow.id ? <Loader2 size={14} className="spin" /> : <Play size={14} />}
+                                        Lancer
+                                    </button>
                                     <button onClick={() => handleEditWorkflow(workflow)} style={{ ...secondaryBtn, flex: 1 }}>
                                         <Edit size={14} />
                                         Éditer
