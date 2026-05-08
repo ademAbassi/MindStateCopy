@@ -83,6 +83,8 @@ services:
     image: quay.io/keycloak/keycloak:26.0
     container_name: keycloak
     restart: unless-stopped
+    env_file:
+      - ./.env.sms
     command:
       - "start"
       - "--import-realm"

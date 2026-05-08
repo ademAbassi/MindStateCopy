@@ -65,6 +65,9 @@ TWILIO_AUTH_TOKEN=replace-with-rotated-token
 TWILIO_FROM_NUMBER=+15551234567
 ```
 
+Le service Keycloak charge ce fichier via `env_file: ./.env.sms`, donc les
+secrets restent hors Git tout en etant disponibles cote container.
+
 Compte Twilio trial : les SMS ne partiront que vers des numéros vérifiés dans
 Twilio. Pour envoyer à tous les utilisateurs en prod, il faut upgrade le compte
 Twilio et utiliser un numéro émetteur valide.
