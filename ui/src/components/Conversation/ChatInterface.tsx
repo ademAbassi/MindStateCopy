@@ -3970,7 +3970,7 @@ export default function ChatInterface({
                 if (canCreateAgent) {
                     navigate("/agents?create=1");
                 } else {
-                    toast.error("Vous n'avez pas l'accÃ¨s Ã  la crÃ©ation d'agents.");
+                    toast.error("Vous n'avez pas l'accès à la création d'agents.");
                 }
                 break;
             }

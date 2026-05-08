@@ -368,7 +368,7 @@ export default function WorkspaceHeader({
 
     const handleCreateAgent = () => {
         if (!canCreateAgent) {
-            toast.error("Vous n'avez pas l'accÃ¨s Ã  la crÃ©ation d'agents.");
+            toast.error("Vous n'avez pas l'accès à la création d'agents.");
             return;
         }
         onAddAgent();

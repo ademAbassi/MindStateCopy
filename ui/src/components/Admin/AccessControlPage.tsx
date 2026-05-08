@@ -19,8 +19,8 @@ const CONTROLLED_FEATURES = [
   },
   {
     key: "agent_creation",
-    title: "CrÃ©ation d'agents",
-    description: "Autorise l'utilisateur Ã  crÃ©er ses propres agents personnalisÃ©s.",
+    title: "Création d'agents",
+    description: "Autorise l'utilisateur à créer ses propres agents personnalisés.",
   },
   {
     key: "salle_des_marches",

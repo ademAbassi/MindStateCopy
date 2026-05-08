@@ -111,7 +111,7 @@ const AgentsList: React.FC<AgentsListProps> = ({
             if (canCreateAgent) {
                 setIsCreateModalOpen(true);
             } else {
-                toast.error("Vous n'avez pas l'accÃ¨s Ã  la crÃ©ation d'agents.");
+                toast.error("Vous n'avez pas l'accès à la création d'agents.");
             }
             params.delete("create");
             const qs = params.toString();
@@ -1328,7 +1328,7 @@ const AgentsList: React.FC<AgentsListProps> = ({
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!canCreateAgent) {
-            toast.error("Vous n'avez pas l'accÃ¨s Ã  la crÃ©ation d'agents.");
+            toast.error("Vous n'avez pas l'accès à la création d'agents.");
             return;
         }
         setIsSubmitting(true);
