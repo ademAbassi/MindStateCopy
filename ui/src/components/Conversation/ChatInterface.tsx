@@ -20,7 +20,7 @@ import { createPortal } from "react-dom";
 import toast from "react-hot-toast";
 import { IconX } from "@tabler/icons-react";
 import { FaAddressBook, FaCheck, FaCopy, FaDownload, FaEnvelope, FaPlus, FaRobot, FaStop, FaTimes, FaTrash, FaUsers } from "react-icons/fa";
-import { createAgent, getAgentsByUser, sendMessage, type ActivityStep, type ToolSuggestion } from "../../api/agents";
+import { createAgent, getAgentsByUser, sendMessage, type ActivityStep, type StreamDoneMetadata, type ToolSuggestion } from "../../api/agents";
 import { getTeamsByUser } from "../../api/agentTeams";
 import { getContactsByUser, createContact, deleteContact, type EmailContact } from "../../api/contacts";
 import { STATIC_AGENTS_BASE, translateStaticAgent } from "../../constants/staticAgents";
@@ -33,7 +33,7 @@ import { apiClient } from "../../api/client/apiClient";
 import { useKeycloakUser } from "../../auth/KeycloakProvider";
 import { useBranding } from "../../contexts/BrandingContext";
 import { usePlatformAccess } from "../../contexts/PlatformAccessContext";
-import { Zap, ChevronDown, Loader2, Check, Search, Code, X, Eye, Download } from "lucide-react";
+import { Zap, ChevronDown, Loader2, Check, Search, Code, X, Eye, Download, ThumbsUp, ThumbsDown, Copy, RotateCcw, Clock3 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import html2pdf from "html2pdf.js";
@@ -889,7 +889,19 @@ interface FileAttachment {
 interface Message {
     from: "user" | "assistant";
     text: string;
+    id?: string;
     file?: FileAttachment;
+    feedback?: "like" | "dislike" | null;
+    metrics?: ResponseMetrics;
+}
+
+interface ResponseMetrics {
+    firstBlockMs?: number;
+    firstTokenMs?: number;
+    totalMs?: number;
+    inputTokens?: number;
+    outputTokens?: number;
+    totalTokens?: number;
 }
 
 interface Agent {
@@ -914,6 +926,112 @@ interface LLMListResponse {
 interface DefaultLLMResponse {
     id: string;
 }
+
+const createMessageId = () => `msg-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+
+const formatDuration = (ms?: number) => {
+    if (typeof ms !== "number" || Number.isNaN(ms)) return "--";
+    return `${(ms / 1000).toFixed(1)}s`;
+};
+
+const formatTokenCount = (count?: number) => {
+    if (typeof count !== "number" || Number.isNaN(count)) return "--";
+    return new Intl.NumberFormat("fr-FR").format(count);
+};
+
+interface AssistantResponseActionsProps {
+    message: Message;
+    onFeedback: (feedback: "like" | "dislike") => void;
+    onCopy: () => void;
+    onRegenerate: () => void;
+}
+
+const AssistantResponseActions: React.FC<AssistantResponseActionsProps> = ({
+    message,
+    onFeedback,
+    onCopy,
+    onRegenerate,
+}) => {
+    const metrics = message.metrics;
+    const hasMetrics = Boolean(metrics);
+    const visibleDuration = formatDuration(metrics?.totalMs);
+
+    return (
+        <div className="assistant-response-actions" aria-label="Actions sur la réponse">
+            <button
+                type="button"
+                className={`assistant-action-btn ${message.feedback === "like" ? "active" : ""}`}
+                onClick={onFeedback.bind(null, "like")}
+                title="J'aime cette réponse"
+                aria-label="J'aime cette réponse"
+            >
+                <ThumbsUp size={17} />
+            </button>
+            <button
+                type="button"
+                className={`assistant-action-btn ${message.feedback === "dislike" ? "active" : ""}`}
+                onClick={onFeedback.bind(null, "dislike")}
+                title="Je n'aime pas cette réponse"
+                aria-label="Je n'aime pas cette réponse"
+            >
+                <ThumbsDown size={17} />
+            </button>
+            <button
+                type="button"
+                className="assistant-action-btn"
+                onClick={onCopy}
+                title="Copier la réponse"
+                aria-label="Copier la réponse"
+            >
+                <Copy size={17} />
+            </button>
+            <button
+                type="button"
+                className="assistant-action-btn"
+                onClick={onRegenerate}
+                title="Régénérer autrement"
+                aria-label="Régénérer autrement"
+            >
+                <RotateCcw size={17} />
+            </button>
+            {hasMetrics && (
+                <div className="assistant-metrics-trigger" tabIndex={0}>
+                    <Clock3 size={14} />
+                    <span>{visibleDuration}</span>
+                    <div className="assistant-metrics-popover" role="tooltip">
+                        <div className="assistant-metrics-title">Temps de réponse</div>
+                        <div className="assistant-metrics-row">
+                            <span>Temps jusqu'au premier bloc :</span>
+                            <strong>{formatDuration(metrics?.firstBlockMs)}</strong>
+                        </div>
+                        <div className="assistant-metrics-row">
+                            <span>Temps jusqu'au premier token :</span>
+                            <strong>{formatDuration(metrics?.firstTokenMs)}</strong>
+                        </div>
+                        <div className="assistant-metrics-row">
+                            <span>Durée de réponse :</span>
+                            <strong>{formatDuration(metrics?.totalMs)}</strong>
+                        </div>
+                        <div className="assistant-metrics-separator" />
+                        <div className="assistant-metrics-title">Utilisation des tokens</div>
+                        <div className="assistant-metrics-row">
+                            <span>Tokens en entrée :</span>
+                            <strong>{formatTokenCount(metrics?.inputTokens)}</strong>
+                        </div>
+                        <div className="assistant-metrics-row">
+                            <span>Tokens en sortie :</span>
+                            <strong>{formatTokenCount(metrics?.outputTokens)}</strong>
+                        </div>
+                        <div className="assistant-metrics-row">
+                            <span>Total :</span>
+                            <strong>{formatTokenCount(metrics?.totalTokens)}</strong>
+                        </div>
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+};
 
 const OpenAIIcon: React.FC<{ className?: string }> = ({ className }) => (
     <img
@@ -4247,6 +4365,9 @@ export default function ChatInterface({
         try {
             let streamedText = "";
             let receivedAnyChunk = false;
+            const assistantMessageId = createMessageId();
+            const requestStartedAt = performance.now();
+            let firstTokenAt: number | null = null;
 
             // Get current language code
             const currentLanguage = getSelectedLanguage();
@@ -4278,6 +4399,7 @@ export default function ChatInterface({
                     // Update message progressively as chunks arrive
                     streamedText += chunk;
                     if (!receivedAnyChunk) {
+                        firstTokenAt = performance.now();
                         // Mark intent analysis as done when first chunk arrives
                         setActivitySteps(prev => {
                             const hasIntent = prev.some(s => s.name === 'intent_analysis');
@@ -4291,15 +4413,23 @@ export default function ChatInterface({
                         // first chunk: mark streaming and append a new assistant message
                         receivedAnyChunk = true;
                         setIsStreaming(true);
-                        setMessages((prev) => [...prev, { from: 'assistant', text: streamedText }]);
+                        setMessages((prev) => [...prev, {
+                            id: assistantMessageId,
+                            from: 'assistant',
+                            text: streamedText,
+                            metrics: {
+                                firstBlockMs: firstTokenAt ? firstTokenAt - requestStartedAt : undefined,
+                                firstTokenMs: firstTokenAt ? firstTokenAt - requestStartedAt : undefined,
+                            },
+                        }]);
                     } else {
                         setMessages((prev) => {
                             const updated = [...prev];
                             // update last assistant message
                             if (updated.length > 0 && updated[updated.length - 1].from === 'assistant') {
-                                updated[updated.length - 1] = { from: 'assistant', text: streamedText };
+                                updated[updated.length - 1] = { ...updated[updated.length - 1], id: updated[updated.length - 1].id || assistantMessageId, text: streamedText };
                             } else {
-                                updated.push({ from: 'assistant', text: streamedText });
+                                updated.push({ id: assistantMessageId, from: 'assistant', text: streamedText });
                             }
                             return updated;
                         });
@@ -4332,6 +4462,31 @@ export default function ChatInterface({
                 },
                 teamIdToSend,  // Pass tagged team id so backend can load team context
                 extraAgentIds,  // Additional @-tagged agents (multi-tag)
+                (metadata: StreamDoneMetadata) => {
+                    const finishedAt = performance.now();
+                    const firstDelta = firstTokenAt ? firstTokenAt - requestStartedAt : undefined;
+                    setMessages((prev) => {
+                        const updated = [...prev];
+                        const index = updated.findIndex((message) => message.id === assistantMessageId);
+                        const targetIndex = index >= 0 ? index : updated.length - 1;
+                        if (targetIndex >= 0 && updated[targetIndex]?.from === "assistant") {
+                            updated[targetIndex] = {
+                                ...updated[targetIndex],
+                                id: updated[targetIndex].id || assistantMessageId,
+                                metrics: {
+                                    ...updated[targetIndex].metrics,
+                                    firstBlockMs: updated[targetIndex].metrics?.firstBlockMs ?? firstDelta,
+                                    firstTokenMs: updated[targetIndex].metrics?.firstTokenMs ?? firstDelta,
+                                    totalMs: finishedAt - requestStartedAt,
+                                    inputTokens: metadata.usage?.input_tokens,
+                                    outputTokens: metadata.usage?.output_tokens,
+                                    totalTokens: metadata.usage?.total_tokens,
+                                },
+                            };
+                        }
+                        return updated;
+                    });
+                },
             );
 
             // If tool suggestions were returned, don't process as a normal response
@@ -4356,9 +4511,9 @@ export default function ChatInterface({
                     // streaming occurred: update last assistant message or remove if empty
                     if (finalText) {
                         if (updated.length > 0 && updated[updated.length - 1].from === 'assistant') {
-                            updated[updated.length - 1] = { from: 'assistant', text: finalText };
+                            updated[updated.length - 1] = { ...updated[updated.length - 1], id: updated[updated.length - 1].id || assistantMessageId, text: finalText };
                         } else {
-                            updated.push({ from: 'assistant', text: finalText });
+                            updated.push({ id: assistantMessageId, from: 'assistant', text: finalText });
                         }
                         return updated;
                     }
@@ -4372,7 +4527,14 @@ export default function ChatInterface({
 
                 // no streaming happened: if finalText exists append assistant message
                 if (finalText) {
-                    return [...prev, { from: 'assistant', text: finalText }];
+                    return [...prev, {
+                        id: assistantMessageId,
+                        from: 'assistant',
+                        text: finalText,
+                        metrics: {
+                            totalMs: performance.now() - requestStartedAt,
+                        },
+                    }];
                 }
 
                 return prev;
@@ -4486,6 +4648,42 @@ export default function ChatInterface({
             }
             handleSend(msgToResend, true);
         }, 100);
+    };
+
+    const handleAssistantFeedback = (messageIndex: number, feedback: "like" | "dislike") => {
+        setMessages(prev => prev.map((message, index) => {
+            if (index !== messageIndex || message.from !== "assistant") return message;
+            return {
+                ...message,
+                feedback: message.feedback === feedback ? null : feedback,
+            };
+        }));
+
+        toast.success(feedback === "like" ? "Merci, retour enregistré." : "Merci, retour pris en compte.");
+    };
+
+    const handleCopyAssistantResponse = async (text: string) => {
+        try {
+            await navigator.clipboard.writeText(text);
+            toast.success("Réponse copiée.");
+        } catch {
+            toast.error("Impossible de copier la réponse.");
+        }
+    };
+
+    const handleRegenerateAssistantResponse = (messageIndex: number) => {
+        const previousUserMessage = [...messages]
+            .slice(0, messageIndex)
+            .reverse()
+            .find(message => message.from === "user" && message.text.trim());
+
+        if (!previousUserMessage) {
+            toast.error("Impossible de retrouver la demande à régénérer.");
+            return;
+        }
+
+        const regenerationPrompt = `${previousUserMessage.text}\n\nRéponds autrement, avec une formulation plus utile, plus claire et mieux adaptée à ma demande.`;
+        handleSend(regenerationPrompt, true);
     };
 
     const getToolSuggestionIcon = (tool: string) => {
@@ -5458,6 +5656,14 @@ export default function ChatInterface({
                                                         </div>
                                                     )}
                                                 </div>
+                                                {msg.from === "assistant" && msg.text.trim() && (
+                                                    <AssistantResponseActions
+                                                        message={msg}
+                                                        onFeedback={(feedback) => handleAssistantFeedback(idx, feedback)}
+                                                        onCopy={() => handleCopyAssistantResponse(msg.text)}
+                                                        onRegenerate={() => handleRegenerateAssistantResponse(idx)}
+                                                    />
+                                                )}
                                             </div>
                                         </div>
                                     ))}

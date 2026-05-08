@@ -980,8 +980,15 @@ async def stream_agent_response(
                     "duration_ms": duration_ms,
                 })
 
-        # Signal stream completion
-        yield _emit({"type": "done"})
+        # Signal stream completion with usage data for the UI response details.
+        yield _emit({
+            "type": "done",
+            "usage": {
+                "input_tokens": total_input_tokens,
+                "output_tokens": total_output_tokens,
+                "total_tokens": total_input_tokens + total_output_tokens,
+            },
+        })
 
     except Exception as e:
         log.error(f"[CHAT_SERVICE] Streaming error: {str(e)}")

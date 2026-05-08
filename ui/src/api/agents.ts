@@ -93,6 +93,14 @@ export interface ToolSuggestion {
     reason_en: string;
 }
 
+export interface StreamDoneMetadata {
+    usage?: {
+        input_tokens?: number;
+        output_tokens?: number;
+        total_tokens?: number;
+    };
+}
+
 export async function sendMessage(
     agentId: string,
     userId: string,
@@ -118,6 +126,7 @@ export async function sendMessage(
     onToolSuggestion?: (suggestion: ToolSuggestion) => void,
     teamId?: number | null,
     extraAgentIds?: number[],
+    onStreamDone?: (metadata: StreamDoneMetadata) => void,
 ) {
     const form = new FormData();
 
@@ -251,6 +260,8 @@ export async function sendMessage(
                         } else if (data.type === "suggestion" && onToolSuggestion) {
                             hasSuggestions = true;
                             onToolSuggestion(data as ToolSuggestion);
+                        } else if (data.type === "done" && onStreamDone) {
+                            onStreamDone(data as StreamDoneMetadata);
                         } else if (data.type === "error") {
                             throw new Error(data.message || "Streaming error");
                         }
@@ -279,6 +290,8 @@ export async function sendMessage(
                     } else if (data.type === "suggestion" && onToolSuggestion) {
                         hasSuggestions = true;
                         onToolSuggestion(data as ToolSuggestion);
+                    } else if (data.type === "done" && onStreamDone) {
+                        onStreamDone(data as StreamDoneMetadata);
                     }
                 } catch {
                     // Not JSON — treat as plain text
