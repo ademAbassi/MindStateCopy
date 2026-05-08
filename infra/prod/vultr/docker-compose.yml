@@ -83,8 +83,6 @@ services:
     image: quay.io/keycloak/keycloak:26.0
     container_name: keycloak
     restart: unless-stopped
-    env_file:
-      - ./.env.sms
     command:
       - "start"
       - "--import-realm"
@@ -109,7 +107,6 @@ services:
     volumes:
       - ../../dev/keycloak/realm-mindstate.json:/opt/keycloak/data/import/realm-mindstate.json:ro
       - ../../themes/mindstate:/opt/keycloak/themes/mindstate:ro
-      - ./keycloak/providers:/opt/keycloak/providers:ro
     depends_on:
       postgres:
         condition: service_healthy

@@ -54,19 +54,6 @@ docker compose pull
 docker compose up -d
 ```
 
-## Keycloak SMS MFA
-
-The Keycloak service mounts `./keycloak/providers` into
-`/opt/keycloak/providers` so SMS OTP providers can be installed without changing
-the base image.
-
-See `KEYCLOAK_SMS_MFA.md` for the compatible plugin version, Twilio field
-mapping, authentication flow setup, and the helper script:
-
-```bash
-./scripts/enable-keycloak-sms-mfa.sh
-```
-
 ## Troubleshooting
 
 - `docker compose logs caddy` — TLS / routing issues
