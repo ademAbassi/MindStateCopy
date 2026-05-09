@@ -62,6 +62,7 @@ import SlidesInterface from "./components/Slides/SlidesInterface";
 import CodeBuilderInterface from "./components/CodeBuilder/CodeBuilderInterface";
 import AgentTeamBuilder from "./components/AgentTeam/AgentTeamBuilder";
 import ComingSoon from "./components/ComingSoon";
+import SapDemoPage from "./components/SapDemo/SapDemoPage";
 const PageTransition: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
@@ -401,6 +402,17 @@ const AnimatedRoutes: React.FC = () => {
             />
 
             <Route
+              path="/sap-demo"
+              element={
+                <ProtectedRoute allowedRoles={["admin", "super_admin"]}>
+                <PageTransition>
+                  <SapDemoPage />
+                </PageTransition>
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
               path="/workflows"
               element={
                 <FeatureProtectedRoute feature="automations">
@@ -643,6 +655,15 @@ const AnimatedRoutes: React.FC = () => {
                   <AmennetAgent />
                 </PageTransition>
                 </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/demo/sap"
+              element={
+                <PageTransition>
+                  <SapDemoPage />
+                </PageTransition>
               }
             />
 
