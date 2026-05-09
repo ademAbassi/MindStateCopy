@@ -43,11 +43,11 @@ import sapPartnerLogo from "../../assets/sap-partner.png";
 import "./SapDemoPage.css";
 
 const modules = [
-  { label: "Procurement", Icon: ClipboardList, detail: "Purchase Orders, suppliers, approval routing" },
-  { label: "Inventory", Icon: Boxes, detail: "Plant TN01, stock levels, reservations" },
-  { label: "Supplier Invoices", Icon: FileCheck2, detail: "Invoice validation and three-way match" },
-  { label: "Cost Centers", Icon: Building2, detail: "IT, Finance, Procurement, Operations" },
-  { label: "Approval Workflow", Icon: Workflow, detail: "Manager and finance approval simulation" },
+  { label: "Procurement", Icon: ClipboardList, detail: "Purchase Orders, suppliers, approval routing", tone: "violet" },
+  { label: "Inventory", Icon: Boxes, detail: "Plant TN01, stock levels, reservations", tone: "blue" },
+  { label: "Supplier Invoices", Icon: FileCheck2, detail: "Invoice validation and three-way match", tone: "amber" },
+  { label: "Cost Centers", Icon: Building2, detail: "IT, Finance, Procurement, Operations", tone: "emerald" },
+  { label: "Approval Workflow", Icon: Workflow, detail: "Manager and finance approval simulation", tone: "pink" },
 ];
 
 const SapDemoPage: React.FC = () => {
@@ -191,8 +191,8 @@ const SapDemoPage: React.FC = () => {
       </section>
 
       <section className="sap-demo-grid">
-        {modules.map(({ label, detail, Icon }) => (
-          <article className="sap-demo-module" key={label}>
+        {modules.map(({ label, detail, Icon, tone }) => (
+          <article className={`sap-demo-module sap-demo-module--${tone}`} key={label}>
             <div className="sap-demo-module__icon">
               <Icon size={22} />
             </div>
@@ -217,15 +217,32 @@ const SapDemoPage: React.FC = () => {
       {/* Data Explorer Section */}
       <section className="sap-demo-explorer">
         <div className="sap-demo-explorer__header">
-          <h2>SAP Data Explorer</h2>
+          <div className="sap-demo-explorer__title">
+            <DatabaseZap size={22} />
+            <div>
+              <h2>SAP Data Explorer</h2>
+              <span>Inspectez les entités OData simulées en un clic</span>
+            </div>
+          </div>
           <button
             className="sap-demo-load-btn"
             onClick={loadSapData}
             disabled={loading}
           >
+            <TrendingUp size={16} />
             {loading ? "Chargement..." : "Charger les données"}
           </button>
         </div>
+
+        {suppliers.length === 0 && materials.length === 0 && purchaseOrders.length === 0 && !loading && (
+          <div className="sap-demo-explorer__empty">
+            <DollarSign size={28} />
+            <div>
+              <strong>Aucune donnée chargée</strong>
+              <p>Cliquez sur « Charger les données » pour récupérer fournisseurs, matériaux, stocks, BC, factures et workflows depuis l'API mock.</p>
+            </div>
+          </div>
+        )}
 
         {/* Suppliers */}
         <div className="sap-demo-expandable">
