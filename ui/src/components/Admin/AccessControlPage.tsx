@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Check, Search, ShieldCheck, Sparkles, UserCog } from "lucide-react";
+import { Bot, Check, Search, ShieldCheck, Sparkles, UserCog } from "lucide-react";
 import toast from "react-hot-toast";
 import { getAgents } from "../../api/agents";
 import {
@@ -10,6 +10,8 @@ import {
 } from "../../api/users";
 import { STATIC_AGENTS_BASE } from "../../constants/staticAgents";
 import type { AgentConfig, User } from "../../types";
+import { getLLMs } from "../../api/llms";
+import type { LLM } from "../../types";
 
 const CONTROLLED_FEATURES = [
   {
@@ -64,8 +66,10 @@ const AccessControlPage: React.FC = () => {
   const [access, setAccess] = useState<PlatformAccess>({
     features: [],
     catalogueAgentIds: [],
+    allowedModelIds: [],
   });
   const [agents, setAgents] = useState<AgentConfig[]>([]);
+  const [llms, setLlms] = useState<LLM[]>([]);
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -77,10 +81,11 @@ const AccessControlPage: React.FC = () => {
     const load = async () => {
       setLoading(true);
       try {
-        const [userRows, agentPayload] = await Promise.all([listUsers(), getAgents()]);
+        const [userRows, agentPayload, llmPayload] = await Promise.all([listUsers(), getAgents(), getLLMs()]);
         if (!mounted) return;
         setUsers(userRows);
         setAgents(normalizeAgents(agentPayload));
+        setLlms(llmPayload.llms || []);
         if (userRows[0]?.id) setSelectedUserId(userRows[0].id);
       } catch (err: any) {
         toast.error(err?.message || "Impossible de charger les accès.");
@@ -104,6 +109,7 @@ const AccessControlPage: React.FC = () => {
           setAccess({
             features: data.features || [],
             catalogueAgentIds: data.catalogueAgentIds || [],
+            allowedModelIds: data.allowedModelIds || [],
             defaults: data.defaults,
           });
         }
@@ -128,6 +134,7 @@ const AccessControlPage: React.FC = () => {
   }, [users]);
   const featureSet = useMemo(() => new Set(access.features || []), [access.features]);
   const agentSet = useMemo(() => new Set((access.catalogueAgentIds || []).map(String)), [access.catalogueAgentIds]);
+  const modelSet = useMemo(() => new Set((access.allowedModelIds || []).map(String)), [access.allowedModelIds]);
   const fullCatalogue = featureSet.has("catalogue") && agentSet.size === 0;
   const expandedClientUsers = useMemo(() => {
     if (!expandedClientName) return [];
@@ -204,6 +211,23 @@ const AccessControlPage: React.FC = () => {
     });
   };
 
+  const toggleModel = (modelId: string) => {
+    setAccess((prev) => {
+      const nextModels = new Set((prev.allowedModelIds || []).map(String));
+      if (nextModels.has(modelId)) nextModels.delete(modelId);
+      else nextModels.add(modelId);
+      return { ...prev, allowedModelIds: Array.from(nextModels) };
+    });
+  };
+
+  const grantAllModels = () => {
+    setAccess((prev) => ({ ...prev, allowedModelIds: llms.map((model) => model.id) }));
+  };
+
+  const clearModelRestrictions = () => {
+    setAccess((prev) => ({ ...prev, allowedModelIds: [] }));
+  };
+
   const save = async () => {
     if (!selectedUserId) return;
     setSaving(true);
@@ -213,6 +237,7 @@ const AccessControlPage: React.FC = () => {
           feature !== "catalogue_agent" && ((access.catalogueAgentIds || []).length === 0 || feature !== "catalogue")
         ),
         catalogueAgentIds: access.catalogueAgentIds || [],
+        allowedModelIds: access.allowedModelIds || [],
       };
       const data = await updateUserPlatformAccess(selectedUserId, payload);
       setAccess(data);
@@ -240,6 +265,7 @@ const AccessControlPage: React.FC = () => {
           await updateUserPlatformAccess(user.id || "", {
             features: Array.from(features),
             catalogueAgentIds: [],
+            allowedModelIds: current.allowedModelIds || [],
           });
         })
       );
@@ -249,6 +275,7 @@ const AccessControlPage: React.FC = () => {
         setAccess({
           features: data.features || [],
           catalogueAgentIds: data.catalogueAgentIds || [],
+          allowedModelIds: data.allowedModelIds || [],
           defaults: data.defaults,
         });
       }
@@ -382,6 +409,72 @@ const AccessControlPage: React.FC = () => {
                           }`}
                         >
                           <Check size={14} />
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+
+            <section className="rounded-2xl border border-[var(--app-border)] bg-white/80 p-5 shadow-sm">
+              <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+                <div>
+                  <h2 className="flex items-center gap-2 text-xl font-bold">
+                    <Bot size={20} />
+                    Modèles IA autorisés
+                  </h2>
+                  <p className="text-sm text-[var(--app-text-secondary)]">
+                    Choisissez les modèles visibles dans ChatInterface, la home et le profil de cet utilisateur. Sans sélection, le comportement du plan reste appliqué.
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={grantAllModels}
+                    className="rounded-xl border border-[var(--brand-primary)] px-3 py-2 text-xs font-semibold text-[var(--brand-primary)] transition hover:bg-[var(--brand-surface)]"
+                  >
+                    Tout autoriser
+                  </button>
+                  <button
+                    type="button"
+                    onClick={clearModelRestrictions}
+                    className="rounded-xl border border-[var(--app-border)] bg-white px-3 py-2 text-xs font-semibold text-[var(--app-text-secondary)] transition hover:bg-[var(--app-hover)]"
+                  >
+                    Par défaut du plan
+                  </button>
+                </div>
+              </div>
+
+              <div className="mb-4 rounded-xl border border-[var(--app-border)] bg-[var(--app-hover)] px-4 py-3 text-sm text-[var(--app-text-secondary)]">
+                {modelSet.size > 0
+                  ? `${modelSet.size} modèle${modelSet.size > 1 ? "s" : ""} explicitement autorisé${modelSet.size > 1 ? "s" : ""}.`
+                  : "Aucune restriction explicite : l'utilisateur voit les modèles autorisés par son plan."}
+              </div>
+
+              <div className="grid max-h-[360px] gap-3 overflow-y-auto pr-1 md:grid-cols-2 xl:grid-cols-3">
+                {llms.map((model) => {
+                  const checked = modelSet.has(model.id);
+                  return (
+                    <button
+                      key={model.id}
+                      type="button"
+                      onClick={() => toggleModel(model.id)}
+                      className={`rounded-xl border p-3 text-left transition ${
+                        checked ? "border-[var(--brand-primary)] bg-[var(--brand-surface)]" : "border-[var(--app-border)] bg-white hover:bg-[var(--app-hover)]"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <div className="truncate font-semibold">{model.name || model.id}</div>
+                          <div className="truncate text-xs text-[var(--app-text-secondary)]">{model.id}</div>
+                        </div>
+                        <span
+                          className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border ${
+                            checked ? "border-[var(--brand-primary)] bg-[var(--brand-primary)] text-white" : "border-[var(--app-border)]"
+                          }`}
+                        >
+                          {checked && <Check size={14} />}
                         </span>
                       </div>
                     </button>

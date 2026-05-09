@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from ai.src.data.db import get_db
 from ai.src.generic_agents.api.schema.llms import DefaultModelIn
-from ai.src.platform_core.db.models import DefaultModelSetting, UserModel
+from ai.src.platform_core.db.models import DefaultModelSetting, PlatformFeatureAccess, UserModel
 
 logger = logging.getLogger(__name__)
 
@@ -57,6 +57,16 @@ MINDSTATE_MODEL_NAMES = {
 
 HARDCODED_FALLBACK = "Qwen/Qwen3-30B-A3B-Instruct-2507"
 
+
+def _model_entries(models: list[str]) -> list[dict]:
+    result = []
+    for m in models:
+        entry = {"id": m, "name": MINDSTATE_MODEL_NAMES.get(m, m)}
+        if m in MINDSTATE_MODELS:
+            entry["provider"] = "mindstate"
+        result.append(entry)
+    return result
+
 def _get_user_plan(request: Request) -> str | None:
     """Extract user plan from token introspection data."""
     try:
@@ -74,8 +84,21 @@ def _get_user_roles(request: Request) -> set:
     except AttributeError:
         return set()
 
-@router.get("")
-def list_models(request: Request):
+
+def _allowed_model_ids_for_user(user_id: str | None, db: Session) -> list[str]:
+    if not user_id:
+        return []
+    rows = db.execute(
+        select(PlatformFeatureAccess.resource_id).where(
+            PlatformFeatureAccess.user_id == user_id,
+            PlatformFeatureAccess.feature_key == "llm_model",
+        )
+    ).scalars().all()
+    allowed = [model_id for model_id in rows if model_id in AVAILABLE_MODELS]
+    return sorted(set(allowed), key=AVAILABLE_MODELS.index)
+
+
+def _models_for_request_user(request: Request, db: Session) -> list[str]:
     plan = _get_user_plan(request)
     roles = _get_user_roles(request)
     is_admin = bool({"admin", "super_admin"} & roles)
@@ -83,29 +106,32 @@ def list_models(request: Request):
     # Check if user is @mindstate.tech team
     user = getattr(request.state, "user", {}) or {}
     user_email = user.get("email", "")
+    user_id = user.get("user_id") or user.get("sub")
     is_mindstate_team = isinstance(user_email, str) and user_email.endswith("@mindstate.tech")
 
-    # Admins, @mindstate.tech team, or users without a plan (legacy/internal) get all models
-    if is_admin or is_mindstate_team or not plan:
-        models = AVAILABLE_MODELS
-    elif plan in ("starter", "pro"):
-        # Starter & Pro: only MindState AI models
-        models = MINDSTATE_MODELS
-    elif plan == "enterprise":
-        # Enterprise: all models
-        models = AVAILABLE_MODELS
-    else:
-        models = MINDSTATE_MODELS
+    # Admins and @mindstate.tech team always keep the full model list.
+    if is_admin or is_mindstate_team:
+        return AVAILABLE_MODELS
 
-    # Return models with display names
-    result = []
-    for m in models:
-        entry = {"id": m, "name": MINDSTATE_MODEL_NAMES.get(m, m)}
-        if m in MINDSTATE_MODELS:
-            entry["provider"] = "mindstate"
-        result.append(entry)
+    allowed_models = _allowed_model_ids_for_user(user_id, db)
+    if allowed_models:
+        return allowed_models
 
-    return {"models": result}
+    if not plan:
+        return AVAILABLE_MODELS
+
+    if plan == "enterprise":
+        return AVAILABLE_MODELS
+
+    if plan in ("starter", "pro"):
+        return MINDSTATE_MODELS
+
+    return MINDSTATE_MODELS
+
+
+@router.get("")
+def list_models(request: Request, db: Session = Depends(get_db)):
+    return {"models": _model_entries(_models_for_request_user(request, db))}
 
 
 @router.get("/default")
@@ -169,6 +195,13 @@ def get_effective_default_for_user(user_id: str, db: Session = Depends(get_db)):
     if not user_id:
         raise HTTPException(status_code=400, detail="user_id is required")
 
+    allowed_models = _allowed_model_ids_for_user(user_id, db)
+
+    def allowed_or_first(model: str):
+        if not allowed_models or model in allowed_models:
+            return model
+        return allowed_models[0]
+
     # 1) try to load user — but do NOT 404 if missing: a Keycloak user might not
     # yet be synced into the platform users table. We still want to resolve a
     # default model for them (global override or hardcoded fallback).
@@ -190,7 +223,7 @@ def get_effective_default_for_user(user_id: str, db: Session = Depends(get_db)):
     # 2) user override
     rec = lookup("user", user_id)
     if rec:
-        return {"model": rec.model, "source": "user", "scope": "user", "scope_id": user_id}
+        return {"model": allowed_or_first(rec.model), "source": "user", "scope": "user", "scope_id": user_id}
 
     # 3) workspace override (only the user's default workspace)
     # if user.default_workspace_id:
@@ -217,7 +250,7 @@ def get_effective_default_for_user(user_id: str, db: Session = Depends(get_db)):
     # 5) global override
     rec = lookup("global", "global")
     if rec:
-        return {"model": rec.model, "source": "global", "scope": "global", "scope_id": "global"}
+        return {"model": allowed_or_first(rec.model), "source": "global", "scope": "global", "scope_id": "global"}
 
     # 6) fallback
-    return {"model": HARDCODED_FALLBACK, "source": "fallback", "scope": None, "scope_id": None}
+    return {"model": allowed_or_first(HARDCODED_FALLBACK), "source": "fallback", "scope": None, "scope_id": None}

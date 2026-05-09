@@ -163,6 +163,7 @@ export async function uploadUserImage(userId: string, file: File) {
 export interface PlatformAccess {
   features: string[];
   catalogueAgentIds: string[];
+  allowedModelIds?: string[];
   defaults?: string[];
 }
 

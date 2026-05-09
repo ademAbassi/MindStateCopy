@@ -41,6 +41,7 @@ DEFAULT_PLATFORM_FEATURES = {
 CONTROLLED_PLATFORM_FEATURES = {
     "catalogue",
     "catalogue_agent",
+    "llm_model",
     "agent_creation",
     "salle_des_marches",
     "automations",
@@ -51,6 +52,7 @@ CONTROLLED_PLATFORM_FEATURES = {
 class PlatformAccessUpdate(BaseModel):
     features: list[str] = Field(default_factory=list)
     catalogue_agent_ids: list[str] = Field(default_factory=list, alias="catalogueAgentIds")
+    allowed_model_ids: list[str] = Field(default_factory=list, alias="allowedModelIds")
 
     class Config:
         populate_by_name = True
@@ -60,10 +62,13 @@ def _serialize_platform_access(user_id: str, db: Session) -> dict:
     rows = db.query(PlatformFeatureAccess).filter(PlatformFeatureAccess.user_id == user_id).all()
     feature_set = set(DEFAULT_PLATFORM_FEATURES)
     catalogue_agent_ids: list[str] = []
+    allowed_model_ids: list[str] = []
 
     for row in rows:
         if row.feature_key == "catalogue_agent":
             catalogue_agent_ids.append(row.resource_id)
+        elif row.feature_key == "llm_model":
+            allowed_model_ids.append(row.resource_id)
         elif row.resource_id == "*":
             feature_set.add(row.feature_key)
 
@@ -73,6 +78,7 @@ def _serialize_platform_access(user_id: str, db: Session) -> dict:
     return {
         "features": sorted(feature_set),
         "catalogueAgentIds": sorted(set(catalogue_agent_ids)),
+        "allowedModelIds": sorted(set(allowed_model_ids)),
         "defaults": sorted(DEFAULT_PLATFORM_FEATURES),
     }
 
@@ -721,8 +727,9 @@ def update_user_platform_access(
     if "super_admin" not in roles and admin.client_id != target.client_id:
         raise HTTPException(status_code=403, detail="Forbidden: user outside your client")
 
-    allowed_features = {f for f in payload.features if f in CONTROLLED_PLATFORM_FEATURES and f != "catalogue_agent"}
+    allowed_features = {f for f in payload.features if f in CONTROLLED_PLATFORM_FEATURES and f not in {"catalogue_agent", "llm_model"}}
     catalogue_agent_ids = {str(agent_id) for agent_id in payload.catalogue_agent_ids if str(agent_id).strip()}
+    allowed_model_ids = {str(model_id) for model_id in payload.allowed_model_ids if str(model_id).strip()}
     if catalogue_agent_ids:
         allowed_features.discard("catalogue")
 
@@ -744,6 +751,16 @@ def update_user_platform_access(
                 user_id=user_id,
                 feature_key="catalogue_agent",
                 resource_id=agent_id,
+                granted_by_user_id=admin.id,
+            )
+        )
+
+    for model_id in sorted(allowed_model_ids):
+        db.add(
+            PlatformFeatureAccess(
+                user_id=user_id,
+                feature_key="llm_model",
+                resource_id=model_id,
                 granted_by_user_id=admin.id,
             )
         )
