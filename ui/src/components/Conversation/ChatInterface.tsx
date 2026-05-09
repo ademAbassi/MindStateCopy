@@ -21,6 +21,7 @@ import toast from "react-hot-toast";
 import { IconX } from "@tabler/icons-react";
 import { FaAddressBook, FaCheck, FaCopy, FaDownload, FaEnvelope, FaPlus, FaRobot, FaStop, FaTimes, FaTrash, FaUsers } from "react-icons/fa";
 import { createAgent, getAgentsByUser, sendMessage, type ActivityStep, type StreamDoneMetadata, type ToolSuggestion } from "../../api/agents";
+import { ensureSapDemoAgent } from "../../api/sapDemo";
 import { getTeamsByUser } from "../../api/agentTeams";
 import { getContactsByUser, createContact, deleteContact, type EmailContact } from "../../api/contacts";
 import { STATIC_AGENTS_BASE, translateStaticAgent } from "../../constants/staticAgents";
@@ -3297,6 +3298,19 @@ export default function ChatInterface({
                     const contactsData = await getContactsByUser(userId);
                     setContacts(contactsData.contacts || []);
                 } catch { /* contacts loading is optional */ }
+
+                // Ensure SAP demo agent exists so users can mention it with @sap
+                const hasSapAgent = dynamicAgents.some((a: any) =>
+                    typeof a.name === "string" && a.name.toLowerCase().includes("sap")
+                );
+                if (!hasSapAgent) {
+                    try {
+                        const sapAgent = await ensureSapDemoAgent(userId, effectiveWorkspaceId);
+                        if (sapAgent?.id) {
+                            dynamicAgents.push({ id: sapAgent.id, name: sapAgent.name });
+                        }
+                    } catch { /* SAP demo provisioning is optional */ }
+                }
 
                 // Merge: static agents first, then custom agents, then teams
                 const allAgents: Agent[] = [
