@@ -17,6 +17,7 @@ from ..tools.slack_tool import slack_tool
 from ..tools.github_tool import github_tools
 from ..tools.document_generator import document_generator_tool
 from ..tools.image_gen import image_gen_tool
+from ..tools.sap_s4hana_tools import SAP_S4HANA_TOOLS
 from .llm_factory import get_llm, is_claude_model, is_grok_model, is_nebius_model
 from ..utils.logger import log
 
@@ -53,6 +54,10 @@ async def create_generic_agent(
     # Build tools list based on configuration
     tools = [email_tool, teams_tool, slack_tool, document_generator_tool, image_gen_tool]
     tools.extend(github_tools)
+
+    if base_prompt and "SAP S/4HANA" in base_prompt:
+        tools.extend(SAP_S4HANA_TOOLS)
+        log.info(f"[AGENT] Added {len(SAP_S4HANA_TOOLS)} SAP S/4HANA demo tools")
     
     # Add GitHub MCP tools if enabled
     if enable_github_mcp and conversation_id:

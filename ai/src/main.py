@@ -39,6 +39,7 @@ from .platform_core.api.routes import microsoft_auth
 from .platform_core.api.routes import calendar as calendar_routes
 
 from .routes import documents, email_relay, notifications, embed, usage, registration_emails, admin_registrations
+from .routers import sap_demo
 from .routes.introspection import KeycloakIntrospectionMiddleware
 from .generic_agents.api.routes.document_download import router as document_download_router
 from .generic_agents.api.routes.image_download import router as image_download_router
@@ -144,6 +145,7 @@ api_router.include_router(automations_routes.public_trigger_router)
 api_router.include_router(email_contacts.router)
 api_router.include_router(document_download_router)
 api_router.include_router(image_download_router)
+api_router.include_router(sap_demo.router)
 log.info("Generic agents API initialized")
 
 
