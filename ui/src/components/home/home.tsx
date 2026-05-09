@@ -580,8 +580,27 @@ const MindStateIcon: React.FC = () => (
   <img src={mindstateIcon} alt="MindState AI" width={18} height={18} style={{ borderRadius: 4 }} />
 );
 
+const MODEL_DISPLAY_NAMES: Record<string, string> = {
+  moonshot: "MindState Reasoner",
+  kimi: "MindState Reasoner",
+};
+
+const getModelDisplayName = (llmOrId: LLM | string): string => {
+  const source = typeof llmOrId === "string"
+    ? llmOrId
+    : `${llmOrId.provider || llmOrId.name || llmOrId.id || ""}`;
+
+  const normalized = source.toLowerCase();
+  for (const [match, label] of Object.entries(MODEL_DISPLAY_NAMES)) {
+    if (normalized.includes(match)) return label;
+  }
+
+  return typeof llmOrId === "string" ? llmOrId : (llmOrId.name || llmOrId.id);
+};
+
 const getModelIcon = (llm: LLM): { node: React.ReactNode; color: string } => {
   const source = `${llm.provider || llm.name || llm.id || ""}`.toLowerCase();
+  if (source.includes("moonshot") || source.includes("kimi")) return { node: <MindStateIcon />, color: "var(--brand-primary, #C43A92)" };
   if (source.includes("mindstate")) return { node: <MindStateIcon />, color: "var(--brand-primary, #C43A92)" };
   if (source.includes("anthropic") || source.includes("claude")) return { node: <AnthropicIcon />, color: "#F97316" };
   if (source.includes("grok") || source.includes("xai")) return { node: <GrokIconComp />, color: "#111827" };
@@ -2938,7 +2957,8 @@ const Dashboard: React.FC = () => {
 
   const getSelectedLLMName = () => {
     if (!selectedLLM) return t.modelButtonLabel;
-    return llms.find(l => l.id === selectedLLM)?.name || selectedLLM;
+    const llm = llms.find(l => l.id === selectedLLM);
+    return llm ? getModelDisplayName(llm) : getModelDisplayName(selectedLLM);
   };
 
   // Close LLM dropdown on outside click
@@ -3450,7 +3470,7 @@ const Dashboard: React.FC = () => {
                       return (
                         <div key={llm.id} className={`llm-dropdown-item${llm.id === selectedLLM ? " selected" : ""}`} onClick={() => { setSelectedLLM(llm.id); setShowLLMDropdown(false); }}>
                           <span className="model-provider-icon" style={{ color: ico.color }}>{ico.node}</span>
-                          <span style={{ flex: 1 }}>{llm.name || llm.id}</span>
+                          <span style={{ flex: 1 }}>{getModelDisplayName(llm)}</span>
                           {llm.id === selectedLLM && (
                             <svg width="16" height="16" viewBox="0 0 20 20" fill="none">
                               <path d="M4 10l4.5 4.5L16 7" stroke="var(--brand-primary, #C43A92)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
