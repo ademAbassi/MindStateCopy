@@ -79,7 +79,8 @@ def _get_user_roles(request: Request) -> set:
     """Extract user roles from token introspection data."""
     try:
         user = request.state.user or {}
-        roles = set(user.get("realm_access", {}).get("roles", []))
+        roles = set(user.get("realm_access", {}).get("roles", []) or [])
+        roles.update(user.get("roles", []) or [])
         return roles
     except AttributeError:
         return set()
@@ -101,7 +102,7 @@ def _allowed_model_ids_for_user(user_id: str | None, db: Session) -> list[str]:
 def _models_for_request_user(request: Request, db: Session) -> list[str]:
     plan = _get_user_plan(request)
     roles = _get_user_roles(request)
-    is_admin = bool({"admin", "super_admin"} & roles)
+    is_super_admin = "super_admin" in roles
 
     # Check if user is @mindstate.tech team
     user = getattr(request.state, "user", {}) or {}
@@ -109,13 +110,14 @@ def _models_for_request_user(request: Request, db: Session) -> list[str]:
     user_id = user.get("user_id") or user.get("sub")
     is_mindstate_team = isinstance(user_email, str) and user_email.endswith("@mindstate.tech")
 
-    # Admins and @mindstate.tech team always keep the full model list.
-    if is_admin or is_mindstate_team:
-        return AVAILABLE_MODELS
-
     allowed_models = _allowed_model_ids_for_user(user_id, db)
-    if allowed_models:
+    if allowed_models and not is_super_admin:
         return allowed_models
+
+    # Super admins keep the full model list. MindState team keeps it too unless
+    # a super admin explicitly assigned a narrower list above.
+    if is_super_admin or is_mindstate_team:
+        return AVAILABLE_MODELS
 
     if not plan:
         return AVAILABLE_MODELS
