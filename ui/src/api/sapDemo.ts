@@ -82,7 +82,7 @@ export interface ApprovalWorkflow {
 }
 
 export const ensureSapDemoAgent = async (userId: string, workspaceId?: string | null): Promise<SapDemoAgentResponse> => {
-  const res = await apiClient.post("/api/demo/sap/agent", {
+  const res = await apiClient.post("/ai/api/demo/sap/agent", {
     user_id: userId,
     workspace_id: workspaceId || null,
   });
@@ -90,27 +90,27 @@ export const ensureSapDemoAgent = async (userId: string, workspaceId?: string | 
 };
 
 export const getSapDemoScenario = async () => {
-  const res = await apiClient.get("/api/demo/sap/scenario");
+  const res = await apiClient.get("/ai/api/demo/sap/scenario");
   return res.data;
 };
 
 export const getSapSuppliers = async (): Promise<{ d: { results: Supplier[] } }> => {
-  const res = await apiClient.get("/api/demo/sap/suppliers");
+  const res = await apiClient.get("/ai/api/demo/sap/suppliers");
   return res.data;
 };
 
 export const getSapMaterials = async (): Promise<{ d: { results: Material[] } }> => {
-  const res = await apiClient.get("/api/demo/sap/materials");
+  const res = await apiClient.get("/ai/api/demo/sap/materials");
   return res.data;
 };
 
 export const getSapInventory = async (): Promise<{ d: { results: InventoryItem[] } }> => {
-  const res = await apiClient.get("/api/demo/sap/inventory");
+  const res = await apiClient.get("/ai/api/demo/sap/inventory");
   return res.data;
 };
 
 export const getSapPurchaseOrders = async (): Promise<{ d: { results: PurchaseOrder[] } }> => {
-  const res = await apiClient.get("/api/demo/sap/purchase-orders");
+  const res = await apiClient.get("/ai/api/demo/sap/purchase-orders");
   return res.data;
 };
 
@@ -122,27 +122,27 @@ export const createSapPurchaseOrder = async (payload: {
   currency?: string;
   reason?: string;
 }) => {
-  const res = await apiClient.post("/api/demo/sap/purchase-orders", payload);
+  const res = await apiClient.post("/ai/api/demo/sap/purchase-orders", payload);
   return res.data;
 };
 
 export const getSapSupplierInvoices = async (): Promise<{ d: { results: SupplierInvoice[] } }> => {
-  const res = await apiClient.get("/api/demo/sap/invoices");
+  const res = await apiClient.get("/ai/api/demo/sap/invoices");
   return res.data;
 };
 
 export const validateSapInvoice = async (invoiceId: string) => {
-  const res = await apiClient.post(`/api/demo/sap/invoices/${invoiceId}/validate`);
+  const res = await apiClient.post(`/ai/api/demo/sap/invoices/${invoiceId}/validate`);
   return res.data;
 };
 
 export const getSapCostCenters = async (): Promise<{ d: { results: CostCenter[] } }> => {
-  const res = await apiClient.get("/api/demo/sap/cost-centers");
+  const res = await apiClient.get("/ai/api/demo/sap/cost-centers");
   return res.data;
 };
 
 export const getSapApprovalWorkflows = async (): Promise<{ d: { results: ApprovalWorkflow[] } }> => {
-  const res = await apiClient.get("/api/demo/sap/workflows");
+  const res = await apiClient.get("/ai/api/demo/sap/workflows");
   return res.data;
 };
 
