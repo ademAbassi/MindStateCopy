@@ -104,8 +104,9 @@ const SapDemoPage: React.FC = () => {
       setCostCenters(ccRes.d.results);
       setWorkflows(workflowsRes.d.results);
     } catch (error: any) {
-      toast.error("Erreur lors du chargement des données SAP");
-      console.error(error);
+      const msg = error?.response?.data?.detail || error?.message || "Erreur inconnue";
+      toast.error(`Erreur lors du chargement des données SAP: ${msg}`);
+      console.error("SAP Data Load Error:", error);
     } finally {
       setLoading(false);
     }

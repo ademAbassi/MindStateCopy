@@ -1,4 +1,6 @@
 .sap-demo-page {
+  position: relative;
+  z-index: 10;
   min-height: 100%;
   padding: 32px;
   background:
