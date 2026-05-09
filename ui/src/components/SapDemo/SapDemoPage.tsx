@@ -51,6 +51,7 @@ const modules = [
 ];
 
 const SapDemoPage: React.FC = () => {
+  console.log("SAP Demo Page Version: 1.0.2 - Buttons Fix Applied");
   const navigate = useNavigate();
   const { userId } = useKeycloakUser();
   const [workspaceId, setWorkspaceId] = useState<string | null>(null);
