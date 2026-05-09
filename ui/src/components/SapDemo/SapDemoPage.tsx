@@ -142,6 +142,18 @@ const SapDemoPage: React.FC = () => {
 
   return (
     <div className="sap-demo-page">
+      {/* SAP Logos Band — top */}
+      <section className="sap-demo-logos">
+        <div className="sap-demo-logos__container">
+          <div className="sap-demo-logo-item">
+            <img src={sapS4hanaLogo} alt="SAP S/4HANA Logo" className="sap-demo-logo" />
+          </div>
+          <div className="sap-demo-logo-item">
+            <img src={sapPartnerLogo} alt="SAP Partner Logo" className="sap-demo-logo" />
+          </div>
+        </div>
+      </section>
+
       <section className="sap-demo-hero">
         <div className="sap-demo-hero__content">
           <div className="sap-demo-eyebrow">
@@ -200,18 +212,6 @@ const SapDemoPage: React.FC = () => {
             <p>{detail}</p>
           </article>
         ))}
-      </section>
-
-      {/* SAP Logos Section */}
-      <section className="sap-demo-logos">
-        <div className="sap-demo-logos__container">
-          <div className="sap-demo-logo-item">
-            <img src={sapS4hanaLogo} alt="SAP S/4HANA Logo" className="sap-demo-logo" />
-          </div>
-          <div className="sap-demo-logo-item">
-            <img src={sapPartnerLogo} alt="SAP Partner Logo" className="sap-demo-logo" />
-          </div>
-        </div>
       </section>
 
       {/* Data Explorer Section */}

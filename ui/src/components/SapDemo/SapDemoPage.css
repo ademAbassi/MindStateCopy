@@ -256,32 +256,32 @@
   font-size: 13.5px;
 }
 
-/* ── Logos band ── */
+/* ── Logos band (top) ── */
 .sap-demo-logos {
   max-width: 1280px;
-  margin: 0 auto 36px;
-  padding: 28px 32px;
+  margin: 0 auto 22px;
+  padding: 18px 28px;
   background: linear-gradient(135deg,
-    color-mix(in srgb, #0070f0 6%, var(--app-surface, #fff)),
-    var(--app-surface, #fff));
+    color-mix(in srgb, #0070f0 7%, var(--app-surface, #fff)),
+    var(--app-surface, #fff) 70%);
   border: 1px solid var(--app-border, #e5e7eb);
-  border-radius: 22px;
-  box-shadow: 0 14px 40px rgba(15, 23, 42, 0.06);
+  border-radius: 18px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
 }
 
 .sap-demo-logos__container {
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 56px;
+  gap: 48px;
   flex-wrap: wrap;
 }
 
 .sap-demo-logo {
-  max-height: 96px;
+  max-height: 56px;
   width: auto;
   object-fit: contain;
-  opacity: 0.9;
+  opacity: 0.92;
   transition: opacity 0.2s ease, transform 0.2s ease;
 }
 
