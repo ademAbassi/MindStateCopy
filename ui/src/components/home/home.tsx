@@ -28,10 +28,10 @@ import { usePlatformAccess } from "../../contexts/PlatformAccessContext";
 
 // ─── Quick action icon map ───────────────────────────────────────────────────
 const quickActionIcons: Record<string, { Icon: React.ComponentType<{ size?: number; strokeWidth?: number }>; color: string; bg: string }> = {
-  agent:   { Icon: Bot,         color: "#7C3AED", bg: "#EDE9FE" },
-  market:  { Icon: TrendingUp,  color: "#2563EB", bg: "#DBEAFE" },
-  workflow:{ Icon: Zap,         color: "#EA580C", bg: "#FFEDD5" },
-  catalog: { Icon: Layers,      color: "#0891B2", bg: "#CFFAFE" },
+  email:   { Icon: Mail,           color: "#2563EB", bg: "#DBEAFE" },
+  meeting: { Icon: NotebookPen,    color: "#7C3AED", bg: "#EDE9FE" },
+  pr:      { Icon: GitPullRequest, color: "#16A34A", bg: "#DCFCE7" },
+  data:    { Icon: BarChart3,      color: "#EA580C", bg: "#FFEDD5" },
 };
 
 // ─── Translations ────────────────────────────────────────────────────────────
@@ -42,10 +42,10 @@ const homeTranslations = {
     subtitle: "Décrivez votre automatisation ?",
     inputPlaceholder: "Posez votre question...",
     quickActions: [
-      { label: "Lancer un agent IA", icon: "agent" },
-      { label: "Explorer les marchés", icon: "market" },
-      { label: "Créer un workflow", icon: "workflow" },
-      { label: "Catalogue d'agents", icon: "catalog" },
+      { label: "Résumer mes emails Outlook", icon: "email" },
+      { label: "Note de Réunion", icon: "meeting" },
+      { label: "Créer un PR", icon: "pr" },
+      { label: "Analyser Data", icon: "data" },
     ],
     integrationsTitle: "Connectez vos applications",
     integrationsSubtitle: "Intégrez vos outils préférés pour booster vos flux de travail",
@@ -125,10 +125,10 @@ const homeTranslations = {
     subtitle: "Describe your automation?",
     inputPlaceholder: "Ask your question...",
     quickActions: [
-      { label: "Launch an AI agent", icon: "agent" },
-      { label: "Explore markets", icon: "market" },
-      { label: "Create a workflow", icon: "workflow" },
-      { label: "Agents catalog", icon: "catalog" },
+      { label: "Summarize my Outlook emails", icon: "email" },
+      { label: "Meeting Notes", icon: "meeting" },
+      { label: "Create a PR", icon: "pr" },
+      { label: "Analyze Data", icon: "data" },
     ],
     integrationsTitle: "Connect your applications",
     integrationsSubtitle: "Integrate your favorite tools to boost your workflow",
@@ -208,10 +208,10 @@ const homeTranslations = {
     subtitle: "¿Describa su automatización?",
     inputPlaceholder: "Haga su pregunta...",
     quickActions: [
-      { label: "Lanzar un agente IA", icon: "agent" },
-      { label: "Explorar mercados", icon: "market" },
-      { label: "Crear un workflow", icon: "workflow" },
-      { label: "Catálogo de agentes", icon: "catalog" },
+      { label: "Resumir mis correos de Outlook", icon: "email" },
+      { label: "Nota de Reunión", icon: "meeting" },
+      { label: "Crear un PR", icon: "pr" },
+      { label: "Analizar Datos", icon: "data" },
     ],
     integrationsTitle: "Conecte sus aplicaciones",
     integrationsSubtitle: "Integre sus herramientas favoritas para potenciar sus flujos de trabajo",
@@ -291,10 +291,10 @@ const homeTranslations = {
     subtitle: "Beschreiben Sie Ihre Automatisierung?",
     inputPlaceholder: "Stellen Sie Ihre Frage...",
     quickActions: [
-      { label: "KI-Agent starten", icon: "agent" },
-      { label: "Märkte erkunden", icon: "market" },
-      { label: "Workflow erstellen", icon: "workflow" },
-      { label: "Agenten-Katalog", icon: "catalog" },
+      { label: "Outlook-E-Mails zusammenfassen", icon: "email" },
+      { label: "Besprechungsnotiz", icon: "meeting" },
+      { label: "Pull Request erstellen", icon: "pr" },
+      { label: "Daten analysieren", icon: "data" },
     ],
     integrationsTitle: "Verbinden Sie Ihre Anwendungen",
     integrationsSubtitle: "Integrieren Sie Ihre bevorzugten Tools, um Ihre Arbeitsabläufe zu optimieren",
@@ -3657,7 +3657,7 @@ const Dashboard: React.FC = () => {
       {/* ── Quick action chips ── */}
       <div className="home-quick-actions" style={{ display: "flex", gap: 10, flexWrap: "nowrap", justifyContent: "center", maxWidth: 760, margin: "0 auto 48px", overflow: "hidden" }}>
         {t.quickActions.map((qa, i) => {
-          const iconDef = quickActionIcons[qa.icon] ?? quickActionIcons.agent;
+          const iconDef = quickActionIcons[qa.icon] ?? quickActionIcons.email;
           const { Icon, color, bg } = iconDef;
           return (
             <button
