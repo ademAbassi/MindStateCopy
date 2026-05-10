@@ -3207,7 +3207,7 @@ const Dashboard: React.FC = () => {
   };
 
   return (
-    <div className="home-container home-dashboard" style={{ width: "100%", maxWidth: 1200, margin: "0 auto", padding: "120px 24px 80px", fontFamily: "'Inter', sans-serif", boxSizing: "border-box" }}>
+    <div className="home-container home-dashboard" style={{ width: "100%", maxWidth: 1200, margin: "0 auto", fontFamily: "'Inter', sans-serif", boxSizing: "border-box" }}>
 
       {/* ── Hero ── */}
       <div className="home-hero" style={{ display: "flex", flexDirection: "column", alignItems: "center", marginBottom: 40, textAlign: "center" }}>
