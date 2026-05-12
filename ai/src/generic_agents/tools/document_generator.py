@@ -33,6 +33,12 @@ class DocumentInput(BaseModel):
         description=(
             "Document content. For 'docx' and 'pdf' use Markdown (# headings, "
             "**bold**, - bullets, 1. numbered, | tables |). "
+            "Images and charts are supported via Markdown image syntax: "
+            "![alt text](URL) — accepts https URLs, data:image/png;base64,... "
+            "data URIs, or local file paths. When the user asks for a chart "
+            "or visual analysis, generate the chart via the code interpreter "
+            "(matplotlib/plotly → PNG), then reference its URL or path in the "
+            "Markdown so it gets embedded. "
             "For 'xlsx' and 'csv' provide either a Markdown table OR raw CSV "
             "(comma- or semicolon-separated). The first row should be the "
             "column headers. Write the COMPLETE content — never summarize."
@@ -51,6 +57,43 @@ class DocumentInput(BaseModel):
         "fr",
         description="Document language code (fr, en, ar, etc.) — used for metadata",
     )
+
+
+def _resolve_image_for_docx(src: str):
+    """Resolve markdown image src to something docx's add_picture accepts:
+    a file path (str) or a BytesIO. Returns None on failure."""
+    import base64, io, urllib.request
+    from pathlib import Path
+
+    src = (src or "").strip()
+    if not src:
+        return None
+
+    if src.startswith("data:"):
+        try:
+            _, b64 = src.split(",", 1)
+            return io.BytesIO(base64.b64decode(b64))
+        except Exception as e:
+            log.warning(f"[DOCX] data URI image decode failed: {e}")
+            return None
+
+    if src.startswith("http://") or src.startswith("https://"):
+        try:
+            req = urllib.request.Request(src, headers={"User-Agent": "MindStateAI/1.0"})
+            with urllib.request.urlopen(req, timeout=10) as r:
+                return io.BytesIO(r.read())
+        except Exception as e:
+            log.warning(f"[DOCX] remote image fetch failed ({src[:80]}...): {e}")
+            return None
+
+    candidates = [Path(src)]
+    if not Path(src).is_absolute():
+        candidates.append(Path(GENERATED_FILES_DIR) / src)
+    for p in candidates:
+        if p.exists() and p.is_file():
+            return str(p)
+    log.warning(f"[DOCX] local image not found: {src}")
+    return None
 
 
 def _markdown_to_docx(title: str, content: str, filepath: str):
@@ -100,6 +143,32 @@ def _markdown_to_docx(title: str, content: str, filepath: str):
                 run = p.add_run(cl if cl else " ")
                 run.font.name = "Consolas"
                 run.font.size = Pt(9)
+            continue
+
+        # Image block : ![alt](src)
+        img_match = re.fullmatch(r"!\[([^\]]*)\]\(([^)]+)\)", stripped)
+        if img_match:
+            from docx.shared import Inches as _Inches
+            alt_text = img_match.group(1).strip()
+            src = img_match.group(2).strip()
+            img_source = _resolve_image_for_docx(src)
+            if img_source is not None:
+                try:
+                    p = doc.add_paragraph()
+                    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+                    run = p.add_run()
+                    run.add_picture(img_source, width=_Inches(5.5))
+                    if alt_text:
+                        cap = doc.add_paragraph(alt_text)
+                        cap.alignment = WD_ALIGN_PARAGRAPH.CENTER
+                        for r in cap.runs:
+                            r.italic = True
+                            r.font.size = Pt(9)
+                            r.font.color.rgb = RGBColor(0x8C, 0x8C, 0x8C)
+                except Exception as e:
+                    from ..utils.logger import log as _log
+                    _log.warning(f"[DOCX] image render failed: {e}")
+            i += 1
             continue
 
         # Horizontal rule (---, ***, ___)
@@ -342,6 +411,45 @@ def _markdown_to_pdf(title: str, content: str, filepath: str):
     # Hairline rose sous le titre (signature MindState)
     story.append(HRFlowable(width="100%", thickness=0.6, color=PINK, spaceBefore=0, spaceAfter=12))
 
+    def _resolve_image_src(src: str):
+        """Convertit une src markdown (URL http(s), data URI base64, chemin
+        local) en BytesIO pret pour ReportLab. Renvoie None si echec —
+        l'image est alors silencieusement ignoree."""
+        import base64, io, urllib.request
+
+        src = (src or "").strip()
+        if not src:
+            return None
+
+        # data URI : data:image/png;base64,xxxx
+        if src.startswith("data:"):
+            try:
+                _, b64 = src.split(",", 1)
+                return io.BytesIO(base64.b64decode(b64))
+            except Exception as e:
+                log.warning(f"[PDF] data URI image decode failed: {e}")
+                return None
+
+        # URL distante
+        if src.startswith("http://") or src.startswith("https://"):
+            try:
+                req = urllib.request.Request(src, headers={"User-Agent": "MindStateAI/1.0"})
+                with urllib.request.urlopen(req, timeout=10) as r:
+                    return io.BytesIO(r.read())
+            except Exception as e:
+                log.warning(f"[PDF] remote image fetch failed ({src[:80]}...): {e}")
+                return None
+
+        # Chemin local (absolu ou relatif au repertoire des fichiers generes)
+        candidates = [Path(src)]
+        if not Path(src).is_absolute():
+            candidates.append(Path(GENERATED_FILES_DIR) / src)
+        for p in candidates:
+            if p.exists() and p.is_file():
+                return str(p)
+        log.warning(f"[PDF] local image not found: {src}")
+        return None
+
     def _strip_emphasis(s: str) -> str:
         """Retire les marqueurs **bold** / *italic* — utilisé pour les titres
         de section (déjà rendus en gras visuellement)."""
@@ -418,6 +526,34 @@ def _markdown_to_pdf(title: str, content: str, filepath: str):
                 story.append(Spacer(1, 4))
                 story.append(code_table)
                 story.append(Spacer(1, 6))
+            continue
+
+        # Image block : ![alt](src)  — src = URL, data URI, ou chemin local
+        img_match = re.fullmatch(r"!\[([^\]]*)\]\(([^)]+)\)", stripped)
+        if img_match:
+            alt_text = img_match.group(1).strip()
+            src = img_match.group(2).strip()
+            img_data = _resolve_image_src(src)
+            if img_data is not None:
+                try:
+                    max_w = A4[0] - 4 * cm
+                    img = Image(img_data, width=max_w, height=max_w * 0.55,
+                                kind="proportional")
+                    img.hAlign = "CENTER"
+                    story.append(Spacer(1, 6))
+                    story.append(img)
+                    if alt_text:
+                        cap_style = ParagraphStyle(
+                            "MSDocCaption", parent=base["BodyText"],
+                            fontSize=9, leading=12, textColor=TEXT_MUTED,
+                            alignment=1, spaceBefore=4, spaceAfter=8,
+                        )
+                        story.append(Paragraph(f"<i>{alt_text}</i>", cap_style))
+                    else:
+                        story.append(Spacer(1, 8))
+                except Exception as e:
+                    log.warning(f"[PDF] image render failed: {e}")
+            i += 1
             continue
 
         # Horizontal rule (---, ***, ___) → hairline gris
