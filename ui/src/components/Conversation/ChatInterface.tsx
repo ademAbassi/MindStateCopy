@@ -20,7 +20,8 @@ import { createPortal } from "react-dom";
 import toast from "react-hot-toast";
 import { IconX } from "@tabler/icons-react";
 import { FaAddressBook, FaCheck, FaCopy, FaDownload, FaEnvelope, FaPlus, FaRobot, FaStop, FaTimes, FaTrash, FaUsers } from "react-icons/fa";
-import { createAgent, getAgentsByUser, sendMessage, type ActivityStep, type StreamDoneMetadata, type ToolSuggestion } from "../../api/agents";
+import { createAgent, getAgentsByUser, sendMessage, type ActivityStep, type StreamDoneMetadata, type TeamEvent, type ToolSuggestion } from "../../api/agents";
+import TeamRunPanel, { reduceTeamEvent, type TeamRunState } from "./TeamRunPanel";
 import { ensureSapDemoAgent } from "../../api/sapDemo";
 import { getTeamsByUser } from "../../api/agentTeams";
 import { getContactsByUser, createContact, deleteContact, type EmailContact } from "../../api/contacts";
@@ -895,6 +896,7 @@ interface Message {
     file?: FileAttachment;
     feedback?: "like" | "dislike" | null;
     metrics?: ResponseMetrics;
+    teamRun?: TeamRunState;
 }
 
 interface ResponseMetrics {
@@ -4600,6 +4602,30 @@ export default function ChatInterface({
                         return updated;
                     });
                 },
+                // Team orchestration events — reduce into the assistant message
+                // so TeamRunPanel can render the live trace above the reply.
+                (event: TeamEvent) => {
+                    if (event.type === "team_chat_start") {
+                        // Make sure the assistant bubble exists immediately
+                        // so the panel can attach to it before any tokens arrive.
+                        setMessages((prev) => {
+                            if (prev.some((m) => m.id === assistantMessageId)) return prev;
+                            return [...prev, { id: assistantMessageId, from: "assistant", text: "" }];
+                        });
+                        return;
+                    }
+                    setMessages((prev) => {
+                        const idx = prev.findIndex((m) => m.id === assistantMessageId);
+                        const targetIdx = idx >= 0 ? idx : prev.length - 1;
+                        if (targetIdx < 0 || prev[targetIdx]?.from !== "assistant") return prev;
+                        const current = prev[targetIdx].teamRun ?? null;
+                        const next = reduceTeamEvent(current, event);
+                        if (next === current) return prev;
+                        const updated = [...prev];
+                        updated[targetIdx] = { ...updated[targetIdx], teamRun: next ?? undefined };
+                        return updated;
+                    });
+                },
             );
 
             // If tool suggestions were returned, don't process as a normal response
@@ -5409,6 +5435,15 @@ export default function ChatInterface({
                                                             isUserMessage={msg.from === "user"}
                                                         />
                                                     </div>
+                                                )}
+
+                                                {/* Multi-agent team run trace — only on assistant turns
+                                                    driven by a tagged team with >1 distinct member. */}
+                                                {msg.from === "assistant" && msg.teamRun && (
+                                                    <TeamRunPanel
+                                                        run={msg.teamRun}
+                                                        defaultExpanded={msg.teamRun.overallStatus === "running"}
+                                                    />
                                                 )}
 
                                                 <div className="message-text-modern"

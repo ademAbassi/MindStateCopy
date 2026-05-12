@@ -280,6 +280,48 @@ class AgentTeamConnection(Base, TimestampMixin):
     to_member = relationship("AgentTeamMember", foreign_keys=[to_member_id])
 
 
+class AgentTeamRun(Base, TimestampMixin):
+    __tablename__ = "agent_team_runs"
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid4()))
+    team_id = Column(Integer, ForeignKey("agent_teams.id", ondelete="CASCADE"), nullable=False, index=True)
+    conversation_id = Column(String, nullable=True, index=True)
+    user_id = Column(String, nullable=False, index=True)
+    user_message = Column(Text, nullable=True)
+    status = Column(String, nullable=False, default="running")  # running | success | error | aborted
+    error = Column(Text, nullable=True)
+    total_input_tokens = Column(Integer, nullable=False, default=0)
+    total_output_tokens = Column(Integer, nullable=False, default=0)
+    total_cost_usd = Column(Float, nullable=False, default=0.0)
+    started_at = Column(DateTime, nullable=True)
+    finished_at = Column(DateTime, nullable=True)
+
+    steps = relationship("AgentTeamRunStep", back_populates="run", cascade="all, delete-orphan", order_by="AgentTeamRunStep.id")
+
+
+class AgentTeamRunStep(Base, TimestampMixin):
+    __tablename__ = "agent_team_run_steps"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    run_id = Column(String, ForeignKey("agent_team_runs.id", ondelete="CASCADE"), nullable=False, index=True)
+    member_id = Column(Integer, nullable=True)
+    agent_id = Column(Integer, nullable=True)
+    agent_name = Column(String, nullable=True)
+    role = Column(String, nullable=True)
+    execution_order = Column(Integer, nullable=True)
+    status = Column(String, nullable=False, default="pending")  # pending | running | success | error | skipped
+    input = Column(Text, nullable=True)
+    output = Column(Text, nullable=True)
+    error = Column(Text, nullable=True)
+    input_tokens = Column(Integer, nullable=False, default=0)
+    output_tokens = Column(Integer, nullable=False, default=0)
+    latency_ms = Column(Integer, nullable=True)
+    started_at = Column(DateTime, nullable=True)
+    finished_at = Column(DateTime, nullable=True)
+
+    run = relationship("AgentTeamRun", back_populates="steps")
+
+
 class EmailContact(Base, TimestampMixin):
     __tablename__ = "email_contacts"
     __table_args__ = (

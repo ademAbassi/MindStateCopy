@@ -74,6 +74,60 @@ export interface TeamSuggestion {
     rationale?: string | null;
 }
 
+export interface TeamRunStep {
+    id: number;
+    runId: string;
+    memberId: number | null;
+    agentId: number | null;
+    agentName: string | null;
+    role: string | null;
+    executionOrder: number | null;
+    status: "pending" | "running" | "success" | "error" | "skipped";
+    input: string | null;
+    output: string | null;
+    error: string | null;
+    inputTokens: number;
+    outputTokens: number;
+    latencyMs: number | null;
+    startedAt: string | null;
+    finishedAt: string | null;
+}
+
+export interface TeamRunSummary {
+    id: string;
+    teamId: number;
+    conversationId: string | null;
+    userMessage: string | null;
+    status: "running" | "success" | "error" | "aborted";
+    error: string | null;
+    totalInputTokens: number;
+    totalOutputTokens: number;
+    totalCostUsd: number;
+    startedAt: string | null;
+    finishedAt: string | null;
+    duration_ms: number | null;
+}
+
+export interface TeamRunDetail extends TeamRunSummary {
+    steps: TeamRunStep[];
+}
+
+export const listTeamRuns = async (
+    teamId: number,
+    opts?: { conversationId?: string; limit?: number },
+): Promise<TeamRunSummary[]> => {
+    const params: any = {};
+    if (opts?.conversationId) params.conversation_id = opts.conversationId;
+    if (opts?.limit) params.limit = opts.limit;
+    const res = await apiClient.get(`/agent-teams/${teamId}/runs`, { params });
+    return (res.data.runs || []) as TeamRunSummary[];
+};
+
+export const getTeamRun = async (runId: string): Promise<TeamRunDetail> => {
+    const res = await apiClient.get(`/agent-teams/runs/${runId}`);
+    return res.data as TeamRunDetail;
+};
+
 export const suggestTeam = async (data: {
     userId: string;
     instructions: string;

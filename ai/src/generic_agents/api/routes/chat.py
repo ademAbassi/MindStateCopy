@@ -17,6 +17,7 @@ from ...services.team_context import (
     resolve_team_root_agent_id,
     build_multi_agent_prompt,
 )
+from ...services.team_runner import should_use_team_runner, stream_team_chat
 from ...tools.email_tool import set_sender_context
 from ...utils.logger import log
 
@@ -249,6 +250,26 @@ async def start_chat(
         sender_email, sender_info = _resolve_sender_context(request, user_id, db)
         set_sender_context(sender_email, sender_info)
 
+        # 7b. Multi-agent team orchestration: when a team with >1 distinct
+        # member is tagged and we have a streaming, no-file turn, route the
+        # request to the team_runner so each member is actually executed
+        # in sequence and the trace is streamed to the UI.
+        if team_id and streaming and not file and should_use_team_runner(db, team_id):
+            log.info(f"[CHAT] Routing to team_runner for team #{team_id}")
+            return StreamingResponse(
+                stream_team_chat(
+                    team_id=team_id,
+                    conversation_id=conversation.id,
+                    user_id=user_id,
+                    user_message=message,
+                    model=model,
+                    db=db,
+                    sender_info=sender_info,
+                ),
+                media_type="application/x-ndjson",
+                headers=_conversation_headers(conversation),
+            )
+
         # 8. Create LangChain agent (with user context in system prompt)
         agent_instance = await chat_service_v2.create_agent_instance(
             agent=agent,
@@ -289,11 +310,11 @@ async def start_chat(
             )
 
             log.info(f"[CHAT] Conversation completed successfully")
-            
+
             # Trigger background summarization for non-streaming
             if background_tasks:
                 background_tasks.add_task(maybe_summarize_conversation, conversation.id, db)
-            
+
             return {
                 "conversation_id": conversation.id,
                 "reply": ai_reply,
@@ -302,7 +323,7 @@ async def start_chat(
                 "title": conversation.title,
                 "enable_workspace_files": workspace_file_search_enabled,
             }
-        
+
     except Exception as e:
         log.info(f"[CHAT] Failed to start conversation: {str(e)}")
         db.rollback()
@@ -480,6 +501,23 @@ async def continue_chat(
         # 7. Resolve sender context (name, email, job_title)
         sender_email, sender_info = _resolve_sender_context(request, user_id, db)
         set_sender_context(sender_email, sender_info)
+
+        # 7b. Multi-agent team orchestration on continue (mirrors start_chat).
+        if team_id and streaming and not file and should_use_team_runner(db, team_id):
+            log.info(f"[CHAT] Routing to team_runner for team #{team_id} on continue")
+            return StreamingResponse(
+                stream_team_chat(
+                    team_id=team_id,
+                    conversation_id=conversation.id,
+                    user_id=user_id,
+                    user_message=message,
+                    model=model,
+                    db=db,
+                    sender_info=sender_info,
+                ),
+                media_type="application/x-ndjson",
+                headers=_conversation_headers(conversation),
+            )
 
         # 8. Create LangChain agent (with user context in system prompt)
         agent_instance = await chat_service_v2.create_agent_instance(

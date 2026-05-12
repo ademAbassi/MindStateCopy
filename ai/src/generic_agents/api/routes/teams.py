@@ -8,7 +8,8 @@ from typing import Optional, List
 
 from ai.src.data.db import get_db
 from ai.src.platform_core.db.models import (
-    Agent, AgentShare, AgentTeam, AgentTeamShare, AgentTeamMember, AgentTeamConnection, UserModel,
+    Agent, AgentShare, AgentTeam, AgentTeamShare, AgentTeamMember, AgentTeamConnection,
+    AgentTeamRun, AgentTeamRunStep, UserModel,
 )
 from ai.src.platform_core.utils.logger import log
 from ...api.schema.teams import (
@@ -466,6 +467,99 @@ def _call_suggest_llm(prompt_payload: str) -> dict | None:
             log.warning(f"[TEAM_SUGGEST] {c['label']} failed: {e}")
             continue
     return None
+
+
+# ─── RUNS (trace history) ────────────────────────────────
+
+
+def _run_to_dict(run: AgentTeamRun, *, with_steps: bool = False) -> dict:
+    data = {
+        "id": run.id,
+        "team_id": run.team_id,
+        "teamId": run.team_id,
+        "conversation_id": run.conversation_id,
+        "conversationId": run.conversation_id,
+        "user_id": run.user_id,
+        "user_message": run.user_message,
+        "userMessage": run.user_message,
+        "status": run.status,
+        "error": run.error,
+        "total_input_tokens": run.total_input_tokens,
+        "totalInputTokens": run.total_input_tokens,
+        "total_output_tokens": run.total_output_tokens,
+        "totalOutputTokens": run.total_output_tokens,
+        "total_cost_usd": run.total_cost_usd,
+        "totalCostUsd": run.total_cost_usd,
+        "started_at": run.started_at,
+        "startedAt": run.started_at,
+        "finished_at": run.finished_at,
+        "finishedAt": run.finished_at,
+        "duration_ms": (
+            int((run.finished_at - run.started_at).total_seconds() * 1000)
+            if run.started_at and run.finished_at else None
+        ),
+    }
+    if with_steps:
+        data["steps"] = [_step_to_dict(s) for s in (run.steps or [])]
+    return data
+
+
+def _step_to_dict(step: AgentTeamRunStep) -> dict:
+    return {
+        "id": step.id,
+        "run_id": step.run_id,
+        "runId": step.run_id,
+        "member_id": step.member_id,
+        "memberId": step.member_id,
+        "agent_id": step.agent_id,
+        "agentId": step.agent_id,
+        "agent_name": step.agent_name,
+        "agentName": step.agent_name,
+        "role": step.role,
+        "execution_order": step.execution_order,
+        "executionOrder": step.execution_order,
+        "status": step.status,
+        "input": step.input,
+        "output": step.output,
+        "error": step.error,
+        "input_tokens": step.input_tokens,
+        "inputTokens": step.input_tokens,
+        "output_tokens": step.output_tokens,
+        "outputTokens": step.output_tokens,
+        "latency_ms": step.latency_ms,
+        "latencyMs": step.latency_ms,
+        "started_at": step.started_at,
+        "startedAt": step.started_at,
+        "finished_at": step.finished_at,
+        "finishedAt": step.finished_at,
+    }
+
+
+@router.get("/{team_id}/runs")
+def list_team_runs(
+    team_id: int,
+    limit: int = 50,
+    conversation_id: Optional[str] = None,
+    db: Session = Depends(get_db),
+):
+    """Return the most recent runs for a team, optionally filtered by conversation."""
+    team = db.get(AgentTeam, team_id)
+    if not team:
+        raise HTTPException(status_code=404, detail="Team not found")
+    q = db.query(AgentTeamRun).filter(AgentTeamRun.team_id == team_id)
+    if conversation_id:
+        q = q.filter(AgentTeamRun.conversation_id == conversation_id)
+    runs = q.order_by(AgentTeamRun.started_at.desc().nullslast()).limit(max(1, min(limit, 200))).all()
+    return {"runs": [_run_to_dict(r) for r in runs]}
+
+
+@router.get("/runs/{run_id}")
+def get_run(run_id: str, db: Session = Depends(get_db)):
+    """Return a single run with its full step trace (inputs/outputs/timing)."""
+    run = db.get(AgentTeamRun, run_id)
+    if not run:
+        raise HTTPException(status_code=404, detail="Run not found")
+    return _run_to_dict(run, with_steps=True)
 
 
 @router.post("/suggest", response_model=SuggestResponse)

@@ -101,6 +101,77 @@ export interface StreamDoneMetadata {
     };
 }
 
+export interface TeamRunNodeSnapshot {
+    member_id: number;
+    agent_id: number | null;
+    agent_name: string | null;
+    role: string | null;
+    execution_order: number | null;
+    position_x: number | null;
+    position_y: number | null;
+    is_final: boolean;
+}
+
+export interface TeamRunEdgeSnapshot {
+    from_member_id: number;
+    to_member_id: number;
+}
+
+export type TeamEvent =
+    | { type: "team_chat_start"; team_id: number }
+    | {
+          type: "team_run_started";
+          run_id: string;
+          team_id: number;
+          team_name: string;
+          final_member_id: number | null;
+          nodes: TeamRunNodeSnapshot[];
+          edges: TeamRunEdgeSnapshot[];
+      }
+    | {
+          type: "node_started";
+          run_id: string;
+          member_id: number;
+          agent_name: string | null;
+          role: string | null;
+          is_final: boolean;
+      }
+    | { type: "node_token"; run_id: string; member_id: number; content: string }
+    | {
+          type: "node_finished";
+          run_id: string;
+          member_id: number;
+          output: string;
+          input_tokens: number;
+          output_tokens: number;
+          latency_ms: number | null;
+          is_final: boolean;
+      }
+    | { type: "node_error"; run_id: string; member_id: number; message: string }
+    | { type: "edge_traversed"; run_id: string; from_member_id: number; to_member_id: number }
+    | {
+          type: "team_run_finished";
+          run_id: string;
+          final_member_id: number | null;
+          final_output: string;
+          total_input_tokens: number;
+          total_output_tokens: number;
+          duration_ms: number;
+      }
+    | { type: "team_run_error"; run_id?: string; message: string };
+
+const TEAM_EVENT_TYPES = new Set([
+    "team_chat_start",
+    "team_run_started",
+    "node_started",
+    "node_token",
+    "node_finished",
+    "node_error",
+    "edge_traversed",
+    "team_run_finished",
+    "team_run_error",
+]);
+
 export async function sendMessage(
     agentId: string,
     userId: string,
@@ -127,6 +198,7 @@ export async function sendMessage(
     teamId?: number | null,
     extraAgentIds?: number[],
     onStreamDone?: (metadata: StreamDoneMetadata) => void,
+    onTeamEvent?: (event: TeamEvent) => void,
 ) {
     const form = new FormData();
 
@@ -228,6 +300,7 @@ export async function sendMessage(
             let lineBuffer = "";
             let isNdjson: boolean | null = null; // auto-detect on first chunk
             let hasSuggestions = false;
+            let teamFinalMemberId: number | null = null;
 
             while (true) {
                 const { done, value } = await reader.read();
@@ -273,6 +346,22 @@ export async function sendMessage(
                             onStreamDone(data as StreamDoneMetadata);
                         } else if (data.type === "error") {
                             throw new Error(data.message || "Streaming error");
+                        } else if (TEAM_EVENT_TYPES.has(data.type)) {
+                            if (data.type === "team_run_started") {
+                                teamFinalMemberId = data.final_member_id ?? null;
+                            }
+                            // Forward final-node tokens into the chat bubble so the
+                            // UI fills naturally for the user-facing answer.
+                            if (
+                                data.type === "node_token"
+                                && teamFinalMemberId != null
+                                && data.member_id === teamFinalMemberId
+                                && typeof data.content === "string"
+                            ) {
+                                fullResponse += data.content;
+                                onStreamChunk(data.content);
+                            }
+                            onTeamEvent?.(data as TeamEvent);
                         }
                         // "done" / "keepalive" — ignore, stream closes naturally
                     } catch (parseErr) {

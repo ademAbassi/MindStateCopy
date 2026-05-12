@@ -1,0 +1,177 @@
+.team-run-panel {
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    background: #ffffff;
+    margin: 8px 0 12px;
+    overflow: hidden;
+    font-size: 13px;
+}
+
+.team-run-panel.team-run-error { border-color: #fecaca; }
+.team-run-panel.team-run-success { border-color: #bbf7d0; }
+.team-run-panel.team-run-running { border-color: #c7d2fe; }
+
+.team-run-panel-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 8px 12px;
+    background: #f9fafb;
+    border: none;
+    cursor: pointer;
+    text-align: left;
+    color: #111827;
+    font-size: 13px;
+}
+
+.team-run-panel-header:hover { background: #f3f4f6; }
+
+.team-run-panel-icon { display: flex; color: #4f46e5; }
+.team-run-panel-title { font-weight: 600; }
+.team-run-panel-status { color: #6b7280; flex: 1; }
+.team-run-panel-meta { display: flex; gap: 10px; color: #6b7280; font-size: 12px; }
+.team-run-panel-toggle { color: #9ca3af; }
+
+.team-run-panel-graph {
+    height: 220px;
+    border-top: 1px solid #f1f5f9;
+    background: #fafafa;
+}
+
+.team-run-node {
+    background: #ffffff;
+    border: 1.5px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 6px 10px;
+    min-width: 140px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+
+.team-run-node-pending { opacity: 0.7; }
+.team-run-node-running {
+    border-color: var(--brand-primary, #C43A92);
+    box-shadow: 0 0 0 3px rgba(196, 58, 146, 0.18);
+}
+.team-run-node-success { border-color: #16a34a; }
+.team-run-node-error { border-color: #dc2626; background: #fef2f2; }
+.team-run-node-final { background: #faf5ff; }
+
+.team-run-node-handle {
+    width: 6px !important;
+    height: 6px !important;
+    background: #cbd5e1 !important;
+    border: none !important;
+}
+
+.team-run-node-header {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 600;
+    color: #111827;
+}
+
+.team-run-node-status { display: flex; }
+.team-run-node-pending .team-run-node-status { color: #9ca3af; }
+.team-run-node-running .team-run-node-status { color: var(--brand-primary, #C43A92); }
+.team-run-node-success .team-run-node-status { color: #16a34a; }
+.team-run-node-error .team-run-node-status { color: #dc2626; }
+
+.team-run-node-name {
+    font-size: 12px;
+    max-width: 140px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.team-run-node-role {
+    font-size: 11px;
+    color: #6b7280;
+    margin-top: 2px;
+}
+
+.team-run-node-spin {
+    animation: team-run-spin 1.1s linear infinite;
+}
+
+@keyframes team-run-spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+.team-run-panel-trace {
+    border-top: 1px solid #f1f5f9;
+    padding: 4px 0;
+    max-height: 280px;
+    overflow-y: auto;
+}
+
+.team-run-step + .team-run-step {
+    border-top: 1px solid #f3f4f6;
+}
+
+.team-run-step-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 6px 12px;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    text-align: left;
+    font-size: 12px;
+    color: #374151;
+}
+
+.team-run-step-header:hover { background: #f9fafb; }
+
+.team-run-step-toggle { color: #9ca3af; display: flex; }
+.team-run-step-name { font-weight: 600; color: #111827; }
+.team-run-step-role { color: #6b7280; }
+.team-run-step-final-tag { color: #7c3aed; font-weight: 500; }
+.team-run-step-meta { color: #9ca3af; margin-left: auto; font-size: 11px; }
+
+.team-run-step-running .team-run-step-name::after {
+    content: "…";
+    color: var(--brand-primary, #C43A92);
+    margin-left: 2px;
+}
+
+.team-run-step-error .team-run-step-name { color: #b91c1c; }
+
+.team-run-step-body { padding: 0 14px 10px; }
+
+.team-run-step-error {
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #b91c1c;
+    padding: 6px 8px;
+    border-radius: 6px;
+    font-size: 12px;
+    margin-bottom: 6px;
+}
+
+.team-run-step-output {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 8px 10px;
+    margin: 0;
+    font-size: 12px;
+    color: #1f2937;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    max-height: 220px;
+    overflow-y: auto;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.team-run-step-empty {
+    color: #9ca3af;
+    font-size: 12px;
+    font-style: italic;
+}

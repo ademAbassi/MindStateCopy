@@ -1,0 +1,350 @@
+import React, { memo, useMemo, useState } from "react";
+import {
+    ReactFlow,
+    ReactFlowProvider,
+    Background,
+    BackgroundVariant,
+    Handle,
+    Position,
+    MarkerType,
+    type Edge,
+    type Node,
+    type NodeProps,
+    type NodeTypes,
+} from "@xyflow/react";
+import "@xyflow/react/dist/style.css";
+import { Users, ChevronDown, ChevronRight, CheckCircle2, AlertCircle, Loader2, Clock } from "lucide-react";
+
+import type {
+    TeamEvent,
+    TeamRunEdgeSnapshot,
+    TeamRunNodeSnapshot,
+} from "../../api/agents";
+import "./TeamRunPanel.css";
+
+export type NodeStatus = "pending" | "running" | "success" | "error" | "skipped";
+
+export interface TeamRunState {
+    runId: string;
+    teamName: string;
+    finalMemberId: number | null;
+    nodes: TeamRunNodeSnapshot[];
+    edges: TeamRunEdgeSnapshot[];
+    nodeStatus: Record<number, NodeStatus>;
+    nodeOutput: Record<number, string>;
+    nodeTokens: Record<number, { input: number; output: number; latencyMs: number | null }>;
+    nodeError: Record<number, string>;
+    activeEdges: Set<string>;
+    totalInputTokens: number;
+    totalOutputTokens: number;
+    durationMs: number | null;
+    overallStatus: "running" | "success" | "error";
+}
+
+/** Reduce a stream of team events into a TeamRunState. */
+export function reduceTeamEvent(state: TeamRunState | null, event: TeamEvent): TeamRunState | null {
+    if (event.type === "team_run_started") {
+        return {
+            runId: event.run_id,
+            teamName: event.team_name,
+            finalMemberId: event.final_member_id,
+            nodes: event.nodes,
+            edges: event.edges,
+            nodeStatus: Object.fromEntries(event.nodes.map(n => [n.member_id, "pending" as NodeStatus])),
+            nodeOutput: {},
+            nodeTokens: {},
+            nodeError: {},
+            activeEdges: new Set(),
+            totalInputTokens: 0,
+            totalOutputTokens: 0,
+            durationMs: null,
+            overallStatus: "running",
+        };
+    }
+    if (!state) return state;
+
+    switch (event.type) {
+        case "node_started":
+            return {
+                ...state,
+                nodeStatus: { ...state.nodeStatus, [event.member_id]: "running" },
+            };
+        case "node_token": {
+            const prev = state.nodeOutput[event.member_id] || "";
+            return {
+                ...state,
+                nodeOutput: { ...state.nodeOutput, [event.member_id]: prev + event.content },
+            };
+        }
+        case "node_finished":
+            return {
+                ...state,
+                nodeStatus: { ...state.nodeStatus, [event.member_id]: "success" },
+                nodeOutput: { ...state.nodeOutput, [event.member_id]: event.output || state.nodeOutput[event.member_id] || "" },
+                nodeTokens: {
+                    ...state.nodeTokens,
+                    [event.member_id]: {
+                        input: event.input_tokens,
+                        output: event.output_tokens,
+                        latencyMs: event.latency_ms,
+                    },
+                },
+            };
+        case "node_error":
+            return {
+                ...state,
+                nodeStatus: { ...state.nodeStatus, [event.member_id]: "error" },
+                nodeError: { ...state.nodeError, [event.member_id]: event.message },
+                overallStatus: "error",
+            };
+        case "edge_traversed": {
+            const key = `${event.from_member_id}->${event.to_member_id}`;
+            const next = new Set(state.activeEdges);
+            next.add(key);
+            return { ...state, activeEdges: next };
+        }
+        case "team_run_finished":
+            return {
+                ...state,
+                totalInputTokens: event.total_input_tokens,
+                totalOutputTokens: event.total_output_tokens,
+                durationMs: event.duration_ms,
+                overallStatus: "success",
+            };
+        case "team_run_error":
+            return { ...state, overallStatus: "error" };
+        default:
+            return state;
+    }
+}
+
+interface RunNodeData {
+    label: string;
+    role: string | null;
+    status: NodeStatus;
+    isFinal: boolean;
+    [key: string]: unknown;
+}
+
+const RunNode = memo(({ data }: NodeProps) => {
+    const d = data as RunNodeData;
+    const statusIcon = d.status === "running"
+        ? <Loader2 size={12} className="team-run-node-spin" />
+        : d.status === "success"
+        ? <CheckCircle2 size={12} />
+        : d.status === "error"
+        ? <AlertCircle size={12} />
+        : <Clock size={12} />;
+    return (
+        <div className={`team-run-node team-run-node-${d.status} ${d.isFinal ? "team-run-node-final" : ""}`}>
+            <Handle type="target" position={Position.Top} isConnectable={false} className="team-run-node-handle" />
+            <div className="team-run-node-header">
+                <span className="team-run-node-status">{statusIcon}</span>
+                <span className="team-run-node-name" title={d.label}>{d.label}</span>
+            </div>
+            {d.role && <div className="team-run-node-role">{d.role}</div>}
+            <Handle type="source" position={Position.Bottom} isConnectable={false} className="team-run-node-handle" />
+        </div>
+    );
+});
+RunNode.displayName = "RunNode";
+
+const nodeTypes: NodeTypes = { runNode: RunNode as any };
+
+function autoLayout(snapshot: TeamRunNodeSnapshot[]): Map<number, { x: number; y: number }> {
+    // If positions exist from builder, use them, normalized; else stack by execution_order.
+    const positions = new Map<number, { x: number; y: number }>();
+    const hasPos = snapshot.some(n => (n.position_x ?? 0) !== 0 || (n.position_y ?? 0) !== 0);
+    if (hasPos) {
+        const xs = snapshot.map(n => n.position_x ?? 0);
+        const ys = snapshot.map(n => n.position_y ?? 0);
+        const minX = Math.min(...xs);
+        const minY = Math.min(...ys);
+        for (const n of snapshot) {
+            positions.set(n.member_id, {
+                x: (n.position_x ?? 0) - minX,
+                y: (n.position_y ?? 0) - minY,
+            });
+        }
+        return positions;
+    }
+    // Fallback: group by execution_order → vertical levels.
+    const levels: Record<number, TeamRunNodeSnapshot[]> = {};
+    for (const n of snapshot) {
+        const k = n.execution_order ?? 0;
+        if (!levels[k]) levels[k] = [];
+        levels[k].push(n);
+    }
+    const orders = Object.keys(levels).map(Number).sort((a, b) => a - b);
+    orders.forEach((order, lvlIdx) => {
+        const members = levels[order];
+        members.forEach((m, i) => {
+            positions.set(m.member_id, {
+                x: i * 220 - (members.length - 1) * 110,
+                y: lvlIdx * 130,
+            });
+        });
+    });
+    return positions;
+}
+
+interface TeamRunPanelProps {
+    run: TeamRunState;
+    /** Default collapsed. Header click toggles. */
+    defaultExpanded?: boolean;
+}
+
+const TeamRunPanel: React.FC<TeamRunPanelProps> = ({ run, defaultExpanded = false }) => {
+    const [expanded, setExpanded] = useState(defaultExpanded);
+    const [traceOpen, setTraceOpen] = useState<number | null>(null);
+
+    const positions = useMemo(() => autoLayout(run.nodes), [run.nodes]);
+
+    const flowNodes: Node<RunNodeData>[] = useMemo(() => run.nodes.map(n => {
+        const pos = positions.get(n.member_id) || { x: 0, y: 0 };
+        return {
+            id: String(n.member_id),
+            type: "runNode",
+            position: pos,
+            data: {
+                label: n.agent_name || `Agent #${n.agent_id ?? "?"}`,
+                role: n.role,
+                status: run.nodeStatus[n.member_id] || "pending",
+                isFinal: n.is_final,
+            },
+            draggable: false,
+            selectable: true,
+        };
+    }), [run.nodes, run.nodeStatus, positions]);
+
+    const flowEdges: Edge[] = useMemo(() => run.edges.map((e, idx) => {
+        const key = `${e.from_member_id}->${e.to_member_id}`;
+        const active = run.activeEdges.has(key);
+        return {
+            id: `e-${idx}-${key}`,
+            source: String(e.from_member_id),
+            target: String(e.to_member_id),
+            animated: active,
+            type: "smoothstep",
+            style: {
+                stroke: active ? "var(--brand-primary, #C43A92)" : "#cbd5e1",
+                strokeWidth: active ? 2 : 1.5,
+            },
+            markerEnd: {
+                type: MarkerType.ArrowClosed,
+                color: active ? "var(--brand-primary, #C43A92)" : "#cbd5e1",
+                width: 16,
+                height: 16,
+            },
+        };
+    }), [run.edges, run.activeEdges]);
+
+    const runningCount = Object.values(run.nodeStatus).filter(s => s === "running").length;
+    const doneCount = Object.values(run.nodeStatus).filter(s => s === "success").length;
+    const totalCount = run.nodes.length;
+    const overallLabel = run.overallStatus === "running"
+        ? `Team en cours — ${doneCount}/${totalCount}`
+        : run.overallStatus === "error"
+        ? "Team interrompue"
+        : `Team terminée — ${totalCount} agents`;
+
+    return (
+        <div className={`team-run-panel team-run-${run.overallStatus}`}>
+            <button
+                type="button"
+                className="team-run-panel-header"
+                onClick={() => setExpanded(v => !v)}
+                aria-expanded={expanded}
+            >
+                <span className="team-run-panel-icon">
+                    {run.overallStatus === "running" ? <Loader2 size={14} className="team-run-node-spin" /> : <Users size={14} />}
+                </span>
+                <span className="team-run-panel-title">{run.teamName}</span>
+                <span className="team-run-panel-status">{overallLabel}</span>
+                {run.overallStatus !== "running" && (
+                    <span className="team-run-panel-meta">
+                        {run.totalInputTokens + run.totalOutputTokens > 0 && (
+                            <span>{run.totalInputTokens + run.totalOutputTokens} tok</span>
+                        )}
+                        {run.durationMs != null && <span>{(run.durationMs / 1000).toFixed(1)}s</span>}
+                    </span>
+                )}
+                <span className="team-run-panel-toggle">
+                    {expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                </span>
+            </button>
+
+            {expanded && (
+                <>
+                    <div className="team-run-panel-graph">
+                        <ReactFlowProvider>
+                            <ReactFlow
+                                nodes={flowNodes}
+                                edges={flowEdges}
+                                nodeTypes={nodeTypes}
+                                fitView
+                                fitViewOptions={{ padding: 0.2 }}
+                                nodesDraggable={false}
+                                nodesConnectable={false}
+                                edgesFocusable={false}
+                                panOnDrag={false}
+                                zoomOnScroll={false}
+                                zoomOnPinch={false}
+                                zoomOnDoubleClick={false}
+                                proOptions={{ hideAttribution: true }}
+                            >
+                                <Background variant={BackgroundVariant.Dots} gap={14} size={1} color="#e5e7eb" />
+                            </ReactFlow>
+                        </ReactFlowProvider>
+                    </div>
+
+                    <div className="team-run-panel-trace">
+                        {run.nodes.map(n => {
+                            const status = run.nodeStatus[n.member_id] || "pending";
+                            const tokens = run.nodeTokens[n.member_id];
+                            const error = run.nodeError[n.member_id];
+                            const output = run.nodeOutput[n.member_id];
+                            const open = traceOpen === n.member_id;
+                            return (
+                                <div key={n.member_id} className={`team-run-step team-run-step-${status}`}>
+                                    <button
+                                        type="button"
+                                        className="team-run-step-header"
+                                        onClick={() => setTraceOpen(open ? null : n.member_id)}
+                                    >
+                                        <span className="team-run-step-toggle">
+                                            {open ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
+                                        </span>
+                                        <span className="team-run-step-name">
+                                            {n.agent_name || `Agent #${n.agent_id ?? "?"}`}
+                                            {n.is_final && <span className="team-run-step-final-tag"> · final</span>}
+                                        </span>
+                                        {n.role && <span className="team-run-step-role">{n.role}</span>}
+                                        {tokens && (
+                                            <span className="team-run-step-meta">
+                                                {tokens.input + tokens.output} tok
+                                                {tokens.latencyMs != null && <> · {(tokens.latencyMs / 1000).toFixed(1)}s</>}
+                                            </span>
+                                        )}
+                                    </button>
+                                    {open && (
+                                        <div className="team-run-step-body">
+                                            {error && <div className="team-run-step-error">{error}</div>}
+                                            {output ? (
+                                                <pre className="team-run-step-output">{output}</pre>
+                                            ) : (
+                                                <div className="team-run-step-empty">Aucune sortie.</div>
+                                            )}
+                                        </div>
+                                    )}
+                                </div>
+                            );
+                        })}
+                    </div>
+                </>
+            )}
+        </div>
+    );
+};
+
+export default TeamRunPanel;
