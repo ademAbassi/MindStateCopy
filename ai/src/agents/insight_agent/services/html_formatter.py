@@ -310,11 +310,28 @@ class HTMLFormatter:
             flags=re.DOTALL,
         )
 
-        # 4. PDF-specific overrides
+        # 4. PDF-specific overrides — register a Unicode TTF, otherwise
+        # xhtml2pdf falls back to Helvetica/Arial which mangle accents and
+        # em-dashes to `?` / replacement chars.
         pdf_overrides = """
         <style>
+            @font-face {
+                font-family: 'DejaVu';
+                src: url('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf');
+            }
+            @font-face {
+                font-family: 'DejaVu';
+                src: url('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf');
+                font-weight: bold;
+            }
+            @font-face {
+                font-family: 'DejaVu';
+                src: url('/usr/share/fonts/truetype/dejavu/DejaVuSans-Oblique.ttf');
+                font-style: italic;
+            }
             @page { size: a4; margin: 1.8cm; }
-            body { font-family: Helvetica, Arial, sans-serif; background: #ffffff !important; color: #3a364a !important; }
+            body, p, li, h1, h2, h3, h4, h5, h6, span, a, b, strong, em, i, div, td, th { font-family: 'DejaVu', Helvetica, Arial, sans-serif !important; }
+            body { background: #ffffff !important; color: #3a364a !important; }
             .container { width: 100% !important; max-width: 100% !important; padding: 0 !important; }
             .topbar { border-bottom: 1px solid #ece9f4; padding-bottom: 12pt; margin-bottom: 24pt; }
             .brand-name { font-size: 12pt; font-weight: bold; color: #0d0122; }

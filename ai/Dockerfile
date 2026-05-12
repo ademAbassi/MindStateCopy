@@ -27,6 +27,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libxdamage1 \
     libxrandr2 \
     fonts-liberation \
+    fonts-dejavu-core \
     nodejs \
     npm \
     && rm -rf /var/lib/apt/lists/*
