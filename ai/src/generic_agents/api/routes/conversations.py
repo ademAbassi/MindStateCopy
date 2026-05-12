@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import func, or_, text
 
 from ai.src.data.db import get_db
-from ai.src.generic_agents.db.models import Conversation, ConversationAsset, ConversationFeedback, GenericAgentHistory
+from ai.src.generic_agents.db.models import Conversation, ConversationAsset, ConversationFeedback, GenericAgentHistory, MessageComment
 from ai.src.platform_core.db.models import Client, UserModel, Workspace
 from ai.src.generic_agents.services.agent import get_chat_history
 from ai.src.generic_agents.services import file_service
@@ -27,6 +27,20 @@ class ConversationFeedbackIn(BaseModel):
     message_index: int | None = None
     user_prompt: str | None = None
     assistant_response: str | None = None
+
+
+class MessageCommentIn(BaseModel):
+    user_id: str
+    message_index: int = Field(ge=0)
+    body: str = Field(min_length=1, max_length=4000)
+    author_name: str | None = None
+
+
+def _check_conversation_access(conversation: Conversation, user_id: str) -> bool:
+    """Return True if user can read the conversation (owner or shared)."""
+    if conversation.user_id == user_id:
+        return True
+    return bool(conversation.is_shared)
 
 
 def _require_admin(request: Request):
@@ -204,6 +218,99 @@ def delete_conversation_feedback(
     deleted = query.delete(synchronize_session=False)
     db.commit()
     return {"deleted": deleted}
+
+
+@router.get("/{conversation_id}/comments")
+def list_message_comments(
+    conversation_id: str,
+    user_id: str = Query(...),
+    db: Session = Depends(get_db),
+):
+    """List all comments for a conversation. Access: owner or anyone if shared."""
+    conversation = db.get(Conversation, conversation_id)
+    if not conversation:
+        raise HTTPException(status_code=404, detail="Conversation not found")
+    if not _check_conversation_access(conversation, user_id):
+        raise HTTPException(status_code=403, detail="Unauthorized")
+
+    rows = (
+        db.query(MessageComment)
+        .filter(MessageComment.conversation_id == conversation_id)
+        .order_by(MessageComment.message_index.asc(), MessageComment.created_at.asc())
+        .all()
+    )
+    return [
+        {
+            "id": r.id,
+            "message_index": r.message_index,
+            "user_id": r.user_id,
+            "author_name": r.author_name,
+            "body": r.body,
+            "created_at": r.created_at.isoformat() if r.created_at else None,
+            "is_own": r.user_id == user_id,
+        }
+        for r in rows
+    ]
+
+
+@router.post("/{conversation_id}/comments", status_code=201)
+def create_message_comment(
+    conversation_id: str,
+    payload: MessageCommentIn,
+    db: Session = Depends(get_db),
+):
+    """Add a comment to a specific message. Access: owner or anyone if shared."""
+    conversation = db.get(Conversation, conversation_id)
+    if not conversation:
+        raise HTTPException(status_code=404, detail="Conversation not found")
+    if not _check_conversation_access(conversation, payload.user_id):
+        raise HTTPException(status_code=403, detail="Unauthorized")
+
+    row = MessageComment(
+        conversation_id=conversation_id,
+        message_index=payload.message_index,
+        user_id=payload.user_id,
+        author_name=payload.author_name,
+        body=payload.body.strip(),
+    )
+    db.add(row)
+    db.commit()
+    db.refresh(row)
+    return {
+        "id": row.id,
+        "message_index": row.message_index,
+        "user_id": row.user_id,
+        "author_name": row.author_name,
+        "body": row.body,
+        "created_at": row.created_at.isoformat() if row.created_at else None,
+        "is_own": True,
+    }
+
+
+@router.delete("/{conversation_id}/comments/{comment_id}", status_code=204)
+def delete_message_comment(
+    conversation_id: str,
+    comment_id: int,
+    user_id: str = Query(...),
+    db: Session = Depends(get_db),
+):
+    """Delete a comment. Only the comment author or the conversation owner can delete."""
+    conversation = db.get(Conversation, conversation_id)
+    if not conversation:
+        raise HTTPException(status_code=404, detail="Conversation not found")
+
+    row = db.get(MessageComment, comment_id)
+    if not row or row.conversation_id != conversation_id:
+        raise HTTPException(status_code=404, detail="Comment not found")
+
+    is_author = row.user_id == user_id
+    is_conv_owner = conversation.user_id == user_id
+    if not (is_author or is_conv_owner):
+        raise HTTPException(status_code=403, detail="Unauthorized")
+
+    db.delete(row)
+    db.commit()
+    return Response(status_code=204)
 
 
 @router.get("/feedback/admin")

@@ -1,6 +1,8 @@
 import React, { ChangeEvent, JSX, KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState, } from "react";
 import { useNavigate } from "react-router-dom";
 import ChatContextMenu, { type ChatContextMenuAction } from "./ChatContextMenu";
+import MessageCommentsThread from "./MessageCommentsThread";
+import { listMessageComments, type MessageComment as MessageCommentRow } from "../../api/conversations";
 import grokIcon from "/icons/grok.png";
 import claudeIcon from "/icons/claude.png";
 import openaiIcon from "/icons/openai.png";
@@ -2942,6 +2944,25 @@ export default function ChatInterface({
     const [isForking, setIsForking] = useState(false);
 
     const lastPromptRef = useRef<string>("");
+
+    // === Message comments (collaborative review) ===
+    const [messageComments, setMessageComments] = useState<MessageCommentRow[]>([]);
+    const refreshComments = useCallback(async () => {
+        if (!activeConversationId || !userId) {
+            setMessageComments([]);
+            return;
+        }
+        try {
+            const rows = await listMessageComments(activeConversationId, userId);
+            setMessageComments(rows);
+        } catch (err) {
+            console.warn("[comments] failed to load", err);
+            setMessageComments([]);
+        }
+    }, [activeConversationId, userId]);
+    useEffect(() => {
+        refreshComments();
+    }, [refreshComments]);
 
     // === Autosave brouillon de l'input par conversation (localStorage) ===
     const draftKey = `mindstate:draft:${activeConversationId || "new"}`;
@@ -6034,6 +6055,17 @@ export default function ChatInterface({
                                                         onFeedback={(feedback) => handleAssistantFeedback(idx, feedback)}
                                                         onCopy={() => handleCopyAssistantResponse(msg.text)}
                                                         onRegenerate={() => handleRegenerateAssistantResponse(idx)}
+                                                    />
+                                                )}
+                                                {activeConversationId && userId && (
+                                                    <MessageCommentsThread
+                                                        conversationId={activeConversationId}
+                                                        messageIndex={idx}
+                                                        comments={messageComments}
+                                                        currentUserId={userId}
+                                                        currentUserName={[userProfile.firstName, userProfile.lastName].filter(Boolean).join(' ') || null}
+                                                        readOnly={isReadOnly}
+                                                        onChange={refreshComments}
                                                     />
                                                 )}
                                             </div>

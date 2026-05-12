@@ -1,0 +1,160 @@
+.msg-comments {
+    margin-top: 6px;
+    font-size: 12.5px;
+    color: var(--text-secondary, #595959);
+}
+
+.msg-comments-controls {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.msg-comments-toggle,
+.msg-comments-add {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-secondary, #595959);
+    font-size: 12px;
+    cursor: pointer;
+    transition: background 120ms ease, color 120ms ease;
+}
+
+.msg-comments-toggle:hover,
+.msg-comments-add:hover {
+    background: rgba(196, 58, 146, 0.06);
+    color: var(--brand-primary, #C43A92);
+}
+
+.msg-comments-list {
+    list-style: none;
+    margin: 8px 0 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.msg-comments-item {
+    background: var(--surface-subtle, #f7f7f8);
+    border: 1px solid var(--border-subtle, rgba(0, 0, 0, 0.06));
+    border-radius: 10px;
+    padding: 8px 10px;
+}
+
+.msg-comments-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 4px;
+    font-size: 11px;
+    color: var(--text-secondary, #777);
+}
+
+.msg-comments-author {
+    font-weight: 600;
+    color: var(--text-primary, #262626);
+}
+
+.msg-comments-time { opacity: 0.75; }
+
+.msg-comments-delete {
+    margin-left: auto;
+    background: transparent;
+    border: none;
+    color: var(--text-secondary, #999);
+    cursor: pointer;
+    padding: 2px;
+    border-radius: 4px;
+    display: inline-flex;
+    align-items: center;
+}
+.msg-comments-delete:hover { color: #DC2626; background: rgba(220, 38, 38, 0.08); }
+
+.msg-comments-body {
+    white-space: pre-wrap;
+    word-break: break-word;
+    line-height: 1.45;
+    color: var(--text-primary, #262626);
+    font-size: 13px;
+}
+
+.msg-comments-composer {
+    margin-top: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.msg-comments-composer textarea {
+    width: 100%;
+    border: 1px solid var(--border-subtle, rgba(0, 0, 0, 0.12));
+    border-radius: 10px;
+    padding: 8px 10px;
+    font: inherit;
+    font-size: 13px;
+    resize: vertical;
+    min-height: 56px;
+    background: var(--surface, #fff);
+    color: var(--text-primary, #262626);
+}
+
+.msg-comments-composer textarea:focus {
+    outline: none;
+    border-color: var(--brand-primary, #C43A92);
+    box-shadow: 0 0 0 3px rgba(196, 58, 146, 0.12);
+}
+
+.msg-comments-composer-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+}
+
+.msg-comments-cancel,
+.msg-comments-submit {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 10px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.msg-comments-cancel {
+    background: transparent;
+    color: var(--text-secondary, #595959);
+}
+.msg-comments-cancel:hover { background: rgba(0, 0, 0, 0.04); }
+
+.msg-comments-submit {
+    background: var(--brand-primary, #C43A92);
+    color: #fff;
+}
+.msg-comments-submit:hover:not(:disabled) {
+    background: var(--brand-primary-dark, #A8307C);
+}
+.msg-comments-submit:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+[data-theme="dark"] .msg-comments-item {
+    background: rgba(255, 255, 255, 0.04);
+    border-color: rgba(255, 255, 255, 0.08);
+}
+[data-theme="dark"] .msg-comments-author { color: #f5f5f5; }
+[data-theme="dark"] .msg-comments-body { color: #e5e5e5; }
+[data-theme="dark"] .msg-comments-composer textarea {
+    background: rgba(255, 255, 255, 0.03);
+    border-color: rgba(255, 255, 255, 0.12);
+    color: #f5f5f5;
+}
