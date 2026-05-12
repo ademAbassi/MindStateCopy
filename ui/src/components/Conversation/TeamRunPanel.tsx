@@ -15,7 +15,8 @@ import {
 import "@xyflow/react/dist/style.css";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { Users, ChevronDown, ChevronRight, CheckCircle2, AlertCircle, Loader2, Clock } from "lucide-react";
+import { ChevronDown, ChevronRight, CheckCircle2, AlertCircle, Loader2, Clock, Check } from "lucide-react";
+import mindstateIcon from "../../assets/lastfav.png";
 
 import type {
     TeamEvent,
@@ -337,14 +338,27 @@ const TeamRunPanel: React.FC<TeamRunPanelProps> = ({ run, defaultExpanded = fals
         };
     }), [effectiveEdges, run.nodeStatus, run.activeEdges]);
 
-    const runningCount = Object.values(run.nodeStatus).filter(s => s === "running").length;
     const doneCount = Object.values(run.nodeStatus).filter(s => s === "success").length;
     const totalCount = run.nodes.length;
-    const overallLabel = run.overallStatus === "running"
-        ? `Team en cours — ${doneCount}/${totalCount}`
-        : run.overallStatus === "error"
-        ? "Team interrompue"
-        : `Team terminée — ${totalCount} agents`;
+    const progressPct = Math.max(
+        run.overallStatus === "running" ? 12 : 0,
+        Math.round((doneCount / Math.max(totalCount, 1)) * 100),
+    );
+
+    // Dynamic subtitle: name the agent currently working, fall back to a
+    // generic copy when the run is idle/done. Mirrors the ThinkingSteps
+    // "Compréhension de votre demande…" treatment so the team panel feels
+    // native to the rest of the chat UI.
+    const runningNode = run.nodes.find(n => run.nodeStatus[n.member_id] === "running");
+    const subtitle = run.overallStatus === "error"
+        ? "Erreur pendant l'exécution"
+        : run.overallStatus === "success"
+        ? `${totalCount} agent${totalCount > 1 ? "s" : ""} coordonné${totalCount > 1 ? "s" : ""}`
+        : runningNode
+        ? `${runningNode.agent_name || "Agent"} travaille…`
+        : "Coordination de l'équipe…";
+
+    const statusBadgeClass = `team-run-panel-count team-run-panel-count-${run.overallStatus}`;
 
     return (
         <div className={`team-run-panel team-run-${run.overallStatus}`}>
@@ -354,12 +368,22 @@ const TeamRunPanel: React.FC<TeamRunPanelProps> = ({ run, defaultExpanded = fals
                 onClick={() => setExpanded(v => !v)}
                 aria-expanded={expanded}
             >
-                <span className="team-run-panel-icon">
-                    {run.overallStatus === "running" ? <Loader2 size={14} className="team-run-node-spin" /> : <Users size={14} />}
+                <div className="team-run-panel-orb" aria-hidden="true">
+                    <img src={mindstateIcon} alt="" className="team-run-panel-brand-icon" />
+                </div>
+                <div className="team-run-panel-copy">
+                    <span className="team-run-panel-title">{run.teamName}</span>
+                    <div className="team-run-panel-live-line" aria-live="polite">
+                        {run.overallStatus === "running" && (
+                            <span className="team-run-panel-live-pulse" aria-hidden="true" />
+                        )}
+                        <span className="team-run-panel-subtitle">{subtitle}</span>
+                    </div>
+                </div>
+                <span className={statusBadgeClass}>
+                    {doneCount}/{totalCount}
                 </span>
-                <span className="team-run-panel-title">{run.teamName}</span>
-                <span className="team-run-panel-status">{overallLabel}</span>
-                {run.overallStatus !== "running" && (
+                {run.overallStatus !== "running" && (run.durationMs != null || run.totalInputTokens + run.totalOutputTokens > 0) && (
                     <span className="team-run-panel-meta">
                         {run.totalInputTokens + run.totalOutputTokens > 0 && (
                             <span>{run.totalInputTokens + run.totalOutputTokens} tok</span>
@@ -371,6 +395,10 @@ const TeamRunPanel: React.FC<TeamRunPanelProps> = ({ run, defaultExpanded = fals
                     {expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
                 </span>
             </button>
+
+            <div className="team-run-panel-progress" aria-hidden="true">
+                <span style={{ width: `${progressPct}%` }} />
+            </div>
 
             {expanded && (
                 <>
@@ -403,30 +431,39 @@ const TeamRunPanel: React.FC<TeamRunPanelProps> = ({ run, defaultExpanded = fals
                             const error = run.nodeError[n.member_id];
                             const output = run.nodeOutput[n.member_id];
                             const open = traceOpen === n.member_id;
+                            const stepIcon = status === "running"
+                                ? <Loader2 size={14} className="team-run-node-spin" />
+                                : status === "success"
+                                ? <Check size={14} />
+                                : status === "error"
+                                ? <AlertCircle size={14} />
+                                : <Clock size={14} />;
                             return (
-                                <div key={n.member_id} className={`team-run-step team-run-step-${status}`}>
+                                <div key={n.member_id} className={`team-run-step team-run-step-${status} ${open ? "team-run-step-open" : ""}`}>
                                     <button
                                         type="button"
                                         className="team-run-step-header"
                                         onClick={() => setTraceOpen(open ? null : n.member_id)}
                                     >
+                                        <span className="team-run-step-icon">{stepIcon}</span>
+                                        <div className="team-run-step-body-line">
+                                            <span className="team-run-step-name">
+                                                {n.agent_name || `Agent #${n.agent_id ?? "?"}`}
+                                                {n.is_final && <span className="team-run-step-final-tag">FINAL</span>}
+                                            </span>
+                                            {n.role && <span className="team-run-step-role">{n.role}</span>}
+                                        </div>
+                                        {tokens && status === "success" && (
+                                            <span className="team-run-step-duration">
+                                                {tokens.latencyMs != null && <>{(tokens.latencyMs / 1000).toFixed(1)}s</>}
+                                            </span>
+                                        )}
                                         <span className="team-run-step-toggle">
                                             {open ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
                                         </span>
-                                        <span className="team-run-step-name">
-                                            {n.agent_name || `Agent #${n.agent_id ?? "?"}`}
-                                            {n.is_final && <span className="team-run-step-final-tag"> · final</span>}
-                                        </span>
-                                        {n.role && <span className="team-run-step-role">{n.role}</span>}
-                                        {tokens && (
-                                            <span className="team-run-step-meta">
-                                                {tokens.input + tokens.output} tok
-                                                {tokens.latencyMs != null && <> · {(tokens.latencyMs / 1000).toFixed(1)}s</>}
-                                            </span>
-                                        )}
                                     </button>
                                     {open && (
-                                        <div className="team-run-step-body">
+                                        <div className="team-run-step-detail">
                                             {error && <div className="team-run-step-error">{error}</div>}
                                             {output ? (
                                                 <div className="team-run-step-output">
