@@ -275,7 +275,7 @@ def _markdown_to_pdf(title: str, content: str, filepath: str):
     from reportlab.lib.colors import HexColor
     from reportlab.lib.enums import TA_LEFT
     from reportlab.platypus import (
-        SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, HRFlowable, Image,
+        SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, HRFlowable, Image, KeepTogether,
     )
     from reportlab.lib import colors
 
@@ -541,17 +541,30 @@ def _markdown_to_pdf(title: str, content: str, filepath: str):
                     img = Image(img_data, width=max_w, height=max_w * 0.55,
                                 kind="proportional")
                     img.hAlign = "CENTER"
-                    story.append(Spacer(1, 6))
-                    story.append(img)
+
+                    block = []
+                    # Si le flowable juste avant est un titre/paragraphe court
+                    # (sans Spacer entre), on le sort de la story et on l'inclut
+                    # dans le KeepTogether pour eviter un saut de page entre
+                    # le titre et le chart.
+                    if story and isinstance(story[-1], Paragraph):
+                        prev = story.pop()
+                        block.append(prev)
+
+                    block.append(Spacer(1, 6))
+                    block.append(img)
+
                     if alt_text:
                         cap_style = ParagraphStyle(
                             "MSDocCaption", parent=base["BodyText"],
                             fontSize=9, leading=12, textColor=TEXT_MUTED,
                             alignment=1, spaceBefore=4, spaceAfter=8,
                         )
-                        story.append(Paragraph(f"<i>{alt_text}</i>", cap_style))
+                        block.append(Paragraph(f"<i>{alt_text}</i>", cap_style))
                     else:
-                        story.append(Spacer(1, 8))
+                        block.append(Spacer(1, 8))
+
+                    story.append(KeepTogether(block))
                 except Exception as e:
                     log.warning(f"[PDF] image render failed: {e}")
             i += 1
