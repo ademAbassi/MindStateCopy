@@ -87,6 +87,27 @@ def _markdown_to_docx(title: str, content: str, filepath: str):
             i += 1
             continue
 
+        # Fenced code block — consume jusqu'à la fermeture
+        if stripped.startswith("```"):
+            i += 1
+            code_lines = []
+            while i < len(lines) and not lines[i].lstrip().startswith("```"):
+                code_lines.append(lines[i])
+                i += 1
+            i += 1  # skip closing fence (ou EOF)
+            for cl in code_lines:
+                p = doc.add_paragraph()
+                run = p.add_run(cl if cl else " ")
+                run.font.name = "Consolas"
+                run.font.size = Pt(9)
+            continue
+
+        # Horizontal rule (---, ***, ___)
+        if re.fullmatch(r"[-*_]{3,}", stripped):
+            doc.add_paragraph("─" * 50)
+            i += 1
+            continue
+
         # Headings
         if stripped.startswith("#### "):
             doc.add_heading(stripped[5:], level=4)
@@ -287,6 +308,12 @@ def _markdown_to_pdf(title: str, content: str, filepath: str):
         "MSDocTableCell", parent=base["BodyText"],
         fontSize=9.5, leading=13, textColor=TEXT_DARK,
     )
+    doc_code = ParagraphStyle(
+        "MSDocCode", parent=base["BodyText"],
+        fontName="Courier", fontSize=9, leading=12,
+        textColor=TEXT_DARK, leftIndent=8, rightIndent=8,
+        spaceBefore=2, spaceAfter=2,
+    )
 
     story = []
 
@@ -342,8 +369,54 @@ def _markdown_to_pdf(title: str, content: str, filepath: str):
             i += 1
             continue
 
+        # Fenced code block (```lang ... ```) — consume jusqu'à la fermeture
+        if stripped.startswith("```"):
+            i += 1
+            code_lines = []
+            while i < len(lines) and not lines[i].lstrip().startswith("```"):
+                code_lines.append(lines[i])
+                i += 1
+            i += 1  # skip closing fence (ou EOF)
+            if code_lines:
+                from xml.sax.saxutils import escape as _xml_escape
+                code_html = "<br/>".join(
+                    _xml_escape(ln).replace(" ", "&nbsp;") for ln in code_lines
+                )
+                code_table = Table(
+                    [[Paragraph(code_html, doc_code)]],
+                    colWidths=[A4[0] - 4 * cm],
+                )
+                code_table.setStyle(TableStyle([
+                    ("BACKGROUND", (0, 0), (-1, -1), BG_SUBTLE),
+                    ("BOX", (0, 0), (-1, -1), 0.3, BORDER_LIGHT),
+                    ("LEFTPADDING", (0, 0), (-1, -1), 10),
+                    ("RIGHTPADDING", (0, 0), (-1, -1), 10),
+                    ("TOPPADDING", (0, 0), (-1, -1), 8),
+                    ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
+                ]))
+                story.append(Spacer(1, 4))
+                story.append(code_table)
+                story.append(Spacer(1, 6))
+            continue
+
+        # Horizontal rule (---, ***, ___) → hairline gris
+        if re.fullmatch(r"[-*_]{3,}", stripped):
+            story.append(Spacer(1, 4))
+            story.append(HRFlowable(
+                width="100%", thickness=0.4, color=BORDER_LIGHT,
+                spaceBefore=0, spaceAfter=4,
+            ))
+            i += 1
+            continue
+
         # Markdown bold/italic → ReportLab inline tags (pour body / bullets / cellules)
         text = stripped
+        # Inline `code` → <font face="Courier">…</font> (avant bold/italic)
+        text = re.sub(
+            r"`([^`]+)`",
+            lambda m: f'<font face="Courier" size="9">{m.group(1)}</font>',
+            text,
+        )
         text = re.sub(r"\*\*(.*?)\*\*", r"<b>\1</b>", text)
         text = re.sub(r"\*(.*?)\*", r"<i>\1</i>", text)
 
