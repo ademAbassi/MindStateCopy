@@ -10,11 +10,15 @@ from docx import Document
 import pandas as pd
 
 try:
-    from mistralai import Mistral  # type: ignore
+    from mistralai import Mistral  # type: ignore  # v1 + v2 keep this path
     _MISTRAL_AVAILABLE = True
 except ImportError:
-    Mistral = None  # type: ignore
-    _MISTRAL_AVAILABLE = False
+    try:
+        from mistralai.client import Mistral  # type: ignore  # fallback for some v2 layouts
+        _MISTRAL_AVAILABLE = True
+    except ImportError:
+        Mistral = None  # type: ignore
+        _MISTRAL_AVAILABLE = False
 
 
 load_dotenv()
