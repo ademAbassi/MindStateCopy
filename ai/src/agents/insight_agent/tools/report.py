@@ -212,8 +212,12 @@ def generate_full_report(user_query: str) -> str:
     chart_files = ChartGenerator.generate_all_charts(extracted)
 
     # 7. FORMAT HTML
-    content_html = HTMLFormatter.format_to_html(analysis_text, chart_files)
+    valid_source_ids = {s["id"] for s in final_sources}
+    content_html, section_anchors = HTMLFormatter.format_to_html(
+        analysis_text, chart_files, valid_source_ids=valid_source_ids,
+    )
     metrics_html = HTMLFormatter.generate_metrics_html(extracted)
+    toc_html = HTMLFormatter.generate_toc_html(section_anchors)
     sources_html = HTMLFormatter.generate_sources_html(final_sources)
 
     # 8. LOAD TEMPLATE AND BUILD REPORT
@@ -229,13 +233,20 @@ def generate_full_report(user_query: str) -> str:
             with open(logo_path, "rb") as img_file:
                 logo_base64 = base64.b64encode(img_file.read()).decode('utf-8')
 
-        # Prepare download URL
-        download_url = f"./generated_report.pdf?conversation_id={_CURRENT_CONVERSATION_ID}&download=true"
+        # Prepare signed download URL (the GET endpoint requires a valid sig).
+        if _CURRENT_CONVERSATION_ID:
+            download_url = sign_url(
+                f"{BASE_URL}/ai/insight/generated_report.pdf?download=true",
+                _CURRENT_CONVERSATION_ID,
+            )
+        else:
+            download_url = "#"
 
         final_html = template.replace("{{REPORT_TITLE}}", report_title)\
                              .replace("{{MARKET_NAME}}", market_name)\
                              .replace("{{DATE}}", TODAY)\
                              .replace("{{METRICS_HTML}}", metrics_html)\
+                             .replace("{{TOC_HTML}}", toc_html)\
                              .replace("{{CHARTS_HTML}}", "")\
                              .replace("{{CONTENT_HTML}}", content_html)\
                              .replace("{{SOURCES_HTML}}", sources_html)\
@@ -249,16 +260,11 @@ def generate_full_report(user_query: str) -> str:
         if _CURRENT_CONVERSATION_ID:
             report_url = sign_url(
                 f"{BASE_URL}/ai/insight/generated_report.pdf",
-                _CURRENT_CONVERSATION_ID
+                _CURRENT_CONVERSATION_ID,
             )
-
-            # Open report in browser
-            try:
-                webbrowser.open(report_url)
-            except Exception as e:
-                log.warning(f"[REPORT_TOOL] Error opening browser: {e}")
         else:
             log.warning("[REPORT_TOOL] No conversation_id available, report URL may not work")
+            report_url = "#"
 
         log.info(f"[REPORT_TOOL] Report generated successfully: {report_title}")
         return f"✅ **The report is ready and has been loaded.** (Title: {report_title})\n\n[Open Report]({report_url})"

@@ -9,6 +9,37 @@ from io import BytesIO
 from typing import List, Dict, Tuple, Optional
 
 from ai.src.agents.insight_agent.utils.logger import log
+from ai.src.agents.insight_agent.services.html_formatter import fmt_money
+
+
+# Brand palette
+ACCENT = '#7c3aed'      # Violet
+ACCENT_DEEP = '#5b21b6'
+INK = '#0d0122'
+NEUTRAL = '#cbd5e1'
+
+# Default matplotlib styling for all charts
+plt.rcParams.update({
+    'font.family': 'DejaVu Sans',
+    'axes.edgecolor': '#ece9f4',
+    'axes.labelcolor': '#3a364a',
+    'axes.titlecolor': INK,
+    'axes.titlesize': 12,
+    'axes.titleweight': 'bold',
+    'axes.labelsize': 10,
+    'xtick.color': '#6b6480',
+    'ytick.color': '#6b6480',
+    'xtick.labelsize': 9,
+    'ytick.labelsize': 9,
+    'axes.spines.top': False,
+    'axes.spines.right': False,
+    'figure.facecolor': 'white',
+    'axes.facecolor': 'white',
+})
+
+
+def _fmt_pct(v: float) -> str:
+    return f"{v:.1f}%"
 
 
 class ChartGenerator:
@@ -39,7 +70,7 @@ class ChartGenerator:
         try:
             plt.figure(figsize=(8, 4))
             df = pd.DataFrame(funding_data).sort_values("funding", ascending=True)
-            plt.barh(df['name'], df['funding'], color='#6366f1') # Indigo
+            plt.barh(df['name'], df['funding'], color=ACCENT) # Indigo
             plt.title('Venture Capital & Funding Audit')
             plt.xlabel('Funding (M USD)')
             plt.tight_layout()
@@ -63,30 +94,37 @@ class ChartGenerator:
     def generate_revenue_chart(cls, companies: List[Dict]) -> Optional[Tuple[str, str, str]]:
         """Generate revenue comparison chart."""
         revenue_data = [
-            {"name": c["name"], "revenue": c.get("revenue_usd", 0) / 1e6}
+            {"name": c["name"], "revenue_usd": c["revenue_usd"]}
             for c in companies if c.get("revenue_usd")
         ]
-        
         if len(revenue_data) < 1:
             return None
 
         try:
-            plt.figure(figsize=(8, 4))
-            df = pd.DataFrame(revenue_data).sort_values("revenue", ascending=True)
-            plt.barh(df['name'], df['revenue'], color='#4338ca') # Indigo-700
+            plt.figure(figsize=(8, max(3, 0.6 * len(revenue_data) + 1.5)))
+            df = pd.DataFrame(revenue_data).sort_values("revenue_usd", ascending=True)
+            plt.barh(df['name'], df['revenue_usd'], color=ACCENT)
             plt.title('Revenue Performance Benchmarking')
-            plt.xlabel('Revenue (M USD)')
+            plt.xlabel('Revenue (USD)')
+            plt.gca().xaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: fmt_money(v).lstrip('$')))
             plt.tight_layout()
             chart_b64 = cls.fig_to_base64(plt.gcf())
 
-            top_rev = max(revenue_data, key=lambda x: x['revenue'])
-            avg_rev = sum(d['revenue'] for d in revenue_data) / len(revenue_data)
-            insight = (
-                f"<b>Observation:</b> {top_rev['name']} reports the highest revenue at ${top_rev['revenue']:.1f}M, "
-                f"surpassing the group average of ${avg_rev:.1f}M.<br>"
-                f"<b>Interpretation:</b> The revenue gap indicates superior commercialization and market adoption relative to peers.<br>"
-                f"<b>Conclusion:</b> {top_rev['name']} has successfully transitioned from development to monetization excellence."
-            )
+            top_rev = max(revenue_data, key=lambda x: x['revenue_usd'])
+            if len(revenue_data) >= 2:
+                avg_rev = sum(d['revenue_usd'] for d in revenue_data) / len(revenue_data)
+                insight = (
+                    f"<b>Observation:</b> {top_rev['name']} leads with {fmt_money(top_rev['revenue_usd'])} in revenue, "
+                    f"versus a peer average of {fmt_money(avg_rev)}.<br>"
+                    f"<b>Interpretation:</b> A material revenue gap signals superior commercialization and market adoption.<br>"
+                    f"<b>Conclusion:</b> {top_rev['name']} demonstrates monetization maturity that competitors will need scale to match."
+                )
+            else:
+                insight = (
+                    f"<b>Observation:</b> Only {top_rev['name']} disclosed revenue data, totaling {fmt_money(top_rev['revenue_usd'])}.<br>"
+                    f"<b>Interpretation:</b> Limited peer disclosure prevents direct benchmarking; results should be read in isolation.<br>"
+                    f"<b>Conclusion:</b> Pull additional comparable filings to contextualize this figure."
+                )
             log.debug("Generated revenue comparison chart")
             return ('Revenue Comparison', chart_b64, insight)
         except Exception as e:
@@ -100,27 +138,62 @@ class ChartGenerator:
             {"name": c["name"], "share": c.get("market_share_percent", 0)}
             for c in companies if c.get("market_share_percent")
         ]
-        
         if len(share_data) < 1:
             return None
 
         try:
-            plt.figure(figsize=(7, 7))
-            df = pd.DataFrame(share_data)
-            plt.pie(df['share'], labels=df['name'], autopct='%1.1f%%', startangle=90, colors=['#6366f1', '#4f46e5', '#4338ca', '#3730a3', '#312e81'])
-            plt.title('Market Share Acquisition Distribution')
+            # Add a "Rest of market" slice when total < 100% to avoid the
+            # misleading "this single player owns 100% of the pie" rendering.
+            total = sum(d['share'] for d in share_data)
+            plot_data = list(share_data)
+            if total < 99.5:
+                plot_data.append({"name": "Rest of market", "share": max(0.0, 100.0 - total)})
+
+            palette = [ACCENT, ACCENT_DEEP, '#a78bfa', '#c4b5fd', '#ddd6fe', NEUTRAL]
+            colors = [palette[i % len(palette)] for i in range(len(plot_data))]
+            # Force the residual slice to neutral grey
+            if total < 99.5:
+                colors[-1] = NEUTRAL
+
+            plt.figure(figsize=(7, 5))
+            plt.pie(
+                [d['share'] for d in plot_data],
+                labels=[d['name'] for d in plot_data],
+                autopct='%1.1f%%',
+                startangle=90,
+                colors=colors,
+                wedgeprops={'linewidth': 2, 'edgecolor': 'white'},
+            )
+            plt.title('Market Share Distribution')
             plt.axis('equal')
             plt.tight_layout()
             chart_b64 = cls.fig_to_base64(plt.gcf())
 
-            top_share = max(share_data, key=lambda x: x['share'])
-            top_3_share = sum(sorted([d['share'] for d in share_data], reverse=True)[:3])
-            insight = (
-                f"<b>Observation:</b> {top_share['name']} holds the dominant share at {top_share['share']}%. "
-                f"The top 3 players combined control {top_3_share}% of the market.<br>"
-                f"<b>Interpretation:</b> The market is highly consolidated, with clear leaders dictating standards and pricing.<br>"
-                f"<b>Conclusion:</b> New entrants must target niche segments or disrupt via innovation to gain ground."
-            )
+            top = max(share_data, key=lambda x: x['share'])
+            ranked = sorted([d['share'] for d in share_data], reverse=True)
+            n = len(share_data)
+
+            if n >= 3:
+                top_n = sum(ranked[:3])
+                insight = (
+                    f"<b>Observation:</b> {top['name']} leads with {_fmt_pct(top['share'])} of the market. "
+                    f"The top 3 players control {_fmt_pct(top_n)} combined.<br>"
+                    f"<b>Interpretation:</b> Concentration of this magnitude points to an oligopolistic structure where leaders set pricing and standards.<br>"
+                    f"<b>Conclusion:</b> Challengers will need niche specialization or technical moats to gain share."
+                )
+            elif n == 2:
+                insight = (
+                    f"<b>Observation:</b> {top['name']} holds {_fmt_pct(top['share'])} of the disclosed market share, "
+                    f"with the remaining peer at {_fmt_pct(ranked[1])}.<br>"
+                    f"<b>Interpretation:</b> The disclosed players together cover {_fmt_pct(sum(ranked))}; the rest of the market is fragmented or undisclosed.<br>"
+                    f"<b>Conclusion:</b> The competitive gap between the two named players defines the strategic tension to watch."
+                )
+            else:
+                insight = (
+                    f"<b>Observation:</b> Only {top['name']} reports a market-share figure, at {_fmt_pct(top['share'])}.<br>"
+                    f"<b>Interpretation:</b> Without comparable peer figures, this number sizes one player against the total market — not against rivals.<br>"
+                    f"<b>Conclusion:</b> Treat as an anchor point and seek additional disclosures before drawing concentration conclusions."
+                )
             log.debug("Generated market share chart")
             return ('Market Share', chart_b64, insight)
         except Exception as e:
@@ -140,22 +213,24 @@ class ChartGenerator:
             ]
             plt.figure(figsize=(8, 4))
             df = pd.DataFrame(timeline_data)
-            plt.plot(df['year'], df['value'], marker='o', linestyle='-')
+            plt.plot(df['year'], df['value'], marker='o', linestyle='-', color=ACCENT, linewidth=2.5, markersize=7)
+            plt.fill_between(df['year'], df['value'], alpha=0.08, color=ACCENT)
             plt.title('Market Evolution Over Time')
-            plt.ylabel('Market Size')
-            plt.grid(True)
+            plt.ylabel('Market Size (USD)')
+            plt.gca().yaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: fmt_money(v).lstrip('$')))
+            plt.grid(True, linestyle=':', alpha=0.4)
             plt.tight_layout()
             chart_b64 = cls.fig_to_base64(plt.gcf())
 
             start_val = timeline_data[0]['value']
             end_val = timeline_data[-1]['value']
             growth = ((end_val - start_val) / start_val) * 100 if start_val else 0
-            trend = "growth" if end_val > start_val else "decline"
+            trend = "expansion" if end_val > start_val else "contraction"
             insight = (
-                f"<b>Observation:</b> The market evolved from {start_val} in {timeline_data[0]['year']} "
-                f"to {end_val} in {timeline_data[-1]['year']}, a change of {growth:.1f}%.<br>"
-                f"<b>Interpretation:</b> This steady {trend} trajectory reflects increasing adoption and expanding use cases.<br>"
-                f"<b>Conclusion:</b> Stakeholders should plan for continued expansion and resource allocation to capture this growth."
+                f"<b>Observation:</b> The market moved from {fmt_money(start_val)} in {timeline_data[0]['year']} "
+                f"to {fmt_money(end_val)} in {timeline_data[-1]['year']} — a {growth:+.1f}% change.<br>"
+                f"<b>Interpretation:</b> This {trend} trajectory reflects shifting adoption rates and category maturity.<br>"
+                f"<b>Conclusion:</b> Plan capacity and capital allocation against this trend line, not against a single point estimate."
             )
             log.debug("Generated timeline chart")
             return ('Market Evolution', chart_b64, insight)
@@ -176,7 +251,7 @@ class ChartGenerator:
             ]
             plt.figure(figsize=(8, 4))
             df = pd.DataFrame(regional_data).sort_values("size", ascending=True)
-            plt.barh(df['region'], df['size'], color='#1e293b') # Dark Slate
+            plt.barh(df['region'], df['size'], color=ACCENT_DEEP) # Dark Slate
             plt.title('Regional Market Capitalization Breakdown')
             plt.xlabel('Market Size (M USD)')
             plt.tight_layout()
@@ -208,7 +283,7 @@ class ChartGenerator:
         try:
             plt.figure(figsize=(8, 4))
             df = pd.DataFrame(valuation_data)
-            plt.barh(df['name'], df['valuation'], color='#6366f1') # Indigo
+            plt.barh(df['name'], df['valuation'], color=ACCENT) # Indigo
             plt.title('Market Valuation Analysis')
             plt.xlabel('Valuation (B USD)')
             plt.tight_layout()
@@ -245,7 +320,7 @@ class ChartGenerator:
         try:
             plt.figure(figsize=(8, 4))
             df = pd.DataFrame(efficiency_data).sort_values("efficiency", ascending=True)
-            plt.barh(df['name'], df['efficiency'], color='#3730a3') # Indigo-800
+            plt.barh(df['name'], df['efficiency'], color=ACCENT_DEEP) # Indigo-800
             plt.title('Capital Efficiency Audit (Valuation / Total Funding)')
             plt.xlabel('Multiple (x)')
             plt.tight_layout()
@@ -281,7 +356,7 @@ class ChartGenerator:
         try:
             plt.figure(figsize=(8, 4))
             df = pd.DataFrame(prod_data).sort_values("productivity", ascending=True)
-            plt.barh(df['name'], df['productivity'], color='#1e293b') # Slate-800
+            plt.barh(df['name'], df['productivity'], color=ACCENT_DEEP) # Slate-800
             plt.title('Organization Productivity Audit (Revenue per Employee)')
             plt.xlabel('Revenue per Employee (K USD)')
             plt.tight_layout()
@@ -300,29 +375,43 @@ class ChartGenerator:
 
     @classmethod
     def generate_market_concentration_chart(cls, companies: List[Dict]) -> Optional[Tuple[str, str, str]]:
-        """Generate market concentration analysis (Top 3 vs Rest)."""
+        """Generate market concentration analysis. Requires >=3 disclosed players."""
         share_data = [c.get("market_share_percent", 0) for c in companies if c.get("market_share_percent")]
-        if not share_data:
+        if len(share_data) < 3:
+            # Concentration analysis is meaningless with fewer than 3 players;
+            # don't render it rather than emit a misleading "top 3 = X%" chart.
             return None
-        
+
         share_data.sort(reverse=True)
         top_3 = sum(share_data[:3])
-        rest = max(0, 100 - top_3)
-        
+        rest = max(0.0, 100.0 - top_3)
+
         try:
             plt.figure(figsize=(6, 4))
-            data = [top_3, rest]
-            labels = ['Top 3 Leaders', 'Fragmented Tail']
-            plt.pie(data, labels=labels, autopct='%1.1f%%', startangle=140, colors=['#4f46e5', '#94a3b8'])
-            plt.title('Industry Concentration (HHI Logic)')
+            plt.pie(
+                [top_3, rest],
+                labels=['Top 3 Leaders', 'Rest of market'],
+                autopct='%1.1f%%',
+                startangle=140,
+                colors=[ACCENT, NEUTRAL],
+                wedgeprops={'linewidth': 2, 'edgecolor': 'white'},
+            )
+            plt.title('Industry Concentration')
             plt.axis('equal')
             plt.tight_layout()
             chart_b64 = cls.fig_to_base64(plt.gcf())
 
+            if top_3 >= 60:
+                interp = "Concentration above 60% signals an oligopolistic structure with elevated entry barriers."
+            elif top_3 >= 30:
+                interp = "Moderate concentration: leaders are visible but the long tail still drives material share."
+            else:
+                interp = "Low concentration: a fragmented market where share gains can come from many directions."
+
             insight = (
-                f"<b>Observation:</b> The top 3 players control {top_3:.1f}% of the identified market share.<br>"
-                f"<b>Interpretation:</b> A high concentration (over 60%) suggests an oligopoly where entry barriers are high.<br>"
-                f"<b>Conclusion:</b> New entrants must focus on niche disruption or significant technical moats to challenge the 'Concentration Nucleus'."
+                f"<b>Observation:</b> The top 3 disclosed players represent {_fmt_pct(top_3)} of the identified market.<br>"
+                f"<b>Interpretation:</b> {interp}<br>"
+                f"<b>Conclusion:</b> Entry strategy should map to this structure — niche disruption for concentrated markets, scale plays for fragmented ones."
             )
             return ('Market Concentration Analysis', chart_b64, insight)
         except Exception as e:
@@ -400,7 +489,7 @@ class ChartGenerator:
         try:
             plt.figure(figsize=(8, 4))
             df = pd.DataFrame(multi_data).sort_values("multiple", ascending=True)
-            plt.barh(df['name'], df['multiple'], color='#4f46e5') # Deep Indigo
+            plt.barh(df['name'], df['multiple'], color=ACCENT) # Deep Indigo
             plt.title('Revenue Multiple Benchmarking (Valuation/Revenue)')
             plt.xlabel('Multiple (x)')
             plt.tight_layout()
@@ -431,7 +520,7 @@ class ChartGenerator:
         try:
             plt.figure(figsize=(8, 4))
             df = pd.DataFrame(growth_data).sort_values("growth", ascending=True)
-            plt.barh(df['name'], df['growth'], color='#0f172a') # Slate
+            plt.barh(df['name'], df['growth'], color=ACCENT)
             plt.title('Annual Growth Rate Benchmarking')
             plt.xlabel('Growth Rate (%)')
             plt.tight_layout()
