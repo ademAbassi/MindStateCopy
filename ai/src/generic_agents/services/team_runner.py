@@ -129,11 +129,23 @@ def _build_member_context(
     member_index: dict[int, AgentTeamMember],
     agent_index: dict[int, Agent],
     fallback_all_previous: bool,
+    history: Optional[list[BaseMessage]] = None,
 ) -> list[BaseMessage]:
-    """Build [SystemMessage(s), HumanMessage] for one member's invocation."""
+    """
+    Build the message list passed to one member's astream_events call.
+
+    Order:
+      1. conversation history (so the agent has multi-turn context — without
+         this, a follow-up like "pdf" looks like a brand-new orphan request)
+      2. [SystemMessage] upstream agent outputs from this turn
+      3. [SystemMessage] this member's role hint (if set)
+      4. [HumanMessage] the current user turn
+    """
     ctx: list[BaseMessage] = []
 
-    # Upstream context — outputs of connected members or, if no edges, all prior outputs.
+    if history:
+        ctx.extend(history)
+
     upstream_ids = list(upstream_ids)
     if not upstream_ids and fallback_all_previous:
         upstream_ids = [
@@ -157,7 +169,6 @@ def _build_member_context(
         if len(blocks) > 1:
             ctx.append(SystemMessage(content="\n".join(blocks)))
 
-    # The agent's own role hint, when set.
     if member.role:
         ctx.append(SystemMessage(
             content=f"Your role in this team: {member.role.strip()}"
@@ -236,6 +247,7 @@ async def run_team(
     model: str,
     db: Session,
     sender_info: Optional[dict] = None,
+    history: Optional[list[BaseMessage]] = None,
 ) -> AsyncIterator[str]:
     """
     Async generator that orchestrates a team run and yields NDJSON lines.
@@ -355,6 +367,7 @@ async def run_team(
                     member_index=member_index,
                     agent_index=agent_index,
                     fallback_all_previous=not has_any_edges,
+                    history=history,
                 )
 
                 yield _emit({
@@ -531,6 +544,11 @@ async def stream_team_chat(
     orchestrator to spin up.
     """
     chat_history = get_chat_history(conversation_id)
+    # Snapshot prior turns BEFORE persisting the new user message, so the
+    # team sees the conversation context without doubling the current input.
+    # Without this each agent saw a single orphan HumanMessage and follow-ups
+    # like "pdf" lost their reference to the previous answer.
+    prior_history: list[BaseMessage] = list(chat_history.messages)
     chat_history.add_user_message(user_message)
 
     yield _emit({"type": "team_chat_start", "team_id": team_id})
@@ -545,6 +563,7 @@ async def stream_team_chat(
             model=model,
             db=db,
             sender_info=sender_info,
+            history=prior_history,
         ):
             if isinstance(line, str) and line.startswith("__FINAL__:"):
                 try:
