@@ -14,10 +14,28 @@ from ...services.conversation_service import (create_conversation, get_conversat
 from ...utils.logger import log
 
 import ai.src.agents.insight_agent.tools.report as report_mod
+import ai.src.agents.insight_agent.tools.swot as swot_mod
+import ai.src.agents.insight_agent.tools.charts as charts_mod
 from ai.src.data.db import get_db
 
 
 router = APIRouter(prefix="/insight", tags=["Insight Agent"])
+
+
+def _refresh_base_url(http_request: Request) -> None:
+    """Push the public-facing scheme+host into every tool that builds URLs.
+
+    Each tool reads BASE_URL from os.getenv once at import time; behind a
+    reverse proxy (Caddy in prod) the only authoritative origin is what the
+    client used to reach us, which we read from the incoming request after
+    uvicorn applied --proxy-headers. We sync all three tool modules here so
+    their generated signed URLs match the public host instead of leaking
+    localhost:8000 or a stale .env value.
+    """
+    public = f"{http_request.url.scheme}://{http_request.url.netloc}"
+    report_mod.BASE_URL = public
+    swot_mod.BASE_URL = public
+    charts_mod.BASE_URL = public
 
 
 @router.post("/v2/chat", response_model=ChatResponse)
@@ -28,9 +46,8 @@ async def start_chat(
 ):
     """Start a new conversation with persistent storage"""
     log.info(f"[INSIGHT_V2] Starting new chat - user_id: {request.user_id}, streaming: {request.streaming}")
-    
-    # Update base URL for report generation
-    report_mod.BASE_URL = f"{http_request.url.scheme}://{http_request.url.netloc}"
+
+    _refresh_base_url(http_request)
     
     # Create conversation in database
     conversation = create_conversation(user_id=request.user_id, title=request.question, db=db)
@@ -59,9 +76,8 @@ async def continue_chat(
 ):
     """Continue an existing conversation"""
     log.info(f"[INSIGHT_V2] Continuing chat - id: {conversation_id}, streaming: {request.streaming}")
-    
-    # Update base URL
-    report_mod.BASE_URL = f"{http_request.url.scheme}://{http_request.url.netloc}"
+
+    _refresh_base_url(http_request)
     
     # Verify ownership
     get_conversation(conversation_id, request.user_id, db)
