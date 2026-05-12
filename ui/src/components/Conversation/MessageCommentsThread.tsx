@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { MessageSquare, Trash2, X } from "lucide-react";
 import {
     createMessageComment,
@@ -15,6 +15,10 @@ interface MessageCommentsThreadProps {
     currentUserName: string | null;
     readOnly?: boolean;
     onChange: () => void;
+    /** Increments when an external trigger (e.g. action-row button) wants to open the composer */
+    openSignal?: number;
+    /** Hide the built-in "Commenter / Ajouter" inline trigger (use external trigger instead) */
+    hideInlineTrigger?: boolean;
 }
 
 const MessageCommentsThread: React.FC<MessageCommentsThreadProps> = ({
@@ -25,11 +29,25 @@ const MessageCommentsThread: React.FC<MessageCommentsThreadProps> = ({
     currentUserName,
     readOnly,
     onChange,
+    openSignal = 0,
+    hideInlineTrigger = false,
 }) => {
     const [expanded, setExpanded] = useState(false);
     const [composer, setComposer] = useState(false);
     const [draft, setDraft] = useState("");
     const [submitting, setSubmitting] = useState(false);
+
+    // External trigger: when openSignal increases, open the composer
+    const lastOpenSignalRef = useRef(0);
+    useEffect(() => {
+        if (openSignal > lastOpenSignalRef.current) {
+            lastOpenSignalRef.current = openSignal;
+            if (!readOnly && conversationId) {
+                setComposer(true);
+                setExpanded(true);
+            }
+        }
+    }, [openSignal, readOnly, conversationId]);
 
     const ownThreadComments = comments.filter((c) => c.message_index === messageIndex);
     const count = ownThreadComments.length;
@@ -67,6 +85,8 @@ const MessageCommentsThread: React.FC<MessageCommentsThreadProps> = ({
     };
 
     if (count === 0 && (readOnly || !conversationId)) return null;
+    // When using an external trigger and there's no thread yet and composer not open, render nothing.
+    if (hideInlineTrigger && count === 0 && !composer) return null;
 
     return (
         <div className="msg-comments">
@@ -81,7 +101,7 @@ const MessageCommentsThread: React.FC<MessageCommentsThreadProps> = ({
                         <span>{count} commentaire{count > 1 ? "s" : ""}</span>
                     </button>
                 )}
-                {!readOnly && conversationId && !composer && (
+                {!readOnly && conversationId && !composer && !hideInlineTrigger && (
                     <button
                         type="button"
                         className="msg-comments-add"

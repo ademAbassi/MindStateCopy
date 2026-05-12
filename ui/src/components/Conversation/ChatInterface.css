@@ -5054,3 +5054,27 @@ html[data-design-mode="legacy"][data-theme="dark"] .microphone-btn-new:hover {
     from { opacity: 0; }
     to   { opacity: 1; }
 }
+
+/* === Comment button (inline with assistant actions) =============== */
+.assistant-action-btn { position: relative; }
+
+.assistant-action-btn.has-comments {
+    color: var(--brand-primary, #C43A92);
+}
+
+.assistant-action-badge {
+    position: absolute;
+    top: -2px;
+    right: -2px;
+    min-width: 14px;
+    height: 14px;
+    padding: 0 3px;
+    border-radius: 7px;
+    background: var(--brand-primary, #C43A92);
+    color: #fff;
+    font-size: 9px;
+    font-weight: 600;
+    line-height: 14px;
+    text-align: center;
+    pointer-events: none;
+}

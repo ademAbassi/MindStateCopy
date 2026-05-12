@@ -38,7 +38,7 @@ import { apiClient } from "../../api/client/apiClient";
 import { useKeycloakUser } from "../../auth/KeycloakProvider";
 import { useBranding } from "../../contexts/BrandingContext";
 import { usePlatformAccess } from "../../contexts/PlatformAccessContext";
-import { Zap, ChevronDown, Loader2, Check, Search, Code, X, Eye, Download, ThumbsUp, ThumbsDown, Copy, RotateCcw, Clock3 } from "lucide-react";
+import { Zap, ChevronDown, Loader2, Check, Search, Code, X, Eye, Download, ThumbsUp, ThumbsDown, Copy, RotateCcw, Clock3, MessageSquare } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import html2pdf from "html2pdf.js";
@@ -980,6 +980,8 @@ interface AssistantResponseActionsProps {
     onFeedback: (feedback: "like" | "dislike") => void;
     onCopy: () => void;
     onRegenerate: () => void;
+    onComment?: () => void;
+    commentCount?: number;
 }
 
 const AssistantResponseActions: React.FC<AssistantResponseActionsProps> = ({
@@ -987,6 +989,8 @@ const AssistantResponseActions: React.FC<AssistantResponseActionsProps> = ({
     onFeedback,
     onCopy,
     onRegenerate,
+    onComment,
+    commentCount = 0,
 }) => {
     const metrics = message.metrics;
     const hasMetrics = Boolean(metrics);
@@ -1021,6 +1025,18 @@ const AssistantResponseActions: React.FC<AssistantResponseActionsProps> = ({
             >
                 <Copy size={17} />
             </button>
+            {onComment && (
+                <button
+                    type="button"
+                    className={`assistant-action-btn ${commentCount > 0 ? "has-comments" : ""}`}
+                    onClick={onComment}
+                    title={commentCount > 0 ? `${commentCount} commentaire${commentCount > 1 ? "s" : ""}` : "Commenter cette réponse"}
+                    aria-label="Commenter cette réponse"
+                >
+                    <MessageSquare size={17} />
+                    {commentCount > 0 && <span className="assistant-action-badge">{commentCount}</span>}
+                </button>
+            )}
             <button
                 type="button"
                 className="assistant-action-btn"
@@ -2947,6 +2963,11 @@ export default function ChatInterface({
 
     // === Message comments (collaborative review) ===
     const [messageComments, setMessageComments] = useState<MessageCommentRow[]>([]);
+    // External trigger to open the comments composer for a given message index
+    const [commentOpenTrigger, setCommentOpenTrigger] = useState<{ idx: number; n: number } | null>(null);
+    const triggerCommentForIdx = useCallback((idx: number) => {
+        setCommentOpenTrigger(prev => ({ idx, n: (prev?.idx === idx ? prev.n : 0) + 1 }));
+    }, []);
     const refreshComments = useCallback(async () => {
         if (!activeConversationId || !userId) {
             setMessageComments([]);
@@ -6055,6 +6076,10 @@ export default function ChatInterface({
                                                         onFeedback={(feedback) => handleAssistantFeedback(idx, feedback)}
                                                         onCopy={() => handleCopyAssistantResponse(msg.text)}
                                                         onRegenerate={() => handleRegenerateAssistantResponse(idx)}
+                                                        onComment={activeConversationId && userId && !isReadOnly
+                                                            ? () => triggerCommentForIdx(idx)
+                                                            : undefined}
+                                                        commentCount={messageComments.filter(c => c.message_index === idx).length}
                                                     />
                                                 )}
                                                 {activeConversationId && userId && (
@@ -6066,6 +6091,8 @@ export default function ChatInterface({
                                                         currentUserName={[userProfile.firstName, userProfile.lastName].filter(Boolean).join(' ') || null}
                                                         readOnly={isReadOnly}
                                                         onChange={refreshComments}
+                                                        openSignal={commentOpenTrigger?.idx === idx ? commentOpenTrigger.n : 0}
+                                                        hideInlineTrigger={msg.from === "assistant"}
                                                     />
                                                 )}
                                             </div>
