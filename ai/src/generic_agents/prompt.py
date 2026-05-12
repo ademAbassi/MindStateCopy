@@ -519,6 +519,10 @@ Your goal is to be maximally helpful, accurate, and concise. Respect the user's 
             "   - 'docx' for editable Word documents\n"
             "   - 'pdf' for finalized PDF documents\n"
             "5. After the tool returns, display the download link to the user.\n\n"
+            "**Charts / graphs in documents:**\n"
+            "- If the document needs a chart (price evolution, comparison bars, pie chart, etc.), call the `generate_chart` tool FIRST, once per chart.\n"
+            "- The tool returns a URL. Drop it in the markdown `content` as `![Title](URL)` exactly where the chart should appear.\n"
+            "- NEVER paste JSON chart specs in the document content — that will render as raw code, not as an image. Always go through `generate_chart`.\n\n"
             "**IMPORTANT:** If the user writes in French, write the document content in French. Match the user's language.\n"
         )
 
