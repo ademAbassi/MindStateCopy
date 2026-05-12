@@ -90,4 +90,4 @@ CMD google-chrome-stable \
       --disable-dev-shm-usage \
       --remote-debugging-address=0.0.0.0 \
       --remote-debugging-port=9222 \
-    & uvicorn ai.src.main:app --host 0.0.0.0 --port 8000
+    & uvicorn ai.src.main:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips="*"
