@@ -321,7 +321,7 @@ def _markdown_to_pdf(title: str, content: str, filepath: str):
     logo_path = Path(__file__).resolve().parent.parent / "templates" / "logo_mindstate.png"
     if logo_path.exists():
         try:
-            img = Image(str(logo_path), width=24 * mm, height=9 * mm)
+            img = Image(str(logo_path), width=12 * mm, height=12 * mm, kind="proportional")
             img.hAlign = "LEFT"
             story.append(img)
             story.append(Spacer(1, 4))
