@@ -90,7 +90,29 @@
     animation: team-run-finish 600ms ease-out;
 }
 .team-run-node-error { border-color: #dc2626; background: #fef2f2; }
-.team-run-node-final { background: #faf5ff; }
+
+/* ── Rank-based visual differentiation ──────────────────────────────── */
+.team-run-rank-entry {
+    background: linear-gradient(180deg, #eff6ff 0%, #ffffff 70%);
+    border-left: 3px solid #3b82f6;
+}
+.team-run-rank-entry .team-run-node-status {
+    background: rgba(59, 130, 246, 0.14);
+    color: #2563eb;
+}
+.team-run-rank-intermediate {
+    background: #ffffff;
+}
+.team-run-rank-final {
+    background: linear-gradient(180deg, #faf5ff 0%, #ffffff 70%);
+    border-left: 3px solid #7c3aed;
+}
+/* Running / success colors override the rank borders so the run state is
+   always the dominant signal. */
+.team-run-node-running.team-run-rank-entry,
+.team-run-node-running.team-run-rank-final { border-left-color: var(--brand-primary, #C43A92); }
+.team-run-node-success.team-run-rank-entry,
+.team-run-node-success.team-run-rank-final { border-left-color: #16a34a; }
 
 @keyframes team-run-pulse {
     0%, 100% { box-shadow: 0 0 0 3px rgba(196, 58, 146, 0.18); }

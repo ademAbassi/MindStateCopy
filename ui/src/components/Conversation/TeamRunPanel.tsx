@@ -120,11 +120,14 @@ export function reduceTeamEvent(state: TeamRunState | null, event: TeamEvent): T
     }
 }
 
+type NodeRank = "entry" | "intermediate" | "final";
+
 interface RunNodeData {
     label: string;
     role: string | null;
     status: NodeStatus;
     isFinal: boolean;
+    rank: NodeRank;
     [key: string]: unknown;
 }
 
@@ -138,7 +141,7 @@ const RunNode = memo(({ data }: NodeProps) => {
         ? <AlertCircle size={12} />
         : <Clock size={12} />;
     return (
-        <div className={`team-run-node team-run-node-${d.status} ${d.isFinal ? "team-run-node-final" : ""}`}>
+        <div className={`team-run-node team-run-node-${d.status} team-run-rank-${d.rank} ${d.isFinal ? "team-run-node-final" : ""}`}>
             <Handle type="target" position={Position.Top} isConnectable={false} className="team-run-node-handle" />
             <div className="team-run-node-header">
                 <span className="team-run-node-status">{statusIcon}</span>
@@ -156,16 +159,23 @@ const nodeTypes: NodeTypes = { runNode: RunNode as any };
 /**
  * Layout the team's nodes for the read-only trace panel.
  *
- * The builder's positions are tuned for a fullscreen ReactFlow canvas;
- * reusing them inside the chat results in a sparse, off-center graph.
- * Instead we always re-layout by execution_order — first level on top,
- * last level (containing the final agent) at the bottom — and center
- * members within each level. Pure presentation.
+ * Three layouts depending on shape:
+ *  - **Pipeline** (every level has exactly 1 node and >= 5 levels):
+ *    the builder forces a column of N stacked nodes which looks dead.
+ *    We auto-wrap into a near-square grid (3 cols max) so 6 nodes
+ *    become a tidy 2x3 instead of a long 1x6 column.
+ *  - **Branched** (any level with >1 node): one row per execution_order,
+ *    members centered within their row.
+ *  - **Trivial** (1-2 nodes): single line/row.
+ *
+ * Edges follow the snapshot's real connections — we only move nodes,
+ * not the wiring, so animated edges still target the right members.
  */
 function autoLayout(snapshot: TeamRunNodeSnapshot[]): {
     positions: Map<number, { x: number; y: number }>;
     levelCount: number;
     maxPerLevel: number;
+    isWrappedPipeline: boolean;
 } {
     const positions = new Map<number, { x: number; y: number }>();
     const levels: Record<number, TeamRunNodeSnapshot[]> = {};
@@ -175,12 +185,33 @@ function autoLayout(snapshot: TeamRunNodeSnapshot[]): {
         levels[k].push(n);
     }
     const orders = Object.keys(levels).map(Number).sort((a, b) => a - b);
-    const COL_W = 230;
+    const levelCount = orders.length;
+    const maxPerLevel = orders.reduce((m, o) => Math.max(m, levels[o].length), 0);
+
+    const COL_W = 240;
     const ROW_H = 130;
-    let maxPerLevel = 0;
+
+    const isPurePipeline = maxPerLevel === 1 && levelCount >= 5;
+    if (isPurePipeline) {
+        // Wrap into a near-square grid (max 3 cols).
+        const cols = Math.min(3, Math.ceil(Math.sqrt(levelCount)));
+        const rows = Math.ceil(levelCount / cols);
+        const ordered = orders.map(o => levels[o][0]);
+        ordered.forEach((node, idx) => {
+            const row = Math.floor(idx / cols);
+            const col = idx % cols;
+            // center horizontally per row (last row may be partial)
+            const rowSize = Math.min(cols, ordered.length - row * cols);
+            positions.set(node.member_id, {
+                x: col * COL_W - (rowSize - 1) * (COL_W / 2),
+                y: row * ROW_H,
+            });
+        });
+        return { positions, levelCount: rows, maxPerLevel: cols, isWrappedPipeline: true };
+    }
+
     orders.forEach((order, lvlIdx) => {
         const members = levels[order];
-        maxPerLevel = Math.max(maxPerLevel, members.length);
         members.forEach((m, i) => {
             positions.set(m.member_id, {
                 x: i * COL_W - (members.length - 1) * (COL_W / 2),
@@ -188,7 +219,7 @@ function autoLayout(snapshot: TeamRunNodeSnapshot[]): {
             });
         });
     });
-    return { positions, levelCount: orders.length, maxPerLevel };
+    return { positions, levelCount, maxPerLevel, isWrappedPipeline: false };
 }
 
 interface TeamRunPanelProps {
@@ -201,7 +232,16 @@ const TeamRunPanel: React.FC<TeamRunPanelProps> = ({ run, defaultExpanded = fals
     const [expanded, setExpanded] = useState(defaultExpanded);
     const [traceOpen, setTraceOpen] = useState<number | null>(null);
 
-    const { positions, levelCount, maxPerLevel } = useMemo(() => autoLayout(run.nodes), [run.nodes]);
+    const { positions, levelCount, maxPerLevel, isWrappedPipeline } = useMemo(
+        () => autoLayout(run.nodes),
+        [run.nodes],
+    );
+    // Tag each node by its position in the flow so the visual can
+    // differentiate entry / intermediate / final at a glance.
+    const minOrder = useMemo(
+        () => run.nodes.reduce((m, n) => Math.min(m, n.execution_order ?? 0), Infinity),
+        [run.nodes],
+    );
     // Adapt the graph viewport to the team shape so a 6-agent team
     // doesn't get crammed into the same 220px box as a 2-agent team.
     const graphHeight = Math.min(
@@ -211,6 +251,11 @@ const TeamRunPanel: React.FC<TeamRunPanelProps> = ({ run, defaultExpanded = fals
 
     const flowNodes: Node<RunNodeData>[] = useMemo(() => run.nodes.map(n => {
         const pos = positions.get(n.member_id) || { x: 0, y: 0 };
+        const rank: NodeRank = n.is_final
+            ? "final"
+            : (n.execution_order ?? 0) === minOrder
+                ? "entry"
+                : "intermediate";
         return {
             id: String(n.member_id),
             type: "runNode",
@@ -220,11 +265,12 @@ const TeamRunPanel: React.FC<TeamRunPanelProps> = ({ run, defaultExpanded = fals
                 role: n.role,
                 status: run.nodeStatus[n.member_id] || "pending",
                 isFinal: n.is_final,
+                rank,
             },
             draggable: false,
             selectable: true,
         };
-    }), [run.nodes, run.nodeStatus, positions]);
+    }), [run.nodes, run.nodeStatus, positions, minOrder]);
 
     const flowEdges: Edge[] = useMemo(() => run.edges.map((e, idx) => {
         const key = `${e.from_member_id}->${e.to_member_id}`;
