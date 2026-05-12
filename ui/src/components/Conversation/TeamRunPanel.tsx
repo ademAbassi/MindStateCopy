@@ -193,8 +193,10 @@ function autoLayout(snapshot: TeamRunNodeSnapshot[]): {
 
     const isPurePipeline = maxPerLevel === 1 && levelCount >= 5;
     if (isPurePipeline) {
-        // Wrap into a near-square grid (max 3 cols).
-        const cols = Math.min(3, Math.ceil(Math.sqrt(levelCount)));
+        // Wrap into 2 columns by default (panel is narrower than 3-col grid in
+        // a typical chat bubble; 3-col causes horizontal overflow). Switch to
+        // 3 cols only when there are 9+ nodes, where 2-col grows too tall.
+        const cols = levelCount >= 9 ? 3 : 2;
         const rows = Math.ceil(levelCount / cols);
         const ordered = orders.map(o => levels[o][0]);
         ordered.forEach((node, idx) => {
@@ -379,7 +381,7 @@ const TeamRunPanel: React.FC<TeamRunPanelProps> = ({ run, defaultExpanded = fals
                                 edges={flowEdges}
                                 nodeTypes={nodeTypes}
                                 fitView
-                                fitViewOptions={{ padding: 0.1, minZoom: 0.75, maxZoom: 1.0 }}
+                                fitViewOptions={{ padding: 0.08, minZoom: 0.55, maxZoom: 1.0 }}
                                 nodesDraggable={false}
                                 nodesConnectable={false}
                                 edgesFocusable={false}
