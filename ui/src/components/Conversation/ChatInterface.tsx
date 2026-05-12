@@ -2910,6 +2910,30 @@ export default function ChatInterface({
     const [agentLocked, setAgentLocked] = useState(false);
     const [conversationAgentMap, setConversationAgentMap] = useState<Record<string, string>>({});
     const [conversationTitle, setConversationTitle] = useState(t.conversationSubjectDefault);
+    const titleAnimationRef = useRef<number | null>(null);
+    // Stream the conversation title char-by-char into the header for a "live"
+    // feel as soon as the backend headers expose it.
+    const streamConversationTitle = useCallback((target: string) => {
+        const clean = (target || "").trim();
+        if (!clean) return;
+        if (titleAnimationRef.current !== null) {
+            window.clearInterval(titleAnimationRef.current);
+            titleAnimationRef.current = null;
+        }
+        let i = 0;
+        setConversationTitle("");
+        titleAnimationRef.current = window.setInterval(() => {
+            i += 1;
+            setConversationTitle(clean.slice(0, i));
+            if (i >= clean.length && titleAnimationRef.current !== null) {
+                window.clearInterval(titleAnimationRef.current);
+                titleAnimationRef.current = null;
+            }
+        }, 22);
+    }, []);
+    useEffect(() => () => {
+        if (titleAnimationRef.current !== null) window.clearInterval(titleAnimationRef.current);
+    }, []);
 
     // Sharing / forking state
     const [isReadOnly, setIsReadOnly] = useState(false);
@@ -2918,6 +2942,41 @@ export default function ChatInterface({
     const [isForking, setIsForking] = useState(false);
 
     const lastPromptRef = useRef<string>("");
+
+    // === Autosave brouillon de l'input par conversation (localStorage) ===
+    const draftKey = `mindstate:draft:${activeConversationId || "new"}`;
+    const draftHydratedRef = useRef<string | null>(null);
+
+    useEffect(() => {
+        if (draftHydratedRef.current === draftKey) return;
+        draftHydratedRef.current = draftKey;
+        if (initialPrompt) return; // initialPrompt flow takes priority
+        try {
+            const saved = localStorage.getItem(draftKey) || "";
+            setInput(saved);
+        } catch { /* storage disabled/quota — silently ignore */ }
+    }, [draftKey, initialPrompt]);
+
+    useEffect(() => {
+        const handle = window.setTimeout(() => {
+            try {
+                if (input && input.trim()) {
+                    localStorage.setItem(draftKey, input);
+                } else {
+                    localStorage.removeItem(draftKey);
+                }
+            } catch { /* ignore */ }
+        }, 300);
+        return () => window.clearTimeout(handle);
+    }, [input, draftKey]);
+
+    // Cleanup draft when a conversation is deleted
+    const clearDraftForConversation = useCallback((convId: string | null) => {
+        try {
+            localStorage.removeItem(`mindstate:draft:${convId || "new"}`);
+        } catch { /* ignore */ }
+    }, []);
+
     const handleDeleteConversation = async () => {
         if (!activeConversationId || !userId) return;
 
@@ -2925,6 +2984,7 @@ export default function ChatInterface({
             await deleteConversation(activeConversationId, userId);
 
             // Reset local
+            clearDraftForConversation(activeConversationId);
             setActiveConversationId(null);
             setMessages([]);
             setSelectedAgent(null);
@@ -4084,6 +4144,62 @@ export default function ChatInterface({
         setSelectedFile(null);
     };
 
+    // Drag & drop file anywhere in the chat surface
+    const [isDragOver, setIsDragOver] = useState(false);
+    const dragDepthRef = useRef(0);
+
+    const handleDragEnter = (e: React.DragEvent<HTMLDivElement>) => {
+        if (isReadOnly || isSending) return;
+        if (!e.dataTransfer?.types?.includes('Files')) return;
+        e.preventDefault();
+        dragDepthRef.current += 1;
+        setIsDragOver(true);
+    };
+    const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
+        if (isReadOnly || isSending) return;
+        if (!e.dataTransfer?.types?.includes('Files')) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'copy';
+    };
+    const handleDragLeave = (e: React.DragEvent<HTMLDivElement>) => {
+        if (!e.dataTransfer?.types?.includes('Files')) return;
+        dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
+        if (dragDepthRef.current === 0) setIsDragOver(false);
+    };
+    const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+        if (isReadOnly || isSending) return;
+        e.preventDefault();
+        dragDepthRef.current = 0;
+        setIsDragOver(false);
+        const file = e.dataTransfer?.files?.[0];
+        if (!file) return;
+        setSelectedFile(file);
+        setError(null);
+    };
+
+    // Paste image / file directly into the textarea (Ctrl/Cmd+V)
+    const handlePaste = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
+        if (isReadOnly || isSending) return;
+        const items = e.clipboardData?.items;
+        if (!items || items.length === 0) return;
+        for (let i = 0; i < items.length; i++) {
+            const item = items[i];
+            if (item.kind === 'file') {
+                const file = item.getAsFile();
+                if (!file) continue;
+                // Screenshots arrive as "image.png" with no real name — give them a timestamp
+                const isAnonymousImage = file.type.startsWith('image/') && (!file.name || file.name === 'image.png');
+                const named = isAnonymousImage
+                    ? new File([file], `pasted-${Date.now()}.${(file.type.split('/')[1] || 'png')}`, { type: file.type })
+                    : file;
+                e.preventDefault();
+                setSelectedFile(named);
+                setError(null);
+                return;
+            }
+        }
+    };
+
 
     /* ------------------------ @Mention Functionality ------------------------ */
     const getAgentNameById = (id?: string | null) => {
@@ -4477,9 +4593,19 @@ export default function ChatInterface({
             inputRef.current.style.height = 'auto';
         }
 
+        // Heuristic: only retry on transient network failures, never on app/auth errors
+        const isTransientNetworkError = (e: any): boolean => {
+            if (!e) return false;
+            if (e.name === 'AbortError') return false; // user-initiated stop
+            if (e.name === 'TypeError') return true; // typical for fetch network failure
+            const msg = String(e?.message || e || '').toLowerCase();
+            return /failed to fetch|networkerror|load failed|stream|econn|timeout|terminated|network request/.test(msg);
+        };
+
         try {
             let streamedText = "";
             let receivedAnyChunk = false;
+            let parentNotifiedConvId: string | null = null; // dedupe onConversationCreated calls
             const assistantMessageId = createMessageId();
             const requestStartedAt = performance.now();
             let firstTokenAt: number | null = null;
@@ -4492,24 +4618,30 @@ export default function ChatInterface({
             const effectiveWebSearch = toolOverrides?.webSearch ?? webSearchEnabled;
             const effectiveCodeInterpreter = toolOverrides?.codeInterpreter ?? codeIntegratorEnabled;
 
-            const res = await sendMessage(
-                agentIdToUse,
-                userId,
-                textToSend,
-                selectedLLM,
-                activeConversationId,
-                workspaceIdToUse,
-                fileToSend,
-                effectiveWebSearch,
-                effectiveCodeInterpreter,
-                enableWorkspaceFiles,
-                enableGithubMcp,
-                enableOutlookMcp,
-                enableTeamsMcp,
-                enableSharePointMcp,
-                gitHubRepoUrl,
-                null,  // No file info needed
-                true,  // streaming enabled
+            const MAX_STREAM_ATTEMPTS = 3;
+            let res: any = null;
+            let attempt = 0;
+            // eslint-disable-next-line no-constant-condition
+            while (true) {
+                try {
+                    res = await sendMessage(
+                        agentIdToUse,
+                        userId,
+                        textToSend,
+                        selectedLLM,
+                        activeConversationId,
+                        workspaceIdToUse,
+                        fileToSend,
+                        effectiveWebSearch,
+                        effectiveCodeInterpreter,
+                        enableWorkspaceFiles,
+                        enableGithubMcp,
+                        enableOutlookMcp,
+                        enableTeamsMcp,
+                        enableSharePointMcp,
+                        gitHubRepoUrl,
+                        null,  // No file info needed
+                        true,  // streaming enabled
                 (chunk) => {
                     // Update message progressively as chunks arrive
                     streamedText += chunk;
@@ -4626,16 +4758,51 @@ export default function ChatInterface({
                         return updated;
                     });
                 },
-            );
+                        // onConversationMeta: stream the title into the header
+                        // as soon as the backend exposes it via response headers.
+                        (meta: { id: string; title: string }) => {
+                            if (meta.title) {
+                                streamConversationTitle(meta.title);
+                            }
+                            if (!activeConversationId && meta.id && parentNotifiedConvId !== meta.id) {
+                                // Tell the parent sidebar early so the new
+                                // conversation appears with its title right away.
+                                onConversationCreatedRef.current?.(meta.id, meta.title);
+                                parentNotifiedConvId = meta.id;
+                                skipNextLoadRef.current = meta.id;
+                                setActiveConversationId(meta.id);
+                            }
+                        },
+                    );
+                    break; // success — exit retry loop
+                } catch (streamErr: any) {
+                    attempt += 1;
+                    // Only retry transient network failures, and only if no chunks have been received yet
+                    if (!isTransientNetworkError(streamErr) || receivedAnyChunk || attempt >= MAX_STREAM_ATTEMPTS) {
+                        throw streamErr;
+                    }
+                    const backoffMs = 400 * Math.pow(2, attempt - 1); // 400, 800
+                    console.warn(`[chat] stream attempt ${attempt} failed (${streamErr?.message || streamErr}) — retrying in ${backoffMs}ms`);
+                    setActivitySteps(prev => prev.map(s =>
+                        s.name === 'intent_analysis' && s.status === 'running'
+                            ? { ...s, label: `${s.label} — reconnexion (${attempt}/${MAX_STREAM_ATTEMPTS - 1})` }
+                            : s
+                    ));
+                    await new Promise(r => setTimeout(r, backoffMs));
+                    // Reset partial state for the next attempt
+                    streamedText = "";
+                }
+            }
 
             // If tool suggestions were returned, don't process as a normal response
             if (res?.has_suggestions) {
                 // Suggestions are already in state via onToolSuggestion callback
                 // Don't add any assistant message — wait for user decision
-                if (!activeConversationId && res.conversation_id) {
+                if (!activeConversationId && res.conversation_id && parentNotifiedConvId !== res.conversation_id) {
                     skipNextLoadRef.current = res.conversation_id;
                     setActiveConversationId(res.conversation_id);
                     onConversationCreatedRef.current?.(res.conversation_id, res.conversation_title || res.title);
+                    parentNotifiedConvId = res.conversation_id;
                 }
                 return;
             }
@@ -4694,10 +4861,11 @@ export default function ChatInterface({
                 setEffectiveWorkspaceId(String(res.workspace_id));
             }
 
-            if (!activeConversationId && res.conversation_id) {
+            if (!activeConversationId && res.conversation_id && parentNotifiedConvId !== res.conversation_id) {
                 skipNextLoadRef.current = res.conversation_id;
                 setActiveConversationId(res.conversation_id);
                 onConversationCreatedRef.current?.(res.conversation_id, res.conversation_title || res.title);
+                parentNotifiedConvId = res.conversation_id;
             }
 
             if (onSendFromDashboard && promptOverride) {
@@ -5068,7 +5236,26 @@ export default function ChatInterface({
 
     /* ----------------------------------- UI ----------------------------------- */
     return (
-        <div className="chat-interface-modern">
+        <div
+            className={`chat-interface-modern${isDragOver ? ' is-drag-over' : ''}`}
+            onDragEnter={handleDragEnter}
+            onDragOver={handleDragOver}
+            onDragLeave={handleDragLeave}
+            onDrop={handleDrop}
+        >
+            {isDragOver && (
+                <div className="chat-dropzone-overlay" aria-hidden="true">
+                    <div className="chat-dropzone-card">
+                        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                            <polyline points="17 8 12 3 7 8" />
+                            <line x1="12" y1="3" x2="12" y2="15" />
+                        </svg>
+                        <div className="chat-dropzone-title">Déposer le fichier ici</div>
+                        <div className="chat-dropzone-subtitle">Il sera attaché à votre prochain message</div>
+                    </div>
+                </div>
+            )}
             <div className="chat-main-modern">
                 <div className="chat-container-modern">
                     {/* New Header Design */}
@@ -6236,6 +6423,7 @@ export default function ChatInterface({
                                         onChange={handleInputChange}
                                         onKeyDown={handleInputKeyDown}
                                         onInput={handleTextareaInput}
+                                        onPaste={handlePaste}
                                         onScroll={(e) => {
                                             if (mirrorRef.current) {
                                                 mirrorRef.current.scrollTop = (e.currentTarget as HTMLTextAreaElement).scrollTop;

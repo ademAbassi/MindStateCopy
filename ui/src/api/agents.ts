@@ -199,6 +199,7 @@ export async function sendMessage(
     extraAgentIds?: number[],
     onStreamDone?: (metadata: StreamDoneMetadata) => void,
     onTeamEvent?: (event: TeamEvent) => void,
+    onConversationMeta?: (meta: { id: string; title: string }) => void,
 ) {
     const form = new FormData();
 
@@ -288,6 +289,14 @@ export async function sendMessage(
                 } catch {
                     streamConversationTitle = rawConversationTitle;
                 }
+            }
+
+            // Notify caller as soon as headers are available — lets the UI
+            // stream the conversation title at the top before the body arrives.
+            if (onConversationMeta && (streamConversationId || streamConversationTitle)) {
+                try {
+                    onConversationMeta({ id: streamConversationId, title: streamConversationTitle });
+                } catch { /* never let UI callback errors break the stream */ }
             }
 
             const reader = response.body?.getReader();
