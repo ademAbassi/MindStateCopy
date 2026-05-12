@@ -170,25 +170,22 @@ def _build_member_context(
 # ────────────────────────────── Run executor ───────────────────────────────
 
 
-async def _run_member_streaming(
+async def _run_member_to_queue(
     *,
     agent_instance,
     ctx: list[BaseMessage],
-    emit_token: bool,
     member_id: int,
-) -> tuple[str, int, int, list[dict]]:
+    queue: "asyncio.Queue[dict]",
+) -> None:
     """
-    Run one member; return (full_output, input_tokens, output_tokens, token_events).
-
-    `token_events` is the list of {"member_id", "content"} dicts we yielded
-    as `node_token` so the caller (an async generator) can yield them in
-    order.  We can't `yield` from a non-generator helper, so we collect.
+    Stream one member's tokens into a shared asyncio.Queue so the main
+    orchestrator loop can interleave events from all parallel members
+    in real time (instead of waiting for each task to finish and then
+    flushing its tokens in a burst).
     """
     full = ""
     in_t = 0
     out_t = 0
-    token_events: list[dict] = []
-
     try:
         async for event in agent_instance.astream_events({"messages": ctx}, version="v2"):
             kind = event.get("event")
@@ -205,17 +202,29 @@ async def _run_member_streaming(
                         text = content
                     if text:
                         full += text
-                        if emit_token:
-                            token_events.append({"member_id": member_id, "content": text})
+                        await queue.put({
+                            "_kind": "token",
+                            "member_id": member_id,
+                            "content": text,
+                        })
             elif kind == "on_chat_model_end":
                 output_msg = event.get("data", {}).get("output")
                 i, o = _extract_usage(output_msg)
                 in_t += i
                 out_t += o
+        await queue.put({
+            "_kind": "done",
+            "member_id": member_id,
+            "full": full,
+            "in_tokens": in_t,
+            "out_tokens": out_t,
+        })
     except Exception as exc:
-        raise exc
-
-    return full, in_t, out_t, token_events
+        await queue.put({
+            "_kind": "error",
+            "member_id": member_id,
+            "error": str(exc),
+        })
 
 
 async def run_team(
@@ -319,8 +328,15 @@ async def run_team(
 
     try:
         for level in levels:
-            # Run all members at this level in parallel.
-            tasks: list[tuple[AgentTeamMember, asyncio.Task]] = []
+            # Build context + agent_instance for each member; spawn one task
+            # per member that pushes its tokens into a shared queue. We then
+            # drain the queue so the orchestrator yields token / done / error
+            # events from all members in REAL TIME — instead of waiting for
+            # each task to finish and dumping its tokens in a burst.
+            queue: "asyncio.Queue[dict]" = asyncio.Queue()
+            tasks_running: dict[int, asyncio.Task] = {}
+            member_start_t: dict[int, float] = {}
+
             for m in level:
                 agent_obj = agent_index.get(m.agent_id)
                 if not agent_obj:
@@ -341,7 +357,6 @@ async def run_team(
                     fallback_all_previous=not has_any_edges,
                 )
 
-                # Mark node_started + edge_traversed for each upstream feeding it.
                 yield _emit({
                     "type": "node_started",
                     "run_id": run.id,
@@ -369,8 +384,6 @@ async def run_team(
                 db.add(step)
                 db.flush()
 
-                # Build a per-member agent instance (each member can use a
-                # different base_prompt, temperature, etc.).
                 agent_instance = await create_agent_instance(
                     agent=agent_obj,
                     model=model,
@@ -382,69 +395,82 @@ async def run_team(
                     sender_info=sender_info,
                 )
 
-                task = asyncio.create_task(_run_member_streaming(
+                member_start_t[m.id] = time.time()
+                task = asyncio.create_task(_run_member_to_queue(
                     agent_instance=agent_instance,
                     ctx=ctx,
-                    emit_token=True,
                     member_id=m.id,
+                    queue=queue,
                 ))
-                tasks.append((m, task))
+                tasks_running[m.id] = task
 
-            # Drain tasks as they complete; yield their token events in order.
-            for m, task in tasks:
-                step = step_row_by_member[m.id]
-                t0 = time.time()
-                try:
-                    full, in_t, out_t, token_events = await task
-                except Exception as exc:
-                    err_msg = str(exc)
-                    log.error(f"[TEAM_RUN] member {m.id} failed: {err_msg}")
+            # Drain the queue until every running task has signalled done/error.
+            remaining = len(tasks_running)
+            while remaining > 0:
+                item = await queue.get()
+                kind = item.get("_kind")
+
+                if kind == "token":
+                    yield _emit({
+                        "type": "node_token",
+                        "run_id": run.id,
+                        "member_id": item["member_id"],
+                        "content": item["content"],
+                    })
+
+                elif kind == "done":
+                    m_id = item["member_id"]
+                    full = item["full"] or ""
+                    in_t = int(item["in_tokens"] or 0)
+                    out_t = int(item["out_tokens"] or 0)
+                    prior_outputs[m_id] = full
+                    total_in += in_t
+                    total_out += out_t
+
+                    step = step_row_by_member[m_id]
+                    step.status = "success"
+                    step.output = full[:16000]
+                    step.input_tokens = in_t
+                    step.output_tokens = out_t
+                    step.latency_ms = int((time.time() - member_start_t.get(m_id, time.time())) * 1000)
+                    step.finished_at = datetime.utcnow()
+                    db.add(step)
+                    db.commit()
+
+                    yield _emit({
+                        "type": "node_finished",
+                        "run_id": run.id,
+                        "member_id": m_id,
+                        "output": full,
+                        "input_tokens": in_t,
+                        "output_tokens": out_t,
+                        "latency_ms": step.latency_ms,
+                        "is_final": (final_member is not None and m_id == final_member.id),
+                    })
+                    remaining -= 1
+
+                elif kind == "error":
+                    m_id = item["member_id"]
+                    err_msg = item.get("error") or "unknown error"
+                    log.error(f"[TEAM_RUN] member {m_id} failed: {err_msg}")
+                    step = step_row_by_member[m_id]
                     step.status = "error"
                     step.error = err_msg[:4000]
+                    step.latency_ms = int((time.time() - member_start_t.get(m_id, time.time())) * 1000)
                     step.finished_at = datetime.utcnow()
-                    step.latency_ms = int((time.time() - t0) * 1000)
                     db.add(step)
                     db.commit()
                     yield _emit({
                         "type": "node_error",
                         "run_id": run.id,
-                        "member_id": m.id,
+                        "member_id": m_id,
                         "message": err_msg,
                     })
-                    # Abort policy: stop the whole run.
-                    raise
-
-                # Emit collected tokens in order.
-                for evt in token_events:
-                    yield _emit({
-                        "type": "node_token",
-                        "run_id": run.id,
-                        **evt,
-                    })
-
-                prior_outputs[m.id] = full
-                total_in += in_t
-                total_out += out_t
-
-                step.status = "success"
-                step.output = (full or "")[:16000]
-                step.input_tokens = in_t
-                step.output_tokens = out_t
-                step.latency_ms = int((time.time() - t0) * 1000)
-                step.finished_at = datetime.utcnow()
-                db.add(step)
-                db.commit()
-
-                yield _emit({
-                    "type": "node_finished",
-                    "run_id": run.id,
-                    "member_id": m.id,
-                    "output": full,
-                    "input_tokens": in_t,
-                    "output_tokens": out_t,
-                    "latency_ms": step.latency_ms,
-                    "is_final": (final_member is not None and m.id == final_member.id),
-                })
+                    # Cancel remaining tasks so we don't leak background work.
+                    for other_id, other_task in tasks_running.items():
+                        if other_id != m_id and not other_task.done():
+                            other_task.cancel()
+                    raise RuntimeError(f"member {m_id} failed: {err_msg}")
 
         # Wrap up.
         final_output = prior_outputs.get(final_member.id, "") if final_member else ""
