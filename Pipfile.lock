@@ -2382,7 +2382,7 @@
                 "sha256:e52b53bab58025dcd208eeac13e3c3df5778d4112eeca1f08124096c7738929f"
             ],
             "index": "pypi",
-            "markers": "python_version >= '3.10'",
+            "markers": "python_version < '3.14' and python_version >= '3.10'",
             "version": "==1.12.4"
         },
         "msgspec": {

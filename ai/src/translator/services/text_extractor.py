@@ -8,7 +8,13 @@ from pypdf import PdfReader
 from pypdf import errors
 from docx import Document
 import pandas as pd
-from mistralai import Mistral
+
+try:
+    from mistralai import Mistral  # type: ignore
+    _MISTRAL_AVAILABLE = True
+except ImportError:
+    Mistral = None  # type: ignore
+    _MISTRAL_AVAILABLE = False
 
 
 load_dotenv()
@@ -32,6 +38,8 @@ def _is_scanned_pdf(content: bytes) -> bool:
 
 async def _extract_with_mistral_ocr(content: bytes, filename: str) -> str:
     """ Use Mistral OCR to extract text from scanned/image-based PDFs """
+    if not _MISTRAL_AVAILABLE:
+        raise RuntimeError("mistralai SDK not installed — OCR fallback disabled")
     if not mistral_api_key:
         raise ValueError("MISTRAL_API_KEY environment variable is not set")
 
