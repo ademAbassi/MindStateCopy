@@ -188,8 +188,8 @@ function autoLayout(snapshot: TeamRunNodeSnapshot[]): {
     const levelCount = orders.length;
     const maxPerLevel = orders.reduce((m, o) => Math.max(m, levels[o].length), 0);
 
-    const COL_W = 290;
-    const ROW_H = 140;
+    const COL_W = 230;
+    const ROW_H = 115;
 
     const isPurePipeline = maxPerLevel === 1 && levelCount >= 5;
     if (isPurePipeline) {
@@ -244,9 +244,12 @@ const TeamRunPanel: React.FC<TeamRunPanelProps> = ({ run, defaultExpanded = fals
     );
     // Adapt the graph viewport to the team shape so a 6-agent team
     // doesn't get crammed into the same 220px box as a 2-agent team.
+    // Tight viewport: just enough for rows + small breathing room. Avoids
+    // the "huge cadre, tiny content" look when fitView shrinks a wide
+    // graph into a narrow panel.
     const graphHeight = Math.min(
-        540,
-        Math.max(240, levelCount * 140 + 100),
+        460,
+        Math.max(200, levelCount * 110 + 60),
     );
 
     const flowNodes: Node<RunNodeData>[] = useMemo(() => run.nodes.map(n => {
@@ -376,7 +379,7 @@ const TeamRunPanel: React.FC<TeamRunPanelProps> = ({ run, defaultExpanded = fals
                                 edges={flowEdges}
                                 nodeTypes={nodeTypes}
                                 fitView
-                                fitViewOptions={{ padding: 0.35, minZoom: 0.4, maxZoom: 1.0 }}
+                                fitViewOptions={{ padding: 0.1, minZoom: 0.75, maxZoom: 1.0 }}
                                 nodesDraggable={false}
                                 nodesConnectable={false}
                                 edgesFocusable={false}
