@@ -7,7 +7,7 @@ from urllib.parse import urlencode
 
 # Secret key for signing URLs (should be in .env)
 SECRET_KEY = os.getenv("SIGNED_URL_SECRET", "default-insecure-secret-change-me")
-DEFAULT_EXPIRY_SECONDS = 3600  # 1 hour
+DEFAULT_EXPIRY_SECONDS = 7 * 24 * 3600  # 7 days — let users share/revisit reports
 
 
 def sign_url(base_url: str, conversation_id: str, expires_in: int = DEFAULT_EXPIRY_SECONDS) -> str:
