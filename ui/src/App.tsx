@@ -63,6 +63,156 @@ import CodeBuilderInterface from "./components/CodeBuilder/CodeBuilderInterface"
 import AgentTeamBuilder from "./components/AgentTeam/AgentTeamBuilder";
 import ComingSoon from "./components/ComingSoon";
 import SapDemoPage from "./components/SapDemo/SapDemoPage";
+import { Home as HomeIcon, ArrowLeft, Compass } from "lucide-react";
+
+const NotFoundPage: React.FC = () => {
+  return (
+    <div
+      style={{
+        minHeight: "100vh",
+        width: "100%",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        padding: "32px",
+        background:
+          "radial-gradient(circle at 20% 10%, rgba(var(--brand-primary-rgb, 196, 58, 146), 0.10), transparent 55%), radial-gradient(circle at 80% 90%, rgba(var(--brand-accent-rgb, 239, 77, 122), 0.10), transparent 55%), var(--app-bg, #0B0B0F)",
+        color: "var(--app-text, #E5E7EB)",
+        fontFamily: "inherit",
+      }}
+    >
+      <div
+        style={{
+          maxWidth: 520,
+          width: "100%",
+          textAlign: "center",
+          background:
+            "color-mix(in srgb, var(--app-surface, #14141A) 92%, transparent)",
+          border: "1px solid color-mix(in srgb, var(--brand-primary, #C43A92) 22%, transparent)",
+          borderRadius: 24,
+          padding: "48px 32px",
+          boxShadow:
+            "0 24px 60px -20px rgba(0,0,0,0.45), 0 0 0 1px rgba(255,255,255,0.02) inset",
+          backdropFilter: "blur(16px)",
+        }}
+      >
+        <div
+          style={{
+            width: 64,
+            height: 64,
+            borderRadius: 18,
+            margin: "0 auto 20px",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            background: "var(--brand-gradient, linear-gradient(100deg, #F97316 0%, #EF4D7A 55%, #C43A92 100%))",
+            color: "#FFFFFF",
+            boxShadow: "0 10px 30px -8px rgba(196,58,146,0.55)",
+          }}
+        >
+          <Compass size={30} strokeWidth={2} />
+        </div>
+        <h1
+          style={{
+            fontSize: 96,
+            lineHeight: 1,
+            fontWeight: 800,
+            margin: 0,
+            letterSpacing: "-0.04em",
+            backgroundImage:
+              "var(--brand-gradient, linear-gradient(100deg, #F97316 0%, #EF4D7A 55%, #C43A92 100%))",
+            WebkitBackgroundClip: "text",
+            backgroundClip: "text",
+            color: "transparent",
+            WebkitTextFillColor: "transparent",
+          }}
+        >
+          404
+        </h1>
+        <p
+          style={{
+            fontSize: 20,
+            fontWeight: 600,
+            margin: "16px 0 8px",
+            color: "var(--app-text, #E5E7EB)",
+          }}
+        >
+          Page introuvable
+        </p>
+        <p
+          style={{
+            fontSize: 14,
+            margin: "0 0 32px",
+            color: "var(--app-text-muted, #9CA3AF)",
+            lineHeight: 1.5,
+          }}
+        >
+          La page que vous cherchez a été déplacée, supprimée, ou n'a jamais existé.
+        </p>
+        <div style={{ display: "flex", gap: 12, justifyContent: "center", flexWrap: "wrap" }}>
+          <a
+            href="/"
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 8,
+              padding: "12px 22px",
+              borderRadius: 12,
+              fontSize: 14,
+              fontWeight: 600,
+              color: "#FFFFFF",
+              background: "var(--brand-gradient, linear-gradient(100deg, #F97316 0%, #EF4D7A 55%, #C43A92 100%))",
+              textDecoration: "none",
+              boxShadow: "0 8px 24px -8px rgba(196,58,146,0.6)",
+              transition: "transform 0.15s ease, box-shadow 0.15s ease",
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.transform = "translateY(-1px)";
+              e.currentTarget.style.boxShadow = "0 12px 28px -8px rgba(196,58,146,0.7)";
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.transform = "translateY(0)";
+              e.currentTarget.style.boxShadow = "0 8px 24px -8px rgba(196,58,146,0.6)";
+            }}
+          >
+            <HomeIcon size={16} strokeWidth={2.2} />
+            Retour à l'accueil
+          </a>
+          <button
+            type="button"
+            onClick={() => window.history.back()}
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 8,
+              padding: "12px 22px",
+              borderRadius: 12,
+              fontSize: 14,
+              fontWeight: 600,
+              color: "var(--app-text, #E5E7EB)",
+              background: "transparent",
+              border: "1px solid color-mix(in srgb, var(--app-text, #E5E7EB) 18%, transparent)",
+              cursor: "pointer",
+              transition: "background 0.15s ease, border-color 0.15s ease",
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.background = "color-mix(in srgb, var(--brand-primary, #C43A92) 10%, transparent)";
+              e.currentTarget.style.borderColor = "color-mix(in srgb, var(--brand-primary, #C43A92) 35%, transparent)";
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.background = "transparent";
+              e.currentTarget.style.borderColor = "color-mix(in srgb, var(--app-text, #E5E7EB) 18%, transparent)";
+            }}
+          >
+            <ArrowLeft size={16} strokeWidth={2.2} />
+            Page précédente
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 const PageTransition: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
@@ -671,20 +821,7 @@ const AnimatedRoutes: React.FC = () => {
               path="*"
               element={
                 <PageTransition>
-                  <div className="flex items-center justify-center h-screen bg-gradient-to-br from-gray-900 to-black text-white">
-                    <div className="text-center">
-                      <h1 className="text-9xl font-bold text-emerald-500">
-                        404
-                      </h1>
-                      <p className="text-2xl mt-6">Page non trouvée</p>
-                      <a
-                        href="/"
-                        className="mt-8 inline-block px-8 py-4 bg-emerald-600 rounded-xl hover:bg-emerald-500 transition"
-                      >
-                        ← Retour à l'accueil
-                      </a>
-                    </div>
-                  </div>
+                  <NotFoundPage />
                 </PageTransition>
               }
             />

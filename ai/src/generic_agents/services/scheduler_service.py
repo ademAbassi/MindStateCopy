@@ -211,11 +211,11 @@ async def _execute_agent(agent: Agent, prompt: str, user_id: str) -> str:
     from .agent import create_generic_agent
     from langchain_core.messages import HumanMessage
 
-    agent_instance = create_generic_agent(
-        user_id=user_id,
-        base_prompt=agent.base_prompt or "",
-        agent_name=agent.name,
+    agent_instance = await create_generic_agent(
+        model="gpt-4o-mini",
         temperature=agent.temperature or 0.7,
+        base_prompt=agent.base_prompt or "",
+        streaming=False,
     )
 
     final_response = ""
