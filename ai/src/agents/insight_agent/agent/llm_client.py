@@ -6,12 +6,11 @@ from langchain_openai import ChatOpenAI
 load_dotenv()
 
 # Market Analysis agent runs on Nebius Token Factory.
-# Qwen3-235B-A22B-Instruct-2507 — known-stable on Nebius, same model the
-# translator uses in prod. Previous choice (Qwen3.5-397B-A17B-fast / Nova)
-# returned 503 capacity errors in prod, killing the agent without fallback.
+# Qwen3-235B-A22B-Thinking-2507 (MindState AI Apex) — reasoning model,
+# better for multi-step competitive analysis + planning + tool selection.
 NEBIUS_API_KEY = os.getenv("NEBIUS_API_KEY")
 NEBIUS_BASE_URL = "https://api.tokenfactory.nebius.com/v1/"
-MODEL = "Qwen/Qwen3-235B-A22B-Instruct-2507"
+MODEL = "Qwen/Qwen3-235B-A22B-Thinking-2507"
 
 # Streaming LLM for user-facing chat responses
 streaming_llm = ChatOpenAI(
