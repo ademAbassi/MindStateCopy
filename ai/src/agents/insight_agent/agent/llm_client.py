@@ -5,16 +5,17 @@ from langchain_openai import ChatOpenAI
 
 load_dotenv()
 
-# Market Analysis agent runs on Nebius Token Factory (MindState AI Nova)
-# Nova = Qwen/Qwen3.5-397B-A17B-fast — flagship fast MoE (397B total / 17B active)
-# Great balance of reasoning + streaming latency for analytical chat + tool use.
+# Market Analysis agent runs on Nebius Token Factory.
+# Qwen3-235B-A22B-Instruct-2507 — known-stable on Nebius, same model the
+# translator uses in prod. Previous choice (Qwen3.5-397B-A17B-fast / Nova)
+# returned 503 capacity errors in prod, killing the agent without fallback.
 NEBIUS_API_KEY = os.getenv("NEBIUS_API_KEY")
 NEBIUS_BASE_URL = "https://api.tokenfactory.nebius.com/v1/"
-NOVA_MODEL = "Qwen/Qwen3.5-397B-A17B-fast"
+MODEL = "Qwen/Qwen3-235B-A22B-Instruct-2507"
 
 # Streaming LLM for user-facing chat responses
 streaming_llm = ChatOpenAI(
-    model=NOVA_MODEL,
+    model=MODEL,
     api_key=NEBIUS_API_KEY,
     base_url=NEBIUS_BASE_URL,
     temperature=0.3,
@@ -26,7 +27,7 @@ streaming_llm = ChatOpenAI(
 # Non-streaming LLM for internal tool operations (planning, extraction, analysis)
 # Prevents background tasks from leaking into the streaming chat output.
 tools_llm = ChatOpenAI(
-    model=NOVA_MODEL,
+    model=MODEL,
     api_key=NEBIUS_API_KEY,
     base_url=NEBIUS_BASE_URL,
     temperature=0.0,
