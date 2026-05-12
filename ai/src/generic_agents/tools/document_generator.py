@@ -349,6 +349,27 @@ def _markdown_to_pdf(title: str, content: str, filepath: str):
         s = re.sub(r"\*(.*?)\*", r"\1", s)
         return s
 
+    LINK_COLOR = PINK.hexval()
+
+    def _inline_md(s: str) -> str:
+        """Convertit le markdown inline (links, code, bold, italic) en balises
+        ReportLab. Utilisé pour body, bullets ET cellules de tableau."""
+        # [texte](url) → <link href="url">texte</link> (avant code/bold)
+        s = re.sub(
+            r"\[([^\]]+)\]\((https?://[^)\s]+)\)",
+            lambda m: f'<link href="{m.group(2)}" color="{LINK_COLOR}"><u>{m.group(1)}</u></link>',
+            s,
+        )
+        # Inline `code` → font Courier
+        s = re.sub(
+            r"`([^`]+)`",
+            lambda m: f'<font face="Courier" size="9">{m.group(1)}</font>',
+            s,
+        )
+        s = re.sub(r"\*\*(.*?)\*\*", r"<b>\1</b>", s)
+        s = re.sub(r"(?<!\*)\*([^*]+)\*(?!\*)", r"<i>\1</i>", s)
+        return s
+
     def _emit_section_title(text: str, style: ParagraphStyle):
         story.append(Paragraph(text, style))
         # Soulignement rose pâle — rappel du style Salle des Marchés
@@ -409,16 +430,8 @@ def _markdown_to_pdf(title: str, content: str, filepath: str):
             i += 1
             continue
 
-        # Markdown bold/italic → ReportLab inline tags (pour body / bullets / cellules)
-        text = stripped
-        # Inline `code` → <font face="Courier">…</font> (avant bold/italic)
-        text = re.sub(
-            r"`([^`]+)`",
-            lambda m: f'<font face="Courier" size="9">{m.group(1)}</font>',
-            text,
-        )
-        text = re.sub(r"\*\*(.*?)\*\*", r"<b>\1</b>", text)
-        text = re.sub(r"\*(.*?)\*", r"<i>\1</i>", text)
+        # Markdown inline → ReportLab inline tags (links, code, bold, italic)
+        text = _inline_md(stripped)
 
         # Tables (format markdown : | ... | ... |)
         if stripped.startswith("|") and "|" in stripped[1:]:
@@ -450,7 +463,7 @@ def _markdown_to_pdf(title: str, content: str, filepath: str):
                 for row in table_rows:
                     while len(row) < n_cols:
                         row.append("")
-                    t_data.append([Paragraph(c, doc_table_cell) for c in row])
+                    t_data.append([Paragraph(_inline_md(c), doc_table_cell) for c in row])
 
                 t = Table(t_data, colWidths=col_widths, repeatRows=1)
                 t.setStyle(TableStyle([
