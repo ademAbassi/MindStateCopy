@@ -188,8 +188,8 @@ function autoLayout(snapshot: TeamRunNodeSnapshot[]): {
     const levelCount = orders.length;
     const maxPerLevel = orders.reduce((m, o) => Math.max(m, levels[o].length), 0);
 
-    const COL_W = 240;
-    const ROW_H = 130;
+    const COL_W = 290;
+    const ROW_H = 140;
 
     const isPurePipeline = maxPerLevel === 1 && levelCount >= 5;
     if (isPurePipeline) {
@@ -245,8 +245,8 @@ const TeamRunPanel: React.FC<TeamRunPanelProps> = ({ run, defaultExpanded = fals
     // Adapt the graph viewport to the team shape so a 6-agent team
     // doesn't get crammed into the same 220px box as a 2-agent team.
     const graphHeight = Math.min(
-        520,
-        Math.max(220, levelCount * 130 + 100),
+        540,
+        Math.max(240, levelCount * 140 + 100),
     );
 
     const flowNodes: Node<RunNodeData>[] = useMemo(() => run.nodes.map(n => {
@@ -272,27 +272,65 @@ const TeamRunPanel: React.FC<TeamRunPanelProps> = ({ run, defaultExpanded = fals
         };
     }), [run.nodes, run.nodeStatus, positions, minOrder]);
 
-    const flowEdges: Edge[] = useMemo(() => run.edges.map((e, idx) => {
-        const key = `${e.from_member_id}->${e.to_member_id}`;
-        const active = run.activeEdges.has(key);
+    // When the team has no explicit connections in the builder, infer them
+    // from `execution_order` so the panel always shows a meaningful flow
+    // (pipeline-by-default). Each level N points to every node at level N+1.
+    const effectiveEdges = useMemo(() => {
+        if (run.edges.length > 0) {
+            return run.edges.map(e => ({ from: e.from_member_id, to: e.to_member_id, real: true }));
+        }
+        const levels: Record<number, number[]> = {};
+        for (const n of run.nodes) {
+            const k = n.execution_order ?? 0;
+            (levels[k] ||= []).push(n.member_id);
+        }
+        const orders = Object.keys(levels).map(Number).sort((a, b) => a - b);
+        const inferred: { from: number; to: number; real: boolean }[] = [];
+        for (let i = 0; i < orders.length - 1; i++) {
+            for (const a of levels[orders[i]]) {
+                for (const b of levels[orders[i + 1]]) {
+                    inferred.push({ from: a, to: b, real: false });
+                }
+            }
+        }
+        return inferred;
+    }, [run.nodes, run.edges]);
+
+    const flowEdges: Edge[] = useMemo(() => effectiveEdges.map((e, idx) => {
+        const key = `${e.from}->${e.to}`;
+        const fromStatus = run.nodeStatus[e.from] || "pending";
+        const toStatus = run.nodeStatus[e.to] || "pending";
+        const explicitlyActive = run.activeEdges.has(key);
+        const isCompleted = fromStatus === "success" && toStatus === "success";
+        const isActive = explicitlyActive || (fromStatus === "success" && toStatus === "running");
+        const isFailed = toStatus === "error" || fromStatus === "error";
+        const isPending = !isCompleted && !isActive && !isFailed;
+
+        const color = isFailed ? "#dc2626"
+            : isActive ? "var(--brand-primary, #C43A92)"
+            : isCompleted ? "#16a34a"
+            : "#d1d5db";
+        const width = isActive ? 2.4 : isCompleted || isFailed ? 1.8 : 1.4;
         return {
             id: `e-${idx}-${key}`,
-            source: String(e.from_member_id),
-            target: String(e.to_member_id),
-            animated: active,
+            source: String(e.from),
+            target: String(e.to),
+            animated: isActive,
             type: "smoothstep",
             style: {
-                stroke: active ? "var(--brand-primary, #C43A92)" : "#cbd5e1",
-                strokeWidth: active ? 2 : 1.5,
+                stroke: color,
+                strokeWidth: width,
+                strokeDasharray: isPending ? "4 4" : undefined,
+                opacity: isPending ? 0.7 : 1,
             },
             markerEnd: {
                 type: MarkerType.ArrowClosed,
-                color: active ? "var(--brand-primary, #C43A92)" : "#cbd5e1",
-                width: 16,
-                height: 16,
+                color,
+                width: 18,
+                height: 18,
             },
         };
-    }), [run.edges, run.activeEdges]);
+    }), [effectiveEdges, run.nodeStatus, run.activeEdges]);
 
     const runningCount = Object.values(run.nodeStatus).filter(s => s === "running").length;
     const doneCount = Object.values(run.nodeStatus).filter(s => s === "success").length;
