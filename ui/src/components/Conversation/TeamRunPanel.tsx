@@ -13,6 +13,8 @@ import {
     type NodeTypes,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import { Users, ChevronDown, ChevronRight, CheckCircle2, AlertCircle, Loader2, Clock } from "lucide-react";
 
 import type {
@@ -338,7 +340,11 @@ const TeamRunPanel: React.FC<TeamRunPanelProps> = ({ run, defaultExpanded = fals
                                         <div className="team-run-step-body">
                                             {error && <div className="team-run-step-error">{error}</div>}
                                             {output ? (
-                                                <pre className="team-run-step-output">{output}</pre>
+                                                <div className="team-run-step-output">
+                                                    <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                                                        {output}
+                                                    </ReactMarkdown>
+                                                </div>
                                             ) : (
                                                 <div className="team-run-step-empty">Aucune sortie.</div>
                                             )}
