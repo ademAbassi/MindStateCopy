@@ -151,24 +151,21 @@ RunNode.displayName = "RunNode";
 
 const nodeTypes: NodeTypes = { runNode: RunNode as any };
 
-function autoLayout(snapshot: TeamRunNodeSnapshot[]): Map<number, { x: number; y: number }> {
-    // If positions exist from builder, use them, normalized; else stack by execution_order.
+/**
+ * Layout the team's nodes for the read-only trace panel.
+ *
+ * The builder's positions are tuned for a fullscreen ReactFlow canvas;
+ * reusing them inside the chat results in a sparse, off-center graph.
+ * Instead we always re-layout by execution_order — first level on top,
+ * last level (containing the final agent) at the bottom — and center
+ * members within each level. Pure presentation.
+ */
+function autoLayout(snapshot: TeamRunNodeSnapshot[]): {
+    positions: Map<number, { x: number; y: number }>;
+    levelCount: number;
+    maxPerLevel: number;
+} {
     const positions = new Map<number, { x: number; y: number }>();
-    const hasPos = snapshot.some(n => (n.position_x ?? 0) !== 0 || (n.position_y ?? 0) !== 0);
-    if (hasPos) {
-        const xs = snapshot.map(n => n.position_x ?? 0);
-        const ys = snapshot.map(n => n.position_y ?? 0);
-        const minX = Math.min(...xs);
-        const minY = Math.min(...ys);
-        for (const n of snapshot) {
-            positions.set(n.member_id, {
-                x: (n.position_x ?? 0) - minX,
-                y: (n.position_y ?? 0) - minY,
-            });
-        }
-        return positions;
-    }
-    // Fallback: group by execution_order → vertical levels.
     const levels: Record<number, TeamRunNodeSnapshot[]> = {};
     for (const n of snapshot) {
         const k = n.execution_order ?? 0;
@@ -176,16 +173,20 @@ function autoLayout(snapshot: TeamRunNodeSnapshot[]): Map<number, { x: number; y
         levels[k].push(n);
     }
     const orders = Object.keys(levels).map(Number).sort((a, b) => a - b);
+    const COL_W = 230;
+    const ROW_H = 130;
+    let maxPerLevel = 0;
     orders.forEach((order, lvlIdx) => {
         const members = levels[order];
+        maxPerLevel = Math.max(maxPerLevel, members.length);
         members.forEach((m, i) => {
             positions.set(m.member_id, {
-                x: i * 220 - (members.length - 1) * 110,
-                y: lvlIdx * 130,
+                x: i * COL_W - (members.length - 1) * (COL_W / 2),
+                y: lvlIdx * ROW_H,
             });
         });
     });
-    return positions;
+    return { positions, levelCount: orders.length, maxPerLevel };
 }
 
 interface TeamRunPanelProps {
@@ -198,7 +199,13 @@ const TeamRunPanel: React.FC<TeamRunPanelProps> = ({ run, defaultExpanded = fals
     const [expanded, setExpanded] = useState(defaultExpanded);
     const [traceOpen, setTraceOpen] = useState<number | null>(null);
 
-    const positions = useMemo(() => autoLayout(run.nodes), [run.nodes]);
+    const { positions, levelCount, maxPerLevel } = useMemo(() => autoLayout(run.nodes), [run.nodes]);
+    // Adapt the graph viewport to the team shape so a 6-agent team
+    // doesn't get crammed into the same 220px box as a 2-agent team.
+    const graphHeight = Math.min(
+        520,
+        Math.max(220, levelCount * 130 + 100),
+    );
 
     const flowNodes: Node<RunNodeData>[] = useMemo(() => run.nodes.map(n => {
         const pos = positions.get(n.member_id) || { x: 0, y: 0 };
@@ -276,24 +283,24 @@ const TeamRunPanel: React.FC<TeamRunPanelProps> = ({ run, defaultExpanded = fals
 
             {expanded && (
                 <>
-                    <div className="team-run-panel-graph">
+                    <div className="team-run-panel-graph" style={{ height: graphHeight }}>
                         <ReactFlowProvider>
                             <ReactFlow
                                 nodes={flowNodes}
                                 edges={flowEdges}
                                 nodeTypes={nodeTypes}
                                 fitView
-                                fitViewOptions={{ padding: 0.2 }}
+                                fitViewOptions={{ padding: 0.35, minZoom: 0.4, maxZoom: 1.0 }}
                                 nodesDraggable={false}
                                 nodesConnectable={false}
                                 edgesFocusable={false}
-                                panOnDrag={false}
+                                panOnDrag={maxPerLevel > 3}
                                 zoomOnScroll={false}
                                 zoomOnPinch={false}
                                 zoomOnDoubleClick={false}
                                 proOptions={{ hideAttribution: true }}
                             >
-                                <Background variant={BackgroundVariant.Dots} gap={14} size={1} color="#e5e7eb" />
+                                <Background variant={BackgroundVariant.Dots} gap={16} size={1} color="#eef2f7" />
                             </ReactFlow>
                         </ReactFlowProvider>
                     </div>

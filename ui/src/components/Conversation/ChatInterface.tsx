@@ -5926,8 +5926,13 @@ export default function ChatInterface({
                                         </div>
                                     )}
 
-                                    {/* Live Activity Timeline */}
-                                    {(isStreaming || isAssistantTyping) && activitySteps.length > 0 && (
+                                    {/* Live Activity Timeline — hidden when a team run is
+                                        already rendering its own panel on the last assistant message. */}
+                                    {(isStreaming || isAssistantTyping) && activitySteps.length > 0 && !(
+                                        messages.length > 0
+                                        && messages[messages.length - 1].from === "assistant"
+                                        && messages[messages.length - 1].teamRun
+                                    ) && (
                                         <div className="message-row-modern message-row-assistant-modern" style={{ marginBottom: '4px' }}>
                                             <div style={{ width: '28px', marginRight: '10px', flexShrink: 0 }} />
                                             <ThinkingSteps steps={activitySteps} isVisible={true} />
