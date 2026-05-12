@@ -66,7 +66,7 @@ RUN pip install --upgrade pip setuptools wheel
 RUN pip install --no-cache-dir pipenv
 # Install runtime deps explicitly first — the committed Pipfile.lock is
 # stale on Python 3.14 and skips packages added after the last lock run.
-RUN pip install --no-cache-dir "numpy>=2.0" "pandas>=2.2" voyageai "mistralai>=2.4,<3"
+RUN pip install --no-cache-dir "numpy>=2.0" "pandas>=2.2" voyageai
 RUN PIPENV_PIPFILE=/app/Pipfile pipenv install --system
 
 # -----------------------------
