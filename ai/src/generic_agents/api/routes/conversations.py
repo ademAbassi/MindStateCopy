@@ -220,6 +220,83 @@ def delete_conversation_feedback(
     return {"deleted": deleted}
 
 
+@router.delete("/{conversation_id}/messages", status_code=204)
+def truncate_conversation_messages(
+    conversation_id: str,
+    from_index: int = Query(..., ge=0, description="Visible message index (inclusive). All messages at this index and after are deleted."),
+    user_id: str = Query(...),
+    db: Session = Depends(get_db),
+):
+    """
+    Truncate the conversation history starting at a given visible index.
+    Used by the 'edit user message + re-prompt' flow: the client first
+    truncates the tail of the history, then re-sends the edited prompt.
+
+    Only the conversation owner may call this.
+    """
+    conversation = db.get(Conversation, conversation_id)
+    if not conversation:
+        raise HTTPException(status_code=404, detail="Conversation not found")
+    if conversation.user_id != user_id:
+        raise HTTPException(status_code=403, detail="Unauthorized")
+
+    # Load messages in row order so we can map visible-index -> row id.
+    chat_history = get_chat_history(conversation_id)
+    raw_messages = chat_history.messages  # ordered by row id ASC
+
+    def _is_hidden(msg) -> bool:
+        if getattr(msg, "type", None) == "system":
+            return True
+        extra = getattr(msg, "additional_kwargs", {}) or {}
+        return bool(extra.get("hidden") or extra.get("file_context"))
+
+    # Find the position (in the raw list) of the Nth visible message.
+    visible_count = -1
+    target_raw_pos: int | None = None
+    for raw_pos, msg in enumerate(raw_messages):
+        if _is_hidden(msg):
+            continue
+        visible_count += 1
+        if visible_count == from_index:
+            target_raw_pos = raw_pos
+            break
+
+    if target_raw_pos is None:
+        # Index points past the end — nothing to delete.
+        return Response(status_code=204)
+
+    # Walk backwards over any consecutive hidden rows attached to this message
+    # (e.g. injected PDF/file context). They belong to the same turn.
+    cut_pos = target_raw_pos
+    while cut_pos > 0 and _is_hidden(raw_messages[cut_pos - 1]):
+        cut_pos -= 1
+
+    # Translate row position -> physical row id. We rely on the same ordering
+    # that get_chat_history returns (id ASC). Fetch ids directly.
+    id_rows = db.execute(
+        text("SELECT id FROM generic_agent_history WHERE session_id = :sid ORDER BY id ASC"),
+        {"sid": conversation_id},
+    ).fetchall()
+    if cut_pos >= len(id_rows):
+        return Response(status_code=204)
+    cutoff_id = id_rows[cut_pos][0]
+
+    deleted = db.execute(
+        text("DELETE FROM generic_agent_history WHERE session_id = :sid AND id >= :cid"),
+        {"sid": conversation_id, "cid": cutoff_id},
+    ).rowcount
+
+    # Cascade: also clear comments attached to truncated messages.
+    db.query(MessageComment).filter(
+        MessageComment.conversation_id == conversation_id,
+        MessageComment.message_index >= from_index,
+    ).delete(synchronize_session=False)
+
+    db.commit()
+    log.info(f"[CONVERSATIONS] Truncated conv {conversation_id} from visible_idx={from_index} ({deleted} rows deleted)")
+    return Response(status_code=204)
+
+
 @router.get("/{conversation_id}/comments")
 def list_message_comments(
     conversation_id: str,

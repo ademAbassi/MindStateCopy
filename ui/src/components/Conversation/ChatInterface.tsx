@@ -2,7 +2,7 @@ import React, { ChangeEvent, JSX, KeyboardEvent, useCallback, useEffect, useMemo
 import { useNavigate } from "react-router-dom";
 import ChatContextMenu, { type ChatContextMenuAction } from "./ChatContextMenu";
 import MessageCommentsThread from "./MessageCommentsThread";
-import { listMessageComments, type MessageComment as MessageCommentRow } from "../../api/conversations";
+import { listMessageComments, truncateConversationMessages, type MessageComment as MessageCommentRow } from "../../api/conversations";
 import grokIcon from "/icons/grok.png";
 import claudeIcon from "/icons/claude.png";
 import openaiIcon from "/icons/openai.png";
@@ -2963,6 +2963,47 @@ export default function ChatInterface({
 
     // === Message comments (collaborative review) ===
     const [messageComments, setMessageComments] = useState<MessageCommentRow[]>([]);
+    // Edit user message inline + re-prompt
+    const [editingIdx, setEditingIdx] = useState<number | null>(null);
+    const [editingDraft, setEditingDraft] = useState("");
+    const startEditMessage = useCallback((idx: number, currentText: string) => {
+        setEditingIdx(idx);
+        setEditingDraft(currentText);
+    }, []);
+    // Reset edit state when switching conversation
+    useEffect(() => {
+        setEditingIdx(null);
+        setEditingDraft("");
+    }, [activeConversationId]);
+    const cancelEditMessage = useCallback(() => {
+        setEditingIdx(null);
+        setEditingDraft("");
+    }, []);
+    const submitEditMessage = useCallback(async () => {
+        if (editingIdx === null) return;
+        const trimmed = editingDraft.trim();
+        if (!trimmed) return;
+        const idx = editingIdx;
+        // 1. Truncate backend history first (so the re-send appends to a clean tail)
+        if (activeConversationId && userId) {
+            try {
+                await truncateConversationMessages(activeConversationId, idx, userId);
+            } catch (err: any) {
+                console.error("[edit] truncate failed", err);
+                setError(err?.message || "Impossible de modifier ce message.");
+                return;
+            }
+        }
+        // 2. Optimistically remove the edited message and everything after
+        setMessages(prev => prev.slice(0, idx));
+        // 3. Clear local comments attached to truncated indexes
+        setMessageComments(prev => prev.filter(c => c.message_index < idx));
+        // 4. Exit edit mode, re-send with the new text
+        setEditingIdx(null);
+        setEditingDraft("");
+        handleSend(trimmed, true /* skipSuggestions: don't re-prompt for tool suggestions */);
+    }, [editingIdx, editingDraft, activeConversationId, userId]);
+
     // Stream abort controller — lets the user stop generation mid-flight
     const streamAbortRef = useRef<AbortController | null>(null);
     const handleStopGeneration = useCallback(() => {
@@ -6091,9 +6132,60 @@ export default function ChatInterface({
                                                         })()
                                                     ) : (
                                                         <div className="user-msg-row">
-                                                            <div className="user-msg-bubble">
-                                                                {msg.text}
-                                                            </div>
+                                                            {editingIdx === idx ? (
+                                                                <div className="user-msg-edit">
+                                                                    <textarea
+                                                                        className="user-msg-edit-textarea"
+                                                                        value={editingDraft}
+                                                                        onChange={(e) => setEditingDraft(e.target.value)}
+                                                                        autoFocus
+                                                                        rows={Math.min(8, Math.max(2, editingDraft.split('\n').length))}
+                                                                        onKeyDown={(e) => {
+                                                                            if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+                                                                                e.preventDefault();
+                                                                                submitEditMessage();
+                                                                            } else if (e.key === 'Escape') {
+                                                                                e.preventDefault();
+                                                                                cancelEditMessage();
+                                                                            }
+                                                                        }}
+                                                                    />
+                                                                    <div className="user-msg-edit-actions">
+                                                                        <button
+                                                                            type="button"
+                                                                            className="user-msg-edit-cancel"
+                                                                            onClick={cancelEditMessage}
+                                                                            disabled={isSending}
+                                                                        >Annuler</button>
+                                                                        <button
+                                                                            type="button"
+                                                                            className="user-msg-edit-submit"
+                                                                            onClick={submitEditMessage}
+                                                                            disabled={!editingDraft.trim() || isSending}
+                                                                        >Renvoyer</button>
+                                                                    </div>
+                                                                </div>
+                                                            ) : (
+                                                                <>
+                                                                    <div className="user-msg-bubble">
+                                                                        {msg.text}
+                                                                    </div>
+                                                                    {!isReadOnly && !isSending && !isStreaming && activeConversationId && (
+                                                                        <button
+                                                                            type="button"
+                                                                            className="user-msg-edit-btn"
+                                                                            onClick={() => startEditMessage(idx, msg.text)}
+                                                                            title="Modifier ce message"
+                                                                            aria-label="Modifier ce message"
+                                                                        >
+                                                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                                                                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                                                                                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+                                                                            </svg>
+                                                                        </button>
+                                                                    )}
+                                                                </>
+                                                            )}
                                                         </div>
                                                     )}
                                                 </div>

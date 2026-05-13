@@ -5099,3 +5099,97 @@ html[data-design-mode="legacy"][data-theme="dark"] .microphone-btn-new:hover {
     0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.4); }
     50%      { box-shadow: 0 0 0 6px rgba(220, 38, 38, 0); }
 }
+
+/* === Edit user message inline ============================================ */
+.user-msg-row { position: relative; display: flex; align-items: flex-start; gap: 6px; }
+
+.user-msg-edit-btn {
+    opacity: 0;
+    pointer-events: none;
+    background: transparent;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    color: var(--text-secondary, #595959);
+    border-radius: 8px;
+    padding: 4px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: opacity 120ms ease, background 120ms ease, color 120ms ease;
+    margin-top: 2px;
+    flex-shrink: 0;
+}
+
+.user-msg-row:hover .user-msg-edit-btn,
+.user-msg-edit-btn:focus-visible {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.user-msg-edit-btn:hover {
+    background: rgba(196, 58, 146, 0.08);
+    color: var(--brand-primary, #C43A92);
+}
+
+.user-msg-edit {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-width: 100%;
+}
+
+.user-msg-edit-textarea {
+    width: 100%;
+    min-width: 240px;
+    border: 1px solid var(--brand-primary, #C43A92);
+    border-radius: 12px;
+    padding: 10px 12px;
+    font: inherit;
+    font-size: 14px;
+    line-height: 1.5;
+    resize: vertical;
+    background: var(--surface, #fff);
+    color: var(--text-primary, #262626);
+    box-shadow: 0 0 0 3px rgba(196, 58, 146, 0.12);
+}
+.user-msg-edit-textarea:focus { outline: none; }
+
+.user-msg-edit-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+}
+
+.user-msg-edit-cancel,
+.user-msg-edit-submit {
+    padding: 5px 12px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    cursor: pointer;
+    font-size: 12.5px;
+    font-weight: 500;
+}
+
+.user-msg-edit-cancel {
+    background: transparent;
+    color: var(--text-secondary, #595959);
+}
+.user-msg-edit-cancel:hover:not(:disabled) { background: rgba(0, 0, 0, 0.05); }
+
+.user-msg-edit-submit {
+    background: var(--brand-primary, #C43A92);
+    color: #fff;
+}
+.user-msg-edit-submit:hover:not(:disabled) { background: #A8307C; }
+.user-msg-edit-submit:disabled,
+.user-msg-edit-cancel:disabled { opacity: 0.55; cursor: not-allowed; }
+
+[data-theme="dark"] .user-msg-edit-btn {
+    border-color: rgba(255, 255, 255, 0.10);
+    color: #c0c0c0;
+}
+[data-theme="dark"] .user-msg-edit-textarea {
+    background: rgba(255, 255, 255, 0.04);
+    color: #f5f5f5;
+}

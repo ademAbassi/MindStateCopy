@@ -221,3 +221,14 @@ export async function deleteMessageComment(
         params: { user_id: userId },
     });
 }
+
+
+export async function truncateConversationMessages(
+    conversationId: string,
+    fromIndex: number,
+    userId: string,
+): Promise<void> {
+    await apiClient.delete(`/conversations/${conversationId}/messages`, {
+        params: { from_index: fromIndex, user_id: userId },
+    });
+}
