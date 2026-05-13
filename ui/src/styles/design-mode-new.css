@@ -1227,7 +1227,11 @@ html[data-design-mode="new"] textarea:focus-visible {
 
 /* Textarea dans la pill : pas de focus-visible outline (la pill s'occupe du focus ring) */
 html[data-design-mode="new"] .message-input-new:focus-visible,
-html[data-design-mode="new"] .message-input-new:focus {
+html[data-design-mode="new"] .message-input-new:focus,
+html[data-design-mode="new"] .ixchat-input-textarea:focus-visible,
+html[data-design-mode="new"] .ixchat-input-textarea:focus,
+html[data-design-mode="new"] .chat-search-input:focus-visible,
+html[data-design-mode="new"] .chat-search-input:focus {
     outline: none !important;
 }
 

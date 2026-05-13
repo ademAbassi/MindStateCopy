@@ -183,3 +183,52 @@ export async function listAdminConversationFeedback(params: {
     const res = await apiClient.get("/conversations/feedback/admin", { params });
     return res.data;
 }
+
+
+// ===== Message comments =====
+
+export interface MessageComment {
+    id: number;
+    message_index: number;
+    user_id: string;
+    author_name: string | null;
+    body: string;
+    created_at: string | null;
+    is_own: boolean;
+}
+
+export async function listMessageComments(conversationId: string, userId: string): Promise<MessageComment[]> {
+    const res = await apiClient.get(`/conversations/${conversationId}/comments`, {
+        params: { user_id: userId },
+    });
+    return res.data;
+}
+
+export async function createMessageComment(
+    conversationId: string,
+    payload: { user_id: string; message_index: number; body: string; author_name?: string | null },
+): Promise<MessageComment> {
+    const res = await apiClient.post(`/conversations/${conversationId}/comments`, payload);
+    return res.data;
+}
+
+export async function deleteMessageComment(
+    conversationId: string,
+    commentId: number,
+    userId: string,
+): Promise<void> {
+    await apiClient.delete(`/conversations/${conversationId}/comments/${commentId}`, {
+        params: { user_id: userId },
+    });
+}
+
+
+export async function truncateConversationMessages(
+    conversationId: string,
+    fromIndex: number,
+    userId: string,
+): Promise<void> {
+    await apiClient.delete(`/conversations/${conversationId}/messages`, {
+        params: { from_index: fromIndex, user_id: userId },
+    });
+}

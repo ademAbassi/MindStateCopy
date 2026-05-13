@@ -103,6 +103,18 @@ select:focus,
     outline-color: var(--brand-primary);
 }
 
+/* Inputs intégrés dans une "pill" (le shell parent gère le focus ring) :
+   on neutralise le brand ring pour éviter le double cadre rose. */
+.ixchat-input-textarea:focus,
+.chat-search-input:focus,
+.message-input-new:focus,
+.user-msg-edit-textarea:focus,
+.msg-comments-composer textarea:focus {
+    border-color: transparent !important;
+    box-shadow: none !important;
+    outline: none !important;
+}
+
 input[type="checkbox"],
 input[type="radio"],
 input[type="range"],

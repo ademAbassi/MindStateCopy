@@ -1,6 +1,8 @@
 import React, { ChangeEvent, JSX, KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState, } from "react";
 import { useNavigate } from "react-router-dom";
 import ChatContextMenu, { type ChatContextMenuAction } from "./ChatContextMenu";
+import MessageCommentsThread from "./MessageCommentsThread";
+import { listMessageComments, truncateConversationMessages, type MessageComment as MessageCommentRow } from "../../api/conversations";
 import grokIcon from "/icons/grok.png";
 import claudeIcon from "/icons/claude.png";
 import openaiIcon from "/icons/openai.png";
@@ -36,7 +38,7 @@ import { apiClient } from "../../api/client/apiClient";
 import { useKeycloakUser } from "../../auth/KeycloakProvider";
 import { useBranding } from "../../contexts/BrandingContext";
 import { usePlatformAccess } from "../../contexts/PlatformAccessContext";
-import { Zap, ChevronDown, Loader2, Check, Search, Code, X, Eye, Download, ThumbsUp, ThumbsDown, Copy, RotateCcw, Clock3 } from "lucide-react";
+import { Zap, ChevronDown, Loader2, Check, Search, Code, X, Eye, Download, ThumbsUp, ThumbsDown, Copy, RotateCcw, Clock3, MessageSquare } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import html2pdf from "html2pdf.js";
@@ -978,6 +980,8 @@ interface AssistantResponseActionsProps {
     onFeedback: (feedback: "like" | "dislike") => void;
     onCopy: () => void;
     onRegenerate: () => void;
+    onComment?: () => void;
+    commentCount?: number;
 }
 
 const AssistantResponseActions: React.FC<AssistantResponseActionsProps> = ({
@@ -985,6 +989,8 @@ const AssistantResponseActions: React.FC<AssistantResponseActionsProps> = ({
     onFeedback,
     onCopy,
     onRegenerate,
+    onComment,
+    commentCount = 0,
 }) => {
     const metrics = message.metrics;
     const hasMetrics = Boolean(metrics);
@@ -1019,6 +1025,18 @@ const AssistantResponseActions: React.FC<AssistantResponseActionsProps> = ({
             >
                 <Copy size={17} />
             </button>
+            {onComment && (
+                <button
+                    type="button"
+                    className={`assistant-action-btn ${commentCount > 0 ? "has-comments" : ""}`}
+                    onClick={onComment}
+                    title={commentCount > 0 ? `${commentCount} commentaire${commentCount > 1 ? "s" : ""}` : "Commenter cette réponse"}
+                    aria-label="Commenter cette réponse"
+                >
+                    <MessageSquare size={17} />
+                    {commentCount > 0 && <span className="assistant-action-badge">{commentCount}</span>}
+                </button>
+            )}
             <button
                 type="button"
                 className="assistant-action-btn"
@@ -2910,6 +2928,30 @@ export default function ChatInterface({
     const [agentLocked, setAgentLocked] = useState(false);
     const [conversationAgentMap, setConversationAgentMap] = useState<Record<string, string>>({});
     const [conversationTitle, setConversationTitle] = useState(t.conversationSubjectDefault);
+    const titleAnimationRef = useRef<number | null>(null);
+    // Stream the conversation title char-by-char into the header for a "live"
+    // feel as soon as the backend headers expose it.
+    const streamConversationTitle = useCallback((target: string) => {
+        const clean = (target || "").trim();
+        if (!clean) return;
+        if (titleAnimationRef.current !== null) {
+            window.clearInterval(titleAnimationRef.current);
+            titleAnimationRef.current = null;
+        }
+        let i = 0;
+        setConversationTitle("");
+        titleAnimationRef.current = window.setInterval(() => {
+            i += 1;
+            setConversationTitle(clean.slice(0, i));
+            if (i >= clean.length && titleAnimationRef.current !== null) {
+                window.clearInterval(titleAnimationRef.current);
+                titleAnimationRef.current = null;
+            }
+        }, 22);
+    }, []);
+    useEffect(() => () => {
+        if (titleAnimationRef.current !== null) window.clearInterval(titleAnimationRef.current);
+    }, []);
 
     // Sharing / forking state
     const [isReadOnly, setIsReadOnly] = useState(false);
@@ -2918,6 +2960,207 @@ export default function ChatInterface({
     const [isForking, setIsForking] = useState(false);
 
     const lastPromptRef = useRef<string>("");
+
+    // === Message comments (collaborative review) ===
+    const [messageComments, setMessageComments] = useState<MessageCommentRow[]>([]);
+    // === In-conversation search (Ctrl/Cmd+F) ===
+    const [searchOpen, setSearchOpen] = useState(false);
+    const [searchQuery, setSearchQuery] = useState("");
+    const [currentMatchIdx, setCurrentMatchIdx] = useState(0);
+    const searchInputRef = useRef<HTMLInputElement | null>(null);
+
+    const searchMatches = useMemo(() => {
+        const q = searchQuery.trim().toLowerCase();
+        if (!q) return [] as number[];
+        return messages
+            .map((m, idx) => ({ idx, hit: (m.text || "").toLowerCase().includes(q) }))
+            .filter(x => x.hit)
+            .map(x => x.idx);
+    }, [messages, searchQuery]);
+
+    // Keep currentMatchIdx in range when matches change
+    useEffect(() => {
+        if (searchMatches.length === 0) {
+            setCurrentMatchIdx(0);
+            return;
+        }
+        if (currentMatchIdx >= searchMatches.length) {
+            setCurrentMatchIdx(0);
+        }
+    }, [searchMatches, currentMatchIdx]);
+
+    // Scroll current match into view
+    useEffect(() => {
+        if (!searchOpen || searchMatches.length === 0) return;
+        const idx = searchMatches[currentMatchIdx];
+        if (idx == null) return;
+        const el = document.querySelector(`[data-msg-idx="${idx}"]`);
+        if (el) {
+            el.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+    }, [searchOpen, searchMatches, currentMatchIdx]);
+
+    const openSearch = useCallback(() => {
+        setSearchOpen(true);
+        setTimeout(() => searchInputRef.current?.focus(), 0);
+    }, []);
+    const closeSearch = useCallback(() => {
+        setSearchOpen(false);
+        setSearchQuery("");
+        setCurrentMatchIdx(0);
+    }, []);
+    const nextMatch = useCallback(() => {
+        if (searchMatches.length === 0) return;
+        setCurrentMatchIdx(i => (i + 1) % searchMatches.length);
+    }, [searchMatches]);
+    const prevMatch = useCallback(() => {
+        if (searchMatches.length === 0) return;
+        setCurrentMatchIdx(i => (i - 1 + searchMatches.length) % searchMatches.length);
+    }, [searchMatches]);
+
+    // Render plain text with case-insensitive <mark> highlights for the active search query
+    const renderHighlighted = useCallback((text: string): React.ReactNode => {
+        const q = searchQuery.trim();
+        if (!searchOpen || !q) return text;
+        const lower = text.toLowerCase();
+        const needle = q.toLowerCase();
+        const parts: React.ReactNode[] = [];
+        let cursor = 0;
+        let key = 0;
+        while (cursor < text.length) {
+            const found = lower.indexOf(needle, cursor);
+            if (found === -1) {
+                parts.push(text.slice(cursor));
+                break;
+            }
+            if (found > cursor) parts.push(text.slice(cursor, found));
+            parts.push(<mark key={key++} className="search-hit">{text.slice(found, found + needle.length)}</mark>);
+            cursor = found + needle.length;
+        }
+        return <>{parts}</>;
+    }, [searchOpen, searchQuery]);
+
+    // Global Ctrl/Cmd+F shortcut when this component is mounted
+    useEffect(() => {
+        const handler = (e: globalThis.KeyboardEvent) => {
+            const isFind = (e.ctrlKey || e.metaKey) && (e.key === 'f' || e.key === 'F');
+            if (!isFind) return;
+            // Only intercept if the chat surface is visible — i.e. not inside a modal/textarea-only screen.
+            const chatRoot = document.querySelector('.chat-interface-modern');
+            if (!chatRoot) return;
+            e.preventDefault();
+            openSearch();
+        };
+        window.addEventListener('keydown', handler);
+        return () => window.removeEventListener('keydown', handler);
+    }, [openSearch]);
+
+    // Edit user message inline + re-prompt
+    const [editingIdx, setEditingIdx] = useState<number | null>(null);
+    const [editingDraft, setEditingDraft] = useState("");
+    const startEditMessage = useCallback((idx: number, currentText: string) => {
+        setEditingIdx(idx);
+        setEditingDraft(currentText);
+    }, []);
+    // Reset edit state when switching conversation
+    useEffect(() => {
+        setEditingIdx(null);
+        setEditingDraft("");
+    }, [activeConversationId]);
+    const cancelEditMessage = useCallback(() => {
+        setEditingIdx(null);
+        setEditingDraft("");
+    }, []);
+    const submitEditMessage = useCallback(async () => {
+        if (editingIdx === null) return;
+        const trimmed = editingDraft.trim();
+        if (!trimmed) return;
+        const idx = editingIdx;
+        // 1. Truncate backend history first (so the re-send appends to a clean tail)
+        if (activeConversationId && userId) {
+            try {
+                await truncateConversationMessages(activeConversationId, idx, userId);
+            } catch (err: any) {
+                console.error("[edit] truncate failed", err);
+                setError(err?.message || "Impossible de modifier ce message.");
+                return;
+            }
+        }
+        // 2. Optimistically remove the edited message and everything after
+        setMessages(prev => prev.slice(0, idx));
+        // 3. Clear local comments attached to truncated indexes
+        setMessageComments(prev => prev.filter(c => c.message_index < idx));
+        // 4. Exit edit mode, re-send with the new text
+        setEditingIdx(null);
+        setEditingDraft("");
+        handleSend(trimmed, true /* skipSuggestions: don't re-prompt for tool suggestions */);
+    }, [editingIdx, editingDraft, activeConversationId, userId]);
+
+    // Stream abort controller — lets the user stop generation mid-flight
+    const streamAbortRef = useRef<AbortController | null>(null);
+    const handleStopGeneration = useCallback(() => {
+        const ctrl = streamAbortRef.current;
+        if (ctrl && !ctrl.signal.aborted) {
+            ctrl.abort();
+        }
+    }, []);
+
+    // External trigger to open the comments composer for a given message index
+    const [commentOpenTrigger, setCommentOpenTrigger] = useState<{ idx: number; n: number } | null>(null);
+    const triggerCommentForIdx = useCallback((idx: number) => {
+        setCommentOpenTrigger(prev => ({ idx, n: (prev?.idx === idx ? prev.n : 0) + 1 }));
+    }, []);
+    const refreshComments = useCallback(async () => {
+        if (!activeConversationId || !userId) {
+            setMessageComments([]);
+            return;
+        }
+        try {
+            const rows = await listMessageComments(activeConversationId, userId);
+            setMessageComments(rows);
+        } catch (err) {
+            console.warn("[comments] failed to load", err);
+            setMessageComments([]);
+        }
+    }, [activeConversationId, userId]);
+    useEffect(() => {
+        refreshComments();
+    }, [refreshComments]);
+
+    // === Autosave brouillon de l'input par conversation (localStorage) ===
+    const draftKey = `mindstate:draft:${activeConversationId || "new"}`;
+    const draftHydratedRef = useRef<string | null>(null);
+
+    useEffect(() => {
+        if (draftHydratedRef.current === draftKey) return;
+        draftHydratedRef.current = draftKey;
+        if (initialPrompt) return; // initialPrompt flow takes priority
+        try {
+            const saved = localStorage.getItem(draftKey) || "";
+            setInput(saved);
+        } catch { /* storage disabled/quota — silently ignore */ }
+    }, [draftKey, initialPrompt]);
+
+    useEffect(() => {
+        const handle = window.setTimeout(() => {
+            try {
+                if (input && input.trim()) {
+                    localStorage.setItem(draftKey, input);
+                } else {
+                    localStorage.removeItem(draftKey);
+                }
+            } catch { /* ignore */ }
+        }, 300);
+        return () => window.clearTimeout(handle);
+    }, [input, draftKey]);
+
+    // Cleanup draft when a conversation is deleted
+    const clearDraftForConversation = useCallback((convId: string | null) => {
+        try {
+            localStorage.removeItem(`mindstate:draft:${convId || "new"}`);
+        } catch { /* ignore */ }
+    }, []);
+
     const handleDeleteConversation = async () => {
         if (!activeConversationId || !userId) return;
 
@@ -2925,6 +3168,7 @@ export default function ChatInterface({
             await deleteConversation(activeConversationId, userId);
 
             // Reset local
+            clearDraftForConversation(activeConversationId);
             setActiveConversationId(null);
             setMessages([]);
             setSelectedAgent(null);
@@ -4000,6 +4244,64 @@ export default function ChatInterface({
         }
     };
 
+    /* ------------------------ Export conversation as Markdown ------------ */
+    const handleExportMarkdown = useCallback(() => {
+        if (messages.length === 0) return;
+        const safeTitle = (conversationTitle || 'conversation')
+            .replace(/[\\/:"*?<>|]/g, '')
+            .trim()
+            .slice(0, 80) || 'conversation';
+        const dateStr = new Date().toISOString().slice(0, 10);
+
+        const lines: string[] = [];
+        lines.push(`# ${conversationTitle || 'Conversation'}`);
+        lines.push('');
+        lines.push(`> Exportée le ${new Date().toLocaleString('fr-FR')} depuis MindState AI`);
+        if (activeConversationId) {
+            lines.push(`> ID: \`${activeConversationId}\``);
+        }
+        lines.push('');
+        lines.push('---');
+        lines.push('');
+
+        messages.forEach((msg, idx) => {
+            const who = msg.from === 'user' ? '🧑 Utilisateur' : '🤖 Assistant';
+            lines.push(`## ${who}`);
+            if (msg.file?.filename) {
+                lines.push(`*Fichier joint : ${msg.file.filename}*`);
+                lines.push('');
+            }
+            // For assistant messages we already have markdown; for user, plain text — wrap as-is
+            lines.push(msg.text || '_(message vide)_');
+            // Attach comments for this message, if any
+            const commentsForMsg = messageComments.filter(c => c.message_index === idx);
+            if (commentsForMsg.length > 0) {
+                lines.push('');
+                lines.push('**Commentaires :**');
+                commentsForMsg.forEach(c => {
+                    const author = c.author_name || c.user_id.slice(0, 8);
+                    const when = c.created_at ? new Date(c.created_at).toLocaleString('fr-FR') : '';
+                    lines.push(`- *${author}${when ? ' — ' + when : ''}* : ${c.body}`);
+                });
+            }
+            lines.push('');
+            lines.push('---');
+            lines.push('');
+        });
+
+        const md = lines.join('\n');
+        const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${safeTitle}-${dateStr}.md`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+        setShowHeaderMenu(false);
+    }, [messages, conversationTitle, activeConversationId, messageComments]);
+
     /* ------------------------ Generate Discussion Report (PDF) ----------- */
     const handleGenerateReport = async () => {
         if (!activeConversationId || !userId) return;
@@ -4082,6 +4384,62 @@ export default function ChatInterface({
 
     const removeFile = () => {
         setSelectedFile(null);
+    };
+
+    // Drag & drop file anywhere in the chat surface
+    const [isDragOver, setIsDragOver] = useState(false);
+    const dragDepthRef = useRef(0);
+
+    const handleDragEnter = (e: React.DragEvent<HTMLDivElement>) => {
+        if (isReadOnly || isSending) return;
+        if (!e.dataTransfer?.types?.includes('Files')) return;
+        e.preventDefault();
+        dragDepthRef.current += 1;
+        setIsDragOver(true);
+    };
+    const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
+        if (isReadOnly || isSending) return;
+        if (!e.dataTransfer?.types?.includes('Files')) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'copy';
+    };
+    const handleDragLeave = (e: React.DragEvent<HTMLDivElement>) => {
+        if (!e.dataTransfer?.types?.includes('Files')) return;
+        dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
+        if (dragDepthRef.current === 0) setIsDragOver(false);
+    };
+    const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+        if (isReadOnly || isSending) return;
+        e.preventDefault();
+        dragDepthRef.current = 0;
+        setIsDragOver(false);
+        const file = e.dataTransfer?.files?.[0];
+        if (!file) return;
+        setSelectedFile(file);
+        setError(null);
+    };
+
+    // Paste image / file directly into the textarea (Ctrl/Cmd+V)
+    const handlePaste = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
+        if (isReadOnly || isSending) return;
+        const items = e.clipboardData?.items;
+        if (!items || items.length === 0) return;
+        for (let i = 0; i < items.length; i++) {
+            const item = items[i];
+            if (item.kind === 'file') {
+                const file = item.getAsFile();
+                if (!file) continue;
+                // Screenshots arrive as "image.png" with no real name — give them a timestamp
+                const isAnonymousImage = file.type.startsWith('image/') && (!file.name || file.name === 'image.png');
+                const named = isAnonymousImage
+                    ? new File([file], `pasted-${Date.now()}.${(file.type.split('/')[1] || 'png')}`, { type: file.type })
+                    : file;
+                e.preventDefault();
+                setSelectedFile(named);
+                setError(null);
+                return;
+            }
+        }
     };
 
 
@@ -4477,9 +4835,23 @@ export default function ChatInterface({
             inputRef.current.style.height = 'auto';
         }
 
+        // Heuristic: only retry on transient network failures, never on app/auth errors
+        const isTransientNetworkError = (e: any): boolean => {
+            if (!e) return false;
+            if (e.name === 'AbortError') return false; // user-initiated stop
+            if (e.name === 'TypeError') return true; // typical for fetch network failure
+            const msg = String(e?.message || e || '').toLowerCase();
+            return /failed to fetch|networkerror|load failed|stream|econn|timeout|terminated|network request/.test(msg);
+        };
+
+        // Fresh abort controller for this stream — exposed to the Stop button
+        const abortController = new AbortController();
+        streamAbortRef.current = abortController;
+
         try {
             let streamedText = "";
             let receivedAnyChunk = false;
+            let parentNotifiedConvId: string | null = null; // dedupe onConversationCreated calls
             const assistantMessageId = createMessageId();
             const requestStartedAt = performance.now();
             let firstTokenAt: number | null = null;
@@ -4492,24 +4864,30 @@ export default function ChatInterface({
             const effectiveWebSearch = toolOverrides?.webSearch ?? webSearchEnabled;
             const effectiveCodeInterpreter = toolOverrides?.codeInterpreter ?? codeIntegratorEnabled;
 
-            const res = await sendMessage(
-                agentIdToUse,
-                userId,
-                textToSend,
-                selectedLLM,
-                activeConversationId,
-                workspaceIdToUse,
-                fileToSend,
-                effectiveWebSearch,
-                effectiveCodeInterpreter,
-                enableWorkspaceFiles,
-                enableGithubMcp,
-                enableOutlookMcp,
-                enableTeamsMcp,
-                enableSharePointMcp,
-                gitHubRepoUrl,
-                null,  // No file info needed
-                true,  // streaming enabled
+            const MAX_STREAM_ATTEMPTS = 3;
+            let res: any = null;
+            let attempt = 0;
+            // eslint-disable-next-line no-constant-condition
+            while (true) {
+                try {
+                    res = await sendMessage(
+                        agentIdToUse,
+                        userId,
+                        textToSend,
+                        selectedLLM,
+                        activeConversationId,
+                        workspaceIdToUse,
+                        fileToSend,
+                        effectiveWebSearch,
+                        effectiveCodeInterpreter,
+                        enableWorkspaceFiles,
+                        enableGithubMcp,
+                        enableOutlookMcp,
+                        enableTeamsMcp,
+                        enableSharePointMcp,
+                        gitHubRepoUrl,
+                        null,  // No file info needed
+                        true,  // streaming enabled
                 (chunk) => {
                     // Update message progressively as chunks arrive
                     streamedText += chunk;
@@ -4626,16 +5004,56 @@ export default function ChatInterface({
                         return updated;
                     });
                 },
-            );
+                        // onConversationMeta: stream the title into the header
+                        // as soon as the backend exposes it via response headers.
+                        (meta: { id: string; title: string }) => {
+                            if (meta.title) {
+                                streamConversationTitle(meta.title);
+                            }
+                            if (!activeConversationId && meta.id && parentNotifiedConvId !== meta.id) {
+                                // Tell the parent sidebar early so the new
+                                // conversation appears with its title right away.
+                                onConversationCreatedRef.current?.(meta.id, meta.title);
+                                parentNotifiedConvId = meta.id;
+                                skipNextLoadRef.current = meta.id;
+                                setActiveConversationId(meta.id);
+                            }
+                        },
+                        abortController.signal,
+                    );
+                    break; // success — exit retry loop
+                } catch (streamErr: any) {
+                    attempt += 1;
+                    // User cancelled — exit cleanly, no retry, no error toast
+                    if (streamErr?.name === 'AbortError' || abortController.signal.aborted) {
+                        throw streamErr;
+                    }
+                    // Only retry transient network failures, and only if no chunks have been received yet
+                    if (!isTransientNetworkError(streamErr) || receivedAnyChunk || attempt >= MAX_STREAM_ATTEMPTS) {
+                        throw streamErr;
+                    }
+                    const backoffMs = 400 * Math.pow(2, attempt - 1); // 400, 800
+                    console.warn(`[chat] stream attempt ${attempt} failed (${streamErr?.message || streamErr}) — retrying in ${backoffMs}ms`);
+                    setActivitySteps(prev => prev.map(s =>
+                        s.name === 'intent_analysis' && s.status === 'running'
+                            ? { ...s, label: `${s.label} — reconnexion (${attempt}/${MAX_STREAM_ATTEMPTS - 1})` }
+                            : s
+                    ));
+                    await new Promise(r => setTimeout(r, backoffMs));
+                    // Reset partial state for the next attempt
+                    streamedText = "";
+                }
+            }
 
             // If tool suggestions were returned, don't process as a normal response
             if (res?.has_suggestions) {
                 // Suggestions are already in state via onToolSuggestion callback
                 // Don't add any assistant message — wait for user decision
-                if (!activeConversationId && res.conversation_id) {
+                if (!activeConversationId && res.conversation_id && parentNotifiedConvId !== res.conversation_id) {
                     skipNextLoadRef.current = res.conversation_id;
                     setActiveConversationId(res.conversation_id);
                     onConversationCreatedRef.current?.(res.conversation_id, res.conversation_title || res.title);
+                    parentNotifiedConvId = res.conversation_id;
                 }
                 return;
             }
@@ -4694,26 +5112,36 @@ export default function ChatInterface({
                 setEffectiveWorkspaceId(String(res.workspace_id));
             }
 
-            if (!activeConversationId && res.conversation_id) {
+            if (!activeConversationId && res.conversation_id && parentNotifiedConvId !== res.conversation_id) {
                 skipNextLoadRef.current = res.conversation_id;
                 setActiveConversationId(res.conversation_id);
                 onConversationCreatedRef.current?.(res.conversation_id, res.conversation_title || res.title);
+                parentNotifiedConvId = res.conversation_id;
             }
 
             if (onSendFromDashboard && promptOverride) {
                 onSendFromDashboard(agentIdToUse, textToSend);
             }
         } catch (err: any) {
-            // Remove any assistant placeholder left behind on error
+            const userCancelled = err?.name === 'AbortError' || abortController.signal.aborted;
+            // On cancel: keep whatever was already streamed, just append a small marker
             setMessages((prev) => {
                 const trimmed = [...prev];
-                if (trimmed.length > 0 && trimmed[trimmed.length - 1].from === 'assistant' && !trimmed[trimmed.length - 1].text) {
+                const last = trimmed[trimmed.length - 1];
+                if (last && last.from === 'assistant' && !last.text) {
+                    // Empty placeholder: remove it (no point keeping a blank bubble)
                     trimmed.pop();
+                } else if (userCancelled && last && last.from === 'assistant' && last.text) {
+                    // Mark the partial reply so the user sees it was interrupted
+                    trimmed[trimmed.length - 1] = { ...last, text: last.text + "\n\n_(génération interrompue)_" };
                 }
                 return trimmed;
             });
-            setError(err?.message || t.sendMessageError);
+            if (!userCancelled) {
+                setError(err?.message || t.sendMessageError);
+            }
         } finally {
+            streamAbortRef.current = null;
             setIsSending(false);
             setIsAssistantTyping(false);
             setIsStreaming(false);
@@ -5068,7 +5496,26 @@ export default function ChatInterface({
 
     /* ----------------------------------- UI ----------------------------------- */
     return (
-        <div className="chat-interface-modern">
+        <div
+            className={`chat-interface-modern${isDragOver ? ' is-drag-over' : ''}`}
+            onDragEnter={handleDragEnter}
+            onDragOver={handleDragOver}
+            onDragLeave={handleDragLeave}
+            onDrop={handleDrop}
+        >
+            {isDragOver && (
+                <div className="chat-dropzone-overlay" aria-hidden="true">
+                    <div className="chat-dropzone-card">
+                        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                            <polyline points="17 8 12 3 7 8" />
+                            <line x1="12" y1="3" x2="12" y2="15" />
+                        </svg>
+                        <div className="chat-dropzone-title">Déposer le fichier ici</div>
+                        <div className="chat-dropzone-subtitle">Il sera attaché à votre prochain message</div>
+                    </div>
+                </div>
+            )}
             <div className="chat-main-modern">
                 <div className="chat-container-modern">
                     {/* New Header Design */}
@@ -5202,6 +5649,18 @@ export default function ChatInterface({
                                             </div>
                                             <div
                                                 className="header-menu-item"
+                                                onClick={handleExportMarkdown}
+                                            >
+                                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                                                    <polyline points="14 2 14 8 20 8" />
+                                                    <line x1="8" y1="13" x2="16" y2="13" />
+                                                    <line x1="8" y1="17" x2="13" y2="17" />
+                                                </svg>
+                                                <span>Exporter en Markdown</span>
+                                            </div>
+                                            <div
+                                                className="header-menu-item"
                                                 onClick={() => {
                                                     handleDownloadPDF();
                                                     setShowHeaderMenu(false);
@@ -5318,6 +5777,74 @@ export default function ChatInterface({
 
                     {/* Messages Area */}
                     <div className="messages-wrapper-modern">
+                        {searchOpen && (
+                            <div className="chat-search-bar" role="search">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                    <circle cx="11" cy="11" r="7" />
+                                    <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                                </svg>
+                                <input
+                                    ref={searchInputRef}
+                                    type="text"
+                                    placeholder="Rechercher dans la conversation"
+                                    value={searchQuery}
+                                    onChange={(e) => { setSearchQuery(e.target.value); setCurrentMatchIdx(0); }}
+                                    onKeyDown={(e) => {
+                                        if (e.key === 'Enter') {
+                                            e.preventDefault();
+                                            if (e.shiftKey) prevMatch(); else nextMatch();
+                                        } else if (e.key === 'Escape') {
+                                            e.preventDefault();
+                                            closeSearch();
+                                        } else if (e.key === 'ArrowDown') {
+                                            e.preventDefault();
+                                            nextMatch();
+                                        } else if (e.key === 'ArrowUp') {
+                                            e.preventDefault();
+                                            prevMatch();
+                                        }
+                                    }}
+                                    className="chat-search-input"
+                                    aria-label="Rechercher dans la conversation"
+                                />
+                                <span className="chat-search-counter">
+                                    {searchQuery.trim()
+                                        ? (searchMatches.length > 0
+                                            ? `${currentMatchIdx + 1}/${searchMatches.length}`
+                                            : '0')
+                                        : ''}
+                                </span>
+                                <button
+                                    type="button"
+                                    className="chat-search-nav"
+                                    onClick={prevMatch}
+                                    disabled={searchMatches.length === 0}
+                                    title="Résultat précédent (Shift+Enter)"
+                                    aria-label="Résultat précédent"
+                                >
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="18 15 12 9 6 15" /></svg>
+                                </button>
+                                <button
+                                    type="button"
+                                    className="chat-search-nav"
+                                    onClick={nextMatch}
+                                    disabled={searchMatches.length === 0}
+                                    title="Résultat suivant (Enter)"
+                                    aria-label="Résultat suivant"
+                                >
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 12 15 18 9" /></svg>
+                                </button>
+                                <button
+                                    type="button"
+                                    className="chat-search-close"
+                                    onClick={closeSearch}
+                                    title="Fermer (Esc)"
+                                    aria-label="Fermer la recherche"
+                                >
+                                    <X size={14} />
+                                </button>
+                            </div>
+                        )}
                         <div ref={messagesContainerRef} className="messages-container-modern chat-pdf-target">
                             {isLoadingMessages ? (
                                 <div className="loading-messages-container">
@@ -5364,13 +5891,17 @@ export default function ChatInterface({
                                 </div>
                             ) : (
                                 <>
-                                    {messages.map((msg, idx) => (
+                                    {messages.map((msg, idx) => {
+                                        const isSearchMatch = searchOpen && searchMatches.includes(idx);
+                                        const isCurrentMatch = isSearchMatch && searchMatches[currentMatchIdx] === idx;
+                                        return (
                                         <div
                                             key={idx}
+                                            data-msg-idx={idx}
                                             className={`message-row-modern ${msg.from === "user"
                                                 ? "message-row-user-modern"
                                                 : "message-row-assistant-modern"
-                                                }`}
+                                                }${isSearchMatch ? ' search-match' : ''}${isCurrentMatch ? ' search-match-current' : ''}`}
                                         >
                                             {msg.from === "assistant" && (
                                                 <div style={{ marginRight: '10px', flexShrink: 0, marginTop: '2px' }}>
@@ -5835,9 +6366,60 @@ export default function ChatInterface({
                                                         })()
                                                     ) : (
                                                         <div className="user-msg-row">
-                                                            <div className="user-msg-bubble">
-                                                                {msg.text}
-                                                            </div>
+                                                            {editingIdx === idx ? (
+                                                                <div className="user-msg-edit">
+                                                                    <textarea
+                                                                        className="user-msg-edit-textarea"
+                                                                        value={editingDraft}
+                                                                        onChange={(e) => setEditingDraft(e.target.value)}
+                                                                        autoFocus
+                                                                        rows={Math.min(8, Math.max(2, editingDraft.split('\n').length))}
+                                                                        onKeyDown={(e) => {
+                                                                            if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+                                                                                e.preventDefault();
+                                                                                submitEditMessage();
+                                                                            } else if (e.key === 'Escape') {
+                                                                                e.preventDefault();
+                                                                                cancelEditMessage();
+                                                                            }
+                                                                        }}
+                                                                    />
+                                                                    <div className="user-msg-edit-actions">
+                                                                        <button
+                                                                            type="button"
+                                                                            className="user-msg-edit-cancel"
+                                                                            onClick={cancelEditMessage}
+                                                                            disabled={isSending}
+                                                                        >Annuler</button>
+                                                                        <button
+                                                                            type="button"
+                                                                            className="user-msg-edit-submit"
+                                                                            onClick={submitEditMessage}
+                                                                            disabled={!editingDraft.trim() || isSending}
+                                                                        >Renvoyer</button>
+                                                                    </div>
+                                                                </div>
+                                                            ) : (
+                                                                <>
+                                                                    <div className="user-msg-bubble">
+                                                                        {renderHighlighted(msg.text)}
+                                                                    </div>
+                                                                    {!isReadOnly && !isSending && !isStreaming && activeConversationId && (
+                                                                        <button
+                                                                            type="button"
+                                                                            className="user-msg-edit-btn"
+                                                                            onClick={() => startEditMessage(idx, msg.text)}
+                                                                            title="Modifier ce message"
+                                                                            aria-label="Modifier ce message"
+                                                                        >
+                                                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                                                                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                                                                                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+                                                                            </svg>
+                                                                        </button>
+                                                                    )}
+                                                                </>
+                                                            )}
                                                         </div>
                                                     )}
                                                 </div>
@@ -5847,11 +6429,29 @@ export default function ChatInterface({
                                                         onFeedback={(feedback) => handleAssistantFeedback(idx, feedback)}
                                                         onCopy={() => handleCopyAssistantResponse(msg.text)}
                                                         onRegenerate={() => handleRegenerateAssistantResponse(idx)}
+                                                        onComment={activeConversationId && userId && !isReadOnly
+                                                            ? () => triggerCommentForIdx(idx)
+                                                            : undefined}
+                                                        commentCount={messageComments.filter(c => c.message_index === idx).length}
+                                                    />
+                                                )}
+                                                {activeConversationId && userId && (
+                                                    <MessageCommentsThread
+                                                        conversationId={activeConversationId}
+                                                        messageIndex={idx}
+                                                        comments={messageComments}
+                                                        currentUserId={userId}
+                                                        currentUserName={[userProfile.firstName, userProfile.lastName].filter(Boolean).join(' ') || null}
+                                                        readOnly={isReadOnly}
+                                                        onChange={refreshComments}
+                                                        openSignal={commentOpenTrigger?.idx === idx ? commentOpenTrigger.n : 0}
+                                                        hideInlineTrigger={msg.from === "assistant"}
                                                     />
                                                 )}
                                             </div>
                                         </div>
-                                    ))}
+                                        );
+                                    })}
 
                                     {/* Smart Tool Suggestion Card */}
                                     {pendingSuggestions.length > 0 && (
@@ -6236,6 +6836,7 @@ export default function ChatInterface({
                                         onChange={handleInputChange}
                                         onKeyDown={handleInputKeyDown}
                                         onInput={handleTextareaInput}
+                                        onPaste={handlePaste}
                                         onScroll={(e) => {
                                             if (mirrorRef.current) {
                                                 mirrorRef.current.scrollTop = (e.currentTarget as HTMLTextAreaElement).scrollTop;
@@ -6517,15 +7118,29 @@ export default function ChatInterface({
                                     >
                                         {isVoiceActive ? <FaStop /> : <MicrophoneIcon />}
                                     </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => handleSend()}
-                                        disabled={(!input.trim() && !selectedFile) || isSending || quotaExceeded}
-                                        className={`send-btn-new${quotaExceeded ? ' quota-blocked' : ''}`}
-                                        title={quotaExceeded ? 'Quota mensuel dépassé' : 'Envoyer'}
-                                    >
-                                        {isSending ? <div className="spinner-new"></div> : <SendIcon />}
-                                    </button>
+                                    {(isStreaming || isAssistantTyping) ? (
+                                        <button
+                                            type="button"
+                                            onClick={handleStopGeneration}
+                                            className="send-btn-new send-btn-stop"
+                                            title="Arrêter la génération"
+                                            aria-label="Arrêter la génération"
+                                        >
+                                            <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+                                                <rect x="2" y="2" width="10" height="10" rx="2" fill="currentColor" />
+                                            </svg>
+                                        </button>
+                                    ) : (
+                                        <button
+                                            type="button"
+                                            onClick={() => handleSend()}
+                                            disabled={(!input.trim() && !selectedFile) || isSending || quotaExceeded}
+                                            className={`send-btn-new${quotaExceeded ? ' quota-blocked' : ''}`}
+                                            title={quotaExceeded ? 'Quota mensuel dépassé' : 'Envoyer'}
+                                        >
+                                            {isSending ? <div className="spinner-new"></div> : <SendIcon />}
+                                        </button>
+                                    )}
                                 </div>
                             </div>
 

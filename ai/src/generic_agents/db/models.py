@@ -273,6 +273,26 @@ class ConversationFeedback(Base, TimestampMixin):
     assistant_response = Column(Text, nullable=True)
 
 
+class MessageComment(Base, TimestampMixin):
+    """
+    User-authored comment attached to a specific message (by index) of a
+    conversation. Used for collaborative review of shared/forked threads.
+    """
+    __tablename__ = "message_comments"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    conversation_id = Column(
+        String,
+        ForeignKey("conversations.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    message_index = Column(Integer, nullable=False, index=True)
+    user_id = Column(String, nullable=False, index=True)
+    author_name = Column(String, nullable=True)
+    body = Column(Text, nullable=False)
+
+
 class UserMemory(Base, TimestampMixin):
     """
     Durable assistant memory, scoped so one client/workspace/agent can never
