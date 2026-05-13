@@ -1165,3 +1165,9 @@
     border-color: rgba(255, 255, 255, 0.10);
     color: #f5f5f5;
 }
+
+.translator-header-actions {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}

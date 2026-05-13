@@ -42,3 +42,20 @@ class GlossaryEntryOut(BaseModel):
     notes: str | None
     created_at: datetime | None
     updated_at: datetime | None
+
+
+class HistoryItemOut(BaseModel):
+    id: int
+    user_id: str
+    workspace_id: str | None
+    source_lang: str | None
+    target_lang: str
+    source_chars: int
+    target_chars: int
+    chunk_count: int
+    glossary_applied: int
+    file_name: str | None
+    file_kind: str | None
+    source_preview: str | None
+    target_preview: str | None
+    created_at: datetime | None

@@ -10,7 +10,8 @@ import type {TranslatePayload} from "../../api/translate";
 import html2pdf from "html2pdf.js";
 import keycloak from "../../auth/keycloak";
 import GlossaryModal from "./GlossaryModal";
-import { BookOpen, FileDown } from "lucide-react";
+import HistoryModal from "./HistoryModal";
+import { BookOpen, FileDown, History } from "lucide-react";
 import "./translate.css";
 
 type Option = { value: string; label: string; disabled?: boolean };
@@ -128,8 +129,9 @@ const TranslatorInterface: React.FC = () => {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [modalDragOver, setModalDragOver] = useState(false);
 
-    // Glossary + DOCX export state
+    // Glossary + history + DOCX export state
     const [isGlossaryOpen, setIsGlossaryOpen] = useState(false);
+    const [isHistoryOpen, setIsHistoryOpen] = useState(false);
     const [docxLoading, setDocxLoading] = useState(false);
     const [glossaryAppliedCount, setGlossaryAppliedCount] = useState<number | null>(null);
     const userId: string = (keycloak.tokenParsed as any)?.sub || "";
@@ -435,6 +437,7 @@ const TranslatorInterface: React.FC = () => {
                         source_lang: sourceLang === "auto" ? undefined : sourceLang,
                         target_lang: targetLang,
                         workspace_id: null,
+                        user_id: userId || undefined,
                     });
                 } else {
                     const payload: TranslatePayload = {
@@ -491,6 +494,7 @@ const TranslatorInterface: React.FC = () => {
                 source_lang: sourceLang === "auto" ? undefined : sourceLang,
                 target_lang: targetLang,
                 workspace_id: null,
+                user_id: userId || undefined,
             });
             setGlossaryAppliedCount(glossaryApplied);
             const url = URL.createObjectURL(blob);
@@ -825,18 +829,29 @@ const TranslatorInterface: React.FC = () => {
                             <h1 className="main-title">{t.title}</h1>
                             <h2 className="subtitle">{t.subtitle}</h2>
                         </div>
-                        <button
-                            type="button"
-                            className="translator-glossary-btn"
-                            onClick={() => setIsGlossaryOpen(true)}
-                            title="Gérer le glossaire d'entreprise"
-                        >
-                            <BookOpen size={16} />
-                            <span>Glossaire</span>
-                            {glossaryAppliedCount !== null && glossaryAppliedCount > 0 && (
-                                <span className="translator-glossary-badge">{glossaryAppliedCount}</span>
-                            )}
-                        </button>
+                        <div className="translator-header-actions">
+                            <button
+                                type="button"
+                                className="translator-glossary-btn"
+                                onClick={() => setIsHistoryOpen(true)}
+                                title="Voir l'historique des traductions"
+                            >
+                                <History size={16} />
+                                <span>Historique</span>
+                            </button>
+                            <button
+                                type="button"
+                                className="translator-glossary-btn"
+                                onClick={() => setIsGlossaryOpen(true)}
+                                title="Gérer le glossaire d'entreprise"
+                            >
+                                <BookOpen size={16} />
+                                <span>Glossaire</span>
+                                {glossaryAppliedCount !== null && glossaryAppliedCount > 0 && (
+                                    <span className="translator-glossary-badge">{glossaryAppliedCount}</span>
+                                )}
+                            </button>
+                        </div>
                     </div>
 
                     <div className="language-bar">
@@ -1101,6 +1116,18 @@ const TranslatorInterface: React.FC = () => {
                 onClose={() => setIsGlossaryOpen(false)}
                 userId={userId}
                 workspaceId={null}
+            />
+            <HistoryModal
+                open={isHistoryOpen}
+                onClose={() => setIsHistoryOpen(false)}
+                userId={userId}
+                workspaceId={null}
+                onRestore={(it) => {
+                    if (it.source_preview) setSourceText(it.source_preview);
+                    if (it.target_preview) setTranslatedText(it.target_preview);
+                    if (it.source_lang && it.source_lang !== "auto") setSourceLang(it.source_lang);
+                    if (it.target_lang) setTargetLang(it.target_lang);
+                }}
             />
         </>
     );

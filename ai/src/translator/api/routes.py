@@ -13,15 +13,17 @@ from ..api.schemas import (
     GlossaryEntryIn,
     GlossaryEntryUpdate,
     GlossaryEntryOut,
+    HistoryItemOut,
 )
-from ..db.models import TranslationGlossary
-from ..services.translator_service import translate_text
+from ..db.models import TranslationGlossary, TranslationHistory
+from ..services.translator_service import translate_text, translate_text_async
 from ..services.text_extractor import extract_text_from_upload
 from ..services.docx_translator import translate_docx_bytes
 from ..services.glossary_service import (
     build_glossary_clause,
     fetch_relevant_entries,
 )
+from ..services.history_service import log_translation
 
 
 router = APIRouter(prefix="/translate", tags=["Translator"])
@@ -30,7 +32,7 @@ router = APIRouter(prefix="/translate", tags=["Translator"])
 # ── Translation endpoints ────────────────────────────────────────────
 
 @router.post("")
-def translate(payload: TranslateIn, db: Session = Depends(get_db)):
+async def translate(payload: TranslateIn, db: Session = Depends(get_db)):
     entries = fetch_relevant_entries(
         db,
         workspace_id=payload.workspace_id,
@@ -38,15 +40,27 @@ def translate(payload: TranslateIn, db: Session = Depends(get_db)):
         source_text=payload.text,
     )
     glossary_clause = build_glossary_clause(entries)
-    translated = translate_text(
+    translated, chunks = await translate_text_async(
         text=payload.text,
         target_lang=payload.target_lang,
         source_lang=payload.source_lang,
         glossary_clause=glossary_clause,
     )
+    log_translation(
+        db,
+        user_id=payload.user_id,
+        workspace_id=payload.workspace_id,
+        source_lang=payload.source_lang,
+        target_lang=payload.target_lang,
+        source_text=payload.text,
+        target_text=translated,
+        chunk_count=chunks,
+        glossary_applied=len(entries),
+    )
     return {
         "translated": translated,
         "glossary_applied": len(entries),
+        "chunks": chunks,
     }
 
 
@@ -56,18 +70,21 @@ async def translate_file(
     target_lang: str = Form(...),
     source_lang: str | None = Form(None),
     workspace_id: str | None = Form(None),
+    user_id: str | None = Form(None),
     db: Session = Depends(get_db),
 ):
     if not files:
         raise HTTPException(status_code=400, detail="No files uploaded")
 
     combined_text_parts: list[str] = []
+    file_names: list[str] = []
     for f in files:
         text = await extract_text_from_upload(f)
         if not text.strip():
             continue
         header = f"\n\n### {f.filename}\n\n"
         combined_text_parts.append(header + text)
+        file_names.append(f.filename or "file")
 
     if not combined_text_parts:
         raise HTTPException(
@@ -83,16 +100,37 @@ async def translate_file(
         source_text=combined_text,
     )
     glossary_clause = build_glossary_clause(entries)
-    translated = translate_text(
+    translated, chunks = await translate_text_async(
         text=combined_text,
         target_lang=target_lang,
         source_lang=source_lang,
         glossary_clause=glossary_clause,
     )
+    log_translation(
+        db,
+        user_id=user_id,
+        workspace_id=workspace_id,
+        source_lang=source_lang,
+        target_lang=target_lang,
+        source_text=combined_text,
+        target_text=translated,
+        chunk_count=chunks,
+        glossary_applied=len(entries),
+        file_name=", ".join(file_names) if file_names else None,
+        file_kind="multi" if len(file_names) > 1 else _file_kind(file_names[0] if file_names else None),
+    )
     return {
         "translated": translated,
         "glossary_applied": len(entries),
+        "chunks": chunks,
     }
+
+
+def _file_kind(name: str | None) -> str | None:
+    if not name:
+        return None
+    ext = (os.path.splitext(name)[1] or "").lower().lstrip(".")
+    return ext or None
 
 
 # ── DOCX in / DOCX out ───────────────────────────────────────────────
@@ -103,6 +141,7 @@ async def translate_file_docx(
     target_lang: str = Form(...),
     source_lang: str | None = Form(None),
     workspace_id: str | None = Form(None),
+    user_id: str | None = Form(None),
     db: Session = Depends(get_db),
 ):
     """
@@ -142,6 +181,20 @@ async def translate_file_docx(
         glossary_clause=glossary_clause,
     )
 
+    log_translation(
+        db,
+        user_id=user_id,
+        workspace_id=workspace_id,
+        source_lang=source_lang,
+        target_lang=target_lang,
+        source_text=sample_text,
+        target_text="",  # we don't store the translated DOCX body here
+        chunk_count=1,
+        glossary_applied=len(entries),
+        file_name=file.filename,
+        file_kind="docx",
+    )
+
     base = os.path.splitext(file.filename or "translation")[0]
     out_name = f"{base}.{target_lang}.docx"
     ascii_fallback = out_name.encode("ascii", "replace").decode("ascii").replace("?", "_")
@@ -159,6 +212,76 @@ async def translate_file_docx(
             "X-Glossary-Applied": str(len(entries)),
         },
     )
+
+
+# ── Translation history ──────────────────────────────────────────────
+
+@router.get("/history", response_model=list[HistoryItemOut])
+def list_history(
+    user_id: str = Query(...),
+    workspace_id: str | None = Query(None),
+    limit: int = Query(50, ge=1, le=200),
+    offset: int = Query(0, ge=0),
+    db: Session = Depends(get_db),
+):
+    """List the caller's recent translations, newest first."""
+    q = db.query(TranslationHistory).filter(TranslationHistory.user_id == user_id)
+    if workspace_id:
+        q = q.filter(TranslationHistory.workspace_id == workspace_id)
+    rows = (
+        q.order_by(TranslationHistory.created_at.desc())
+        .offset(offset)
+        .limit(limit)
+        .all()
+    )
+    return [
+        HistoryItemOut(
+            id=r.id,
+            user_id=r.user_id,
+            workspace_id=r.workspace_id,
+            source_lang=r.source_lang,
+            target_lang=r.target_lang,
+            source_chars=r.source_chars,
+            target_chars=r.target_chars,
+            chunk_count=r.chunk_count,
+            glossary_applied=r.glossary_applied,
+            file_name=r.file_name,
+            file_kind=r.file_kind,
+            source_preview=r.source_preview,
+            target_preview=r.target_preview,
+            created_at=r.created_at,
+        )
+        for r in rows
+    ]
+
+
+@router.delete("/history/{item_id}", status_code=204)
+def delete_history_item(
+    item_id: int,
+    user_id: str = Query(...),
+    db: Session = Depends(get_db),
+):
+    row = db.get(TranslationHistory, item_id)
+    if not row:
+        return
+    if row.user_id != user_id:
+        raise HTTPException(status_code=403, detail="Unauthorized")
+    db.delete(row)
+    db.commit()
+
+
+@router.delete("/history", status_code=204)
+def clear_history(
+    user_id: str = Query(...),
+    workspace_id: str | None = Query(None),
+    db: Session = Depends(get_db),
+):
+    """Clear all history for the user (optionally scoped to a workspace)."""
+    q = db.query(TranslationHistory).filter(TranslationHistory.user_id == user_id)
+    if workspace_id:
+        q = q.filter(TranslationHistory.workspace_id == workspace_id)
+    q.delete(synchronize_session=False)
+    db.commit()
 
 
 # ── Glossary CRUD ────────────────────────────────────────────────────

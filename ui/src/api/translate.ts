@@ -23,6 +23,7 @@ export interface TranslateFilePayload {
     target_lang: string;
     source_lang?: string;
     workspace_id?: string | null;
+    user_id?: string | null;
 }
 
 export async function translateFiles(
@@ -34,6 +35,7 @@ export async function translateFiles(
     formData.append("target_lang", payload.target_lang);
     if (payload.source_lang) formData.append("source_lang", payload.source_lang);
     if (payload.workspace_id) formData.append("workspace_id", payload.workspace_id);
+    if (payload.user_id) formData.append("user_id", payload.user_id);
 
     try {
         const response = await apiClient.post("/translate/file", formData, {
@@ -57,6 +59,7 @@ export async function translateDocxFile(
     formData.append("target_lang", payload.target_lang);
     if (payload.source_lang) formData.append("source_lang", payload.source_lang);
     if (payload.workspace_id) formData.append("workspace_id", payload.workspace_id);
+    if (payload.user_id) formData.append("user_id", payload.user_id);
 
     try {
         const response = await apiClient.post("/translate/file/docx", formData, {
@@ -135,5 +138,52 @@ export async function updateGlossaryEntry(
 export async function deleteGlossaryEntry(entryId: number, userId: string): Promise<void> {
     await apiClient.delete(`/translate/glossary/${entryId}`, {
         params: { user_id: userId },
+    });
+}
+
+// ── Translation history ─────────────────────────────────────────────
+
+export interface HistoryItem {
+    id: number;
+    user_id: string;
+    workspace_id: string | null;
+    source_lang: string | null;
+    target_lang: string;
+    source_chars: number;
+    target_chars: number;
+    chunk_count: number;
+    glossary_applied: number;
+    file_name: string | null;
+    file_kind: string | null;
+    source_preview: string | null;
+    target_preview: string | null;
+    created_at: string | null;
+}
+
+export async function listTranslationHistory(params: {
+    user_id: string;
+    workspace_id?: string | null;
+    limit?: number;
+    offset?: number;
+}): Promise<HistoryItem[]> {
+    const res = await apiClient.get("/translate/history", { params });
+    return res.data;
+}
+
+export async function deleteTranslationHistoryItem(
+    itemId: number,
+    userId: string,
+): Promise<void> {
+    await apiClient.delete(`/translate/history/${itemId}`, {
+        params: { user_id: userId },
+    });
+}
+
+export async function clearTranslationHistory(
+    userId: string,
+    workspaceId?: string | null,
+): Promise<void> {
+    await apiClient.delete("/translate/history", {
+        params: { user_id: userId, workspace_id: workspaceId },
     });
 }

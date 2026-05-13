@@ -41,3 +41,37 @@ class TranslationGlossary(Base, TimestampMixin):
     target_lang = Column(String, nullable=False, index=True, default="*")  # "*" = any
     case_sensitive = Column(Boolean, nullable=False, default=False)
     notes = Column(Text, nullable=True)
+
+
+class TranslationHistory(Base, TimestampMixin):
+    """
+    Audit + retrieval log for every translation request.
+
+    Stores enough to:
+    - rebuild the result page (preview of source & target)
+    - feed a /translations history view per user/workspace
+    - feed an admin audit export for the DPO
+    """
+    __tablename__ = "translation_history"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    user_id = Column(String, nullable=False, index=True)
+    workspace_id = Column(String, nullable=True, index=True)
+    client_id = Column(String, nullable=True, index=True)
+
+    source_lang = Column(String, nullable=True)        # "auto" if not specified
+    target_lang = Column(String, nullable=False, index=True)
+    source_chars = Column(Integer, nullable=False, default=0)
+    target_chars = Column(Integer, nullable=False, default=0)
+    chunk_count = Column(Integer, nullable=False, default=1)
+    glossary_applied = Column(Integer, nullable=False, default=0)
+
+    # File mode (null for plain-text translations)
+    file_name = Column(String, nullable=True)
+    file_kind = Column(String, nullable=True)          # "docx" | "pdf" | "xlsx" | "txt" | ...
+
+    # Compact previews for the UI history list (~200 chars each).
+    # Full text is NOT stored to keep the table light and avoid leaking
+    # large corporate documents into the audit log unnecessarily.
+    source_preview = Column(Text, nullable=True)
+    target_preview = Column(Text, nullable=True)
