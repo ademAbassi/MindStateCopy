@@ -2963,6 +2963,15 @@ export default function ChatInterface({
 
     // === Message comments (collaborative review) ===
     const [messageComments, setMessageComments] = useState<MessageCommentRow[]>([]);
+    // Stream abort controller — lets the user stop generation mid-flight
+    const streamAbortRef = useRef<AbortController | null>(null);
+    const handleStopGeneration = useCallback(() => {
+        const ctrl = streamAbortRef.current;
+        if (ctrl && !ctrl.signal.aborted) {
+            ctrl.abort();
+        }
+    }, []);
+
     // External trigger to open the comments composer for a given message index
     const [commentOpenTrigger, setCommentOpenTrigger] = useState<{ idx: number; n: number } | null>(null);
     const triggerCommentForIdx = useCallback((idx: number) => {
@@ -4644,6 +4653,10 @@ export default function ChatInterface({
             return /failed to fetch|networkerror|load failed|stream|econn|timeout|terminated|network request/.test(msg);
         };
 
+        // Fresh abort controller for this stream — exposed to the Stop button
+        const abortController = new AbortController();
+        streamAbortRef.current = abortController;
+
         try {
             let streamedText = "";
             let receivedAnyChunk = false;
@@ -4815,10 +4828,15 @@ export default function ChatInterface({
                                 setActiveConversationId(meta.id);
                             }
                         },
+                        abortController.signal,
                     );
                     break; // success — exit retry loop
                 } catch (streamErr: any) {
                     attempt += 1;
+                    // User cancelled — exit cleanly, no retry, no error toast
+                    if (streamErr?.name === 'AbortError' || abortController.signal.aborted) {
+                        throw streamErr;
+                    }
                     // Only retry transient network failures, and only if no chunks have been received yet
                     if (!isTransientNetworkError(streamErr) || receivedAnyChunk || attempt >= MAX_STREAM_ATTEMPTS) {
                         throw streamErr;
@@ -4914,16 +4932,25 @@ export default function ChatInterface({
                 onSendFromDashboard(agentIdToUse, textToSend);
             }
         } catch (err: any) {
-            // Remove any assistant placeholder left behind on error
+            const userCancelled = err?.name === 'AbortError' || abortController.signal.aborted;
+            // On cancel: keep whatever was already streamed, just append a small marker
             setMessages((prev) => {
                 const trimmed = [...prev];
-                if (trimmed.length > 0 && trimmed[trimmed.length - 1].from === 'assistant' && !trimmed[trimmed.length - 1].text) {
+                const last = trimmed[trimmed.length - 1];
+                if (last && last.from === 'assistant' && !last.text) {
+                    // Empty placeholder: remove it (no point keeping a blank bubble)
                     trimmed.pop();
+                } else if (userCancelled && last && last.from === 'assistant' && last.text) {
+                    // Mark the partial reply so the user sees it was interrupted
+                    trimmed[trimmed.length - 1] = { ...last, text: last.text + "\n\n_(génération interrompue)_" };
                 }
                 return trimmed;
             });
-            setError(err?.message || t.sendMessageError);
+            if (!userCancelled) {
+                setError(err?.message || t.sendMessageError);
+            }
         } finally {
+            streamAbortRef.current = null;
             setIsSending(false);
             setIsAssistantTyping(false);
             setIsStreaming(false);
@@ -6764,15 +6791,29 @@ export default function ChatInterface({
                                     >
                                         {isVoiceActive ? <FaStop /> : <MicrophoneIcon />}
                                     </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => handleSend()}
-                                        disabled={(!input.trim() && !selectedFile) || isSending || quotaExceeded}
-                                        className={`send-btn-new${quotaExceeded ? ' quota-blocked' : ''}`}
-                                        title={quotaExceeded ? 'Quota mensuel dépassé' : 'Envoyer'}
-                                    >
-                                        {isSending ? <div className="spinner-new"></div> : <SendIcon />}
-                                    </button>
+                                    {(isStreaming || isAssistantTyping) ? (
+                                        <button
+                                            type="button"
+                                            onClick={handleStopGeneration}
+                                            className="send-btn-new send-btn-stop"
+                                            title="Arrêter la génération"
+                                            aria-label="Arrêter la génération"
+                                        >
+                                            <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+                                                <rect x="2" y="2" width="10" height="10" rx="2" fill="currentColor" />
+                                            </svg>
+                                        </button>
+                                    ) : (
+                                        <button
+                                            type="button"
+                                            onClick={() => handleSend()}
+                                            disabled={(!input.trim() && !selectedFile) || isSending || quotaExceeded}
+                                            className={`send-btn-new${quotaExceeded ? ' quota-blocked' : ''}`}
+                                            title={quotaExceeded ? 'Quota mensuel dépassé' : 'Envoyer'}
+                                        >
+                                            {isSending ? <div className="spinner-new"></div> : <SendIcon />}
+                                        </button>
+                                    )}
                                 </div>
                             </div>
 

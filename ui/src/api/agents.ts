@@ -200,6 +200,7 @@ export async function sendMessage(
     onStreamDone?: (metadata: StreamDoneMetadata) => void,
     onTeamEvent?: (event: TeamEvent) => void,
     onConversationMeta?: (meta: { id: string; title: string }) => void,
+    abortSignal?: AbortSignal,
 ) {
     const form = new FormData();
 
@@ -268,6 +269,7 @@ export async function sendMessage(
                 method: "POST",
                 body: form,
                 headers,
+                signal: abortSignal,
             });
 
             if (!response.ok) {
