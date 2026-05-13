@@ -4244,6 +4244,64 @@ export default function ChatInterface({
         }
     };
 
+    /* ------------------------ Export conversation as Markdown ------------ */
+    const handleExportMarkdown = useCallback(() => {
+        if (messages.length === 0) return;
+        const safeTitle = (conversationTitle || 'conversation')
+            .replace(/[\\/:"*?<>|]/g, '')
+            .trim()
+            .slice(0, 80) || 'conversation';
+        const dateStr = new Date().toISOString().slice(0, 10);
+
+        const lines: string[] = [];
+        lines.push(`# ${conversationTitle || 'Conversation'}`);
+        lines.push('');
+        lines.push(`> Exportée le ${new Date().toLocaleString('fr-FR')} depuis MindState AI`);
+        if (activeConversationId) {
+            lines.push(`> ID: \`${activeConversationId}\``);
+        }
+        lines.push('');
+        lines.push('---');
+        lines.push('');
+
+        messages.forEach((msg, idx) => {
+            const who = msg.from === 'user' ? '🧑 Utilisateur' : '🤖 Assistant';
+            lines.push(`## ${who}`);
+            if (msg.file?.filename) {
+                lines.push(`*Fichier joint : ${msg.file.filename}*`);
+                lines.push('');
+            }
+            // For assistant messages we already have markdown; for user, plain text — wrap as-is
+            lines.push(msg.text || '_(message vide)_');
+            // Attach comments for this message, if any
+            const commentsForMsg = messageComments.filter(c => c.message_index === idx);
+            if (commentsForMsg.length > 0) {
+                lines.push('');
+                lines.push('**Commentaires :**');
+                commentsForMsg.forEach(c => {
+                    const author = c.author_name || c.user_id.slice(0, 8);
+                    const when = c.created_at ? new Date(c.created_at).toLocaleString('fr-FR') : '';
+                    lines.push(`- *${author}${when ? ' — ' + when : ''}* : ${c.body}`);
+                });
+            }
+            lines.push('');
+            lines.push('---');
+            lines.push('');
+        });
+
+        const md = lines.join('\n');
+        const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${safeTitle}-${dateStr}.md`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+        setShowHeaderMenu(false);
+    }, [messages, conversationTitle, activeConversationId, messageComments]);
+
     /* ------------------------ Generate Discussion Report (PDF) ----------- */
     const handleGenerateReport = async () => {
         if (!activeConversationId || !userId) return;
@@ -5588,6 +5646,18 @@ export default function ChatInterface({
                                                     <line x1="9" y1="17" x2="15" y2="17"/>
                                                 </svg>
                                                 <span style={{ color: 'var(--brand-primary, #C43A92)', fontWeight: 600 }}>Fichiers générés</span>
+                                            </div>
+                                            <div
+                                                className="header-menu-item"
+                                                onClick={handleExportMarkdown}
+                                            >
+                                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#595959" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                                                    <polyline points="14 2 14 8 20 8" />
+                                                    <line x1="8" y1="13" x2="16" y2="13" />
+                                                    <line x1="8" y1="17" x2="13" y2="17" />
+                                                </svg>
+                                                <span>Exporter en Markdown</span>
                                             </div>
                                             <div
                                                 className="header-menu-item"

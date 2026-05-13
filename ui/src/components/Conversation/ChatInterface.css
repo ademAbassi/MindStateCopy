@@ -5222,6 +5222,14 @@ html[data-design-mode="legacy"][data-theme="dark"] .microphone-btn-new:hover {
     color: var(--text-primary, #262626);
     padding: 2px 4px;
     min-width: 0;
+    box-shadow: none;
+}
+.chat-search-input:focus,
+.chat-search-input:focus-visible,
+.chat-search-input:active {
+    outline: none !important;
+    box-shadow: none !important;
+    border: none !important;
 }
 
 .chat-search-counter {
