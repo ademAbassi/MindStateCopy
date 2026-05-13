@@ -3,14 +3,10 @@
 so the user can list past translations and the DPO can audit usage."""
 from __future__ import annotations
 
-import logging
-
 from sqlalchemy.orm import Session
 
 from ai.src.translator.db.models import TranslationHistory
-
-
-log = logging.getLogger(__name__)
+from ai.src.utils.logger import log
 
 
 _PREVIEW_CHARS = 240

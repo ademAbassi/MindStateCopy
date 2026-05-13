@@ -1,5 +1,4 @@
 # ai/src/translator/api/routes.py
-import logging
 import os
 from urllib.parse import quote as _quote
 
@@ -9,8 +8,7 @@ from sqlalchemy.orm import Session
 from typing import List
 
 from ai.src.data.db import get_db
-
-log = logging.getLogger(__name__)
+from ai.src.utils.logger import log
 from ..api.schemas import (
     TranslateIn,
     GlossaryEntryIn,
