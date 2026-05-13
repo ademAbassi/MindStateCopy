@@ -276,7 +276,7 @@ const HistoryModal: React.FC<HistoryModalProps> = ({ open, onClose, userId, work
                                             disabled={!(detail.source_text || detail.source_preview)}
                                             title="Copier la source"
                                         >
-                                            {copied === "source" ? <Check size={12} /> : <Copy size={12} />}
+                                            {copied === "source" ? <><Check size={12} /> Copié</> : <><Copy size={12} /> Copier</>}
                                         </button>
                                     </div>
                                     <div className="hist-detail-body">
@@ -292,7 +292,7 @@ const HistoryModal: React.FC<HistoryModalProps> = ({ open, onClose, userId, work
                                             disabled={!(detail.target_text || detail.target_preview)}
                                             title="Copier la traduction"
                                         >
-                                            {copied === "target" ? <Check size={12} /> : <Copy size={12} />}
+                                            {copied === "target" ? <><Check size={12} /> Copié</> : <><Copy size={12} /> Copier</>}
                                         </button>
                                     </div>
                                     <div className="hist-detail-body">

@@ -191,12 +191,14 @@
 .hist-detail {
     position: absolute;
     inset: 0;
-    background: var(--surface, #fff);
+    z-index: 5;
+    background: #ffffff;
     display: flex;
     flex-direction: column;
     overflow: hidden;
     animation: hist-slide 160ms ease-out;
 }
+[data-theme="dark"] .hist-detail { background: #161823; }
 @keyframes hist-slide {
     from { opacity: 0; transform: translateY(8px); }
     to   { opacity: 1; transform: translateY(0); }
@@ -287,20 +289,27 @@
 }
 
 .hist-detail-copy {
-    background: transparent;
-    border: 1px solid transparent;
-    color: var(--text-secondary, #595959);
-    padding: 3px 6px;
+    background: #fff;
+    border: 1px solid var(--brand-primary, #C43A92);
+    color: var(--brand-primary, #C43A92);
+    padding: 4px 8px;
     border-radius: 6px;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    font-weight: 500;
+    transition: background 120ms ease, color 120ms ease;
 }
 .hist-detail-copy:hover:not(:disabled) {
-    background: rgba(196, 58, 146, 0.08);
-    color: var(--brand-primary, #C43A92);
+    background: var(--brand-primary, #C43A92);
+    color: #fff;
 }
 .hist-detail-copy:disabled { opacity: 0.4; cursor: not-allowed; }
+[data-theme="dark"] .hist-detail-copy {
+    background: rgba(255, 255, 255, 0.04);
+}
 
 .hist-detail-body {
     flex: 1;
