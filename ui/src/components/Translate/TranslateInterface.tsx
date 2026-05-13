@@ -5,9 +5,12 @@ import React, {
     ChangeEvent,
     DragEvent,
 } from "react";
-import {translateText, translateFiles} from "../../api/translate";
+import {translateText, translateFiles, translateDocxFile} from "../../api/translate";
 import type {TranslatePayload} from "../../api/translate";
 import html2pdf from "html2pdf.js";
+import keycloak from "../../auth/keycloak";
+import GlossaryModal from "./GlossaryModal";
+import { BookOpen, FileDown } from "lucide-react";
 import "./translate.css";
 
 type Option = { value: string; label: string; disabled?: boolean };
@@ -124,6 +127,12 @@ const TranslatorInterface: React.FC = () => {
 
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [modalDragOver, setModalDragOver] = useState(false);
+
+    // Glossary + DOCX export state
+    const [isGlossaryOpen, setIsGlossaryOpen] = useState(false);
+    const [docxLoading, setDocxLoading] = useState(false);
+    const [glossaryAppliedCount, setGlossaryAppliedCount] = useState<number | null>(null);
+    const userId: string = (keycloak.tokenParsed as any)?.sub || "";
 
     const modalFileInputRef = useRef<HTMLInputElement>(null);
     const directFileInputRef = useRef<HTMLInputElement>(null);
@@ -425,15 +434,19 @@ const TranslatorInterface: React.FC = () => {
                     result = await translateFiles(uploadedFiles, {
                         source_lang: sourceLang === "auto" ? undefined : sourceLang,
                         target_lang: targetLang,
+                        workspace_id: null,
                     });
                 } else {
                     const payload: TranslatePayload = {
                         text: sourceText,
                         source_lang: sourceLang === "auto" ? undefined : sourceLang,
                         target_lang: targetLang,
+                        workspace_id: null,
+                        user_id: userId || undefined,
                     };
                     result = await translateText(payload);
                 }
+                setGlossaryAppliedCount((result as any)?.glossary_applied ?? null);
 
                 const clean = (result.translated || "")
                     .replace(/(\*\*|__)(.*?)\1/g, "$2")
@@ -465,6 +478,35 @@ const TranslatorInterface: React.FC = () => {
     const handleTranslate = async () => {
         // Déjà géré par l'auto-traduction
         // Cette fonction existe juste pour garder le bouton
+    };
+
+    // === DOCX → DOCX (mise en page préservée) ===
+    const docxFile = uploadedFiles.find(f => /\.docx$/i.test(f.name)) || null;
+
+    const handleDownloadDocx = async () => {
+        if (!docxFile) return;
+        setDocxLoading(true);
+        try {
+            const { blob, filename, glossaryApplied } = await translateDocxFile(docxFile, {
+                source_lang: sourceLang === "auto" ? undefined : sourceLang,
+                target_lang: targetLang,
+                workspace_id: null,
+            });
+            setGlossaryAppliedCount(glossaryApplied);
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 5000);
+        } catch (err: any) {
+            console.error("DOCX translate failed:", err);
+            alert(err?.message || "Échec de la traduction DOCX");
+        } finally {
+            setDocxLoading(false);
+        }
     };
 
     // === PDF TRADUCTEUR — template Intelligo! (aligné chat interface) ===
@@ -778,8 +820,24 @@ const TranslatorInterface: React.FC = () => {
         <>
             <div className="translator-page">
                 <div className="translator-card">
-                    <h1 className="main-title">{t.title}</h1>
-                    <h2 className="subtitle">{t.subtitle}</h2>
+                    <div className="translator-title-row">
+                        <div>
+                            <h1 className="main-title">{t.title}</h1>
+                            <h2 className="subtitle">{t.subtitle}</h2>
+                        </div>
+                        <button
+                            type="button"
+                            className="translator-glossary-btn"
+                            onClick={() => setIsGlossaryOpen(true)}
+                            title="Gérer le glossaire d'entreprise"
+                        >
+                            <BookOpen size={16} />
+                            <span>Glossaire</span>
+                            {glossaryAppliedCount !== null && glossaryAppliedCount > 0 && (
+                                <span className="translator-glossary-badge">{glossaryAppliedCount}</span>
+                            )}
+                        </button>
+                    </div>
 
                     <div className="language-bar">
                         <CustomSelect
@@ -931,6 +989,17 @@ const TranslatorInterface: React.FC = () => {
                                                 </svg>
                                                 <span>{t.downloadPDF}</span>
                                             </button>
+                                            {docxFile && (
+                                                <button
+                                                    className="download-pdf-btn"
+                                                    onClick={handleDownloadDocx}
+                                                    disabled={docxLoading}
+                                                    title="Télécharger en DOCX (mise en page préservée)"
+                                                >
+                                                    <FileDown size={18} />
+                                                    <span>{docxLoading ? "DOCX…" : "DOCX"}</span>
+                                                </button>
+                                            )}
                                         </div>
                                         <div className="textarea-container output-textarea-container">
                                             <div
@@ -1027,6 +1096,12 @@ const TranslatorInterface: React.FC = () => {
                     </div>
                 </div>
             )}
+            <GlossaryModal
+                open={isGlossaryOpen}
+                onClose={() => setIsGlossaryOpen(false)}
+                userId={userId}
+                workspaceId={null}
+            />
         </>
     );
 };

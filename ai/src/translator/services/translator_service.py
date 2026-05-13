@@ -31,7 +31,11 @@ if NEBIUS_API_KEY:
 _openai_client = OpenAI()
 
 
-def _build_system_prompt(target_lang: str, source_lang: str | None = None) -> str:
+def _build_system_prompt(
+    target_lang: str,
+    source_lang: str | None = None,
+    glossary_clause: str = "",
+) -> str:
     source_clause = f"Source language: {source_lang}\n" if source_lang else ""
     return f"""You are MindState Translator AI, a professional-grade translation engine.
 
@@ -50,7 +54,7 @@ STRICT RULES (NON-NEGOTIABLE):
 - Output ONLY the translated text. Nothing else. No prefix. No suffix.
 
 {source_clause}Target language: {target_lang}
-"""
+{glossary_clause}"""
 
 
 def _call_nebius(model: str, system_prompt: str, text: str) -> str:
@@ -84,13 +88,18 @@ def translate_text(
     text: str,
     target_lang: str,
     source_lang: str | None = None,
+    glossary_clause: str = "",
 ) -> str:
     """Translate *text* to *target_lang* using Nebius Token Factory's best
-    multilingual model, with graceful fallbacks."""
+    multilingual model, with graceful fallbacks.
+
+    If *glossary_clause* is provided, it is appended to the system prompt
+    so the model applies corporate terminology consistently.
+    """
     if not text or not text.strip():
         return ""
 
-    system_prompt = _build_system_prompt(target_lang, source_lang)
+    system_prompt = _build_system_prompt(target_lang, source_lang, glossary_clause)
 
     # 1) Primary: Qwen3-235B Instruct on Nebius
     if _nebius_client:
