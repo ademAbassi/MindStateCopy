@@ -8,7 +8,7 @@ import React, {
 import {translateText, translateFiles, translateDocxFile} from "../../api/translate";
 import type {TranslatePayload} from "../../api/translate";
 import html2pdf from "html2pdf.js";
-import keycloak from "../../auth/keycloak";
+import { useKeycloakUser } from "../../auth/KeycloakProvider";
 import GlossaryModal from "./GlossaryModal";
 import HistoryModal from "./HistoryModal";
 import { BookOpen, FileDown, History } from "lucide-react";
@@ -134,22 +134,12 @@ const TranslatorInterface: React.FC = () => {
     const [isHistoryOpen, setIsHistoryOpen] = useState(false);
     const [docxLoading, setDocxLoading] = useState(false);
     const [glossaryAppliedCount, setGlossaryAppliedCount] = useState<number | null>(null);
-    // Keycloak may not be fully loaded at first render — re-read on each call
-    const getUserId = (): string => (keycloak.tokenParsed as any)?.sub || "";
-    const [userId, setUserId] = useState<string>(getUserId());
-    useEffect(() => {
-        // Poll briefly until keycloak hydrates the token (cheap, runs once)
-        if (userId) return;
-        const t = setInterval(() => {
-            const fresh = getUserId();
-            if (fresh) {
-                setUserId(fresh);
-                clearInterval(t);
-            }
-        }, 250);
-        const stop = setTimeout(() => clearInterval(t), 5000);
-        return () => { clearInterval(t); clearTimeout(stop); };
-    }, [userId]);
+    // Use the shared Keycloak context — it resolves user_id (custom claim
+    // first, sub fallback) the same way the rest of the app does, and stays
+    // in sync once Keycloak finishes hydrating after navigation.
+    const { userId: ctxUserId } = useKeycloakUser();
+    const userId: string = ctxUserId || "";
+    const getUserId = (): string => userId;
 
     const modalFileInputRef = useRef<HTMLInputElement>(null);
     const directFileInputRef = useRef<HTMLInputElement>(null);
