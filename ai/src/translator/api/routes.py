@@ -1,4 +1,5 @@
 # ai/src/translator/api/routes.py
+import logging
 import os
 from urllib.parse import quote as _quote
 
@@ -8,6 +9,8 @@ from sqlalchemy.orm import Session
 from typing import List
 
 from ai.src.data.db import get_db
+
+log = logging.getLogger(__name__)
 from ..api.schemas import (
     TranslateIn,
     GlossaryEntryIn,
@@ -33,6 +36,11 @@ router = APIRouter(prefix="/translate", tags=["Translator"])
 
 @router.post("")
 async def translate(payload: TranslateIn, db: Session = Depends(get_db)):
+    log.info(
+        "[Translator] POST /translate user=%s ws=%s %s->%s text_len=%d",
+        payload.user_id, payload.workspace_id,
+        payload.source_lang or "auto", payload.target_lang, len(payload.text or ""),
+    )
     entries = fetch_relevant_entries(
         db,
         workspace_id=payload.workspace_id,
@@ -73,6 +81,10 @@ async def translate_file(
     user_id: str | None = Form(None),
     db: Session = Depends(get_db),
 ):
+    log.info(
+        "[Translator] POST /translate/file user=%s ws=%s %s->%s files=%d",
+        user_id, workspace_id, source_lang or "auto", target_lang, len(files or []),
+    )
     if not files:
         raise HTTPException(status_code=400, detail="No files uploaded")
 
@@ -148,6 +160,10 @@ async def translate_file_docx(
     Translate a single .docx file and return a .docx with the same
     structure (styles, headings, lists, tables) — paragraph-by-paragraph.
     """
+    log.info(
+        "[Translator] POST /translate/file/docx user=%s ws=%s %s->%s file=%s",
+        user_id, workspace_id, source_lang or "auto", target_lang, file.filename,
+    )
     ext = (os.path.splitext(file.filename or "")[1] or "").lower()
     if ext != ".docx":
         raise HTTPException(status_code=400, detail="Only .docx files are supported on this endpoint")
@@ -233,6 +249,10 @@ def list_history(
         .offset(offset)
         .limit(limit)
         .all()
+    )
+    log.info(
+        "[Translator] GET /translate/history user=%s ws=%s -> %d rows",
+        user_id, workspace_id, len(rows),
     )
     return [
         HistoryItemOut(
