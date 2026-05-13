@@ -2963,6 +2963,98 @@ export default function ChatInterface({
 
     // === Message comments (collaborative review) ===
     const [messageComments, setMessageComments] = useState<MessageCommentRow[]>([]);
+    // === In-conversation search (Ctrl/Cmd+F) ===
+    const [searchOpen, setSearchOpen] = useState(false);
+    const [searchQuery, setSearchQuery] = useState("");
+    const [currentMatchIdx, setCurrentMatchIdx] = useState(0);
+    const searchInputRef = useRef<HTMLInputElement | null>(null);
+
+    const searchMatches = useMemo(() => {
+        const q = searchQuery.trim().toLowerCase();
+        if (!q) return [] as number[];
+        return messages
+            .map((m, idx) => ({ idx, hit: (m.text || "").toLowerCase().includes(q) }))
+            .filter(x => x.hit)
+            .map(x => x.idx);
+    }, [messages, searchQuery]);
+
+    // Keep currentMatchIdx in range when matches change
+    useEffect(() => {
+        if (searchMatches.length === 0) {
+            setCurrentMatchIdx(0);
+            return;
+        }
+        if (currentMatchIdx >= searchMatches.length) {
+            setCurrentMatchIdx(0);
+        }
+    }, [searchMatches, currentMatchIdx]);
+
+    // Scroll current match into view
+    useEffect(() => {
+        if (!searchOpen || searchMatches.length === 0) return;
+        const idx = searchMatches[currentMatchIdx];
+        if (idx == null) return;
+        const el = document.querySelector(`[data-msg-idx="${idx}"]`);
+        if (el) {
+            el.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+    }, [searchOpen, searchMatches, currentMatchIdx]);
+
+    const openSearch = useCallback(() => {
+        setSearchOpen(true);
+        setTimeout(() => searchInputRef.current?.focus(), 0);
+    }, []);
+    const closeSearch = useCallback(() => {
+        setSearchOpen(false);
+        setSearchQuery("");
+        setCurrentMatchIdx(0);
+    }, []);
+    const nextMatch = useCallback(() => {
+        if (searchMatches.length === 0) return;
+        setCurrentMatchIdx(i => (i + 1) % searchMatches.length);
+    }, [searchMatches]);
+    const prevMatch = useCallback(() => {
+        if (searchMatches.length === 0) return;
+        setCurrentMatchIdx(i => (i - 1 + searchMatches.length) % searchMatches.length);
+    }, [searchMatches]);
+
+    // Render plain text with case-insensitive <mark> highlights for the active search query
+    const renderHighlighted = useCallback((text: string): React.ReactNode => {
+        const q = searchQuery.trim();
+        if (!searchOpen || !q) return text;
+        const lower = text.toLowerCase();
+        const needle = q.toLowerCase();
+        const parts: React.ReactNode[] = [];
+        let cursor = 0;
+        let key = 0;
+        while (cursor < text.length) {
+            const found = lower.indexOf(needle, cursor);
+            if (found === -1) {
+                parts.push(text.slice(cursor));
+                break;
+            }
+            if (found > cursor) parts.push(text.slice(cursor, found));
+            parts.push(<mark key={key++} className="search-hit">{text.slice(found, found + needle.length)}</mark>);
+            cursor = found + needle.length;
+        }
+        return <>{parts}</>;
+    }, [searchOpen, searchQuery]);
+
+    // Global Ctrl/Cmd+F shortcut when this component is mounted
+    useEffect(() => {
+        const handler = (e: globalThis.KeyboardEvent) => {
+            const isFind = (e.ctrlKey || e.metaKey) && (e.key === 'f' || e.key === 'F');
+            if (!isFind) return;
+            // Only intercept if the chat surface is visible — i.e. not inside a modal/textarea-only screen.
+            const chatRoot = document.querySelector('.chat-interface-modern');
+            if (!chatRoot) return;
+            e.preventDefault();
+            openSearch();
+        };
+        window.addEventListener('keydown', handler);
+        return () => window.removeEventListener('keydown', handler);
+    }, [openSearch]);
+
     // Edit user message inline + re-prompt
     const [editingIdx, setEditingIdx] = useState<number | null>(null);
     const [editingDraft, setEditingDraft] = useState("");
@@ -5615,6 +5707,74 @@ export default function ChatInterface({
 
                     {/* Messages Area */}
                     <div className="messages-wrapper-modern">
+                        {searchOpen && (
+                            <div className="chat-search-bar" role="search">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                    <circle cx="11" cy="11" r="7" />
+                                    <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                                </svg>
+                                <input
+                                    ref={searchInputRef}
+                                    type="text"
+                                    placeholder="Rechercher dans la conversation"
+                                    value={searchQuery}
+                                    onChange={(e) => { setSearchQuery(e.target.value); setCurrentMatchIdx(0); }}
+                                    onKeyDown={(e) => {
+                                        if (e.key === 'Enter') {
+                                            e.preventDefault();
+                                            if (e.shiftKey) prevMatch(); else nextMatch();
+                                        } else if (e.key === 'Escape') {
+                                            e.preventDefault();
+                                            closeSearch();
+                                        } else if (e.key === 'ArrowDown') {
+                                            e.preventDefault();
+                                            nextMatch();
+                                        } else if (e.key === 'ArrowUp') {
+                                            e.preventDefault();
+                                            prevMatch();
+                                        }
+                                    }}
+                                    className="chat-search-input"
+                                    aria-label="Rechercher dans la conversation"
+                                />
+                                <span className="chat-search-counter">
+                                    {searchQuery.trim()
+                                        ? (searchMatches.length > 0
+                                            ? `${currentMatchIdx + 1}/${searchMatches.length}`
+                                            : '0')
+                                        : ''}
+                                </span>
+                                <button
+                                    type="button"
+                                    className="chat-search-nav"
+                                    onClick={prevMatch}
+                                    disabled={searchMatches.length === 0}
+                                    title="Résultat précédent (Shift+Enter)"
+                                    aria-label="Résultat précédent"
+                                >
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="18 15 12 9 6 15" /></svg>
+                                </button>
+                                <button
+                                    type="button"
+                                    className="chat-search-nav"
+                                    onClick={nextMatch}
+                                    disabled={searchMatches.length === 0}
+                                    title="Résultat suivant (Enter)"
+                                    aria-label="Résultat suivant"
+                                >
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 12 15 18 9" /></svg>
+                                </button>
+                                <button
+                                    type="button"
+                                    className="chat-search-close"
+                                    onClick={closeSearch}
+                                    title="Fermer (Esc)"
+                                    aria-label="Fermer la recherche"
+                                >
+                                    <X size={14} />
+                                </button>
+                            </div>
+                        )}
                         <div ref={messagesContainerRef} className="messages-container-modern chat-pdf-target">
                             {isLoadingMessages ? (
                                 <div className="loading-messages-container">
@@ -5661,13 +5821,17 @@ export default function ChatInterface({
                                 </div>
                             ) : (
                                 <>
-                                    {messages.map((msg, idx) => (
+                                    {messages.map((msg, idx) => {
+                                        const isSearchMatch = searchOpen && searchMatches.includes(idx);
+                                        const isCurrentMatch = isSearchMatch && searchMatches[currentMatchIdx] === idx;
+                                        return (
                                         <div
                                             key={idx}
+                                            data-msg-idx={idx}
                                             className={`message-row-modern ${msg.from === "user"
                                                 ? "message-row-user-modern"
                                                 : "message-row-assistant-modern"
-                                                }`}
+                                                }${isSearchMatch ? ' search-match' : ''}${isCurrentMatch ? ' search-match-current' : ''}`}
                                         >
                                             {msg.from === "assistant" && (
                                                 <div style={{ marginRight: '10px', flexShrink: 0, marginTop: '2px' }}>
@@ -6168,7 +6332,7 @@ export default function ChatInterface({
                                                             ) : (
                                                                 <>
                                                                     <div className="user-msg-bubble">
-                                                                        {msg.text}
+                                                                        {renderHighlighted(msg.text)}
                                                                     </div>
                                                                     {!isReadOnly && !isSending && !isStreaming && activeConversationId && (
                                                                         <button
@@ -6216,7 +6380,8 @@ export default function ChatInterface({
                                                 )}
                                             </div>
                                         </div>
-                                    ))}
+                                        );
+                                    })}
 
                                     {/* Smart Tool Suggestion Card */}
                                     {pendingSuggestions.length > 0 && (
