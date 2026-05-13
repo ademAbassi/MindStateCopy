@@ -1,9 +1,11 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { X, Trash2, History, FileText, AlertCircle, RotateCcw } from "lucide-react";
+import { X, Trash2, History, FileText, AlertCircle, RotateCcw, ChevronLeft, Copy, Check, Loader2 } from "lucide-react";
 import {
     clearTranslationHistory,
     deleteTranslationHistoryItem,
+    getTranslationHistoryDetail,
     listTranslationHistory,
+    type HistoryDetail,
     type HistoryItem,
 } from "../../api/translate";
 import "./HistoryModal.css";
@@ -13,14 +15,49 @@ interface HistoryModalProps {
     onClose: () => void;
     userId: string;
     workspaceId?: string | null;
-    /** Called when the user picks an item — used to restore it in the translator. */
-    onRestore?: (item: HistoryItem) => void;
+    /** Called when the user picks an item — used to restore it in the translator.
+     *  When called from the detail view, source/target_text contain the full text. */
+    onRestore?: (item: HistoryItem | HistoryDetail) => void;
 }
 
 const HistoryModal: React.FC<HistoryModalProps> = ({ open, onClose, userId, workspaceId, onRestore }) => {
     const [items, setItems] = useState<HistoryItem[]>([]);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const [detail, setDetail] = useState<HistoryDetail | null>(null);
+    const [detailLoading, setDetailLoading] = useState(false);
+    const [copied, setCopied] = useState<"source" | "target" | null>(null);
+
+    const openDetail = useCallback(async (id: number) => {
+        setDetailLoading(true);
+        setError(null);
+        try {
+            const d = await getTranslationHistoryDetail(id, userId);
+            setDetail(d);
+        } catch (err: any) {
+            setError(err?.message || "Impossible de charger le détail");
+        } finally {
+            setDetailLoading(false);
+        }
+    }, [userId]);
+
+    const closeDetail = useCallback(() => {
+        setDetail(null);
+        setCopied(null);
+    }, []);
+
+    const copyDetail = useCallback(async (which: "source" | "target") => {
+        if (!detail) return;
+        const text = which === "source" ? (detail.source_text || detail.source_preview || "") : (detail.target_text || detail.target_preview || "");
+        if (!text) return;
+        try {
+            await navigator.clipboard.writeText(text);
+            setCopied(which);
+            setTimeout(() => setCopied(null), 1500);
+        } catch {
+            // clipboard failed silently
+        }
+    }, [detail]);
 
     const refresh = useCallback(async () => {
         if (!userId) return;
@@ -42,10 +79,23 @@ const HistoryModal: React.FC<HistoryModalProps> = ({ open, onClose, userId, work
 
     useEffect(() => {
         if (!open) return;
-        const handler = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+        const handler = (e: KeyboardEvent) => {
+            if (e.key === "Escape") {
+                if (detail) closeDetail();
+                else onClose();
+            }
+        };
         window.addEventListener("keydown", handler);
         return () => window.removeEventListener("keydown", handler);
-    }, [open, onClose]);
+    }, [open, onClose, detail, closeDetail]);
+
+    // Reset detail view when the modal closes
+    useEffect(() => {
+        if (!open) {
+            setDetail(null);
+            setCopied(null);
+        }
+    }, [open]);
 
     const removeOne = async (id: number) => {
         try {
@@ -129,15 +179,15 @@ const HistoryModal: React.FC<HistoryModalProps> = ({ open, onClose, userId, work
                                     {onRestore && (it.source_preview || it.target_preview) && !it.file_name && (
                                         <button
                                             className="hist-restore"
-                                            onClick={() => { onRestore(it); onClose(); }}
-                                            title="Restaurer dans le traducteur"
+                                            onClick={(e) => { e.stopPropagation(); onRestore(it); onClose(); }}
+                                            title="Restaurer dans le traducteur (aperçu)"
                                         >
                                             <RotateCcw size={13} />
                                         </button>
                                     )}
                                     <button
                                         className="hist-del"
-                                        onClick={() => removeOne(it.id)}
+                                        onClick={(e) => { e.stopPropagation(); removeOne(it.id); }}
                                         title="Supprimer cette entrée"
                                     >
                                         <Trash2 size={13} />
@@ -145,7 +195,12 @@ const HistoryModal: React.FC<HistoryModalProps> = ({ open, onClose, userId, work
                                 </div>
                             </div>
                             {(it.source_preview || it.target_preview) && (
-                                <div className="hist-previews">
+                                <button
+                                    type="button"
+                                    className="hist-previews hist-previews-clickable"
+                                    onClick={() => openDetail(it.id)}
+                                    title="Voir la traduction complète"
+                                >
                                     {it.source_preview && (
                                         <div className="hist-side hist-side-src">
                                             <div className="hist-side-label">Source</div>
@@ -158,11 +213,96 @@ const HistoryModal: React.FC<HistoryModalProps> = ({ open, onClose, userId, work
                                             <div className="hist-side-text">{it.target_preview}</div>
                                         </div>
                                     )}
-                                </div>
+                                </button>
                             )}
                         </div>
                     ))}
                 </div>
+
+                {(detail || detailLoading) && (
+                    <div className="hist-detail" role="dialog" aria-label="Détail de la traduction">
+                        <header className="hist-detail-head">
+                            <button className="hist-detail-back" onClick={closeDetail} title="Retour à la liste">
+                                <ChevronLeft size={16} /> Retour
+                            </button>
+                            {detail && (
+                                <>
+                                    <span className="hist-pair">
+                                        <strong>{(detail.source_lang || 'auto').toUpperCase()}</strong>
+                                        {" → "}
+                                        <strong>{detail.target_lang.toUpperCase()}</strong>
+                                    </span>
+                                    {detail.file_name && (
+                                        <span className="hist-file">
+                                            <FileText size={12} /> {detail.file_name}
+                                        </span>
+                                    )}
+                                    <span className="hist-meta">
+                                        {detail.source_chars.toLocaleString('fr-FR')} car.
+                                        {detail.chunk_count > 1 && ` · ${detail.chunk_count} blocs`}
+                                        {detail.glossary_applied > 0 && ` · ${detail.glossary_applied} terme${detail.glossary_applied > 1 ? 's' : ''} glossaire`}
+                                    </span>
+                                    <span className="hist-date">
+                                        {detail.created_at ? new Date(detail.created_at).toLocaleString('fr-FR') : ''}
+                                    </span>
+                                </>
+                            )}
+                            <div className="hist-detail-head-spacer" />
+                            {detail && onRestore && (detail.source_text || detail.target_text) && (
+                                <button
+                                    className="hist-detail-restore"
+                                    onClick={() => { onRestore(detail); onClose(); }}
+                                    title="Restaurer dans le traducteur"
+                                >
+                                    <RotateCcw size={13} /> Restaurer
+                                </button>
+                            )}
+                        </header>
+
+                        {detailLoading && (
+                            <div className="hist-detail-loading">
+                                <Loader2 size={18} className="spin" /> Chargement…
+                            </div>
+                        )}
+
+                        {detail && (
+                            <div className="hist-detail-grid">
+                                <div className="hist-detail-side">
+                                    <div className="hist-detail-side-head">
+                                        <span className="hist-side-label">Source</span>
+                                        <button
+                                            className="hist-detail-copy"
+                                            onClick={() => copyDetail("source")}
+                                            disabled={!(detail.source_text || detail.source_preview)}
+                                            title="Copier la source"
+                                        >
+                                            {copied === "source" ? <Check size={12} /> : <Copy size={12} />}
+                                        </button>
+                                    </div>
+                                    <div className="hist-detail-body">
+                                        {detail.source_text || detail.source_preview || <em>Aucun texte stocké pour cette entrée.</em>}
+                                    </div>
+                                </div>
+                                <div className="hist-detail-side">
+                                    <div className="hist-detail-side-head">
+                                        <span className="hist-side-label">Traduction</span>
+                                        <button
+                                            className="hist-detail-copy"
+                                            onClick={() => copyDetail("target")}
+                                            disabled={!(detail.target_text || detail.target_preview)}
+                                            title="Copier la traduction"
+                                        >
+                                            {copied === "target" ? <Check size={12} /> : <Copy size={12} />}
+                                        </button>
+                                    </div>
+                                    <div className="hist-detail-body">
+                                        {detail.target_text || detail.target_preview || <em>Aucun texte stocké pour cette entrée.</em>}
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                )}
             </div>
         </div>
     );

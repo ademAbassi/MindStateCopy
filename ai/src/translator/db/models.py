@@ -70,8 +70,11 @@ class TranslationHistory(Base, TimestampMixin):
     file_name = Column(String, nullable=True)
     file_kind = Column(String, nullable=True)          # "docx" | "pdf" | "xlsx" | "txt" | ...
 
-    # Compact previews for the UI history list (~200 chars each).
-    # Full text is NOT stored to keep the table light and avoid leaking
-    # large corporate documents into the audit log unnecessarily.
+    # Compact previews for the history list view (~240 chars each)
     source_preview = Column(Text, nullable=True)
     target_preview = Column(Text, nullable=True)
+
+    # Full source and translated text, lazily fetched via the detail endpoint.
+    # Capped at MAX_HISTORY_TEXT_CHARS in history_service to keep rows reasonable.
+    source_text = Column(Text, nullable=True)
+    target_text = Column(Text, nullable=True)

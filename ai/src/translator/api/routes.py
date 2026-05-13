@@ -15,6 +15,7 @@ from ..api.schemas import (
     GlossaryEntryUpdate,
     GlossaryEntryOut,
     HistoryItemOut,
+    HistoryDetailOut,
 )
 from ..db.models import TranslationGlossary, TranslationHistory
 from ..services.translator_service import translate_text, translate_text_async
@@ -271,6 +272,37 @@ def list_history(
         )
         for r in rows
     ]
+
+
+@router.get("/history/{item_id}", response_model=HistoryDetailOut)
+def get_history_detail(
+    item_id: int,
+    user_id: str = Query(...),
+    db: Session = Depends(get_db),
+):
+    row = db.get(TranslationHistory, item_id)
+    if not row:
+        raise HTTPException(status_code=404, detail="Not found")
+    if row.user_id != user_id:
+        raise HTTPException(status_code=403, detail="Unauthorized")
+    return HistoryDetailOut(
+        id=row.id,
+        user_id=row.user_id,
+        workspace_id=row.workspace_id,
+        source_lang=row.source_lang,
+        target_lang=row.target_lang,
+        source_chars=row.source_chars,
+        target_chars=row.target_chars,
+        chunk_count=row.chunk_count,
+        glossary_applied=row.glossary_applied,
+        file_name=row.file_name,
+        file_kind=row.file_kind,
+        source_preview=row.source_preview,
+        target_preview=row.target_preview,
+        created_at=row.created_at,
+        source_text=row.source_text,
+        target_text=row.target_text,
+    )
 
 
 @router.delete("/history/{item_id}", status_code=204)

@@ -10,6 +10,10 @@ from ai.src.utils.logger import log
 
 
 _PREVIEW_CHARS = 240
+# Cap on full text stored in history. 500k chars ~= 150 pages — enough for
+# any reasonable corporate doc, while keeping rows small enough to scan and
+# avoiding accidental storage of monster files.
+_MAX_FULL_TEXT_CHARS = 500_000
 
 
 def _preview(text: str | None) -> str | None:
@@ -19,6 +23,14 @@ def _preview(text: str | None) -> str | None:
     if len(t) <= _PREVIEW_CHARS:
         return t
     return t[:_PREVIEW_CHARS] + "..."
+
+
+def _bounded(text: str | None) -> str | None:
+    if not text:
+        return None
+    if len(text) <= _MAX_FULL_TEXT_CHARS:
+        return text
+    return text[:_MAX_FULL_TEXT_CHARS] + "\n\n[... tronqué — trop volumineux pour stockage historique ...]"
 
 
 def log_translation(
@@ -54,6 +66,8 @@ def log_translation(
             file_kind=file_kind,
             source_preview=_preview(source_text),
             target_preview=_preview(target_text),
+            source_text=_bounded(source_text),
+            target_text=_bounded(target_text),
         )
         db.add(row)
         db.commit()

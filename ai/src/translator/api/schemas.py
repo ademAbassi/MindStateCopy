@@ -59,3 +59,8 @@ class HistoryItemOut(BaseModel):
     source_preview: str | None
     target_preview: str | None
     created_at: datetime | None
+
+
+class HistoryDetailOut(HistoryItemOut):
+    source_text: str | None
+    target_text: str | None

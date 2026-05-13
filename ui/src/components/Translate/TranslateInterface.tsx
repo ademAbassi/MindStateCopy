@@ -1129,8 +1129,11 @@ const TranslatorInterface: React.FC = () => {
                 userId={userId || getUserId()}
                 workspaceId={null}
                 onRestore={(it) => {
-                    if (it.source_preview) setSourceText(it.source_preview);
-                    if (it.target_preview) setTranslatedText(it.target_preview);
+                    const full: any = it as any;
+                    const src = full.source_text || it.source_preview || "";
+                    const tgt = full.target_text || it.target_preview || "";
+                    if (src) setSourceText(src);
+                    if (tgt) setTranslatedText(tgt);
                     if (it.source_lang && it.source_lang !== "auto") setSourceLang(it.source_lang);
                     if (it.target_lang) setTargetLang(it.target_lang);
                 }}

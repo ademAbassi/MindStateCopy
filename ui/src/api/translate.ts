@@ -170,6 +170,21 @@ export async function listTranslationHistory(params: {
     return res.data;
 }
 
+export interface HistoryDetail extends HistoryItem {
+    source_text: string | null;
+    target_text: string | null;
+}
+
+export async function getTranslationHistoryDetail(
+    itemId: number,
+    userId: string,
+): Promise<HistoryDetail> {
+    const res = await apiClient.get(`/translate/history/${itemId}`, {
+        params: { user_id: userId },
+    });
+    return res.data;
+}
+
 export async function deleteTranslationHistoryItem(
     itemId: number,
     userId: string,
