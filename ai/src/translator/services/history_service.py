@@ -3,9 +3,14 @@
 so the user can list past translations and the DPO can audit usage."""
 from __future__ import annotations
 
+import logging
+
 from sqlalchemy.orm import Session
 
 from ai.src.translator.db.models import TranslationHistory
+
+
+log = logging.getLogger(__name__)
 
 
 _PREVIEW_CHARS = 240
@@ -37,6 +42,7 @@ def log_translation(
     """Persist one history row. Returns the row id, or None if user_id is
     missing (anonymous requests are not logged)."""
     if not user_id:
+        log.info("[Translator] log_translation skipped: no user_id (anonymous request)")
         return None
     try:
         row = TranslationHistory(
@@ -56,8 +62,14 @@ def log_translation(
         db.add(row)
         db.commit()
         db.refresh(row)
+        log.info(
+            "[Translator] logged history id=%s user=%s %s->%s (%d->%d car, %d chunks, file=%s)",
+            row.id, user_id, source_lang or "auto", target_lang,
+            len(source_text or ""), len(target_text or ""), chunk_count, file_name,
+        )
         return row.id
-    except Exception:
+    except Exception as e:
         # History logging must never break the actual translation response.
+        log.warning("[Translator] log_translation failed: %s", e, exc_info=True)
         db.rollback()
         return None

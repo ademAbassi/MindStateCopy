@@ -134,7 +134,22 @@ const TranslatorInterface: React.FC = () => {
     const [isHistoryOpen, setIsHistoryOpen] = useState(false);
     const [docxLoading, setDocxLoading] = useState(false);
     const [glossaryAppliedCount, setGlossaryAppliedCount] = useState<number | null>(null);
-    const userId: string = (keycloak.tokenParsed as any)?.sub || "";
+    // Keycloak may not be fully loaded at first render — re-read on each call
+    const getUserId = (): string => (keycloak.tokenParsed as any)?.sub || "";
+    const [userId, setUserId] = useState<string>(getUserId());
+    useEffect(() => {
+        // Poll briefly until keycloak hydrates the token (cheap, runs once)
+        if (userId) return;
+        const t = setInterval(() => {
+            const fresh = getUserId();
+            if (fresh) {
+                setUserId(fresh);
+                clearInterval(t);
+            }
+        }, 250);
+        const stop = setTimeout(() => clearInterval(t), 5000);
+        return () => { clearInterval(t); clearTimeout(stop); };
+    }, [userId]);
 
     const modalFileInputRef = useRef<HTMLInputElement>(null);
     const directFileInputRef = useRef<HTMLInputElement>(null);
@@ -432,12 +447,13 @@ const TranslatorInterface: React.FC = () => {
 
             try {
                 let result;
+                const uid = getUserId() || userId || undefined;
                 if (uploadedFiles.length > 0 && !sourceText.trim()) {
                     result = await translateFiles(uploadedFiles, {
                         source_lang: sourceLang === "auto" ? undefined : sourceLang,
                         target_lang: targetLang,
                         workspace_id: null,
-                        user_id: userId || undefined,
+                        user_id: uid,
                     });
                 } else {
                     const payload: TranslatePayload = {
@@ -445,7 +461,7 @@ const TranslatorInterface: React.FC = () => {
                         source_lang: sourceLang === "auto" ? undefined : sourceLang,
                         target_lang: targetLang,
                         workspace_id: null,
-                        user_id: userId || undefined,
+                        user_id: uid,
                     };
                     result = await translateText(payload);
                 }
@@ -494,7 +510,7 @@ const TranslatorInterface: React.FC = () => {
                 source_lang: sourceLang === "auto" ? undefined : sourceLang,
                 target_lang: targetLang,
                 workspace_id: null,
-                user_id: userId || undefined,
+                user_id: getUserId() || userId || undefined,
             });
             setGlossaryAppliedCount(glossaryApplied);
             const url = URL.createObjectURL(blob);
@@ -1114,13 +1130,13 @@ const TranslatorInterface: React.FC = () => {
             <GlossaryModal
                 open={isGlossaryOpen}
                 onClose={() => setIsGlossaryOpen(false)}
-                userId={userId}
+                userId={userId || getUserId()}
                 workspaceId={null}
             />
             <HistoryModal
                 open={isHistoryOpen}
                 onClose={() => setIsHistoryOpen(false)}
-                userId={userId}
+                userId={userId || getUserId()}
                 workspaceId={null}
                 onRestore={(it) => {
                     if (it.source_preview) setSourceText(it.source_preview);
