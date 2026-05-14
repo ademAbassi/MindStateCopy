@@ -10,12 +10,6 @@ intelligo.mindstate.tech {
     reverse_proxy ui:80
 }
 
-# Apex redirect to the UI (only mindstate.tech here — www points to a
-# legacy Azure Static App and shouldn't try to obtain a cert from us).
-mindstate.tech {
-    redir https://intelligo.mindstate.tech{uri} permanent
-}
-
 # AI backend (FastAPI)
 ai.mindstate.tech {
     encode zstd gzip
