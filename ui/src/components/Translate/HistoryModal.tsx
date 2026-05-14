@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { X, Trash2, History, FileText, AlertCircle, RotateCcw, ChevronLeft, Copy, Check, Loader2 } from "lucide-react";
 import {
     clearTranslationHistory,
@@ -27,22 +27,34 @@ const HistoryModal: React.FC<HistoryModalProps> = ({ open, onClose, userId, work
     const [detail, setDetail] = useState<HistoryDetail | null>(null);
     const [detailLoading, setDetailLoading] = useState(false);
     const [copied, setCopied] = useState<"source" | "target" | null>(null);
+    const detailRequestRef = useRef(0);
 
     const openDetail = useCallback(async (id: number) => {
+        const requestId = detailRequestRef.current + 1;
+        detailRequestRef.current = requestId;
         setDetailLoading(true);
+        setDetail(null);
         setError(null);
         try {
             const d = await getTranslationHistoryDetail(id, userId);
-            setDetail(d);
+            if (detailRequestRef.current === requestId) {
+                setDetail(d);
+            }
         } catch (err: any) {
-            setError(err?.message || "Impossible de charger le détail");
+            if (detailRequestRef.current === requestId) {
+                setError(err?.message || "Impossible de charger le détail");
+            }
         } finally {
-            setDetailLoading(false);
+            if (detailRequestRef.current === requestId) {
+                setDetailLoading(false);
+            }
         }
     }, [userId]);
 
     const closeDetail = useCallback(() => {
+        detailRequestRef.current += 1;
         setDetail(null);
+        setDetailLoading(false);
         setCopied(null);
     }, []);
 
@@ -118,19 +130,67 @@ const HistoryModal: React.FC<HistoryModalProps> = ({ open, onClose, userId, work
 
     if (!open) return null;
 
+    const isDetailMode = Boolean(detail || detailLoading);
+
     return (
         <div className="hist-modal-backdrop" onClick={onClose}>
             <div className="hist-modal" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
-                <header className="hist-modal-head">
-                    <div>
-                        <h2><History size={16} style={{ verticalAlign: 'middle', marginRight: 6 }} />Historique des traductions</h2>
-                        <p className="hist-modal-sub">
-                            Vos {items.length} dernière{items.length === 1 ? '' : 's'} traduction{items.length === 1 ? '' : 's'}.
-                            Cliquez pour restaurer l'aperçu source + traduit.
-                        </p>
+                <header className={`hist-modal-head ${isDetailMode ? "hist-modal-head-detail" : ""}`}>
+                    <div className="hist-modal-title-wrap">
+                        {isDetailMode && (
+                            <button className="hist-detail-back" onClick={closeDetail} title="Retour à l'historique">
+                                <ChevronLeft size={16} /> Retour
+                            </button>
+                        )}
+                        <div>
+                            <h2>
+                                {isDetailMode ? (
+                                    <>Détail de la traduction</>
+                                ) : (
+                                    <><History size={16} style={{ verticalAlign: 'middle', marginRight: 6 }} />Historique des traductions</>
+                                )}
+                            </h2>
+                            <p className="hist-modal-sub">
+                                {isDetailMode && detail ? (
+                                    <>
+                                        <span className="hist-pair">
+                                            <strong>{(detail.source_lang || 'AUTO').toUpperCase()}</strong>
+                                            {" → "}
+                                            <strong>{detail.target_lang.toUpperCase()}</strong>
+                                        </span>
+                                        {detail.file_name && (
+                                            <span className="hist-file hist-file-inline">
+                                                <FileText size={12} /> {detail.file_name}
+                                            </span>
+                                        )}
+                                        <span>
+                                            {detail.source_chars.toLocaleString('fr-FR')} car.
+                                            {" · "}
+                                            {detail.created_at ? new Date(detail.created_at).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''}
+                                        </span>
+                                    </>
+                                ) : isDetailMode ? (
+                                    "Chargement de la traduction complète..."
+                                ) : (
+                                    <>
+                                        Vos {items.length} dernière{items.length === 1 ? '' : 's'} traduction{items.length === 1 ? '' : 's'}.
+                                        Cliquez pour restaurer l'aperçu source + traduit.
+                                    </>
+                                )}
+                            </p>
+                        </div>
                     </div>
                     <div className="hist-head-actions">
-                        {items.length > 0 && (
+                        {detail && onRestore && (detail.source_text || detail.target_text) && (
+                            <button
+                                className="hist-detail-restore"
+                                onClick={() => { onRestore(detail); onClose(); }}
+                                title="Restaurer dans le traducteur"
+                            >
+                                <RotateCcw size={15} /> <span>Restaurer</span>
+                            </button>
+                        )}
+                        {!isDetailMode && items.length > 0 && (
                             <button className="hist-clear" onClick={clearAll} title="Tout effacer">
                                 <Trash2 size={13} /> <span>Tout effacer</span>
                             </button>
@@ -145,6 +205,7 @@ const HistoryModal: React.FC<HistoryModalProps> = ({ open, onClose, userId, work
                     </div>
                 )}
 
+                {!isDetailMode && (
                 <div className="hist-list">
                     {loading && items.length === 0 && (
                         <div className="hist-empty">Chargement…</div>
@@ -218,44 +279,10 @@ const HistoryModal: React.FC<HistoryModalProps> = ({ open, onClose, userId, work
                         </div>
                     ))}
                 </div>
+                )}
 
                 {(detail || detailLoading) && (
-                    <div className="hist-detail" role="dialog" aria-label="Détail de la traduction">
-                        <header className="hist-detail-head">
-                            <button className="hist-detail-back" onClick={closeDetail} title="Retour à la liste">
-                                <ChevronLeft size={16} /> Retour
-                            </button>
-                            {detail && (
-                                <div className="hist-detail-info">
-                                    <span className="hist-pair">
-                                        <strong>{(detail.source_lang || 'AUTO').toUpperCase()}</strong>
-                                        {" → "}
-                                        <strong>{detail.target_lang.toUpperCase()}</strong>
-                                    </span>
-                                    {detail.file_name && (
-                                        <span className="hist-file">
-                                            <FileText size={14} /> {detail.file_name}
-                                        </span>
-                                    )}
-                                    <span className="hist-meta">
-                                        {detail.source_chars.toLocaleString('fr-FR')} car.
-                                        {" · "}
-                                        {detail.created_at ? new Date(detail.created_at).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' }) : ''}
-                                    </span>
-                                </div>
-                            )}
-                            <div className="hist-detail-head-spacer" />
-                            {detail && onRestore && (detail.source_text || detail.target_text) && (
-                                <button
-                                    className="hist-detail-restore"
-                                    onClick={() => { onRestore(detail); onClose(); }}
-                                    title="Restaurer dans le traducteur"
-                                >
-                                    <RotateCcw size={16} /> Restaurer
-                                </button>
-                            )}
-                        </header>
-
+                    <div className="hist-detail" aria-label="Détail de la traduction">
                         {detailLoading && (
                             <div className="hist-detail-loading">
                                 <Loader2 size={18} className="spin" /> Chargement…
