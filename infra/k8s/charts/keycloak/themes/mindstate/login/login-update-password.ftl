@@ -24,7 +24,7 @@
 
         <form id="kc-passwd-update-form" action="${url.loginAction}" method="post">
 
-            <#if password.isSet()??>
+            <#if password?? && password.isSet()>
                 <div class="form-group">
                     <label for="password-old">${msg("password")}</label>
                     <input type="password" id="password-old" name="password-old" required />
