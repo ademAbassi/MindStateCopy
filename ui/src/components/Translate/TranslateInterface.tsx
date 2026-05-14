@@ -11,7 +11,7 @@ import html2pdf from "html2pdf.js";
 import { useKeycloakUser } from "../../auth/KeycloakProvider";
 import GlossaryModal from "./GlossaryModal";
 import HistoryModal from "./HistoryModal";
-import { BookOpen, FileDown, History } from "lucide-react";
+import { BookOpen, FileDown, History, PlusCircle } from "lucide-react";
 import "./translate.css";
 
 type Option = { value: string; label: string; disabled?: boolean };
@@ -134,6 +134,7 @@ const TranslatorInterface: React.FC = () => {
     const [isHistoryOpen, setIsHistoryOpen] = useState(false);
     const [docxLoading, setDocxLoading] = useState(false);
     const [glossaryAppliedCount, setGlossaryAppliedCount] = useState<number | null>(null);
+    const [restoredFromHistory, setRestoredFromHistory] = useState(false);
     // Use the shared Keycloak context — it resolves user_id (custom claim
     // first, sub fallback) the same way the rest of the app does, and stays
     // in sync once Keycloak finishes hydrating after navigation.
@@ -144,6 +145,7 @@ const TranslatorInterface: React.FC = () => {
     const modalFileInputRef = useRef<HTMLInputElement>(null);
     const directFileInputRef = useRef<HTMLInputElement>(null);
     const leftPanelRef = useRef<HTMLDivElement>(null);
+    const skipNextAutoTranslateRef = useRef(false);
 
     // === GESTION DE LA LANGUE ===
     const [currentLanguage, setCurrentLanguage] = useState(() => {
@@ -360,8 +362,12 @@ const TranslatorInterface: React.FC = () => {
 
     const handleFileSelect = (file: File | null) => {
         if (file) {
+            setRestoredFromHistory(false);
+            skipNextAutoTranslateRef.current = false;
             setUploadedFiles([file]);
             setSourceText("");
+            setTranslatedText("");
+            setGlossaryAppliedCount(null);
             closeModal();
         }
     };
@@ -397,10 +403,15 @@ const TranslatorInterface: React.FC = () => {
 
     const removeFile = (e: React.MouseEvent) => {
         e.stopPropagation();
+        setRestoredFromHistory(false);
         setUploadedFiles([]);
+        setTranslatedText("");
+        setGlossaryAppliedCount(null);
     };
 
     const swapLanguages = () => {
+        setRestoredFromHistory(false);
+        skipNextAutoTranslateRef.current = false;
         if (sourceLang === "auto") {
             setSourceLang(targetLang);
             setTargetLang("auto");
@@ -408,6 +419,37 @@ const TranslatorInterface: React.FC = () => {
             setSourceLang(targetLang);
             setTargetLang(sourceLang);
         }
+    };
+
+    const handleSourceTextChange = (value: string) => {
+        setRestoredFromHistory(false);
+        skipNextAutoTranslateRef.current = false;
+        setSourceText(value);
+    };
+
+    const handleSourceLangChange = (value: string) => {
+        setRestoredFromHistory(false);
+        skipNextAutoTranslateRef.current = false;
+        setSourceLang(value);
+    };
+
+    const handleTargetLangChange = (value: string) => {
+        setRestoredFromHistory(false);
+        skipNextAutoTranslateRef.current = false;
+        setTargetLang(value);
+    };
+
+    const resetTranslation = () => {
+        skipNextAutoTranslateRef.current = false;
+        setRestoredFromHistory(false);
+        setSourceText("");
+        setTranslatedText("");
+        setUploadedFiles([]);
+        setGlossaryAppliedCount(null);
+        setCopied(false);
+        setDocxLoading(false);
+        if (directFileInputRef.current) directFileInputRef.current.value = "";
+        if (modalFileInputRef.current) modalFileInputRef.current.value = "";
     };
 
     // === COPIER LE TEXTE TRADUIT ===
@@ -426,8 +468,14 @@ const TranslatorInterface: React.FC = () => {
     // === TRADUCTION AUTOMATIQUE ===
     useEffect(() => {
         const translateAutomatically = async () => {
+            if (skipNextAutoTranslateRef.current) {
+                skipNextAutoTranslateRef.current = false;
+                return;
+            }
+
             if (!sourceText.trim() && uploadedFiles.length === 0) {
                 setTranslatedText("");
+                setGlossaryAppliedCount(null);
                 return;
             }
 
@@ -834,8 +882,25 @@ const TranslatorInterface: React.FC = () => {
                         <div>
                             <h1 className="main-title">{t.title}</h1>
                             <h2 className="subtitle">{t.subtitle}</h2>
+                            {restoredFromHistory && (
+                                <div className="translator-restored-badge">
+                                    <History size={13} />
+                                    <span>Restauré depuis l'historique</span>
+                                </div>
+                            )}
                         </div>
                         <div className="translator-header-actions">
+                            {(sourceText || translatedText || uploadedFiles.length > 0 || restoredFromHistory) && (
+                                <button
+                                    type="button"
+                                    className="translator-glossary-btn translator-new-btn"
+                                    onClick={resetTranslation}
+                                    title="Nouvelle traduction"
+                                >
+                                    <PlusCircle size={16} />
+                                    <span>Nouvelle traduction</span>
+                                </button>
+                            )}
                             <button
                                 type="button"
                                 className="translator-glossary-btn"
@@ -863,7 +928,7 @@ const TranslatorInterface: React.FC = () => {
                     <div className="language-bar">
                         <CustomSelect
                             value={sourceLang}
-                            onChange={setSourceLang}
+                            onChange={handleSourceLangChange}
                             options={sourceOptions}
                             className="lang-select"
                             placeholder={t.detectLang}
@@ -892,7 +957,7 @@ const TranslatorInterface: React.FC = () => {
 
                         <CustomSelect
                             value={targetLang}
-                            onChange={setTargetLang}
+                            onChange={handleTargetLangChange}
                             options={targetOptions}
                             className="lang-select"
                             placeholder={t.selectLang}
@@ -951,7 +1016,7 @@ const TranslatorInterface: React.FC = () => {
                         className="source-textarea aligned-textarea"
                         placeholder={t.placeholderInput}
                         value={sourceText}
-                        onChange={(e) => setSourceText(e.target.value)}
+                        onChange={(e) => handleSourceTextChange(e.target.value)}
                         onClick={(e) => e.stopPropagation()}
                         disabled={uploadedFiles.length > 0}
                         style={{
@@ -1132,10 +1197,17 @@ const TranslatorInterface: React.FC = () => {
                     const full: any = it as any;
                     const src = full.source_text || it.source_preview || "";
                     const tgt = full.target_text || it.target_preview || "";
+                    skipNextAutoTranslateRef.current = Boolean(src && tgt);
+                    setUploadedFiles([]);
+                    setGlossaryAppliedCount(null);
+                    setCopied(false);
                     if (src) setSourceText(src);
                     if (tgt) setTranslatedText(tgt);
                     if (it.source_lang && it.source_lang !== "auto") setSourceLang(it.source_lang);
                     if (it.target_lang) setTargetLang(it.target_lang);
+                    setRestoredFromHistory(true);
+                    if (directFileInputRef.current) directFileInputRef.current.value = "";
+                    if (modalFileInputRef.current) modalFileInputRef.current.value = "";
                 }}
             />
         </>

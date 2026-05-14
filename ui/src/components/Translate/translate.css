@@ -1146,6 +1146,32 @@
     color: var(--brand-primary, #C43A92);
 }
 
+.translator-new-btn {
+    border-color: rgba(196, 58, 146, 0.18);
+    color: var(--brand-primary, #C43A92);
+    background: rgba(196, 58, 146, 0.06);
+}
+
+.translator-new-btn:hover {
+    background: rgba(196, 58, 146, 0.10);
+}
+
+.translator-restored-badge {
+    width: fit-content;
+    margin: 8px auto 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(196, 58, 146, 0.18);
+    background: rgba(255, 255, 255, 0.72);
+    color: var(--brand-primary, #C43A92);
+    font-size: 12px;
+    font-weight: 600;
+    box-shadow: 0 1px 6px rgba(196, 58, 146, 0.08);
+}
+
 .translator-glossary-badge {
     display: inline-flex;
     align-items: center;
@@ -1166,8 +1192,22 @@
     color: #f5f5f5;
 }
 
+[data-theme="dark"] .translator-new-btn {
+    background: rgba(196, 58, 146, 0.12);
+    border-color: rgba(196, 58, 146, 0.32);
+    color: #f5f5f5;
+}
+
+[data-theme="dark"] .translator-restored-badge {
+    background: rgba(196, 58, 146, 0.12);
+    border-color: rgba(196, 58, 146, 0.34);
+    color: #f5f5f5;
+}
+
 .translator-header-actions {
     display: flex;
     gap: 8px;
     align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
 }
