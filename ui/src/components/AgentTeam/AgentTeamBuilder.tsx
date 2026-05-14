@@ -205,6 +205,8 @@ const AgentTeamBuilderInner: React.FC = () => {
     const [teamRuns, setTeamRuns] = useState<TeamRunSummary[]>([]);
     const [runsLoading, setRunsLoading] = useState(false);
     const [isDuplicating, setIsDuplicating] = useState(false);
+    const [showDeleteModal, setShowDeleteModal] = useState(false);
+    const [isDeletingTeam, setIsDeletingTeam] = useState(false);
     const agentSelectionRef = useRef<HTMLDivElement>(null);
 
     // Close agent selection when clicking outside
@@ -736,16 +738,24 @@ const AgentTeamBuilderInner: React.FC = () => {
     };
 
     // Delete team
-    const handleDeleteTeam = async () => {
+    const openDeleteTeamModal = () => {
         if (!selectedTeamId || !canEditSelectedTeam) return;
-        if (!window.confirm("Delete this team?")) return;
+        setShowDeleteModal(true);
+    };
+
+    const confirmDeleteTeam = async () => {
+        if (!selectedTeamId || !canEditSelectedTeam || isDeletingTeam) return;
+        setIsDeletingTeam(true);
         try {
             await deleteTeam(selectedTeamId);
             setTeams((prev) => prev.filter((t) => t.id !== selectedTeamId));
             setSelectedTeamId(null);
+            setShowDeleteModal(false);
             toast.success(t.deleted);
         } catch {
             toast.error("Error deleting team");
+        } finally {
+            setIsDeletingTeam(false);
         }
     };
 
@@ -990,7 +1000,7 @@ const AgentTeamBuilderInner: React.FC = () => {
                                 <button
                                     type="button"
                                     className="team-toolbar-btn delete"
-                                    onClick={handleDeleteTeam}
+                                    onClick={openDeleteTeamModal}
                                     title="Delete team"
                                 >
                                     <Trash2 size={15} strokeWidth={2} />
@@ -1169,6 +1179,54 @@ const AgentTeamBuilderInner: React.FC = () => {
                     pointerEvents: 'none' as const,
                 }}>
                     {tooltip.text}
+                </div>
+            )}
+
+            {showDeleteModal && selectedTeam && (
+                <div
+                    className="team-modal-overlay"
+                    onClick={() => {
+                        if (!isDeletingTeam) setShowDeleteModal(false);
+                    }}
+                >
+                    <div className="team-modal team-delete-modal" onClick={(e) => e.stopPropagation()}>
+                        <div className="team-delete-icon">
+                            <Trash2 size={24} strokeWidth={2.2} />
+                        </div>
+                        <div className="team-delete-copy">
+                            <h3>Supprimer cette équipe ?</h3>
+                            <p>
+                                L'équipe <strong>{selectedTeam.name}</strong> sera supprimée définitivement.
+                                Les agents eux-mêmes ne seront pas supprimés.
+                            </p>
+                        </div>
+                        <div className="team-delete-summary">
+                            <Network size={18} />
+                            <div>
+                                <strong>{selectedTeam.name}</strong>
+                                <span>{nodes.length} agent{nodes.length > 1 ? "s" : ""} · {edges.length} connexion{edges.length > 1 ? "s" : ""}</span>
+                            </div>
+                        </div>
+                        <div className="team-modal-actions team-delete-actions">
+                            <button
+                                type="button"
+                                className="team-modal-cancel"
+                                onClick={() => setShowDeleteModal(false)}
+                                disabled={isDeletingTeam}
+                            >
+                                Annuler
+                            </button>
+                            <button
+                                type="button"
+                                className="team-modal-delete"
+                                onClick={confirmDeleteTeam}
+                                disabled={isDeletingTeam}
+                            >
+                                {isDeletingTeam ? <Loader2 size={15} className="team-spin" /> : <Trash2 size={15} />}
+                                {isDeletingTeam ? "Suppression..." : "Supprimer l'équipe"}
+                            </button>
+                        </div>
+                    </div>
                 </div>
             )}
 
