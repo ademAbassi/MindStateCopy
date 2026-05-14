@@ -19,7 +19,7 @@ import {
     type DefaultEdgeOptions,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
-import { Plus, Save, Trash2, Bot, Network, GripVertical, Search, ArrowLeft, LayoutGrid, RotateCcw, Sparkles, Loader2, Share2, X, Check } from "lucide-react";
+import { Plus, Save, Trash2, Bot, Network, GripVertical, Search, ArrowLeft, LayoutGrid, RotateCcw, Sparkles, Loader2, Share2, X, Check, Copy, AlertTriangle, History } from "lucide-react";
 import toast from "react-hot-toast";
 
 import AgentNode, { type AgentNodeData } from "./AgentNode";
@@ -35,7 +35,9 @@ import {
     replaceTeamShares,
     saveTeamLayout,
     suggestTeam,
+    listTeamRuns,
     type TeamSuggestion,
+    type TeamRunSummary,
 } from "../../api/agentTeams";
 import type { AgentConfig, AgentTeam, AgentTeamFull } from "../../types";
 import "./AgentTeamBuilder.css";
@@ -200,6 +202,9 @@ const AgentTeamBuilderInner: React.FC = () => {
     const [shareSearch, setShareSearch] = useState("");
     const [isShareLoading, setIsShareLoading] = useState(false);
     const [isShareSaving, setIsShareSaving] = useState(false);
+    const [teamRuns, setTeamRuns] = useState<TeamRunSummary[]>([]);
+    const [runsLoading, setRunsLoading] = useState(false);
+    const [isDuplicating, setIsDuplicating] = useState(false);
     const agentSelectionRef = useRef<HTMLDivElement>(null);
 
     // Close agent selection when clicking outside
@@ -242,6 +247,82 @@ const AgentTeamBuilderInner: React.FC = () => {
     const selectedTeamIsShared = Boolean(selectedTeamSummary?.isShared || selectedTeamSummary?.is_shared);
     const canEditSelectedTeam = Boolean(selectedTeamId && !selectedTeamIsShared && (selectedTeamSummary?.canEdit ?? selectedTeamSummary?.can_edit ?? true));
     const canShareSelectedTeam = Boolean(selectedTeamId && isTeamShareAdmin && !selectedTeamIsShared);
+
+    const workflowValidation = useMemo(() => {
+        const warnings: string[] = [];
+        if (!selectedTeamId) return warnings;
+        if (nodes.length === 0) {
+            warnings.push("Aucun agent dans cette équipe");
+            return warnings;
+        }
+        const nodeIds = new Set(nodes.map(node => node.id));
+        const incoming = new Map<string, number>();
+        const outgoing = new Map<string, number>();
+        nodes.forEach(node => {
+            incoming.set(node.id, 0);
+            outgoing.set(node.id, 0);
+        });
+        edges.forEach(edge => {
+            if (!nodeIds.has(edge.source) || !nodeIds.has(edge.target)) {
+                warnings.push("Connexion invalide détectée");
+                return;
+            }
+            outgoing.set(edge.source, (outgoing.get(edge.source) || 0) + 1);
+            incoming.set(edge.target, (incoming.get(edge.target) || 0) + 1);
+        });
+        if (nodes.length > 1 && edges.length === 0) warnings.push("Aucune connexion entre les agents");
+        const isolated = nodes.filter(node => (incoming.get(node.id) || 0) === 0 && (outgoing.get(node.id) || 0) === 0);
+        if (nodes.length > 1 && isolated.length > 0) warnings.push(`${isolated.length} agent${isolated.length > 1 ? "s" : ""} isolé${isolated.length > 1 ? "s" : ""}`);
+        const entryNodes = nodes.filter(node => (incoming.get(node.id) || 0) === 0);
+        const finalNodes = nodes.filter(node => (outgoing.get(node.id) || 0) === 0);
+        if (nodes.length > 1 && entryNodes.length === 0) warnings.push("Aucun agent d'entrée détecté");
+        if (nodes.length > 1 && finalNodes.length === 0) warnings.push("Aucun agent final détecté");
+        if (finalNodes.length > 1) warnings.push(`${finalNodes.length} agents finaux possibles`);
+        const visiting = new Set<string>();
+        const visited = new Set<string>();
+        const adjacency = new Map<string, string[]>();
+        nodes.forEach(node => adjacency.set(node.id, []));
+        edges.forEach(edge => {
+            if (nodeIds.has(edge.source) && nodeIds.has(edge.target)) {
+                adjacency.get(edge.source)?.push(edge.target);
+            }
+        });
+        const hasCycle = (nodeId: string): boolean => {
+            if (visiting.has(nodeId)) return true;
+            if (visited.has(nodeId)) return false;
+            visiting.add(nodeId);
+            for (const next of adjacency.get(nodeId) || []) {
+                if (hasCycle(next)) return true;
+            }
+            visiting.delete(nodeId);
+            visited.add(nodeId);
+            return false;
+        };
+        if (nodes.some(node => hasCycle(node.id))) warnings.push("Cycle détecté dans le workflow");
+        const missingRoles = nodes.filter(node => !((node.data as AgentNodeData).role || "").trim());
+        if (missingRoles.length > 0) warnings.push(`${missingRoles.length} rôle${missingRoles.length > 1 ? "s" : ""} à préciser`);
+        return [...new Set(warnings)];
+    }, [selectedTeamId, nodes, edges]);
+
+    const refreshTeamRuns = useCallback(async () => {
+        if (!selectedTeamId) {
+            setTeamRuns([]);
+            return;
+        }
+        setRunsLoading(true);
+        try {
+            const runs = await listTeamRuns(selectedTeamId, { limit: 5 });
+            setTeamRuns(runs);
+        } catch {
+            setTeamRuns([]);
+        } finally {
+            setRunsLoading(false);
+        }
+    }, [selectedTeamId]);
+
+    useEffect(() => {
+        refreshTeamRuns();
+    }, [refreshTeamRuns]);
 
     const filteredShareTargets = shareTargets.filter(target => {
         const query = shareSearch.trim().toLowerCase();
@@ -487,8 +568,7 @@ const AgentTeamBuilderInner: React.FC = () => {
     }, [customAgents, agentSelectionSearch]);
 
     // Save layout
-    const handleSave = async () => {
-        if (!selectedTeamId || !canEditSelectedTeam) return;
+    const buildCurrentLayoutPayload = useCallback(() => {
         const members = nodes.map((n, i) => ({
             agentId: (n.data as AgentNodeData).agentId,
             positionX: n.position.x,
@@ -497,7 +577,6 @@ const AgentTeamBuilderInner: React.FC = () => {
             executionOrder: i,
         }));
 
-        // Build agent-id-based connections from edge source/target
         const connections = edges.map((e) => {
             const fromNode = nodes.find((n) => n.id === e.source);
             const toNode = nodes.find((n) => n.id === e.target);
@@ -507,11 +586,37 @@ const AgentTeamBuilderInner: React.FC = () => {
             };
         }).filter((c) => c.fromAgentId && c.toAgentId);
 
+        return { members, connections };
+    }, [nodes, edges]);
+
+    const handleSave = async () => {
+        if (!selectedTeamId || !canEditSelectedTeam) return;
         try {
-            await saveTeamLayout(selectedTeamId, { members, connections });
+            await saveTeamLayout(selectedTeamId, buildCurrentLayoutPayload());
             toast.success(t.saved);
         } catch {
             toast.error("Error saving team");
+        }
+    };
+
+    const handleDuplicateTeam = async () => {
+        if (!selectedTeam || !userId || isDuplicating) return;
+        setIsDuplicating(true);
+        try {
+            const team = await createTeam({
+                name: `${selectedTeam.name || "Team"} - copie`,
+                description: selectedTeam.description || undefined,
+                userId,
+                workspaceId: selectedTeam.workspace_id || selectedTeam.workspaceId,
+            });
+            await saveTeamLayout(team.id, buildCurrentLayoutPayload());
+            setTeams((prev) => [{ ...team, member_count: nodes.length }, ...prev]);
+            setSelectedTeamId(team.id);
+            toast.success("Équipe dupliquée");
+        } catch (err: any) {
+            toast.error("Impossible de dupliquer l'équipe");
+        } finally {
+            setIsDuplicating(false);
         }
     };
 
@@ -574,11 +679,11 @@ const AgentTeamBuilderInner: React.FC = () => {
                 type: "agentNode",
                 position: { x: 120 + idx * 260, y: 200 },
                 data: {
-                    agent: customAgents.find((a) => Number((a as any).id) === m.agent_id) || {
-                        id: m.agent_id,
-                        name: m.agent_name,
-                    },
+                    agentId: m.agent_id,
+                    label: m.agent_name,
+                    description: customAgents.find((a) => Number((a as any).id) === m.agent_id)?.description || "",
                     role: m.role,
+                    isRoot: idx === 0,
                     onDelete: handleDeleteNode,
                 } as AgentNodeData,
             }));
@@ -654,6 +759,22 @@ const AgentTeamBuilderInner: React.FC = () => {
                 a.description?.toLowerCase().includes(q)
         );
     }, [customAgents, agentSearch]);
+
+    const formatRunDate = (value: string | null) => {
+        if (!value) return "";
+        return new Date(value).toLocaleString("fr-FR", {
+            day: "2-digit",
+            month: "short",
+            hour: "2-digit",
+            minute: "2-digit",
+        });
+    };
+
+    const formatRunDuration = (run: TeamRunSummary) => {
+        if (run.duration_ms != null) return `${(run.duration_ms / 1000).toFixed(1)}s`;
+        if (!run.startedAt || !run.finishedAt) return "";
+        return `${((new Date(run.finishedAt).getTime() - new Date(run.startedAt).getTime()) / 1000).toFixed(1)}s`;
+    };
 
     // Tooltip handlers
     const handleTooltipEnter = (e: React.MouseEvent, text: string) => {
@@ -768,6 +889,16 @@ const AgentTeamBuilderInner: React.FC = () => {
                                         <span>{shareText.readOnly}{selectedTeamSummary?.ownerName || selectedTeamSummary?.owner_name ? ` · ${shareText.sharedBy} ${selectedTeamSummary.ownerName || selectedTeamSummary.owner_name}` : ""}</span>
                                     </div>
                                 )}
+                                <button
+                                    type="button"
+                                    className="team-toolbar-btn ghost"
+                                    onClick={handleDuplicateTeam}
+                                    disabled={isDuplicating}
+                                    title="Dupliquer cette équipe"
+                                >
+                                    {isDuplicating ? <Loader2 size={15} className="team-spin" /> : <Copy size={15} strokeWidth={2} />}
+                                    <span>Dupliquer</span>
+                                </button>
                                 {canShareSelectedTeam && (
                                     <button
                                         type="button"
@@ -866,6 +997,47 @@ const AgentTeamBuilderInner: React.FC = () => {
                                 </button>
                                     </>
                                 )}
+                            </div>
+                        </div>
+                        <div className="team-builder-insights">
+                            <div className={`team-workflow-health ${workflowValidation.length ? "has-warnings" : "is-clean"}`}>
+                                <div className="team-insight-title">
+                                    {workflowValidation.length ? <AlertTriangle size={15} /> : <Check size={15} />}
+                                    <span>Validation workflow</span>
+                                </div>
+                                <div className="team-validation-list">
+                                    {workflowValidation.length ? (
+                                        workflowValidation.slice(0, 4).map((warning) => (
+                                            <span key={warning} className="team-validation-chip">{warning}</span>
+                                        ))
+                                    ) : (
+                                        <span className="team-validation-chip clean">Prêt à exécuter</span>
+                                    )}
+                                    {workflowValidation.length > 4 && (
+                                        <span className="team-validation-chip">+{workflowValidation.length - 4}</span>
+                                    )}
+                                </div>
+                            </div>
+                            <div className="team-run-history-strip">
+                                <button type="button" className="team-run-history-title" onClick={refreshTeamRuns} title="Rafraîchir les exécutions">
+                                    {runsLoading ? <Loader2 size={15} className="team-spin" /> : <History size={15} />}
+                                    <span>Dernières exécutions</span>
+                                </button>
+                                <div className="team-run-history-list">
+                                    {runsLoading && teamRuns.length === 0 ? (
+                                        <span className="team-run-empty">Chargement...</span>
+                                    ) : teamRuns.length === 0 ? (
+                                        <span className="team-run-empty">Aucune exécution</span>
+                                    ) : teamRuns.slice(0, 3).map((run) => (
+                                        <div key={run.id} className={`team-run-chip status-${run.status}`}>
+                                            <span className="team-run-status-dot" />
+                                            <span>{run.status}</span>
+                                            {formatRunDuration(run) && <small>{formatRunDuration(run)}</small>}
+                                            <small>{run.totalInputTokens + run.totalOutputTokens} tok</small>
+                                            {formatRunDate(run.startedAt) && <small>{formatRunDate(run.startedAt)}</small>}
+                                        </div>
+                                    ))}
+                                </div>
                             </div>
                         </div>
                         <ReactFlow
