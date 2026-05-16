@@ -1,4 +1,11 @@
-@import "tailwindcss";
+/* Preflight (resets / base styles) */
+@import "tailwindcss/preflight";
+
+/* Theme (spacing, radius, colors, shadows, typography, sizing) */
+@import "tailwindcss/theme";
+
+/* Utilities (flex, grid, layout, spacing, display, position, etc.) */
+@import "tailwindcss/utilities";
 
 /* Dark mode overrides for the entire platform */
 @import "./src/dark-mode-overrides.css";
