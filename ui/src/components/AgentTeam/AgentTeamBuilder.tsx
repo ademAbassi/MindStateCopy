@@ -80,6 +80,11 @@ const translations: Record<string, Record<string, string>> = {
         autoLayout: "Mise en page auto",
         addAgent: "Ajouter un agent",
         revert: "Rétablir",
+        emptyCanvasTitle: "Construisez votre workflow",
+        emptyCanvasSubtitle: "Ajoutez vos agents, reliez-les dans l'ordre d'exécution, puis sauvegardez l'équipe.",
+        emptyCanvasStepOne: "Ajoutez un agent",
+        emptyCanvasStepTwo: "Reliez les rôles",
+        emptyCanvasStepThree: "Lancez depuis le chat",
     },
     English: {
         title: "Agent Teams",
@@ -104,6 +109,11 @@ const translations: Record<string, Record<string, string>> = {
         autoLayout: "Auto Layout",
         addAgent: "Add Agent",
         revert: "Revert",
+        emptyCanvasTitle: "Build your workflow",
+        emptyCanvasSubtitle: "Add agents, connect them in execution order, then save the team.",
+        emptyCanvasStepOne: "Add an agent",
+        emptyCanvasStepTwo: "Connect roles",
+        emptyCanvasStepThree: "Run from chat",
     },
     Español: {
         title: "Teams de Agentes",
@@ -128,6 +138,11 @@ const translations: Record<string, Record<string, string>> = {
         autoLayout: "Diseño auto",
         addAgent: "Añadir agente",
         revert: "Revertir",
+        emptyCanvasTitle: "Construye tu workflow",
+        emptyCanvasSubtitle: "Añade agentes, conéctalos en orden de ejecución y guarda el team.",
+        emptyCanvasStepOne: "Añadir agente",
+        emptyCanvasStepTwo: "Conectar roles",
+        emptyCanvasStepThree: "Ejecutar desde el chat",
     },
     Deutsch: {
         title: "Agenten-Teams",
@@ -152,6 +167,11 @@ const translations: Record<string, Record<string, string>> = {
         autoLayout: "Auto-Layout",
         addAgent: "Agent hinzufügen",
         revert: "Rückgängig",
+        emptyCanvasTitle: "Workflow erstellen",
+        emptyCanvasSubtitle: "Fügen Sie Agenten hinzu, verbinden Sie sie in Ausführungsreihenfolge und speichern Sie das Team.",
+        emptyCanvasStepOne: "Agent hinzufügen",
+        emptyCanvasStepTwo: "Rollen verbinden",
+        emptyCanvasStepThree: "Im Chat starten",
     },
 };
 
@@ -254,7 +274,6 @@ const AgentTeamBuilderInner: React.FC = () => {
         const warnings: string[] = [];
         if (!selectedTeamId) return warnings;
         if (nodes.length === 0) {
-            warnings.push("Aucun agent dans cette équipe");
             return warnings;
         }
         const nodeIds = new Set(nodes.map(node => node.id));
@@ -1009,47 +1028,51 @@ const AgentTeamBuilderInner: React.FC = () => {
                                 )}
                             </div>
                         </div>
-                        <div className="team-builder-insights">
-                            <div className={`team-workflow-health ${workflowValidation.length ? "has-warnings" : "is-clean"}`}>
-                                <div className="team-insight-title">
-                                    {workflowValidation.length ? <AlertTriangle size={15} /> : <Check size={15} />}
-                                    <span>Validation workflow</span>
-                                </div>
-                                <div className="team-validation-list">
-                                    {workflowValidation.length ? (
-                                        workflowValidation.slice(0, 4).map((warning) => (
-                                            <span key={warning} className="team-validation-chip">{warning}</span>
-                                        ))
-                                    ) : (
-                                        <span className="team-validation-chip clean">Prêt à exécuter</span>
-                                    )}
-                                    {workflowValidation.length > 4 && (
-                                        <span className="team-validation-chip">+{workflowValidation.length - 4}</span>
-                                    )}
-                                </div>
-                            </div>
-                            <div className="team-run-history-strip">
-                                <button type="button" className="team-run-history-title" onClick={refreshTeamRuns} title="Rafraîchir les exécutions">
-                                    {runsLoading ? <Loader2 size={15} className="team-spin" /> : <History size={15} />}
-                                    <span>Dernières exécutions</span>
-                                </button>
-                                <div className="team-run-history-list">
-                                    {runsLoading && teamRuns.length === 0 ? (
-                                        <span className="team-run-empty">Chargement...</span>
-                                    ) : teamRuns.length === 0 ? (
-                                        <span className="team-run-empty">Aucune exécution</span>
-                                    ) : teamRuns.slice(0, 3).map((run) => (
-                                        <div key={run.id} className={`team-run-chip status-${run.status}`}>
-                                            <span className="team-run-status-dot" />
-                                            <span>{run.status}</span>
-                                            {formatRunDuration(run) && <small>{formatRunDuration(run)}</small>}
-                                            <small>{run.totalInputTokens + run.totalOutputTokens} tok</small>
-                                            {formatRunDate(run.startedAt) && <small>{formatRunDate(run.startedAt)}</small>}
+                        {(nodes.length > 0 || runsLoading || teamRuns.length > 0) && (
+                            <div className="team-builder-insights">
+                                {nodes.length > 0 && (
+                                    <div className={`team-workflow-health ${workflowValidation.length ? "has-warnings" : "is-clean"}`}>
+                                        <div className="team-insight-title">
+                                            {workflowValidation.length ? <AlertTriangle size={15} /> : <Check size={15} />}
+                                            <span>Validation workflow</span>
                                         </div>
-                                    ))}
-                                </div>
+                                        <div className="team-validation-list">
+                                            {workflowValidation.length ? (
+                                                workflowValidation.slice(0, 4).map((warning) => (
+                                                    <span key={warning} className="team-validation-chip">{warning}</span>
+                                                ))
+                                            ) : (
+                                                <span className="team-validation-chip clean">Prêt à exécuter</span>
+                                            )}
+                                            {workflowValidation.length > 4 && (
+                                                <span className="team-validation-chip">+{workflowValidation.length - 4}</span>
+                                            )}
+                                        </div>
+                                    </div>
+                                )}
+                                {(runsLoading || teamRuns.length > 0) && (
+                                    <div className="team-run-history-strip">
+                                        <button type="button" className="team-run-history-title" onClick={refreshTeamRuns} title="Rafraîchir les exécutions">
+                                            {runsLoading ? <Loader2 size={15} className="team-spin" /> : <History size={15} />}
+                                            <span>Dernières exécutions</span>
+                                        </button>
+                                        <div className="team-run-history-list">
+                                            {runsLoading && teamRuns.length === 0 ? (
+                                                <span className="team-run-empty">Chargement...</span>
+                                            ) : teamRuns.slice(0, 3).map((run) => (
+                                                <div key={run.id} className={`team-run-chip status-${run.status}`}>
+                                                    <span className="team-run-status-dot" />
+                                                    <span>{run.status}</span>
+                                                    {formatRunDuration(run) && <small>{formatRunDuration(run)}</small>}
+                                                    <small>{run.totalInputTokens + run.totalOutputTokens} tok</small>
+                                                    {formatRunDate(run.startedAt) && <small>{formatRunDate(run.startedAt)}</small>}
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
                             </div>
-                        </div>
+                        )}
                         <ReactFlow
                             nodes={nodes}
                             edges={edges}
@@ -1073,6 +1096,39 @@ const AgentTeamBuilderInner: React.FC = () => {
                             <Controls />
 
                             <Background variant={BackgroundVariant.Dots} gap={20} size={1} color="#e5e7eb" />
+                            {nodes.length === 0 && (
+                                <div className="team-empty-canvas">
+                                    <div className="team-empty-visual" aria-hidden="true">
+                                        <div className="team-empty-node primary">
+                                            <Bot size={18} />
+                                        </div>
+                                        <div className="team-empty-line" />
+                                        <div className="team-empty-node">
+                                            <Network size={18} />
+                                        </div>
+                                    </div>
+                                    <div className="team-empty-copy">
+                                        <p className="team-empty-kicker">{selectedTeam?.name || selectedTeamSummary?.name}</p>
+                                        <h2>{t.emptyCanvasTitle}</h2>
+                                        <p>{t.emptyCanvasSubtitle}</p>
+                                    </div>
+                                    <div className="team-empty-steps">
+                                        <span>{t.emptyCanvasStepOne}</span>
+                                        <span>{t.emptyCanvasStepTwo}</span>
+                                        <span>{t.emptyCanvasStepThree}</span>
+                                    </div>
+                                    {canEditSelectedTeam && (
+                                        <button
+                                            type="button"
+                                            className="team-empty-action"
+                                            onClick={() => setShowAgentSelection(true)}
+                                        >
+                                            <Plus size={16} />
+                                            <span>{t.addAgent}</span>
+                                        </button>
+                                    )}
+                                </div>
+                            )}
                         </ReactFlow>
                     </>
                 ) : (

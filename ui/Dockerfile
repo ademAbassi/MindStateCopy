@@ -30,11 +30,13 @@ RUN npm install
 # Copy source code
 COPY . .
 
+RUN npm install react-hot-toast@^2.6.0
+
 # Build the app **with the correct VITE_* values**
 RUN npm run build
 
 # ---- Stage 2: Nginx for serving ----
-FROM nginx:alpine
+FROM docker.io/library/nginx:alpine
 
 # Remove default nginx website
 RUN rm -rf /usr/share/nginx/html/*
