@@ -22,7 +22,7 @@ import slackIcon from "/icons/slack.png";
 import outlookIcon from "/icons/outlook.png";
 import sharepointIcon from "/icons/sharepoint.png";
 import { FileIcon } from "@untitledui/file-icons";
-import { Rocket, Mail, NotebookPen, GitPullRequest, BarChart3, X, Sparkles, PenLine, Compass, Code2, Lightbulb, Check, Loader2, Eye, FolderOpen, MessageSquareText, ArrowRight, Bot, TrendingUp, Zap, Layers } from "lucide-react";
+import { Rocket, Mail, NotebookPen, GitPullRequest, BarChart3, X, Sparkles, PenLine, Compass, Code2, Lightbulb, Check, Loader2, Eye, FolderOpen, MessageSquareText, ArrowRight, Bot, TrendingUp, FileSearch, Workflow, Plug } from "lucide-react";
 import { useBranding } from "../../contexts/BrandingContext";
 import { usePlatformAccess } from "../../contexts/PlatformAccessContext";
 
@@ -40,6 +40,13 @@ const homeTranslations = {
   Français: {
     welcome: "Bienvenue",
     subtitle: "Décrivez votre automatisation ?",
+    promptSuggestions: [
+      "Décrivez votre automatisation ?",
+      "Quel workflow voulez-vous accélérer ?",
+      "Déposez un fichier et demandez une analyse.",
+      "Quel agent métier voulez-vous lancer ?",
+      "Résumez, comparez ou transformez vos données.",
+    ],
     inputPlaceholder: "Posez votre question...",
     quickActions: [
       { label: "Résumer mes emails Outlook", icon: "email" },
@@ -119,10 +126,32 @@ const homeTranslations = {
     teamsMCPMenu: "Outils Teams avancés (MCP)",
     sharePointMCPMenu: "Outils SharePoint avancés (MCP)",
     outlookMCPMenu: "Outils Outlook avancés (MCP)",
+    commandContext: "Contexte actif",
+    commandModel: "Composer",
+    commandCompose: "Nouvelle demande",
+    commandRecent: "Reprise",
+    commandAgents: "Agents",
+    agentsAvailable: "disponibles",
+    launchTitle: "Lancer un workflow",
+    launchFile: "Analyser un fichier",
+    launchFileDesc: "Déposez un document et demandez une analyse instantanée.",
+    launchAgent: "Créer un agent",
+    launchAgentDesc: "Configurez un assistant métier dédié à votre équipe.",
+    launchTeam: "Assembler une équipe",
+    launchTeamDesc: "Orchestrez plusieurs agents dans un workflow visuel.",
+    launchApps: "Connecter une app",
+    launchAppsDesc: "Ajoutez Outlook, Teams, Slack, GitHub ou SharePoint.",
   },
   English: {
     welcome: "Welcome",
     subtitle: "Describe your automation?",
+    promptSuggestions: [
+      "Describe your automation?",
+      "Which workflow should move faster?",
+      "Drop a file and ask for an analysis.",
+      "Which business agent do you want to launch?",
+      "Summarize, compare, or transform your data.",
+    ],
     inputPlaceholder: "Ask your question...",
     quickActions: [
       { label: "Summarize my Outlook emails", icon: "email" },
@@ -202,10 +231,32 @@ const homeTranslations = {
     teamsMCPMenu: "Advanced Teams Tools (MCP)",
     sharePointMCPMenu: "Advanced SharePoint Tools (MCP)",
     outlookMCPMenu: "Advanced Outlook Tools (MCP)",
+    commandContext: "Active context",
+    commandModel: "Compose",
+    commandCompose: "New request",
+    commandRecent: "Resume",
+    commandAgents: "Agents",
+    agentsAvailable: "available",
+    launchTitle: "Launch a workflow",
+    launchFile: "Analyze a file",
+    launchFileDesc: "Drop a document and ask for an instant analysis.",
+    launchAgent: "Create an agent",
+    launchAgentDesc: "Configure a business assistant for your team.",
+    launchTeam: "Build a team",
+    launchTeamDesc: "Orchestrate several agents in a visual workflow.",
+    launchApps: "Connect an app",
+    launchAppsDesc: "Add Outlook, Teams, Slack, GitHub or SharePoint.",
   },
   Espagnol: {
     welcome: "Bienvenido",
     subtitle: "¿Describa su automatización?",
+    promptSuggestions: [
+      "¿Describa su automatización?",
+      "¿Qué workflow quiere acelerar?",
+      "Suba un archivo y pida un análisis.",
+      "¿Qué agente de negocio quiere lanzar?",
+      "Resuma, compare o transforme sus datos.",
+    ],
     inputPlaceholder: "Haga su pregunta...",
     quickActions: [
       { label: "Resumir mis correos de Outlook", icon: "email" },
@@ -285,10 +336,32 @@ const homeTranslations = {
     teamsMCPMenu: "Herramientas avanzadas de Teams (MCP)",
     sharePointMCPMenu: "Herramientas avanzadas de SharePoint (MCP)",
     outlookMCPMenu: "Herramientas avanzadas de Outlook (MCP)",
+    commandContext: "Contexto activo",
+    commandModel: "Redactar",
+    commandCompose: "Nueva solicitud",
+    commandRecent: "Continuar",
+    commandAgents: "Agentes",
+    agentsAvailable: "disponibles",
+    launchTitle: "Lanzar un workflow",
+    launchFile: "Analizar un archivo",
+    launchFileDesc: "Suba un documento y pida un análisis instantáneo.",
+    launchAgent: "Crear un agente",
+    launchAgentDesc: "Configure un asistente de negocio para su equipo.",
+    launchTeam: "Crear un equipo",
+    launchTeamDesc: "Orqueste varios agentes en un workflow visual.",
+    launchApps: "Conectar una app",
+    launchAppsDesc: "Añada Outlook, Teams, Slack, GitHub o SharePoint.",
   },
   Deutsch: {
     welcome: "Willkommen",
     subtitle: "Beschreiben Sie Ihre Automatisierung?",
+    promptSuggestions: [
+      "Beschreiben Sie Ihre Automatisierung?",
+      "Welchen Workflow möchten Sie beschleunigen?",
+      "Laden Sie eine Datei hoch und starten Sie eine Analyse.",
+      "Welchen Fachagenten möchten Sie starten?",
+      "Fassen Sie Daten zusammen, vergleichen oder transformieren Sie sie.",
+    ],
     inputPlaceholder: "Stellen Sie Ihre Frage...",
     quickActions: [
       { label: "Outlook-E-Mails zusammenfassen", icon: "email" },
@@ -368,6 +441,21 @@ const homeTranslations = {
     teamsMCPMenu: "Erweiterte Teams-Tools (MCP)",
     sharePointMCPMenu: "Erweiterte SharePoint-Tools (MCP)",
     outlookMCPMenu: "Erweiterte Outlook-Tools (MCP)",
+    commandContext: "Aktiver Kontext",
+    commandModel: "Verfassen",
+    commandCompose: "Neue Anfrage",
+    commandRecent: "Fortsetzen",
+    commandAgents: "Agenten",
+    agentsAvailable: "verfugbar",
+    launchTitle: "Workflow starten",
+    launchFile: "Datei analysieren",
+    launchFileDesc: "Laden Sie ein Dokument hoch und starten Sie eine Analyse.",
+    launchAgent: "Agent erstellen",
+    launchAgentDesc: "Konfigurieren Sie einen Fachassistenten für Ihr Team.",
+    launchTeam: "Team erstellen",
+    launchTeamDesc: "Orchestrieren Sie mehrere Agenten in einem visuellen Workflow.",
+    launchApps: "App verbinden",
+    launchAppsDesc: "Verbinden Sie Outlook, Teams, Slack, GitHub oder SharePoint.",
   },
 };
 
@@ -2910,6 +2998,45 @@ const Dashboard: React.FC = () => {
     return () => clearInterval(iv);
   }, []);
   const t = homeTranslations[currentLanguage as keyof typeof homeTranslations] || homeTranslations.Français;
+  const promptSuggestions = t.promptSuggestions || [t.subtitle];
+  const [promptSuggestionIndex, setPromptSuggestionIndex] = useState(0);
+  const [typedPrompt, setTypedPrompt] = useState(promptSuggestions[0] || t.subtitle);
+  const [isDeletingPrompt, setIsDeletingPrompt] = useState(false);
+
+  useEffect(() => {
+    setPromptSuggestionIndex(0);
+    setTypedPrompt(promptSuggestions[0] || t.subtitle);
+    setIsDeletingPrompt(false);
+  }, [currentLanguage, promptSuggestions, t.subtitle]);
+
+  useEffect(() => {
+    if (promptSuggestions.length < 2) return;
+    const currentPrompt = promptSuggestions[promptSuggestionIndex] || t.subtitle;
+    const nextPrompt = promptSuggestions[(promptSuggestionIndex + 1) % promptSuggestions.length] || t.subtitle;
+    const delay = isDeletingPrompt ? 32 : typedPrompt === currentPrompt ? 1700 : 48;
+
+    const timeout = window.setTimeout(() => {
+      if (!isDeletingPrompt) {
+        if (typedPrompt.length < currentPrompt.length) {
+          setTypedPrompt(currentPrompt.slice(0, typedPrompt.length + 1));
+          return;
+        }
+        setIsDeletingPrompt(true);
+        return;
+      }
+
+      if (typedPrompt.length > 0) {
+        setTypedPrompt(typedPrompt.slice(0, -1));
+        return;
+      }
+
+      setPromptSuggestionIndex(prev => (prev + 1) % promptSuggestions.length);
+      setTypedPrompt(nextPrompt.slice(0, 1));
+      setIsDeletingPrompt(false);
+    }, delay);
+
+    return () => window.clearTimeout(timeout);
+  }, [isDeletingPrompt, promptSuggestionIndex, promptSuggestions, t.subtitle, typedPrompt]);
 
   // User first name
   const [firstName, setFirstName] = useState("");
@@ -3208,6 +3335,11 @@ const Dashboard: React.FC = () => {
 
   return (
     <div className="home-container home-dashboard" style={{ width: "100%", maxWidth: 1200, margin: "0 auto", fontFamily: "'Inter', sans-serif", boxSizing: "border-box" }}>
+      <div className="home-ambient-field" aria-hidden="true">
+        <span />
+        <span />
+        <span />
+      </div>
 
       {/* ── Hero ── */}
       <div className="home-hero" style={{ display: "flex", flexDirection: "column", alignItems: "center", marginBottom: 40, textAlign: "center" }}>
@@ -3278,7 +3410,16 @@ const Dashboard: React.FC = () => {
       </div>
 
       {/* ── Input box ── */}
-      <div className="home-input-wrapper" style={{ maxWidth: 700, margin: "0 auto 24px" }}>
+      <div className="home-input-wrapper home-command-input" style={{ maxWidth: 820, margin: "0 auto 24px" }}>
+        <div className="home-input-orbit" aria-hidden="true">
+          <span />
+          <span />
+          <span />
+        </div>
+        <div className="home-command-eyebrow">
+          <span className="home-prompt-orbit" aria-hidden="true" />
+          <span className="home-typewriter-text">{typedPrompt}</span>
+        </div>
         <div className="input-box-new" style={{ borderRadius: 20 }}>
           {/* Selected agent chip above input */}
           {selectedAgent && (
@@ -3677,7 +3818,37 @@ const Dashboard: React.FC = () => {
         })}
       </div>
 
-      {/* ── Integrations ── */}
+      <section className="home-launch-section" aria-label={t.launchTitle}>
+        <div className="home-section-header home-launch-header">
+          <h2 className="home-section-title">{t.launchTitle}</h2>
+        </div>
+        <div className="home-launch-grid">
+          <button type="button" className="home-launch-card" onClick={() => fileInputRef.current?.click()}>
+            <span className="home-launch-icon launch-file"><FileSearch size={19} /></span>
+            <strong>{t.launchFile}</strong>
+            <small>{t.launchFileDesc}</small>
+          </button>
+          {canCreateAgent && (
+            <button type="button" className="home-launch-card" onClick={() => navigate("/agents?create=1")}>
+              <span className="home-launch-icon launch-agent"><Bot size={19} /></span>
+              <strong>{t.launchAgent}</strong>
+              <small>{t.launchAgentDesc}</small>
+            </button>
+          )}
+          <button type="button" className="home-launch-card" onClick={() => navigate("/agent-teams")}>
+            <span className="home-launch-icon launch-team"><Workflow size={19} /></span>
+            <strong>{t.launchTeam}</strong>
+            <small>{t.launchTeamDesc}</small>
+          </button>
+          <button type="button" className="home-launch-card" onClick={() => setIsIntegrationsModalOpen(true)}>
+            <span className="home-launch-icon launch-app"><Plug size={19} /></span>
+            <strong>{t.launchApps}</strong>
+            <small>{t.launchAppsDesc}</small>
+          </button>
+        </div>
+      </section>
+
+      {/* ── Today ── */}
       <section className="home-workbench">
         <article className="home-workbench-card home-workbench-primary" onClick={() => navigate(defaultWorkspace?.id ? `/workspaces/${defaultWorkspace.id}` : "/workspaces")}>
           <div className="home-workbench-icon"><FolderOpen size={20} /></div>
