@@ -3644,6 +3644,24 @@ html[data-design-mode="legacy"] .chat-input-animated-placeholder {
     line-height: 1.6;
 }
 
+.empty-subtitle-stream {
+    min-height: 24px;
+}
+
+.empty-subtitle-stream.is-streaming {
+    background: linear-gradient(90deg, #64748b 0%, var(--brand-primary, #C43A92) 48%, #64748b 100%);
+    background-size: 220% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: emptySubtitleStreamSheen 1.15s ease-in-out infinite;
+}
+
+@keyframes emptySubtitleStreamSheen {
+    0% { background-position: 120% 0; }
+    100% { background-position: -120% 0; }
+}
+
 .model-selector-content {
     display: flex;
     align-items: center;

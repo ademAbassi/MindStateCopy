@@ -2794,6 +2794,27 @@ export default function ChatInterface({
         () => getTimeBasedGreeting(currentLanguage, userProfile.firstName),
         [currentLanguage, userProfile.firstName]
     );
+    const [streamedGreetingSubtitle, setStreamedGreetingSubtitle] = useState("");
+
+    useEffect(() => {
+        if (messages.length > 0) {
+            setStreamedGreetingSubtitle("");
+            return;
+        }
+
+        setStreamedGreetingSubtitle("");
+        let index = 0;
+        const subtitle = dynamicGreeting.subtitle;
+        const interval = window.setInterval(() => {
+            index += 1;
+            setStreamedGreetingSubtitle(subtitle.slice(0, index));
+            if (index >= subtitle.length) {
+                window.clearInterval(interval);
+            }
+        }, 34);
+
+        return () => window.clearInterval(interval);
+    }, [dynamicGreeting.subtitle, messages.length]);
 
     const fetchUserProfile = useCallback(async () => {
         if (!isAuthenticated || !userId) return;
@@ -5887,7 +5908,12 @@ export default function ChatInterface({
                                         </svg>
                                     </div>
                                     <h3 className="empty-title-modern">{dynamicGreeting.title}</h3>
-                                    <p className="empty-subtitle-modern">{dynamicGreeting.subtitle}</p>
+                                    <p
+                                        className={`empty-subtitle-modern empty-subtitle-stream ${streamedGreetingSubtitle.length < dynamicGreeting.subtitle.length ? "is-streaming" : ""}`}
+                                        aria-label={dynamicGreeting.subtitle}
+                                    >
+                                        {streamedGreetingSubtitle || "\u00A0"}
+                                    </p>
                                 </div>
                             ) : (
                                 <>
