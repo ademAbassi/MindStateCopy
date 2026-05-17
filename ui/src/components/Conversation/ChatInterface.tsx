@@ -6681,27 +6681,34 @@ export default function ChatInterface({
                                 {/* @Mention Dropdown */}
                                 {showAgentDropdown && (agents.length > 0 || contacts.length > 0) && (
                                     <div className="agent-dropdown-modern">
+                                        <div className="agent-dropdown-header">
+                                            <span className="agent-dropdown-kicker">@ mention</span>
+                                            <span className="agent-dropdown-query">{mentionSearch ? `@${mentionSearch}` : "Tapez pour filtrer"}</span>
+                                        </div>
                                         <div className="agent-dropdown-tabs">
                                             <button
                                                 className={`agent-dropdown-tab ${dropdownTab === "agents" ? "active" : ""}`}
                                                 onClick={() => setDropdownTab("agents")}
                                             >
                                                 <FaRobot size={13} />
-                                                Agents
+                                                <span>Agents</span>
+                                                <em>{agents.filter(a => !a.isTeam).length}</em>
                                             </button>
                                             <button
                                                 className={`agent-dropdown-tab ${dropdownTab === "teams" ? "active" : ""}`}
                                                 onClick={() => setDropdownTab("teams")}
                                             >
                                                 <FaUsers size={13} />
-                                                Teams
+                                                <span>Teams</span>
+                                                <em>{agents.filter(a => a.isTeam).length}</em>
                                             </button>
                                             <button
                                                 className={`agent-dropdown-tab ${dropdownTab === "contacts" ? "active" : ""}`}
                                                 onClick={() => { setDropdownTab("contacts"); setShowAddContact(false); }}
                                             >
                                                 <FaAddressBook size={13} />
-                                                Contacts
+                                                <span>Contacts</span>
+                                                <em>{contacts.length}</em>
                                             </button>
                                         </div>
 
@@ -6718,8 +6725,13 @@ export default function ChatInterface({
                                                             <span className={`agent-avatar-modern ${agent.isTeam ? "agent-avatar-team" : ""}`}>
                                                                 {agent.isTeam ? <FaUsers size={14} /> : (agent.name || `Agent ${agent.id}`)[0].toUpperCase()}
                                                             </span>
-                                                            <span className="agent-name-modern">
-                                                                {agent.name || `Agent ${agent.id}`}
+                                                            <span className="agent-mention-copy">
+                                                                <span className="agent-name-modern">
+                                                                    {agent.name || `Agent ${agent.id}`}
+                                                                </span>
+                                                                <span className="agent-hint-modern">
+                                                                    {agent.isTeam ? "Équipe d'agents" : `@${agent.name || `Agent ${agent.id}`}`}
+                                                                </span>
                                                             </span>
                                                             {agent.isTeam && <span className="agent-team-badge">Team</span>}
                                                         </div>
@@ -6745,12 +6757,12 @@ export default function ChatInterface({
                                                             <span className="agent-avatar-modern contact-avatar">
                                                                 <FaEnvelope size={12} />
                                                             </span>
-                                                            <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0 }}>
-                                                                <span className="agent-name-modern" style={{ fontSize: 13 }}>
+                                                            <div className="agent-mention-copy">
+                                                                <span className="agent-name-modern">
                                                                     {contact.name || contact.email}
                                                                 </span>
                                                                 {contact.name && (
-                                                                    <span style={{ fontSize: 11, opacity: 0.6, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                                                    <span className="agent-hint-modern">
                                                                         {contact.email}
                                                                     </span>
                                                                 )}

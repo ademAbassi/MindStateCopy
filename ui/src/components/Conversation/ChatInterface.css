@@ -2063,7 +2063,7 @@ html[data-design-mode="legacy"] .chat-input-animated-placeholder {
     position: absolute;
     bottom: calc(100% + 10px);
     left: 0;
-    width: 320px;
+    width: 360px;
     max-width: calc(100vw - 32px);
     background: rgba(255, 255, 255, 0.92);
     backdrop-filter: blur(18px) saturate(160%);
@@ -2074,10 +2074,10 @@ html[data-design-mode="legacy"] .chat-input-animated-placeholder {
         0 1px 0 rgba(255, 255, 255, 0.6) inset,
         0 18px 50px -12px rgba(15, 23, 42, 0.18),
         0 4px 14px rgba(196, 58, 146, 0.08);
-    max-height: 340px;
+    max-height: 380px;
     overflow-y: auto;
     z-index: 100;
-    padding: 6px;
+    padding: 8px;
     animation: dropdownSlideUp 0.18s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -2086,14 +2086,44 @@ html[data-design-mode="legacy"] .chat-input-animated-placeholder {
     to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
+.agent-dropdown-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 5px 6px 8px;
+}
+
+.agent-dropdown-kicker {
+    color: #94a3b8;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.agent-dropdown-query {
+    min-width: 0;
+    max-width: 180px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    padding: 4px 8px;
+    border-radius: 999px;
+    background: rgba(196, 58, 146, 0.08);
+    color: var(--brand-primary, #C43A92);
+    font-size: 11px;
+    font-weight: 750;
+}
+
 /* Tabs — segmented pill style */
 .agent-dropdown-tabs {
     display: flex;
-    gap: 2px;
+    gap: 4px;
     padding: 4px;
-    margin-bottom: 6px;
+    margin-bottom: 8px;
     background: rgba(15, 23, 42, 0.04);
-    border-radius: 12px;
+    border-radius: 14px;
 }
 
 .agent-dropdown-tab {
@@ -2102,18 +2132,32 @@ html[data-design-mode="legacy"] .chat-input-animated-placeholder {
     align-items: center;
     justify-content: center;
     gap: 6px;
-    padding: 7px 8px;
+    padding: 8px 9px;
     border: none;
     background: transparent;
     color: #6b7280;
     font-size: 12px;
-    font-weight: 600;
+    font-weight: 750;
     cursor: pointer;
     border-radius: 9px;
     transition: color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
     font-family: inherit;
     line-height: 1;
     letter-spacing: 0.1px;
+}
+
+.agent-dropdown-tab em {
+    min-width: 18px;
+    height: 18px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.06);
+    color: #64748b;
+    font-size: 10px;
+    font-style: normal;
+    font-weight: 800;
 }
 
 .agent-dropdown-tab svg {
@@ -2128,12 +2172,16 @@ html[data-design-mode="legacy"] .chat-input-animated-placeholder {
 .agent-dropdown-tab:hover svg { opacity: 1; }
 
 .agent-dropdown-tab.active {
-    color: #ffffff;
-    background: var(--brand-gradient, linear-gradient(100deg, var(--brand-gradient-from, #F5822E) 0%, var(--brand-accent, #EF4D7A) 55%, var(--brand-primary, #C43A92) 100%));
-    box-shadow: 0 4px 12px -2px rgba(196, 58, 146, 0.35);
+    color: var(--brand-primary, #C43A92);
+    background: #ffffff;
+    box-shadow: 0 6px 16px -8px rgba(15, 23, 42, 0.35);
     transform: translateY(-0.5px);
 }
 .agent-dropdown-tab.active svg { opacity: 1; }
+.agent-dropdown-tab.active em {
+    background: rgba(196, 58, 146, 0.10);
+    color: var(--brand-primary, #C43A92);
+}
 
 .agent-dropdown-modern::-webkit-scrollbar { width: 6px; }
 .agent-dropdown-modern::-webkit-scrollbar-thumb {
@@ -2147,45 +2195,65 @@ html[data-design-mode="legacy"] .chat-input-animated-placeholder {
 .agent-dropdown-item-modern {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 9px 10px;
+    gap: 11px;
+    padding: 10px 11px;
     cursor: pointer;
-    transition: background 0.14s ease, transform 0.14s ease;
-    border-radius: 11px;
-    margin: 1px 0;
+    transition: background 0.14s ease, transform 0.14s ease, box-shadow 0.14s ease;
+    border-radius: 13px;
+    margin: 2px 0;
+    border: 1px solid transparent;
 }
 
 .agent-dropdown-item-modern:hover {
-    background: linear-gradient(100deg, rgba(245, 130, 46, 0.08) 0%, rgba(196, 58, 146, 0.08) 100%);
+    background: linear-gradient(100deg, rgba(245, 130, 46, 0.06) 0%, rgba(196, 58, 146, 0.07) 100%);
+    border-color: rgba(196, 58, 146, 0.10);
+    box-shadow: 0 8px 20px -14px rgba(15, 23, 42, 0.35);
     transform: translateX(1px);
 }
 
 .agent-avatar-modern {
-    width: 32px;
-    height: 32px;
-    border-radius: 9px;
-    background: var(--brand-gradient, linear-gradient(135deg, var(--brand-gradient-from, #F5822E) 0%, var(--brand-accent, #EF4D7A) 55%, var(--brand-primary, #C43A92) 100%));
-    color: #fff;
+    width: 34px;
+    height: 34px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, rgba(245, 130, 46, 0.12), rgba(196, 58, 146, 0.13));
+    color: var(--brand-primary, #C43A92);
+    border: 1px solid rgba(196, 58, 146, 0.14);
     display: flex;
     align-items: center;
     justify-content: center;
-    font-weight: 700;
+    font-weight: 850;
     font-size: 12px;
     letter-spacing: 0.3px;
     flex-shrink: 0;
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.25),
-        0 2px 8px rgba(196, 58, 146, 0.20);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75);
+}
+
+.agent-mention-copy {
+    min-width: 0;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
 }
 
 .agent-name-modern {
     font-size: 13.5px;
-    font-weight: 500;
+    font-weight: 760;
     color: #0f172a;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
     letter-spacing: -0.1px;
+}
+
+.agent-hint-modern {
+    max-width: 100%;
+    color: #94a3b8;
+    font-size: 11px;
+    font-weight: 650;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 /* Team items keep the same gradient but get a subtle pink tint on hover. */
@@ -2194,7 +2262,9 @@ html[data-design-mode="legacy"] .chat-input-animated-placeholder {
 }
 
 .agent-avatar-team {
-    background: linear-gradient(135deg, var(--brand-primary, #C43A92) 0%, var(--brand-accent, #EF4D7A) 55%, var(--brand-gradient-from, #F5822E) 100%) !important;
+    background: linear-gradient(135deg, rgba(124, 58, 237, 0.12), rgba(196, 58, 146, 0.12)) !important;
+    color: #7C3AED !important;
+    border-color: rgba(124, 58, 237, 0.18) !important;
 }
 
 .agent-team-badge {
@@ -2235,9 +2305,31 @@ html[data-design-mode="legacy"] .chat-input-animated-placeholder {
     color: #fff;
     background: rgba(255, 255, 255, 0.06);
 }
+[data-theme="dark"] .agent-dropdown-tab em {
+    background: rgba(255, 255, 255, 0.06);
+    color: #94a3b8;
+}
+[data-theme="dark"] .agent-dropdown-tab.active {
+    background: rgba(255, 255, 255, 0.10);
+    color: #f8fafc;
+}
+[data-theme="dark"] .agent-dropdown-tab.active em {
+    background: rgba(196, 58, 146, 0.22);
+    color: #F8A8D5;
+}
+[data-theme="dark"] .agent-dropdown-query {
+    background: rgba(196, 58, 146, 0.18);
+    color: #F8A8D5;
+}
 [data-theme="dark"] .agent-name-modern { color: #f1f5f9; }
+[data-theme="dark"] .agent-hint-modern { color: #94a3b8; }
 [data-theme="dark"] .agent-dropdown-item-modern:hover {
     background: linear-gradient(100deg, rgba(245, 130, 46, 0.12) 0%, rgba(196, 58, 146, 0.14) 100%);
+}
+[data-theme="dark"] .agent-avatar-modern {
+    background: rgba(196, 58, 146, 0.16);
+    border-color: rgba(196, 58, 146, 0.24);
+    color: #F8A8D5;
 }
 [data-theme="dark"] .agent-team-badge {
     background: linear-gradient(100deg, rgba(245, 130, 46, 0.20) 0%, rgba(196, 58, 146, 0.22) 100%);
