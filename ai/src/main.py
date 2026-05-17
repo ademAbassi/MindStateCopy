@@ -36,7 +36,7 @@ from .platform_core.api.routes import clients, users, workspaces
 from .platform_core.api.routes import microsoft_auth
 from .platform_core.api.routes import calendar as calendar_routes
 
-from .routes import documents, email_relay, notifications, embed, usage, registration_emails, admin_registrations
+from .routes import documents, email_relay, notifications, embed, usage, registration_emails, admin_registrations, public_trial
 from .routers import sap_demo
 from .routes.introspection import KeycloakIntrospectionMiddleware
 from .generic_agents.api.routes.document_download import router as document_download_router
@@ -123,6 +123,7 @@ api_router.include_router(notifications.router)
 api_router.include_router(usage.router)
 api_router.include_router(registration_emails.router)
 api_router.include_router(admin_registrations.router)
+api_router.include_router(public_trial.router)
 log.info("Email Relay API initialized")
 
 
@@ -262,8 +263,10 @@ import os
 _default_origins = [
     "http://localhost",
     "http://localhost:80",
+    "http://localhost:8080",
     "http://127.0.0.1",
     "http://127.0.0.1:80",
+    "http://127.0.0.1:8080",
 ]
 _env_origins = os.getenv("CORS_ORIGINS", "").strip()
 origins = (

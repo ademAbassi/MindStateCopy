@@ -178,6 +178,7 @@ WHITELIST = [
     "/ai/auth/microsoft/callback",         # Microsoft OAuth callback — no auth required
     "/ai/registration/notify",             # SaaS signup — called from static payment page (no auth token)
     "/ai/registration/activate",           # Activation link from admin email
+    "/ai/public-trial/",                    # Public login-page trial chat — limited server-side to $0.20/session
     "/ai/api/amennet/",                    # Amennet (Beta) — uses its own demo JWT auth (CLT-AMEN-001 / 123456)
     "/ai/static/",                         # Public branding assets (logos for email templates) — non-sensitive
     "/ai/images/",                         # AI-generated images (OpenAI gpt-image-1) — <img> tags can't carry auth, filenames are UUIDs

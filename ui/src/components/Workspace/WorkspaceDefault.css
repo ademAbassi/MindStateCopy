@@ -1,0 +1,498 @@
+/* ─────────────────────────────────────────
+   ONBOARDING WIZARD — Page de premier accueil
+   Design fidèle au login/register (gradient pink/cream, frosted card,
+   accent brand top line, brand gradient CTA).
+───────────────────────────────────────── */
+
+:root {
+  --ob-orange: #F5822E;
+  --ob-coral: #EF4D7A;
+  --ob-magenta: #C43A92;
+  --ob-ink: #0d0122;
+  --ob-muted: #6b7280;
+  --ob-border: #e5e7eb;
+}
+
+.onb-page {
+  position: relative;
+  min-height: 100vh;
+  width: 100%;
+  font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  color: var(--ob-ink);
+  overflow-x: hidden;
+}
+
+.onb-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(circle at 18% 12%, rgba(245, 130, 46, 0.16), transparent 30%),
+    radial-gradient(circle at 88% 86%, rgba(196, 58, 146, 0.16), transparent 30%),
+    linear-gradient(135deg, #fffaf5 0%, #f8f5f8 48%, #fff7fb 100%);
+}
+
+/* ── Top bar with brand + account ── */
+.onb-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 22px 36px;
+  gap: 24px;
+}
+
+.onb-brand {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.onb-brand-mark {
+  font-family: 'Syne', 'Inter', sans-serif;
+  font-size: 26px;
+  font-weight: 800;
+  color: var(--ob-ink);
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+.onb-brand-mark em {
+  font-style: normal;
+  background: linear-gradient(100deg, var(--ob-orange), var(--ob-coral), var(--ob-magenta));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.onb-brand-sub {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--ob-muted);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.onb-account {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.onb-account-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.onb-account-label {
+  font-size: 11px;
+  color: var(--ob-muted);
+  letter-spacing: 0.04em;
+}
+
+.onb-account-email {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ob-ink);
+}
+
+.onb-logout {
+  padding: 8px 14px;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  background: rgba(255, 255, 255, 0.65);
+  color: var(--ob-ink);
+  border-radius: 999px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  backdrop-filter: blur(12px);
+}
+
+.onb-logout:hover {
+  border-color: rgba(196, 58, 146, 0.32);
+  color: var(--ob-magenta);
+  background: rgba(255, 255, 255, 0.85);
+}
+
+/* ── Card ── */
+.onb-main {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 24px 24px 60px;
+}
+
+.onb-card {
+  width: 100%;
+  max-width: 640px;
+  background:
+    linear-gradient(90deg, var(--ob-orange), var(--ob-coral), var(--ob-magenta)) top / 100% 3px no-repeat,
+    rgba(255, 255, 255, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 28px;
+  padding: 40px 48px;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.6) inset,
+    0 24px 48px -16px rgba(196, 58, 146, 0.18),
+    0 8px 18px rgba(15, 23, 42, 0.05);
+  backdrop-filter: blur(28px) saturate(140%);
+  animation: onbIn 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes onbIn {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ── Stepper ── */
+.onb-stepper {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 28px;
+}
+
+.onb-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ob-muted);
+  font-size: 12.5px;
+  font-weight: 700;
+  transition: color 0.2s ease;
+}
+
+.onb-step.is-active {
+  color: var(--ob-ink);
+}
+
+.onb-step.is-done {
+  color: var(--ob-magenta);
+}
+
+.onb-step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.06);
+  color: var(--ob-muted);
+  font-size: 12px;
+  font-weight: 800;
+  flex-shrink: 0;
+  transition: all 0.2s ease;
+}
+
+.onb-step.is-active .onb-step-num {
+  background: linear-gradient(135deg, var(--ob-orange), var(--ob-coral), var(--ob-magenta));
+  color: #fff;
+  box-shadow: 0 4px 10px rgba(196, 58, 146, 0.28);
+}
+
+.onb-step.is-done .onb-step-num {
+  background: var(--ob-magenta);
+  color: #fff;
+}
+
+.onb-step-bar {
+  flex: 1;
+  height: 2px;
+  border-radius: 2px;
+  background: rgba(15, 23, 42, 0.08);
+  transition: background 0.3s ease;
+}
+
+.onb-step-bar.is-done {
+  background: linear-gradient(90deg, var(--ob-coral), var(--ob-magenta));
+}
+
+/* ── Header copy ── */
+.onb-header {
+  margin-bottom: 26px;
+}
+
+.onb-eyebrow {
+  display: inline-block;
+  padding: 4px 11px;
+  margin-bottom: 12px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ob-magenta) 10%, white);
+  border: 1px solid color-mix(in srgb, var(--ob-magenta) 22%, transparent);
+  color: var(--ob-magenta);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  line-height: 1;
+}
+
+.onb-header h1 {
+  margin: 0 0 8px;
+  font-family: 'Inter', sans-serif;
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  color: var(--ob-ink);
+}
+
+.onb-header p {
+  margin: 0;
+  color: var(--ob-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* ── Form ── */
+.onb-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.onb-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.onb-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.onb-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ob-ink);
+}
+
+.onb-opt {
+  font-style: normal;
+  font-weight: 500;
+  color: var(--ob-muted);
+  font-size: 12px;
+}
+
+.onb-field input,
+.onb-field textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--ob-border);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.85);
+  font: inherit;
+  font-size: 14px;
+  color: var(--ob-ink);
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+  box-sizing: border-box;
+}
+
+.onb-field textarea {
+  resize: vertical;
+  min-height: 84px;
+  font-family: inherit;
+}
+
+.onb-field input::placeholder,
+.onb-field textarea::placeholder {
+  color: #c4c9d4;
+}
+
+.onb-field input:focus,
+.onb-field textarea:focus {
+  border-color: color-mix(in srgb, var(--ob-magenta) 50%, transparent) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ob-magenta) 14%, transparent) !important;
+  background: #fff;
+}
+
+/* ── Photo upload row ── */
+.onb-photo {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px;
+  border: 1px dashed color-mix(in srgb, var(--ob-magenta) 28%, transparent);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.45);
+}
+
+.onb-photo-avatar {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--ob-orange), var(--ob-coral), var(--ob-magenta));
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-size: 18px;
+  font-weight: 800;
+  flex-shrink: 0;
+  overflow: hidden;
+  box-shadow: 0 6px 16px rgba(196, 58, 146, 0.22);
+}
+
+.onb-photo-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.onb-photo-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.onb-photo-btn {
+  padding: 7px 13px;
+  border: 1px solid color-mix(in srgb, var(--ob-magenta) 28%, transparent);
+  background: #fff;
+  color: var(--ob-magenta);
+  border-radius: 999px;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.onb-photo-btn:hover {
+  background: color-mix(in srgb, var(--ob-magenta) 8%, white);
+  border-color: var(--ob-magenta);
+}
+
+.onb-photo-btn.ghost {
+  border-color: rgba(15, 23, 42, 0.12);
+  color: var(--ob-muted);
+}
+
+.onb-photo-btn.ghost:hover {
+  background: rgba(15, 23, 42, 0.04);
+  color: var(--ob-ink);
+}
+
+.onb-photo-hint {
+  font-size: 11.5px;
+  color: var(--ob-muted);
+  flex-basis: 100%;
+}
+
+/* ── Error / actions ── */
+.onb-error {
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.onb-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 6px;
+}
+
+.onb-back {
+  padding: 11px 18px;
+  border: 1px solid rgba(15, 23, 42, 0.10);
+  background: #fff;
+  color: var(--ob-ink);
+  border-radius: 12px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.onb-back:hover:not(:disabled) {
+  background: #f8fafc;
+  border-color: rgba(15, 23, 42, 0.20);
+}
+
+.onb-back:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.onb-submit {
+  flex: 1;
+  padding: 13px 22px;
+  border: none;
+  border-radius: 12px;
+  background: linear-gradient(135deg, var(--ob-magenta), var(--ob-coral));
+  color: #fff;
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  box-shadow: 0 12px 28px color-mix(in srgb, var(--ob-magenta) 30%, transparent);
+  transition: transform 0.16s ease, box-shadow 0.16s ease, opacity 0.16s ease;
+}
+
+.onb-submit:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 18px 36px color-mix(in srgb, var(--ob-magenta) 38%, transparent);
+}
+
+.onb-submit:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+/* Step 1 doesn't have a back button — let the submit take full width */
+.onb-form > .onb-submit:only-of-type {
+  width: 100%;
+}
+
+/* ── Responsive ── */
+@media (max-width: 720px) {
+  .onb-top {
+    padding: 16px 18px;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  .onb-account-info {
+    align-items: flex-start;
+  }
+  .onb-main {
+    padding: 14px 14px 40px;
+  }
+  .onb-card {
+    padding: 28px 22px;
+    border-radius: 22px;
+  }
+  .onb-row {
+    grid-template-columns: 1fr;
+  }
+  .onb-step-label {
+    display: none;
+  }
+  .onb-header h1 {
+    font-size: 24px;
+  }
+}
+
+/* ── Dark mode — preserved light card for clarity, slight bg adjustment ── */
+[data-theme="dark"] .onb-bg {
+  background:
+    radial-gradient(circle at 18% 12%, rgba(245, 130, 46, 0.20), transparent 30%),
+    radial-gradient(circle at 88% 86%, rgba(196, 58, 146, 0.22), transparent 30%),
+    linear-gradient(135deg, #1a0d1a 0%, #0d0122 100%);
+}

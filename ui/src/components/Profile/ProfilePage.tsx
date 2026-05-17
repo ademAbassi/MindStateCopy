@@ -563,6 +563,28 @@ export default function ProfilePage() {
 
     return (
         <div className="profile-container">
+            <header className="profile-top-bar">
+                <div className="profile-top-brand">
+                    <span className="profile-top-brand-mark">Intelligo<em>!</em></span>
+                    <span className="profile-top-brand-sub">by Mindstate AI</span>
+                </div>
+                <div className="profile-top-account">
+                    <div className="profile-top-account-info">
+                        <span className="profile-top-account-label">
+                            {selectedLanguage === "Eng" ? "Signed in as" : selectedLanguage === "De" ? "Angemeldet als" : selectedLanguage === "Es" ? "Conectado como" : "Connecté en tant que"}
+                        </span>
+                        <span className="profile-top-account-email">{email || ""}</span>
+                    </div>
+                    <button
+                        type="button"
+                        className="profile-top-logout"
+                        onClick={handleLogout}
+                    >
+                        {t.logout || "Se déconnecter"}
+                    </button>
+                </div>
+            </header>
+
             <section className="profile-hero">
                 <div className="profile-hero-main">
                     <button
@@ -581,7 +603,6 @@ export default function ProfilePage() {
                         <p className="profile-eyebrow">{t.pageTitle}</p>
                         <h1>{displayName}</h1>
                         <div className="profile-hero-meta">
-                            <span>{email || "email@example.com"}</span>
                             <span>{profile.role || "Admin"}</span>
                             {jobTitle && <span>{jobTitle}</span>}
                         </div>
@@ -741,17 +762,6 @@ export default function ProfilePage() {
                             </div>
                         </div>
 
-                        {/* Log Out */}
-                        <div
-                            className="logout-item"
-                            onClick={handleLogout}
-                            style={{ cursor: 'pointer' }}
-                        >
-                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                <path d="M18 8L22 12M22 12L18 16M22 12H9M15 4.20404C13.7252 3.43827 12.2452 3 10.6667 3C5.8802 3 2 7.02944 2 12C2 16.9706 5.8802 21 10.6667 21C12.2452 21 13.7252 20.5617 15 19.796" stroke="#1F2937" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                            </svg>
-                            <span>{t.logout || "Log Out"}</span>
-                        </div>
                     </div>
                 </div>
 

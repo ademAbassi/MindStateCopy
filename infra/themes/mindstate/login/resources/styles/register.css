@@ -2,9 +2,105 @@
    REGISTER PAGE — overrides & additions
 ───────────────────────────────────────── */
 
-/* Wider right panel to accommodate more fields */
+/* Wider form panel — fills most of the column, no visible "card around" */
 .reg-main { align-items: flex-start; padding-top: 0; }
-.reg-main .reg-form { max-width: 440px; padding: 52px 0; }
+.reg-main .reg-form {
+    max-width: 760px;
+    padding: 48px 56px;
+    margin: 0 auto;
+    /* Replace the opaque white card with a soft frosted glass that blends
+       with the page gradient — eliminates the harsh "white box" feel. */
+    background:
+        linear-gradient(90deg, var(--ms-orange), var(--ms-coral), var(--ms-magenta)) top / 100% 3px no-repeat,
+        rgba(255, 255, 255, 0.55) !important;
+    border: 1px solid rgba(255, 255, 255, 0.55) !important;
+    border-radius: 28px !important;
+    box-shadow:
+        0 1px 0 rgba(255, 255, 255, 0.6) inset,
+        0 24px 48px -16px rgba(196, 58, 146, 0.18),
+        0 8px 18px rgba(15, 23, 42, 0.05) !important;
+    backdrop-filter: blur(28px) saturate(140%);
+}
+
+/* ── Register-only grid : form on the left (wide), branding compact on the right.
+   The default login grid is overridden via :has() so login stays untouched. */
+.page:has(.reg-main) {
+    grid-template-columns: minmax(720px, 1.6fr) minmax(320px, 0.6fr);
+}
+
+.page:has(.reg-main) > .reg-main {
+    order: 1;
+    justify-content: center;
+    padding: 56px 32px;
+}
+
+.page:has(.reg-main) > .side {
+    order: 2;
+    padding: 56px 40px;
+}
+
+/* Compact the branding side on the register page so it sits cleanly in the
+   narrower right column without overflowing or feeling cramped. */
+.page:has(.reg-main) .side-hero h1 {
+    font-size: clamp(28px, 3vw, 38px);
+    line-height: 1.05;
+}
+
+.page:has(.reg-main) .side-desc {
+    font-size: 14px;
+}
+
+.page:has(.reg-main) .side-features {
+    gap: 10px;
+}
+
+.page:has(.reg-main) .side-feat {
+    font-size: 13px;
+}
+
+.page:has(.reg-main) .side-proof {
+    gap: 6px;
+}
+
+.page:has(.reg-main) .trust-badge {
+    font-size: 11px;
+    padding: 5px 9px;
+}
+
+/* Soften the feature icons — the heavy magenta gradient tiles read as
+   "AI startup template". Subtle brand tint with stroke icons keeps the
+   identity but feels enterprise-grade. */
+.page:has(.reg-main) .feat-dot {
+    width: 30px;
+    height: 30px;
+    background: rgba(196, 58, 146, 0.08);
+    border: 1px solid rgba(196, 58, 146, 0.18);
+    color: #C43A92;
+    box-shadow: none;
+}
+
+.page:has(.reg-main) .feat-dot svg {
+    width: 14px;
+    height: 14px;
+}
+
+.page:has(.reg-main) .trust-badge svg {
+    color: #C43A92;
+}
+
+@media (max-width: 1100px) {
+    .page:has(.reg-main) {
+        grid-template-columns: 1fr;
+    }
+    .page:has(.reg-main) > .reg-main {
+        order: 1;
+        padding: 32px 24px;
+    }
+    .page:has(.reg-main) > .side {
+        order: 2;
+        padding: 32px 24px;
+    }
+}
 
 /* Plain inputs (no left icon) */
 .reg-form .form-group input {
@@ -206,6 +302,296 @@
 /* Tighter spacing for the longer form */
 .reg-form .form-group { margin-bottom: 14px; }
 .reg-form .form-header { margin-bottom: 28px; }
+
+/* Trial offer badge above the form title */
+.form-header-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    margin-bottom: 14px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+    border: 1px solid #6ee7b7;
+    color: #047857;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    line-height: 1;
+}
+
+.form-header-badge svg {
+    color: #059669;
+    flex-shrink: 0;
+}
+
+/* Override the heavy display H1 from login.css for the register page only.
+   The shared rule uses Syne + letter-spacing: -0.06em which crushes "Créer
+   votre compte" and forces "compte" to wrap awkwardly. Switch to Inter for
+   readability. Same logic for plan names below. */
+.reg-form .form-header h1 {
+    font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 28px;
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+}
+
+.reg-form .form-header p {
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--ms-muted, #6b7280);
+}
+
+.reg-form .plan-name {
+    font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 17px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+}
+
+/* Slight tightening of the overall form rhythm */
+.reg-form .form-group { margin-bottom: 14px; }
+.reg-form .form-header { margin-bottom: 24px; }
+
+/* ─────────────────────────────────────────
+   PLAN SELECTOR — Stripe-style horizontal cards
+───────────────────────────────────────── */
+
+.reg-plans-group { margin-top: 6px; }
+
+.reg-plans-label {
+    display: block;
+    margin-bottom: 10px;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #6b7280;
+}
+
+.reg-plans {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.reg-plans-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+/* Reset old plan styles when wrapped in the new structure */
+.reg-form .reg-plan {
+    all: unset;
+    box-sizing: border-box;
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px 18px;
+    background: #fff;
+    border: 1.5px solid #e5e7eb;
+    border-radius: 16px;
+    cursor: pointer;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease, transform 0.18s ease;
+}
+
+.reg-form .reg-plan:hover {
+    border-color: #FF7BC8;
+    background: #FFF7FB;
+    transform: translateY(-1px);
+}
+
+.reg-form .reg-plan.selected {
+    border-color: #C43A92;
+    background: linear-gradient(135deg, #FFF7FB 0%, #FFEAF4 100%);
+    box-shadow: 0 0 0 4px rgba(196, 58, 146, 0.08), 0 6px 18px rgba(196, 58, 146, 0.10);
+}
+
+.reg-form .reg-plan input[type="radio"] {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.reg-plan__radio {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 1.5px solid #d1d5db;
+    background: #fff;
+    flex-shrink: 0;
+    transition: all 0.18s ease;
+}
+
+.reg-form .reg-plan.selected .reg-plan__radio {
+    border-color: #C43A92;
+    background: radial-gradient(circle, #C43A92 0 5px, #fff 5px 7.5px, #C43A92 7.5px);
+}
+
+.reg-plan__main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.reg-plan__heading {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.reg-plan__name {
+    font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    color: #0d0122;
+    line-height: 1.2;
+}
+
+.reg-plan__chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    line-height: 1.1;
+    white-space: nowrap;
+}
+
+.reg-plan__chip--trial {
+    background: #d1fae5;
+    color: #047857;
+    border: 1px solid #6ee7b7;
+}
+
+.reg-plan__chip--save {
+    background: #fef3c7;
+    color: #92400e;
+    border: 1px solid #fcd34d;
+}
+
+.reg-plan__desc {
+    margin: 0;
+    font-size: 12.5px;
+    color: #6b7280;
+    line-height: 1.45;
+}
+
+.reg-plan__price {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    text-align: right;
+    flex-shrink: 0;
+    min-width: 84px;
+    gap: 1px;
+}
+
+.reg-plan__price strong {
+    font-size: 20px;
+    font-weight: 800;
+    color: #0d0122;
+    line-height: 1.05;
+    letter-spacing: -0.01em;
+}
+
+.reg-plan__old {
+    font-size: 11.5px;
+    color: #9ca3af;
+    text-decoration: line-through;
+    line-height: 1.2;
+}
+
+.reg-plan__price small {
+    font-size: 11px;
+    color: #6b7280;
+    margin-top: 1px;
+}
+
+.reg-plan__price-note {
+    margin-top: 4px;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: #047857;
+    letter-spacing: 0.02em;
+}
+
+/* Hero card (trial) — green accent, more prominent */
+.reg-form .reg-plan--hero {
+    background: linear-gradient(135deg, #ecfdf5 0%, #f0fdf4 100%);
+    border-color: #6ee7b7;
+    padding: 18px 20px;
+}
+
+.reg-form .reg-plan--hero:hover {
+    border-color: #34d399;
+    background: linear-gradient(135deg, #d1fae5 0%, #ecfdf5 100%);
+}
+
+.reg-form .reg-plan--hero.selected {
+    border-color: #059669;
+    background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);
+    box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.10), 0 8px 22px rgba(16, 185, 129, 0.14);
+}
+
+.reg-form .reg-plan--hero.selected .reg-plan__radio {
+    border-color: #059669;
+    background: radial-gradient(circle, #059669 0 5px, #fff 5px 7.5px, #059669 7.5px);
+}
+
+.reg-form .reg-plan--hero .reg-plan__name {
+    color: #064e3b;
+}
+
+.reg-form .reg-plan--hero .reg-plan__desc {
+    color: #047857;
+}
+
+.reg-form .reg-plan--hero .reg-plan__price strong {
+    color: #064e3b;
+    font-size: 24px;
+}
+
+/* Compact cards (starter/pro) — uniform height */
+.reg-form .reg-plan--compact {
+    padding: 14px 16px;
+    min-height: 108px;
+}
+
+/* Populaire ribbon for Pro */
+.reg-plan__ribbon {
+    position: absolute;
+    top: -8px;
+    right: 14px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #C43A92, #EF4D7A);
+    color: #fff;
+    font-size: 9.5px;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    line-height: 1.1;
+    box-shadow: 0 4px 10px rgba(196, 58, 146, 0.25);
+    white-space: nowrap;
+}
+
+/* When the page is narrower, stack compact cards too */
+@media (max-width: 720px) {
+    .reg-plans-row {
+        grid-template-columns: 1fr;
+    }
+}
 
 /* ── 3-column layout for trial ── */
 .plan-selector.plan-selector-3 {

@@ -35,7 +35,7 @@
                   <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
                 </svg>
               </div>
-              Chat multi-LLM — GPT, Claude, Grok
+              Chat IA multi-modèles intégrés
             </div>
             <div class="side-feat">
               <div class="feat-dot">
@@ -98,7 +98,7 @@
 
           <div class="form-header">
             <h1>Créer votre compte</h1>
-            <p>Commencez avec l'offre de lancement.</p>
+            <p>Pas encore de compte ? Inscription et essai gratuit 14 jours — accès complet à la plateforme.</p>
           </div>
 
           <#if message?has_content && (message.type != 'warning' || !isAppInitiatedAction??)>
@@ -115,7 +115,7 @@
                 <input
                   type="text" id="firstName" name="firstName"
                   value="${(register.formData.firstName!'')}"
-                  placeholder="Hassen" required autocomplete="given-name"
+                  placeholder="John" required autocomplete="given-name"
                 />
               </div>
               <div class="form-group">
@@ -123,7 +123,7 @@
                 <input
                   type="text" id="lastName" name="lastName"
                   value="${(register.formData.lastName!'')}"
-                  placeholder="Gara" required autocomplete="family-name"
+                  placeholder="Smith" required autocomplete="family-name"
                 />
               </div>
             </div>
@@ -191,70 +191,63 @@
               </div>
             </div>
 
-            <div class="form-group">
-              <label>Choisissez votre plan</label>
-              <div class="plan-selector plan-selector-3">
+            <div class="form-group reg-plans-group">
+              <span class="reg-plans-label">Choisissez votre formule</span>
 
-                <label class="plan-option trial-glow selected" id="opt-trial" onclick="selectPlan('trial')">
+              <div class="reg-plans plan-selector">
+
+                <label class="plan-option reg-plan reg-plan--hero selected" id="opt-trial" onclick="selectPlan('trial')">
                   <input type="radio" name="user.attributes.plan" value="trial" checked/>
-                  <div class="plan-popular-tag trial-tag">Offre limitée</div>
-                  <div class="plan-check"></div>
-                  <div class="plan-header">
-                    <div class="plan-badge-pill trial-badge">Essai gratuit</div>
-                    <div class="plan-name">7 jours</div>
+                  <span class="reg-plan__radio"></span>
+                  <div class="reg-plan__main">
+                    <div class="reg-plan__heading">
+                      <span class="reg-plan__name">Essai gratuit</span>
+                      <span class="reg-plan__chip reg-plan__chip--trial">14 jours</span>
+                    </div>
+                    <p class="reg-plan__desc">Accès complet à la plateforme · Tous les agents métier · Sans carte bancaire, sans engagement.</p>
                   </div>
-                  <div class="plan-pricing">
-                    <span class="plan-current-price trial-price">0 DT</span>
+                  <div class="reg-plan__price">
+                    <strong>0 DT</strong>
+                    <span class="reg-plan__price-note" id="trial-countdown"></span>
                   </div>
-                  <div class="plan-savings trial-savings">Sans engagement, sans paiement</div>
-                  <ul class="plan-features">
-                    <li>Chat multi-LLM</li>
-                    <li>Tous les agents métier</li>
-                    <li>Accès complet 7 jours</li>
-                  </ul>
-                  <div class="trial-countdown" id="trial-countdown"></div>
                 </label>
 
-                <label class="plan-option" id="opt-starter" onclick="selectPlan('starter')">
-                  <input type="radio" name="user.attributes.plan" value="starter"/>
-                  <div class="plan-check"></div>
-                  <div class="plan-header">
-                    <div class="plan-badge-pill">Offre lancement</div>
-                    <div class="plan-name">Starter</div>
-                  </div>
-                  <div class="plan-pricing">
-                    <span class="plan-old-price">129 DT</span>
-                    <span class="plan-current-price">79 DT</span>
-                    <span class="plan-period">/mois</span>
-                  </div>
-                  <div class="plan-savings">Économisez 50 DT/mois</div>
-                  <ul class="plan-features">
-                    <li>Chat multi-LLM</li>
-                    <li>3 agents métier</li>
-                    <li>Support e-mail</li>
-                  </ul>
-                </label>
+                <div class="reg-plans-row">
+                  <label class="plan-option reg-plan reg-plan--compact" id="opt-starter" onclick="selectPlan('starter')">
+                    <input type="radio" name="user.attributes.plan" value="starter"/>
+                    <span class="reg-plan__radio"></span>
+                    <div class="reg-plan__main">
+                      <div class="reg-plan__heading">
+                        <span class="reg-plan__name">Starter</span>
+                        <span class="reg-plan__chip reg-plan__chip--save">−50 DT</span>
+                      </div>
+                      <p class="reg-plan__desc">Chat multi-LLM · 3 agents métier · Support e-mail.</p>
+                    </div>
+                    <div class="reg-plan__price">
+                      <span class="reg-plan__old">129</span>
+                      <strong>79 DT</strong>
+                      <small>/mois</small>
+                    </div>
+                  </label>
 
-                <label class="plan-option" id="opt-pro" onclick="selectPlan('pro')">
-                  <input type="radio" name="user.attributes.plan" value="pro"/>
-                  <div class="plan-popular-tag">Populaire</div>
-                  <div class="plan-check"></div>
-                  <div class="plan-header">
-                    <div class="plan-badge-pill">Offre lancement</div>
-                    <div class="plan-name">Pro</div>
-                  </div>
-                  <div class="plan-pricing">
-                    <span class="plan-old-price">349 DT</span>
-                    <span class="plan-current-price">199 DT</span>
-                    <span class="plan-period">/mois</span>
-                  </div>
-                  <div class="plan-savings">Économisez 150 DT/mois</div>
-                  <ul class="plan-features">
-                    <li>Tout Starter +</li>
-                    <li>+10 agents métier</li>
-                    <li>Support prioritaire</li>
-                  </ul>
-                </label>
+                  <label class="plan-option reg-plan reg-plan--compact" id="opt-pro" onclick="selectPlan('pro')">
+                    <input type="radio" name="user.attributes.plan" value="pro"/>
+                    <span class="reg-plan__radio"></span>
+                    <span class="reg-plan__ribbon">Populaire</span>
+                    <div class="reg-plan__main">
+                      <div class="reg-plan__heading">
+                        <span class="reg-plan__name">Pro</span>
+                        <span class="reg-plan__chip reg-plan__chip--save">−150 DT</span>
+                      </div>
+                      <p class="reg-plan__desc">Tout Starter + 10 agents avancés · Support prioritaire.</p>
+                    </div>
+                    <div class="reg-plan__price">
+                      <span class="reg-plan__old">349</span>
+                      <strong>199 DT</strong>
+                      <small>/mois</small>
+                    </div>
+                  </label>
+                </div>
 
               </div>
             </div>
@@ -288,7 +281,14 @@
           amount:     amounts[plan] || '79'
         };
         try {
-          document.cookie = 'intelligo_pending_reg=' + encodeURIComponent(JSON.stringify(data)) + ';path=/;max-age=600;SameSite=Lax;domain=.mindstate.tech';
+          // On prod (auth.mindstate.tech → ai.mindstate.tech) the cookie must be
+          // shared across subdomains. On localhost the browser silently drops a
+          // cookie that declares domain=.mindstate.tech, so omit it.
+          var cookie = 'intelligo_pending_reg=' + encodeURIComponent(JSON.stringify(data)) + ';path=/;max-age=600;SameSite=Lax';
+          if (location.hostname.endsWith('mindstate.tech')) {
+            cookie += ';domain=.mindstate.tech';
+          }
+          document.cookie = cookie;
         } catch(e) {}
       });
 
@@ -298,9 +298,9 @@
         document.getElementById('opt-pro').classList.toggle('selected', plan === 'pro');
       }
 
-      // Trial offer expires March 30, 2026 at 23:59 Tunisia time (UTC+1)
+      // Trial offer expires December 31, 2027 at 23:59 Tunisia time (UTC+1)
       (function() {
-        var trialExpiry = new Date('2026-03-30T23:59:00+01:00');
+        var trialExpiry = new Date('2027-12-31T23:59:00+01:00');
         var trialCard = document.getElementById('opt-trial');
         var countdownEl = document.getElementById('trial-countdown');
 
@@ -308,17 +308,22 @@
           var now = new Date();
           var diff = trialExpiry - now;
           if (diff <= 0) {
-            // Offer expired — hide trial card and select starter
+            // Offer expired — hide trial card and default to starter
             trialCard.style.display = 'none';
             selectPlan('starter');
             document.querySelector('input[name="user.attributes.plan"][value="starter"]').checked = true;
-            // Revert to 2-column layout
-            document.querySelector('.plan-selector').classList.remove('plan-selector-3');
             return;
           }
-          var h = Math.floor(diff / 3600000);
+          var d = Math.floor(diff / 86400000);
+          var h = Math.floor((diff % 86400000) / 3600000);
           var m = Math.floor((diff % 3600000) / 60000);
-          countdownEl.textContent = 'Expire dans ' + h + 'h ' + m + 'min';
+          if (d > 1) {
+            countdownEl.textContent = 'Offre de lancement · ' + d + ' jours restants';
+          } else if (d === 1) {
+            countdownEl.textContent = 'Plus que 1 jour';
+          } else {
+            countdownEl.textContent = 'Expire dans ' + h + 'h ' + m + 'min';
+          }
           setTimeout(updateCountdown, 60000);
         }
         updateCountdown();

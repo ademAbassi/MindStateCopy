@@ -14,7 +14,7 @@
 
         <div class="side-logo">
           <div class="side-logo-name">Intelligo!</div>
-          <div class="side-logo-sub">by Mindstate AI</div>
+          <div class="side-logo-sub">by MindState AI</div>
         </div>
 
         <div class="side-hero">
@@ -23,9 +23,60 @@
             Plateforme IA entreprise
           </div>
 
-          <h1>Votre IA pour les<br><em>opérations métiers</em></h1>
+          <h1>Vos opérations métier,<br><em>pilotées par IA</em></h1>
 
           <p class="side-desc"><span id="stream-text"></span><span class="stream-cursor">|</span></p>
+
+          <div class="home-preview">
+            <div class="preview-label">
+              <span class="preview-orbit"></span>
+              Essayez MindState Reasoner
+            </div>
+            <div class="preview-input">
+              <textarea id="trial-message" rows="1" maxlength="900" placeholder="Posez une question avant de créer votre compte..."></textarea>
+              <button type="button" id="trial-send" class="preview-send" aria-label="Envoyer la question d'essai">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="m22 2-7 20-4-9-9-4Z"/>
+                  <path d="M22 2 11 13"/>
+                </svg>
+              </button>
+            </div>
+            <div class="preview-actions">
+              <button type="button" data-trial-prompt="Comment Intelligo peut m'aider à automatiser mes opérations métier ?">Découvrir Intelligo</button>
+              <button type="button" data-trial-prompt="Donne-moi un exemple d'agent métier utile pour une équipe finance.">Exemple d'agent</button>
+              <button type="button" data-trial-prompt="Explique en 5 lignes comment sécuriser un workflow IA en entreprise.">Sécurité IA</button>
+            </div>
+            <div id="trial-chat-window" class="trial-chat-window" hidden>
+              <div class="trial-chat-panel" role="dialog" aria-modal="true" aria-labelledby="trial-chat-title">
+                <div class="trial-chat-header">
+                  <div class="trial-chat-title-wrap">
+                    <span class="trial-chat-kicker">Essai public · websearch activé</span>
+                    <strong id="trial-chat-title">MindState Reasoner</strong>
+                  </div>
+                  <button type="button" id="trial-chat-close" aria-label="Fermer la conversation">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M18 6 6 18"/>
+                      <path d="m6 6 12 12"/>
+                    </svg>
+                  </button>
+                </div>
+                <div id="trial-chat-messages" class="trial-chat-messages"></div>
+                <div class="trial-chat-composer">
+                  <textarea id="trial-modal-message" rows="1" maxlength="900" placeholder="Continuez la discussion..."></textarea>
+                  <button type="button" id="trial-modal-send" aria-label="Envoyer dans la conversation">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="m22 2-7 20-4-9-9-4Z"/>
+                      <path d="M22 2 11 13"/>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div id="trial-response" class="trial-response" hidden></div>
+            <div class="trial-quota">
+              <span>Essai public avec MindState Reasoner · recherche web activée</span>
+            </div>
+          </div>
 
           <div class="side-features">
             <div class="side-feat">
@@ -86,6 +137,11 @@
             Chiffrement bout en bout
           </div>
         </div>
+
+        <div class="side-footer">
+          <img src="${url.resourcesPath}/images/favicon.png" alt="" />
+          <span>Copyright 2026 by MindState AI</span>
+        </div>
       </div>
 
       <!-- ── RIGHT PANEL ── -->
@@ -93,8 +149,8 @@
         <div class="login-form">
 
           <div class="form-header">
-            <h1>Bienvenue !</h1>
-            <p>Connectez-vous à votre espace Intelligo!</p>
+            <h1>Accès Intelligo!</h1>
+            <p>Connectez-vous à votre espace de travail MindState AI.</p>
           </div>
 
           <#if message?has_content && (message.type != 'warning' || !isAppInitiatedAction??)>
@@ -232,6 +288,337 @@
           eyeClosed.style.display = 'block';
         }
       }
+
+      (function () {
+        var textarea = document.getElementById("trial-message");
+        var send = document.getElementById("trial-send");
+        var responseBox = document.getElementById("trial-response");
+        var chatWindow = document.getElementById("trial-chat-window");
+        var chatMessages = document.getElementById("trial-chat-messages");
+        var chatClose = document.getElementById("trial-chat-close");
+        var modalTextarea = document.getElementById("trial-modal-message");
+        var modalSend = document.getElementById("trial-modal-send");
+        var quickPrompts = document.querySelectorAll("[data-trial-prompt]");
+        if (!textarea || !send || !responseBox || !chatWindow || !chatMessages || !modalTextarea || !modalSend) return;
+
+        var sessionKey = "mindstate_public_trial_session";
+        var apiBase = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1"
+          ? "http://localhost:8000/ai"
+          : "https://ai.mindstate.tech/ai";
+
+        function setLoading(loading) {
+          send.disabled = loading;
+          textarea.disabled = loading;
+          modalSend.disabled = loading;
+          modalTextarea.disabled = loading;
+          send.classList.toggle("is-loading", loading);
+          modalSend.classList.toggle("is-loading", loading);
+        }
+
+        function escapeHtml(value) {
+          return String(value || "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#039;");
+        }
+
+        function renderTrialReply(value) {
+          var headingPattern = new RegExp("^" + "#" + "{1,4}\\s+");
+          var headingCleanup = new RegExp("^" + "#" + "{1,4}\\s+");
+          var safe = escapeHtml(value)
+            .replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
+            .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+            .replace(/\*([^*]+)\*/g, "<strong>$1</strong>")
+            .replace(/\*/g, "");
+
+          var lines = safe.split(/\n/);
+          var html = "";
+          var inList = false;
+
+          lines.forEach(function (line) {
+            var trimmed = line.trim();
+            if (!trimmed) {
+              if (inList) {
+                html += "</ul>";
+                inList = false;
+              }
+              html += "<br>";
+              return;
+            }
+
+            if (/^[-–—]\s+/.test(trimmed)) {
+              if (!inList) {
+                html += "<ul>";
+                inList = true;
+              }
+              html += "<li>" + trimmed.replace(/^[-–—]\s+/, "") + "</li>";
+              return;
+            }
+
+            if (inList) {
+              html += "</ul>";
+              inList = false;
+            }
+
+            if (headingPattern.test(trimmed)) {
+              html += "<h4>" + trimmed.replace(headingCleanup, "") + "</h4>";
+            } else {
+              html += "<p>" + trimmed + "</p>";
+            }
+          });
+
+          if (inList) html += "</ul>";
+
+          return html;
+        }
+
+        function showResponse(text, isError) {
+          responseBox.hidden = false;
+          responseBox.classList.toggle("is-error", !!isError);
+          if (isError) {
+            responseBox.textContent = text;
+          } else {
+            responseBox.innerHTML = renderTrialReply(text);
+          }
+        }
+
+        function openChatWindow() {
+          chatWindow.hidden = false;
+          chatWindow.classList.add("is-open");
+          document.body.classList.add("trial-chat-open");
+          window.setTimeout(function () { modalTextarea.focus(); }, 80);
+        }
+
+        function appendChatMessage(role, text, isLoading) {
+          var item = document.createElement("div");
+          item.className = "trial-chat-message trial-chat-message-" + role + (isLoading ? " is-loading" : "");
+
+          var bubble = document.createElement("div");
+          bubble.className = "trial-chat-bubble";
+          if (role === "assistant") {
+            bubble.innerHTML = renderTrialReply(text || "");
+          } else {
+            bubble.textContent = text || "";
+          }
+
+          item.appendChild(bubble);
+          chatMessages.appendChild(item);
+          chatMessages.scrollTop = chatMessages.scrollHeight;
+          return bubble;
+        }
+
+        function createChartElement(chart) {
+          if (!chart || !Array.isArray(chart.points) || chart.points.length === 0) return null;
+
+          var card = document.createElement("div");
+          card.className = "trial-chart-card trial-chart-" + (chart.type || "line");
+
+          var title = document.createElement("div");
+          title.className = "trial-chart-title";
+          title.textContent = chart.title || "Graphique";
+          card.appendChild(title);
+
+          if (chart.subtitle) {
+            var subtitle = document.createElement("div");
+            subtitle.className = "trial-chart-subtitle";
+            subtitle.textContent = chart.subtitle;
+            card.appendChild(subtitle);
+          }
+
+          var points = chart.points.slice(0, 8).map(function (point) {
+            return {
+              label: String(point.label || ""),
+              value: Number(point.value || 0)
+            };
+          });
+          var values = points.map(function (point) { return point.value; });
+          var min = Math.min.apply(Math, values);
+          var max = Math.max.apply(Math, values);
+          var range = Math.max(max - min, 1);
+          var unit = chart.unit || "";
+
+          if (chart.type === "bar") {
+            var bars = document.createElement("div");
+            bars.className = "trial-chart-bars";
+            points.forEach(function (point) {
+              var row = document.createElement("div");
+              row.className = "trial-chart-bar-row";
+              var label = document.createElement("span");
+              label.textContent = point.label;
+              var track = document.createElement("div");
+              track.className = "trial-chart-bar-track";
+              var fill = document.createElement("div");
+              fill.className = "trial-chart-bar-fill";
+              fill.style.width = Math.max(8, Math.round(((point.value - min) / range) * 92) + 8) + "%";
+              track.appendChild(fill);
+              var value = document.createElement("strong");
+              value.textContent = point.value + unit;
+              row.appendChild(label);
+              row.appendChild(track);
+              row.appendChild(value);
+              bars.appendChild(row);
+            });
+            card.appendChild(bars);
+            return card;
+          }
+
+          var width = 520;
+          var height = 190;
+          var padX = 34;
+          var padY = 26;
+          var coords = points.map(function (point, index) {
+            var x = padX + (index * (width - padX * 2)) / Math.max(points.length - 1, 1);
+            var y = height - padY - ((point.value - min) / range) * (height - padY * 2);
+            return { x: x, y: y, point: point };
+          });
+          var path = coords.map(function (coord, index) {
+            return (index === 0 ? "M " : "L ") + coord.x.toFixed(1) + " " + coord.y.toFixed(1);
+          }).join(" ");
+          var area = path + " L " + coords[coords.length - 1].x.toFixed(1) + " " + (height - padY) + " L " + coords[0].x.toFixed(1) + " " + (height - padY) + " Z";
+          var circles = coords.map(function (coord) {
+            return '<g><circle cx="' + coord.x.toFixed(1) + '" cy="' + coord.y.toFixed(1) + '" r="4.8"></circle><text x="' + coord.x.toFixed(1) + '" y="' + (coord.y - 10).toFixed(1) + '">' + escapeHtml(coord.point.value + unit) + '</text></g>';
+          }).join("");
+          var labels = coords.map(function (coord) {
+            return '<text class="trial-chart-x" x="' + coord.x.toFixed(1) + '" y="' + (height - 6) + '">' + escapeHtml(coord.point.label) + '</text>';
+          }).join("");
+
+          var svgWrap = document.createElement("div");
+          svgWrap.className = "trial-chart-svg-wrap";
+          svgWrap.innerHTML = '<svg viewBox="0 0 ' + width + ' ' + height + '" role="img" aria-label="' + escapeHtml(chart.title || "Graphique") + '">' +
+            '<path class="trial-chart-area" d="' + area + '"></path>' +
+            '<path class="trial-chart-line" d="' + path + '"></path>' +
+            circles +
+            labels +
+            '</svg>';
+          card.appendChild(svgWrap);
+
+          return card;
+        }
+
+        function appendChartMessage(chart) {
+          var chartElement = createChartElement(chart);
+          if (!chartElement) return;
+          var item = document.createElement("div");
+          item.className = "trial-chat-message trial-chat-message-assistant trial-chart-message";
+          item.appendChild(chartElement);
+          chatMessages.appendChild(item);
+          chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function streamAssistantReply(target, text) {
+          return new Promise(function (resolve) {
+            var content = String(text || "");
+            var index = 0;
+            var step = content.length > 900 ? 5 : 3;
+
+            function tick() {
+              index = Math.min(index + step, content.length);
+              target.innerHTML = renderTrialReply(content.slice(0, index));
+              chatMessages.scrollTop = chatMessages.scrollHeight;
+              if (index < content.length) {
+                window.setTimeout(tick, 12);
+              } else {
+                resolve();
+              }
+            }
+
+            tick();
+          });
+        }
+
+        function resizeTextarea() {
+          textarea.style.height = "auto";
+          textarea.style.height = Math.min(textarea.scrollHeight, 96) + "px";
+        }
+
+        function resizeModalTextarea() {
+          modalTextarea.style.height = "auto";
+          modalTextarea.style.height = Math.min(modalTextarea.scrollHeight, 92) + "px";
+        }
+
+        async function submitTrial(preset) {
+          var message = (preset || (!chatWindow.hidden ? modalTextarea.value : textarea.value) || "").trim();
+          if (!message) return;
+
+          setLoading(true);
+          responseBox.hidden = true;
+          openChatWindow();
+          appendChatMessage("user", message, false);
+          var assistantBubble = appendChatMessage("assistant", "Recherche web activée. MindState Reasoner prépare une réponse...", true);
+
+          try {
+            var res = await fetch(apiBase + "/public-trial/chat", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                message: message,
+                session_id: localStorage.getItem(sessionKey)
+              })
+            });
+
+            var data = await res.json().catch(function () { return {}; });
+            if (!res.ok) {
+              throw new Error(data.detail || "Essai temporairement indisponible.");
+            }
+
+            localStorage.setItem(sessionKey, data.session_id);
+            textarea.value = "";
+            modalTextarea.value = "";
+            resizeTextarea();
+            resizeModalTextarea();
+            assistantBubble.parentElement.classList.remove("is-loading");
+            assistantBubble.innerHTML = "";
+            await streamAssistantReply(assistantBubble, data.reply || "");
+            appendChartMessage(data.chart);
+          } catch (err) {
+            assistantBubble.parentElement.classList.remove("is-loading");
+            assistantBubble.parentElement.classList.add("is-error");
+            assistantBubble.textContent = err && err.message ? err.message : "Essai temporairement indisponible.";
+          } finally {
+            setLoading(false);
+          }
+        }
+
+        textarea.addEventListener("input", resizeTextarea);
+        textarea.addEventListener("keydown", function (event) {
+          if (event.key === "Enter" && !event.shiftKey) {
+            event.preventDefault();
+            submitTrial();
+          }
+        });
+        send.addEventListener("click", function () { submitTrial(); });
+        modalTextarea.addEventListener("input", resizeModalTextarea);
+        modalTextarea.addEventListener("keydown", function (event) {
+          if (event.key === "Enter" && !event.shiftKey) {
+            event.preventDefault();
+            submitTrial();
+          }
+        });
+        modalSend.addEventListener("click", function () { submitTrial(); });
+        chatWindow.addEventListener("click", function (event) {
+          if (event.target === chatWindow) {
+            chatWindow.classList.remove("is-open");
+            document.body.classList.remove("trial-chat-open");
+            chatWindow.hidden = true;
+          }
+        });
+          if (chatClose) {
+          chatClose.addEventListener("click", function () {
+            chatWindow.classList.remove("is-open");
+            document.body.classList.remove("trial-chat-open");
+            chatWindow.hidden = true;
+          });
+        }
+        quickPrompts.forEach(function (button) {
+          button.addEventListener("click", function () {
+            textarea.value = button.getAttribute("data-trial-prompt") || "";
+            resizeTextarea();
+            submitTrial(textarea.value);
+          });
+        });
+      })();
     </script>
 
     </#if>

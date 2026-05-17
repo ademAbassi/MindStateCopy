@@ -39,8 +39,13 @@ export const KeycloakProvider: React.FC<{ children: React.ReactNode }> = ({child
         try {
             const cookieMatch = document.cookie.match(/intelligo_pending_reg=([^;]+)/);
             const pending = cookieMatch ? decodeURIComponent(cookieMatch[1]) : null;
+            // Diagnostic — visible in browser DevTools to see the trial flow
+            console.log("[trial] pending cookie:", pending);
             if (pending) {
-                document.cookie = 'intelligo_pending_reg=;path=/;max-age=0;domain=.mindstate.tech';
+                // Match the scope used by the register page so the clear actually deletes the cookie:
+                // on prod the cookie has domain=.mindstate.tech, on localhost it's host-only.
+                const isProd = location.hostname.endsWith('mindstate.tech');
+                document.cookie = 'intelligo_pending_reg=;path=/;max-age=0' + (isProd ? ';domain=.mindstate.tech' : '');
                 const d = JSON.parse(pending);
 
                 // Trial plan: skip payment page, notify backend directly (sets trial_expires), then proceed
