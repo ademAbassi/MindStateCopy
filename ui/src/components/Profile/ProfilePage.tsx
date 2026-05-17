@@ -530,6 +530,9 @@ export default function ProfilePage() {
         }
     };
 
+    const displayName = [givenName, familyName].filter(Boolean).join(" ").trim() || email || "Utilisateur";
+    const activeConnectorsCount = Object.values(connectors).filter(Boolean).length;
+
     if (isLoading) {
         return (
             <div
@@ -560,10 +563,57 @@ export default function ProfilePage() {
 
     return (
         <div className="profile-container">
+            <section className="profile-hero">
+                <div className="profile-hero-main">
+                    <button
+                        type="button"
+                        className="profile-hero-avatar"
+                        onClick={() => fileInputRef.current?.click()}
+                        aria-label="Changer la photo de profil"
+                    >
+                        {profileImage ? (
+                            <img src={profileImage} alt="Profile" />
+                        ) : (
+                            <span>{getInitials() || "U"}</span>
+                        )}
+                    </button>
+                    <div className="profile-hero-copy">
+                        <p className="profile-eyebrow">{t.pageTitle}</p>
+                        <h1>{displayName}</h1>
+                        <div className="profile-hero-meta">
+                            <span>{email || "email@example.com"}</span>
+                            <span>{profile.role || "Admin"}</span>
+                            {jobTitle && <span>{jobTitle}</span>}
+                        </div>
+                    </div>
+                </div>
+
+                <div className="profile-hero-panel">
+                    <div className="profile-stat">
+                        <span>Modèle</span>
+                        <strong>{getSelectedModelLabel()}</strong>
+                    </div>
+                    <div className="profile-stat">
+                        <span>Workspace</span>
+                        <strong>{getSelectedWorkspaceLabel()}</strong>
+                    </div>
+                    <div className="profile-stat">
+                        <span>Connecteurs</span>
+                        <strong>{activeConnectorsCount} actifs</strong>
+                    </div>
+                </div>
+            </section>
+
             {/* Première ligne avec deux cartes */}
             <div className="cards-row">
                 {/* Carte 1 - Workspace (à gauche) */}
                 <div className="card workspace-card">
+                    <div className="card-header profile-card-header">
+                        <div>
+                            <p className="profile-card-kicker">Préférences</p>
+                            <h2>Environnement par défaut</h2>
+                        </div>
+                    </div>
                     <div className="card-content">
                         {/* Modèle d'IA par défaut */}
                         <div className="field">
@@ -707,6 +757,12 @@ export default function ProfilePage() {
 
                 {/* Carte 2 - User (à droite) */}
                 <div className="card user-card">
+                    <div className="card-header profile-card-header">
+                        <div>
+                            <p className="profile-card-kicker">Identité</p>
+                            <h2>{t.userInfoTitle}</h2>
+                        </div>
+                    </div>
                     <div className="card-content">
                         {/* Avatar + Noms/Email */}
                         <div className="user-info-row">
@@ -863,12 +919,16 @@ export default function ProfilePage() {
             {/* Troisième ligne — Connectors Card */}
             <div className="cards-row">
                 <div className="card connectors-card" style={{ width: '100%' }}>
+                    <div className="card-header profile-card-header">
+                        <div>
+                            <p className="profile-card-kicker">Intégrations</p>
+                            <h2>{t.connectorsTitle}</h2>
+                        </div>
+                        <span className="profile-card-pill">{activeConnectorsCount} actifs</span>
+                    </div>
                     <div className="card-content">
                         <div className="connectors-header">
-                            <div>
-                                <h3 className="connectors-title">{t.connectorsTitle}</h3>
-                                <p className="connectors-subtitle">{t.connectorsSubtitle}</p>
-                            </div>
+                            <p className="connectors-subtitle">{t.connectorsSubtitle}</p>
                         </div>
                         {/* Microsoft 365 Connection Card */}
                         <div
