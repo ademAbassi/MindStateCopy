@@ -6,7 +6,7 @@
 .reg-main { align-items: flex-start; padding-top: 0; }
 .reg-main .reg-form {
     max-width: 760px;
-    padding: 48px 56px;
+    padding: 34px 50px 30px;
     margin: 0 auto;
     /* Replace the opaque white card with a soft frosted glass that blends
        with the page gradient — eliminates the harsh "white box" feel. */
@@ -25,18 +25,23 @@
 /* ── Register-only grid : form on the left (wide), branding compact on the right.
    The default login grid is overridden via :has() so login stays untouched. */
 .page:has(.reg-main) {
-    grid-template-columns: minmax(720px, 1.6fr) minmax(320px, 0.6fr);
+    grid-template-columns: minmax(680px, 1.25fr) minmax(460px, 0.85fr);
+    gap: clamp(28px, 3.4vw, 58px);
+    align-items: center;
+    padding: clamp(22px, 3.4vw, 42px);
 }
 
 .page:has(.reg-main) > .reg-main {
     order: 1;
     justify-content: center;
-    padding: 56px 32px;
+    padding: 26px 20px;
 }
 
 .page:has(.reg-main) > .side {
     order: 2;
-    padding: 56px 40px;
+    width: min(100%, 520px);
+    max-width: 520px;
+    padding: 28px 20px;
 }
 
 /* Compact the branding side on the register page so it sits cleanly in the
@@ -51,11 +56,15 @@
 }
 
 .page:has(.reg-main) .side-features {
+    grid-template-columns: 1fr 1fr;
     gap: 10px;
 }
 
 .page:has(.reg-main) .side-feat {
+    min-width: 0;
     font-size: 13px;
+    line-height: 1.28;
+    padding: 8px 0;
 }
 
 .page:has(.reg-main) .side-proof {
@@ -102,9 +111,48 @@
     }
 }
 
+@media (max-height: 930px) and (min-width: 1101px) {
+    .page:has(.reg-main) {
+        padding-top: 18px;
+        padding-bottom: 18px;
+    }
+
+    .page:has(.reg-main) > .reg-main {
+        padding-top: 14px;
+        padding-bottom: 14px;
+    }
+
+    .page:has(.reg-main) > .side {
+        padding-top: 18px;
+        padding-bottom: 18px;
+    }
+
+    .reg-main .reg-form {
+        padding: 28px 46px 24px;
+    }
+
+    .page:has(.reg-main) .side-logo {
+        margin-bottom: 22px;
+    }
+
+    .page:has(.reg-main) .side-hero h1 {
+        font-size: clamp(26px, 2.6vw, 34px);
+    }
+
+    .page:has(.reg-main) .side-desc {
+        min-height: auto;
+        margin-top: 18px;
+    }
+
+    .page:has(.reg-main) .side-features {
+        margin-top: 30px;
+    }
+}
+
 /* Plain inputs (no left icon) */
 .reg-form .form-group input {
-    padding: 13px 16px;
+    height: 46px;
+    padding: 11px 16px;
 }
 
 /* Password fields keep room for the toggle button */
@@ -331,15 +379,15 @@
    readability. Same logic for plan names below. */
 .reg-form .form-header h1 {
     font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    font-size: 28px;
+    font-size: 27px;
     font-weight: 800;
     line-height: 1.15;
     letter-spacing: -0.02em;
 }
 
 .reg-form .form-header p {
-    font-size: 14px;
-    line-height: 1.5;
+    font-size: 13.5px;
+    line-height: 1.42;
     color: var(--ms-muted, #6b7280);
 }
 
@@ -352,8 +400,8 @@
 }
 
 /* Slight tightening of the overall form rhythm */
-.reg-form .form-group { margin-bottom: 14px; }
-.reg-form .form-header { margin-bottom: 24px; }
+.reg-form .form-group { margin-bottom: 12px; }
+.reg-form .form-header { margin-bottom: 18px; }
 
 /* ─────────────────────────────────────────
    PLAN SELECTOR — Stripe-style horizontal cards
@@ -363,7 +411,7 @@
 
 .reg-plans-label {
     display: block;
-    margin-bottom: 10px;
+    margin-bottom: 8px;
     font-size: 11.5px;
     font-weight: 700;
     letter-spacing: 0.08em;
@@ -374,7 +422,7 @@
 .reg-plans {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 8px;
 }
 
 .reg-plans-row {
@@ -391,7 +439,7 @@
     display: flex;
     align-items: center;
     gap: 14px;
-    padding: 16px 18px;
+    padding: 12px 16px;
     background: #fff;
     border: 1.5px solid #e5e7eb;
     border-radius: 16px;
@@ -482,9 +530,9 @@
 
 .reg-plan__desc {
     margin: 0;
-    font-size: 12.5px;
+    font-size: 12px;
     color: #6b7280;
-    line-height: 1.45;
+    line-height: 1.35;
 }
 
 .reg-plan__price {
@@ -498,7 +546,7 @@
 }
 
 .reg-plan__price strong {
-    font-size: 20px;
+    font-size: 19px;
     font-weight: 800;
     color: #0d0122;
     line-height: 1.05;
@@ -530,7 +578,7 @@
 .reg-form .reg-plan--hero {
     background: linear-gradient(135deg, #ecfdf5 0%, #f0fdf4 100%);
     border-color: #6ee7b7;
-    padding: 18px 20px;
+    padding: 13px 18px;
 }
 
 .reg-form .reg-plan--hero:hover {
@@ -559,13 +607,13 @@
 
 .reg-form .reg-plan--hero .reg-plan__price strong {
     color: #064e3b;
-    font-size: 24px;
+    font-size: 22px;
 }
 
 /* Compact cards (starter/pro) — uniform height */
 .reg-form .reg-plan--compact {
-    padding: 14px 16px;
-    min-height: 108px;
+    padding: 12px 14px;
+    min-height: 98px;
 }
 
 /* Populaire ribbon for Pro */
@@ -654,6 +702,46 @@
 @media (max-width: 900px) {
     .reg-main { padding: 36px 24px; }
     .reg-main .reg-form { padding: 0; }
+}
+
+@media (max-height: 930px) and (min-width: 1101px) {
+    .reg-form .form-group {
+        margin-bottom: 9px;
+    }
+
+    .reg-form .form-header {
+        margin-bottom: 13px;
+    }
+
+    .reg-form .form-header h1 {
+        font-size: 25px;
+    }
+
+    .reg-form .form-group input {
+        height: 42px;
+    }
+
+    .reg-plans-group {
+        margin-top: 2px;
+    }
+
+    .reg-form .reg-plan--hero {
+        padding: 10px 15px;
+    }
+
+    .reg-form .reg-plan--compact {
+        min-height: 86px;
+        padding: 10px 12px;
+    }
+
+    .reg-plan__desc {
+        font-size: 11.5px;
+        line-height: 1.3;
+    }
+
+    .login-btn {
+        min-height: 48px;
+    }
 }
 
 @media (max-width: 600px) {

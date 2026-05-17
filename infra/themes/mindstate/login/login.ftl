@@ -327,8 +327,21 @@
         function renderTrialReply(value) {
           var headingPattern = new RegExp("^" + "#" + "{1,4}\\s+");
           var headingCleanup = new RegExp("^" + "#" + "{1,4}\\s+");
-          var safe = escapeHtml(value)
-            .replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
+          var urlPattern = /(https?:\/\/[^\s<]+[^<.,;:\s])/g;
+          var linkTokens = [];
+          var cleanedValue = String(value || "")
+            .replace(/\n\s*(Sources?|Références?|References?|Bibliographie|Liens utiles|Sources de suivi en temps réel)\s*:?\s*[\s\S]*$/i, "")
+            .replace(/\n\s*\[\d+\]\s+[^\n]+https?:\/\/[^\n]+/gi, "");
+          var safe = escapeHtml(cleanedValue)
+            .replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g, function (_, label, url) {
+              var token = "__MS_LINK_" + linkTokens.length + "__";
+              linkTokens.push('<a href="' + url + '" target="_blank" rel="noopener noreferrer">' + label + '</a>');
+              return token;
+            })
+            .replace(urlPattern, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>')
+            .replace(/__MS_LINK_(\d+)__/g, function (_, index) {
+              return linkTokens[Number(index)] || "";
+            })
             .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
             .replace(/\*([^*]+)\*/g, "<strong>$1</strong>")
             .replace(/\*/g, "");
@@ -438,6 +451,10 @@
           var max = Math.max.apply(Math, values);
           var range = Math.max(max - min, 1);
           var unit = chart.unit || "";
+          function formatChartValue(value) {
+            var rounded = Math.round(value * 100) / 100;
+            return rounded + unit;
+          }
 
           if (chart.type === "bar") {
             var bars = document.createElement("div");
@@ -464,37 +481,112 @@
             return card;
           }
 
-          var width = 520;
-          var height = 190;
-          var padX = 34;
-          var padY = 26;
+          function shortChartLabel(label) {
+            if (!label) return "";
+            return label.length > 12 ? label.slice(0, 11) + "..." : label;
+          }
+
+          var width = 760;
+          var height = 300;
+          var padLeft = 42;
+          var padRight = 34;
+          var padTop = 36;
+          var padBottom = 36;
+          var plotWidth = width - padLeft - padRight;
+          var plotHeight = height - padTop - padBottom;
           var coords = points.map(function (point, index) {
-            var x = padX + (index * (width - padX * 2)) / Math.max(points.length - 1, 1);
-            var y = height - padY - ((point.value - min) / range) * (height - padY * 2);
+            var x = padLeft + (index * plotWidth) / Math.max(points.length - 1, 1);
+            var y = padTop + ((max - point.value) / range) * plotHeight;
             return { x: x, y: y, point: point };
           });
           var path = coords.map(function (coord, index) {
             return (index === 0 ? "M " : "L ") + coord.x.toFixed(1) + " " + coord.y.toFixed(1);
           }).join(" ");
-          var area = path + " L " + coords[coords.length - 1].x.toFixed(1) + " " + (height - padY) + " L " + coords[0].x.toFixed(1) + " " + (height - padY) + " Z";
+          var baseline = height - padBottom;
+          var area = path + " L " + coords[coords.length - 1].x.toFixed(1) + " " + baseline + " L " + coords[0].x.toFixed(1) + " " + baseline + " Z";
+          var grid = [0, 1, 2].map(function (step) {
+            var value = max - step * (range / 2);
+            var y = padTop + ((max - value) / range) * plotHeight;
+            return '<line class="trial-chart-grid" x1="' + padLeft + '" x2="' + (width - padRight) + '" y1="' + y.toFixed(1) + '" y2="' + y.toFixed(1) + '"></line>';
+          }).join("");
           var circles = coords.map(function (coord) {
-            return '<g><circle cx="' + coord.x.toFixed(1) + '" cy="' + coord.y.toFixed(1) + '" r="4.8"></circle><text x="' + coord.x.toFixed(1) + '" y="' + (coord.y - 10).toFixed(1) + '">' + escapeHtml(coord.point.value + unit) + '</text></g>';
+            var tooltip = escapeHtml(coord.point.label + " : " + formatChartValue(coord.point.value));
+            return '<g class="trial-chart-point">' +
+              '<circle class="trial-chart-hover" cx="' + coord.x.toFixed(1) + '" cy="' + coord.y.toFixed(1) + '" r="6.2" data-tooltip="' + tooltip + '"><title>' + tooltip + '</title></circle>' +
+              '</g>';
           }).join("");
-          var labels = coords.map(function (coord) {
-            return '<text class="trial-chart-x" x="' + coord.x.toFixed(1) + '" y="' + (height - 6) + '">' + escapeHtml(coord.point.label) + '</text>';
-          }).join("");
+
+          var metrics = document.createElement("div");
+          metrics.className = "trial-chart-metrics";
+          points.forEach(function (point) {
+            var metric = document.createElement("span");
+            metric.className = "trial-chart-metric";
+            metric.innerHTML = '<strong>' + escapeHtml(shortChartLabel(point.label)) + '</strong><em>' + escapeHtml(formatChartValue(point.value)) + '</em>';
+            metrics.appendChild(metric);
+          });
+          card.appendChild(metrics);
 
           var svgWrap = document.createElement("div");
           svgWrap.className = "trial-chart-svg-wrap";
           svgWrap.innerHTML = '<svg viewBox="0 0 ' + width + ' ' + height + '" role="img" aria-label="' + escapeHtml(chart.title || "Graphique") + '">' +
+            grid +
+            '<line class="trial-chart-axis" x1="' + padLeft + '" x2="' + (width - padRight) + '" y1="' + baseline + '" y2="' + baseline + '"></line>' +
             '<path class="trial-chart-area" d="' + area + '"></path>' +
             '<path class="trial-chart-line" d="' + path + '"></path>' +
             circles +
-            labels +
             '</svg>';
           card.appendChild(svgWrap);
 
+          var xLabels = document.createElement("div");
+          xLabels.className = "trial-chart-labels";
+          points.forEach(function (point) {
+            var label = document.createElement("span");
+            label.textContent = shortChartLabel(point.label);
+            xLabels.appendChild(label);
+          });
+          card.appendChild(xLabels);
+
+          var tooltip = document.createElement("div");
+          tooltip.className = "trial-chart-tooltip";
+          card.appendChild(tooltip);
+
+          svgWrap.addEventListener("mousemove", function (event) {
+            var target = event.target.closest ? event.target.closest(".trial-chart-hover") : null;
+            if (!target) {
+              tooltip.classList.remove("is-visible");
+              return;
+            }
+            tooltip.textContent = target.getAttribute("data-tooltip") || "";
+            tooltip.classList.add("is-visible");
+            var cardRect = card.getBoundingClientRect();
+            tooltip.style.left = Math.min(event.clientX - cardRect.left + 12, cardRect.width - 150) + "px";
+            tooltip.style.top = Math.max(event.clientY - cardRect.top - 42, 12) + "px";
+          });
+
+          svgWrap.addEventListener("mouseleave", function () {
+            tooltip.classList.remove("is-visible");
+          });
+
           return card;
+        }
+
+        function appendSourceLinks(target, sources) {
+          if (!Array.isArray(sources) || sources.length === 0) return;
+          var wrap = document.createElement("div");
+          wrap.className = "trial-source-links";
+          var title = document.createElement("span");
+          title.textContent = "Sources";
+          wrap.appendChild(title);
+          sources.slice(0, 5).forEach(function (source) {
+            if (!source || !source.url) return;
+            var link = document.createElement("a");
+            link.href = source.url;
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+            link.textContent = source.label || source.url;
+            wrap.appendChild(link);
+          });
+          target.appendChild(wrap);
         }
 
         function appendChartMessage(chart) {
@@ -512,6 +604,7 @@
             var content = String(text || "");
             var index = 0;
             var step = content.length > 900 ? 5 : 3;
+            target.classList.add("is-streaming");
 
             function tick() {
               index = Math.min(index + step, content.length);
@@ -520,6 +613,7 @@
               if (index < content.length) {
                 window.setTimeout(tick, 12);
               } else {
+                target.classList.remove("is-streaming");
                 resolve();
               }
             }
@@ -571,6 +665,7 @@
             assistantBubble.parentElement.classList.remove("is-loading");
             assistantBubble.innerHTML = "";
             await streamAssistantReply(assistantBubble, data.reply || "");
+            appendSourceLinks(assistantBubble, data.sources);
             appendChartMessage(data.chart);
           } catch (err) {
             assistantBubble.parentElement.classList.remove("is-loading");

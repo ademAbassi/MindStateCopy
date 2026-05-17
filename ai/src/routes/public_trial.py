@@ -3,7 +3,9 @@ from __future__ import annotations
 import threading
 import uuid
 from datetime import datetime, timedelta
+from urllib.parse import urlparse
 from typing import Any
+import re
 
 from fastapi import APIRouter, HTTPException
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
@@ -37,6 +39,7 @@ class TrialChatOut(BaseModel):
     reply: str
     model: str
     chart: dict[str, Any] | None = None
+    sources: list[dict[str, str]] = Field(default_factory=list)
     cost_used_usd: float
     cost_limit_usd: float
     remaining_usd: float
@@ -93,7 +96,35 @@ def _get_web_context(query: str) -> str:
 
 def _wants_chart(message: str) -> bool:
     lowered = message.lower()
-    return any(word in lowered for word in ("graph", "graphique", "courbe", "chart", "visuel", "visualisation"))
+    chart_words = ("graph", "graphique", "courbe", "chart", "visuel", "visualisation")
+    finance_words = (
+        "bourse", "action", "actions", "stock", "ticker", "cours", "cotation",
+        "nasdaq", "nyse", "cac", "sp500", "s&p", "crypto", "bitcoin", "ethereum",
+        "prix", "variation", "support", "résistance", "resistance",
+    )
+    return any(word in lowered for word in chart_words) or any(word in lowered for word in finance_words)
+
+
+def _extract_sources(web_context: str) -> list[dict[str, str]]:
+    if not web_context:
+        return []
+
+    seen: set[str] = set()
+    sources: list[dict[str, str]] = []
+    for raw_url in re.findall(r"https?://[^\s\]\)>,\"']+", web_context):
+        url = raw_url.rstrip(".,;:")
+        if url in seen:
+            continue
+        seen.add(url)
+        parsed = urlparse(url)
+        domain = parsed.netloc.replace("www.", "")
+        if not domain:
+            continue
+        label = domain.split(":")[0]
+        sources.append({"label": label, "url": url})
+        if len(sources) >= 5:
+            break
+    return sources
 
 
 def _build_trial_chart(message: str, reply: str) -> dict[str, Any] | None:
@@ -104,15 +135,15 @@ def _build_trial_chart(message: str, reply: str) -> dict[str, Any] | None:
     if "tsla" in lower_all or "tesla" in lower_all:
         return {
             "type": "line",
-            "title": "Aperçu visuel TSLA",
-            "subtitle": "Exemple indicatif basé sur les niveaux cités dans la réponse",
+            "title": "TSLA - lecture visuelle",
+            "subtitle": "Repères indicatifs issus de l'analyse, en dollars",
             "unit": "$",
             "points": [
-                {"label": "Support", "value": 380},
-                {"label": "Zone basse", "value": 400},
-                {"label": "Récent", "value": 422},
+                {"label": "Pic récent", "value": 480},
                 {"label": "Résistance", "value": 450},
-                {"label": "Zone haute", "value": 480},
+                {"label": "Actuel", "value": 422},
+                {"label": "Support", "value": 410},
+                {"label": "Risque", "value": 400},
             ],
         }
 
@@ -150,8 +181,9 @@ async def public_trial_chat(payload: TrialChatIn):
         "Réponds comme dans l'interface de chat Intelligo: clair, structuré, professionnel, avec titres courts et listes utiles si besoin. "
         "N'utilise pas de syntaxe Markdown visible: pas d'astérisques, pas de titres avec #, pas de séparateurs ---; écris des titres simples et des listes propres. "
         "Si l'utilisateur demande un graphique, une courbe ou un visuel, ne dis jamais que tu ne peux pas l'afficher: l'interface peut rendre un graphique. "
-        "Dans ce cas, fournis une analyse courte qui accompagne le graphique visible. "
-        "La recherche web est activée pour cet essai public. Si un contexte web est fourni, utilise-le pour les faits récents et cite les sources disponibles. "
+        "Dans ce cas, fournis une analyse courte qui accompagne le graphique visible sous la réponse, sans écrire de placeholder comme '[Graphique affiché]'. "
+        "La recherche web est activée pour cet essai public. Si un contexte web est fourni, utilise-le pour les faits récents. "
+        "Ne crée pas de section Sources, Références, Liens ou Bibliographie dans le corps de réponse: l'interface affiche les sources cliquables séparément. "
         "Ne prétends pas accéder aux fichiers, emails, connecteurs, outils privés ou données internes. "
         "Invite l'utilisateur à créer un compte seulement si sa demande nécessite ces accès privés."
     ))
@@ -163,7 +195,7 @@ async def public_trial_chat(payload: TrialChatIn):
     if web_context:
         messages.append(SystemMessage(content=(
             "Contexte web récupéré pour la question actuelle. "
-            "Utilise ces éléments quand ils sont pertinents et mentionne les sources par leur nom ou URL:\n"
+            "Utilise ces éléments quand ils sont pertinents, mais ne recopie pas de liste de sources ou d'URLs dans la réponse finale:\n"
             f"{web_context}"
         )))
     messages.append(HumanMessage(content=message))
@@ -193,12 +225,14 @@ async def public_trial_chat(payload: TrialChatIn):
         reply += "\n\nQuota d'essai atteint. Créez un compte pour continuer avec Intelligo."
 
     chart = _build_trial_chart(message, reply)
+    sources = _extract_sources(web_context)
 
     return TrialChatOut(
         session_id=session_id,
         reply=reply,
         model=TRIAL_MODEL_DISPLAY,
         chart=chart,
+        sources=sources,
         cost_used_usd=round(min(used, TRIAL_COST_LIMIT_USD), 6),
         cost_limit_usd=TRIAL_COST_LIMIT_USD,
         remaining_usd=round(max(TRIAL_COST_LIMIT_USD - used, 0.0), 6),
