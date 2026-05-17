@@ -1,0 +1,346 @@
+:root {
+  --ms-admin-orange: #F5822E;
+  --ms-admin-coral: #EF4D7A;
+  --ms-admin-magenta: #C43A92;
+  --ms-admin-primary: var(--ms-admin-magenta);
+  --ms-admin-accent: var(--ms-admin-orange);
+  --ms-admin-gradient: linear-gradient(100deg, var(--ms-admin-orange) 0%, var(--ms-admin-coral) 54%, var(--ms-admin-magenta) 100%);
+  --ms-admin-ink: #090016;
+  --ms-admin-muted: #667085;
+  --ms-admin-border: rgba(15, 23, 42, 0.12);
+  --ms-admin-surface: rgba(255, 255, 255, 0.9);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  min-height: 100vh;
+  margin: 0;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background:
+    radial-gradient(circle at 15% 16%, rgba(245, 130, 46, 0.18), transparent 28%),
+    radial-gradient(circle at 86% 11%, rgba(196, 58, 146, 0.20), transparent 31%),
+    radial-gradient(circle at 58% 92%, rgba(239, 77, 122, 0.10), transparent 34%),
+    linear-gradient(135deg, #fffaf5 0%, #f8f5f8 50%, #fff7fb 100%);
+  color: var(--ms-admin-ink);
+}
+
+#kc-header,
+#kc-header-wrapper {
+  display: none !important;
+}
+
+.login-pf-page,
+.login-pf body {
+  background: transparent !important;
+}
+
+.login-pf-page {
+  min-height: 100vh;
+  padding: 0;
+}
+
+.card-pf,
+#kc-content-wrapper {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+.ms-admin-login {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: minmax(420px, 0.95fr) minmax(380px, 520px);
+  gap: clamp(28px, 5vw, 74px);
+  align-items: center;
+  justify-content: center;
+  padding: clamp(28px, 6vw, 72px);
+  position: relative;
+  overflow: hidden;
+}
+
+.ms-admin-login::before {
+  content: "";
+  position: absolute;
+  inset: 26px;
+  border-radius: 42px;
+  border: 1px solid rgba(255, 255, 255, 0.82);
+  pointer-events: none;
+  background:
+    linear-gradient(120deg, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0.1)),
+    radial-gradient(circle at 86% 12%, rgba(196, 58, 146, 0.08), transparent 30%);
+}
+
+.ms-admin-login::after {
+  content: "";
+  position: absolute;
+  width: 760px;
+  height: 760px;
+  left: -230px;
+  bottom: -320px;
+  border-radius: 50%;
+  background: conic-gradient(from 140deg, rgba(245, 130, 46, 0.18), rgba(239, 77, 122, 0.10), rgba(196, 58, 146, 0.18), transparent 72%);
+  filter: blur(4px);
+  pointer-events: none;
+}
+
+.ms-admin-shell,
+.ms-admin-card {
+  position: relative;
+  z-index: 1;
+}
+
+.ms-admin-brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: clamp(38px, 7vw, 78px);
+}
+
+.ms-admin-logo-mark {
+  width: 58px;
+  height: 58px;
+  border-radius: 0;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  overflow: hidden;
+}
+
+.ms-admin-logo-mark img {
+  width: 52px;
+  height: 52px;
+  object-fit: contain;
+  filter: drop-shadow(0 14px 22px rgba(196, 58, 146, 0.18));
+}
+
+.ms-admin-product {
+  font-size: 24px;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+}
+
+.ms-admin-subtitle {
+  margin-top: 2px;
+  color: var(--ms-admin-muted);
+  font-size: 12px;
+  font-weight: 750;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+.ms-admin-eyebrow {
+  margin: 0 0 12px;
+  color: var(--ms-admin-primary);
+  font-size: 12px;
+  font-weight: 850;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.ms-admin-copy h1 {
+  margin: 0;
+  max-width: 720px;
+  font-size: clamp(54px, 6.6vw, 92px);
+  line-height: 0.92;
+  letter-spacing: -0.075em;
+  color: transparent;
+  background: linear-gradient(110deg, #090016 0%, #090016 35%, var(--ms-admin-primary) 74%, var(--ms-admin-accent) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+.ms-admin-copy p:not(.ms-admin-eyebrow) {
+  max-width: 560px;
+  margin: 24px 0 0;
+  color: #5b6475;
+  font-size: 17px;
+  line-height: 1.7;
+}
+
+.ms-admin-signals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 34px;
+}
+
+.ms-admin-signals span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  border-radius: 999px;
+  padding: 8px 14px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(196, 58, 146, 0.15);
+  color: #3f3047;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.ms-admin-card {
+  width: min(100%, 520px);
+  padding: 36px;
+  border-radius: 32px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.94), rgba(255, 255, 255, 0.86)),
+    radial-gradient(circle at top right, rgba(196, 58, 146, 0.08), transparent 40%);
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  box-shadow: 0 34px 88px rgba(15, 23, 42, 0.15), 0 0 0 1px rgba(196, 58, 146, 0.06);
+  backdrop-filter: blur(20px);
+  overflow: hidden;
+}
+
+.ms-admin-card::before {
+  content: "";
+  display: block;
+  height: 3px;
+  margin: -36px -36px 30px;
+  background: var(--ms-admin-gradient);
+}
+
+.ms-admin-card-header p {
+  margin: 0 0 8px;
+  color: var(--ms-admin-primary);
+  font-size: 12px;
+  font-weight: 850;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.ms-admin-card-header h2 {
+  margin: 0 0 28px;
+  color: var(--ms-admin-ink);
+  font-size: 34px;
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+}
+
+.ms-admin-alert {
+  margin-bottom: 18px;
+  border-radius: 16px;
+  padding: 12px 14px;
+  font-size: 13px;
+  font-weight: 700;
+  background: #fff7ed;
+  border: 1px solid rgba(245, 130, 46, 0.26);
+  color: #9a3412;
+}
+
+.ms-admin-alert-error {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #b91c1c;
+}
+
+.ms-admin-field {
+  margin-bottom: 18px;
+}
+
+.ms-admin-field label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  color: #344054;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.ms-admin-field input {
+  width: 100%;
+  height: 50px;
+  border: 1px solid #d0d5dd;
+  border-radius: 16px;
+  padding: 0 15px;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--ms-admin-ink);
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+}
+
+.ms-admin-field input:focus {
+  border-color: var(--ms-admin-primary);
+  background: #fff;
+  box-shadow: 0 0 0 4px rgba(196, 58, 146, 0.12);
+}
+
+.ms-admin-password {
+  display: flex;
+  align-items: center;
+}
+
+.ms-admin-password input {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.ms-admin-toggle {
+  width: 52px;
+  height: 50px;
+  border: 1px solid #d0d5dd;
+  border-left: 0;
+  border-radius: 0 16px 16px 0;
+  background: rgba(248, 250, 252, 0.9);
+  color: #667085;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.ms-admin-toggle svg {
+  width: 18px;
+  height: 18px;
+}
+
+.ms-admin-submit {
+  width: 100%;
+  height: 52px;
+  margin-top: 10px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ms-admin-gradient);
+  color: #fff;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 850;
+  cursor: pointer;
+  box-shadow: 0 18px 34px rgba(196, 58, 146, 0.24);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+}
+
+.ms-admin-submit:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.02);
+  box-shadow: 0 22px 44px rgba(196, 58, 146, 0.30);
+}
+
+.ms-admin-footnote {
+  margin-top: 18px;
+  color: #98a2b3;
+  font-size: 12px;
+  text-align: center;
+}
+
+@media (max-width: 920px) {
+  .ms-admin-login {
+    grid-template-columns: 1fr;
+    padding: 24px;
+  }
+
+  .ms-admin-brand {
+    margin-bottom: 34px;
+  }
+
+  .ms-admin-card {
+    width: 100%;
+  }
+}

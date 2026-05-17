@@ -86,7 +86,7 @@ services:
     command:
       - "start"
       - "--import-realm"
-      # Disable theme cache so /infra/themes/mindstate/* edits show up
+      # Disable theme cache so /infra/themes/* edits show up
       # immediately on container restart (small perf hit, fine for our scale).
       - "--spi-theme-cache-themes=false"
       - "--spi-theme-cache-templates=false"
@@ -107,6 +107,7 @@ services:
     volumes:
       - ../../dev/keycloak/realm-mindstate.json:/opt/keycloak/data/import/realm-mindstate.json:ro
       - ../../themes/mindstate:/opt/keycloak/themes/mindstate:ro
+      - ../../themes/mindstate-admin:/opt/keycloak/themes/mindstate-admin:ro
     depends_on:
       postgres:
         condition: service_healthy

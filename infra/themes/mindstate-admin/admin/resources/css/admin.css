@@ -1,0 +1,651 @@
+:root {
+  --ms-admin-orange: #F5822E;
+  --ms-admin-coral: #EF4D7A;
+  --ms-admin-magenta: #C43A92;
+  --ms-admin-ink: #090016;
+  --ms-admin-surface: #ffffff;
+  --ms-admin-muted: #667085;
+  --ms-admin-gradient: linear-gradient(100deg, var(--ms-admin-orange) 0%, var(--ms-admin-coral) 54%, var(--ms-admin-magenta) 100%);
+
+  --pf-v5-global--primary-color--100: var(--ms-admin-magenta);
+  --pf-v5-global--primary-color--200: #a72d7c;
+  --pf-v5-global--link--Color: var(--ms-admin-magenta);
+  --pf-v5-global--link--Color--hover: #a72d7c;
+  --pf-v5-global--Color--100: #101828;
+  --pf-v5-global--Color--200: #475467;
+  --pf-v5-global--BackgroundColor--100: #ffffff;
+  --pf-v5-global--BackgroundColor--200: #f8fafc;
+  --pf-v5-global--BorderColor--100: #e4e7ec;
+  --pf-v5-global--active-color--100: var(--ms-admin-magenta);
+  --pf-v5-global--palette--blue-400: var(--ms-admin-magenta);
+  --pf-v5-global--palette--blue-500: var(--ms-admin-magenta);
+  --pf-v5-global--palette--black-900: #101828;
+  --pf-v5-global--BorderRadius--sm: 12px;
+  --pf-v5-global--BorderRadius--lg: 18px;
+  --pf-v5-c-button--m-primary--BackgroundColor: var(--ms-admin-magenta);
+  --pf-v5-c-button--m-primary--hover--BackgroundColor: #a72d7c;
+  color-scheme: light;
+}
+
+html,
+body,
+.pf-v5-c-page {
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background:
+    radial-gradient(circle at 18% 12%, rgba(245, 130, 46, 0.12), transparent 30%),
+    radial-gradient(circle at 88% 6%, rgba(196, 58, 146, 0.14), transparent 28%),
+    linear-gradient(135deg, #fffaf5 0%, #f8f5f8 48%, #fff7fb 100%) !important;
+  color: var(--ms-admin-ink);
+}
+
+html.pf-v5-theme-dark,
+body.pf-v5-theme-dark,
+.pf-v5-theme-dark,
+[class*="theme-dark"] {
+  color-scheme: light;
+  --pf-v5-global--Color--100: #101828;
+  --pf-v5-global--Color--200: #475467;
+  --pf-v5-global--BackgroundColor--100: #ffffff;
+  --pf-v5-global--BackgroundColor--200: #f8fafc;
+  --pf-v5-global--BorderColor--100: #e4e7ec;
+  --pf-v5-c-page__main-section--BackgroundColor: transparent;
+  --pf-v5-c-page__sidebar--BackgroundColor: rgba(255, 255, 255, 0.9);
+  --pf-v5-c-nav__link--Color: #344054;
+  --pf-v5-c-table--BackgroundColor: #ffffff;
+  --pf-v5-c-table__tbody--BackgroundColor: #ffffff;
+}
+
+.pf-v5-c-masthead,
+.pf-c-masthead,
+.pf-v6-c-masthead,
+.pf-v5-c-page__header,
+.pf-c-page__header,
+.pf-v6-c-page__header,
+header[class*="masthead"] {
+  position: relative;
+  min-height: 68px;
+  padding: 0 22px !important;
+  background: rgba(255, 255, 255, 0.96) !important;
+  border-bottom: 1px solid rgba(226, 232, 240, 0.92);
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.06);
+  backdrop-filter: blur(20px);
+}
+
+.pf-v5-c-masthead__main,
+.pf-c-masthead__main,
+.pf-v6-c-masthead__main {
+  display: flex !important;
+  align-items: center !important;
+  gap: 14px !important;
+  padding: 0 !important;
+}
+
+.pf-v5-c-masthead__brand,
+.pf-c-masthead__brand,
+.pf-v6-c-masthead__brand {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 14px !important;
+  text-decoration: none !important;
+  position: relative;
+  padding-left: 4px;
+}
+
+.pf-v5-c-masthead__brand::after,
+.pf-c-masthead__brand::after,
+.pf-v6-c-masthead__brand::after {
+  content: "MindState AI · Administration";
+  display: inline-flex;
+  align-items: center;
+  padding-left: 14px;
+  border-left: 1px solid rgba(196, 58, 146, 0.22);
+  font-size: 18px;
+  font-weight: 900;
+  letter-spacing: -0.025em;
+  line-height: 1;
+  color: var(--ms-admin-ink, #090016);
+  text-transform: none;
+  text-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
+}
+
+.pf-v5-c-masthead__brand + *,
+.pf-c-masthead__brand + *,
+.pf-v6-c-masthead__brand + * {
+  margin-left: 0;
+}
+
+.pf-v5-c-masthead__main > *:last-child::after,
+.pf-c-masthead__main > *:last-child::after,
+.pf-v6-c-masthead__main > *:last-child::after {
+  /* no-op, reserved hook */
+}
+
+.pf-v5-c-masthead__main::after,
+.pf-c-masthead__main::after,
+.pf-v6-c-masthead__main::after {
+  content: none !important;
+}
+
+.pf-v5-c-masthead *,
+.pf-c-masthead *,
+.pf-v6-c-masthead *,
+.pf-v5-c-page__header *,
+.pf-c-page__header *,
+.pf-v6-c-page__header *,
+header[class*="masthead"] * {
+  color: #101828 !important;
+}
+
+.pf-v5-c-masthead::after,
+.pf-c-masthead::after,
+.pf-v6-c-masthead::after,
+.pf-v5-c-page__header::after,
+.pf-c-page__header::after,
+.pf-v6-c-page__header::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--ms-admin-gradient);
+}
+
+.pf-v5-c-brand {
+  max-width: 46px !important;
+  min-width: 46px;
+  height: 44px !important;
+  object-fit: contain;
+  object-position: left center;
+  content: url("../img/MSAI.svg");
+  filter: drop-shadow(0 8px 16px rgba(196, 58, 146, 0.20));
+  transition: transform 0.18s ease;
+}
+
+.pf-v5-c-brand:hover {
+  transform: scale(1.04);
+}
+
+.pf-v5-c-masthead img[src*="keycloak"],
+.pf-c-masthead img[src*="keycloak"],
+.pf-v6-c-masthead img[src*="keycloak"],
+.pf-v5-c-page__header img[src*="keycloak"],
+.pf-c-page__header img[src*="keycloak"],
+.pf-v6-c-page__header img[src*="keycloak"],
+header[class*="masthead"] img[src*="keycloak"] {
+  content: url("../img/MSAI.svg") !important;
+  width: 46px !important;
+  height: 44px !important;
+  object-fit: contain !important;
+  object-position: left center !important;
+}
+
+/* Right-side cluster (help, realm dropdown, avatar) — tighter, on-brand */
+.pf-v5-c-masthead__content,
+.pf-c-masthead__content,
+.pf-v6-c-masthead__content {
+  margin-left: auto !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
+
+.pf-v5-c-masthead__content .pf-v5-c-button,
+.pf-c-masthead__content .pf-c-button,
+.pf-v6-c-masthead__content .pf-v6-c-button {
+  border-radius: 999px !important;
+}
+
+.pf-v5-c-page__sidebar,
+.pf-c-page__sidebar,
+.pf-v6-c-page__sidebar,
+aside[class*="sidebar"] {
+  background: rgba(255, 255, 255, 0.94) !important;
+  border-right: 1px solid rgba(226, 232, 240, 0.95);
+  box-shadow: 16px 0 44px rgba(15, 23, 42, 0.06);
+  backdrop-filter: blur(18px);
+}
+
+.pf-v5-c-page__sidebar-body,
+.pf-c-page__sidebar-body,
+.pf-v6-c-page__sidebar-body,
+.pf-c-nav,
+.pf-v6-c-nav,
+.pf-v5-c-nav {
+  background: transparent !important;
+}
+
+.pf-v5-c-nav__link,
+.pf-c-nav__link,
+.pf-v6-c-nav__link {
+  min-height: 42px;
+  margin: 3px 10px;
+  border-radius: 14px;
+  color: #344054 !important;
+  font-weight: 650;
+  transition: background 0.16s ease, color 0.16s ease, transform 0.16s ease;
+}
+
+.pf-v5-c-nav__link:hover,
+.pf-c-nav__link:hover,
+.pf-v6-c-nav__link:hover {
+  background: rgba(196, 58, 146, 0.08) !important;
+  color: var(--ms-admin-magenta) !important;
+  transform: translateX(2px);
+}
+
+.pf-v5-c-nav__link.pf-m-current,
+.pf-c-nav__link.pf-m-current,
+.pf-v6-c-nav__link.pf-m-current,
+.pf-v5-c-nav__item.pf-m-current > .pf-v5-c-nav__link,
+.pf-c-nav__item.pf-m-current > .pf-c-nav__link,
+.pf-v6-c-nav__item.pf-m-current > .pf-v6-c-nav__link,
+.pf-v5-c-nav__item.pf-m-current .pf-v5-c-nav__link,
+.pf-c-nav__item.pf-m-current .pf-c-nav__link,
+.pf-v6-c-nav__item.pf-m-current .pf-v6-c-nav__link,
+.pf-v5-c-nav__link[aria-current="page"],
+.pf-c-nav__link[aria-current="page"],
+.pf-v6-c-nav__link[aria-current="page"],
+.pf-v5-c-nav__item.pf-m-current,
+.pf-c-nav__item.pf-m-current,
+.pf-v6-c-nav__item.pf-m-current {
+  background: rgba(196, 58, 146, 0.12) !important;
+  color: var(--ms-admin-magenta) !important;
+  box-shadow: inset 3px 0 0 var(--ms-admin-magenta);
+  border-color: transparent !important;
+  outline: 0 !important;
+}
+
+.pf-v5-c-nav__section-title,
+.pf-c-nav__section-title,
+.pf-v6-c-nav__section-title,
+.pf-v5-c-nav__subnav-title {
+  color: #98a2b3 !important;
+  font-size: 11px;
+  font-weight: 850;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.pf-v5-c-page__main,
+.pf-c-page__main,
+.pf-v6-c-page__main,
+main[class*="page__main"] {
+  background:
+    radial-gradient(circle at 94% 0%, rgba(196, 58, 146, 0.08), transparent 34%),
+    linear-gradient(135deg, #fffaf5 0%, #f8fafc 48%, #fff7fb 100%) !important;
+  color: #101828 !important;
+}
+
+.pf-v5-c-page__main-section,
+.pf-c-page__main-section,
+.pf-v6-c-page__main-section,
+section[class*="page__main-section"] {
+  background: transparent !important;
+  color: #101828 !important;
+}
+
+.pf-v5-c-page__main-section:first-of-type {
+  border-bottom: 1px solid rgba(226, 232, 240, 0.9);
+}
+
+.pf-v5-c-title,
+h1,
+h2 {
+  color: var(--ms-admin-ink);
+  letter-spacing: -0.035em;
+}
+
+p,
+td,
+th,
+label,
+.pf-v5-c-nav,
+.pf-v5-c-nav *,
+.pf-v5-c-page__main,
+.pf-v5-c-page__main *,
+.pf-v5-c-content,
+.pf-v5-c-description-list,
+.pf-v5-c-table,
+.pf-v5-c-table tbody,
+.pf-v5-c-table tr,
+.pf-v5-c-table td,
+.pf-v5-c-table th {
+  color: #101828;
+}
+
+.pf-v5-c-nav__section-title,
+.pf-v5-c-nav__subnav-title,
+.pf-v5-c-helper-text,
+.pf-v5-c-description-list__text,
+.pf-v5-c-empty-state__body {
+  color: #667085 !important;
+}
+
+.pf-v5-c-table a,
+a {
+  color: var(--ms-admin-magenta) !important;
+}
+
+.pf-v5-c-tabs {
+  --pf-v5-c-tabs__link--Color: #475467;
+  --pf-v5-c-tabs__item--m-current__link--Color: var(--ms-admin-magenta);
+  --pf-v5-c-tabs__item--m-current__link--after--BorderColor: var(--ms-admin-magenta);
+}
+
+.pf-v5-c-tabs__link {
+  border-radius: 14px 14px 0 0;
+}
+
+.pf-v5-c-card,
+.pf-v5-c-panel,
+.pf-v5-c-modal-box,
+.pf-v5-c-page__main-section .pf-v5-l-gallery > *,
+.pf-v5-c-data-list {
+  background: rgba(255, 255, 255, 0.9) !important;
+  border: 1px solid rgba(226, 232, 240, 0.92) !important;
+  border-radius: 20px !important;
+  box-shadow: 0 18px 48px rgba(15, 23, 42, 0.07) !important;
+}
+
+.pf-v5-c-table,
+table {
+  background: #ffffff !important;
+  color: #101828 !important;
+  border-color: #e4e7ec !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+}
+
+.pf-v5-c-table thead,
+.pf-v5-c-table tr,
+table thead,
+table tr {
+  background: #ffffff !important;
+  border-color: #e4e7ec !important;
+}
+
+.pf-v5-c-table tbody tr:hover,
+table tbody tr:hover {
+  background: rgba(196, 58, 146, 0.045) !important;
+}
+
+.pf-v5-c-button.pf-m-primary,
+button.pf-m-primary {
+  background: var(--ms-admin-gradient) !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  color: #fff !important;
+  font-weight: 800;
+  box-shadow: 0 14px 28px rgba(196, 58, 146, 0.22);
+}
+
+.pf-v5-c-button.pf-m-primary:hover,
+button.pf-m-primary:hover {
+  filter: brightness(0.98);
+  box-shadow: 0 18px 36px rgba(196, 58, 146, 0.3);
+}
+
+.pf-v5-c-button.pf-m-secondary,
+.pf-v5-c-button.pf-m-link,
+.pf-c-button.pf-m-secondary,
+.pf-c-button.pf-m-link,
+.pf-v6-c-button.pf-m-secondary,
+.pf-v6-c-button.pf-m-link {
+  border-radius: 999px !important;
+  color: var(--ms-admin-magenta) !important;
+  border-color: rgba(196, 58, 146, 0.18) !important;
+  box-shadow: none !important;
+}
+
+.pf-v5-c-form-control,
+.pf-c-form-control,
+.pf-v6-c-form-control,
+.pf-v5-c-menu-toggle,
+.pf-c-menu-toggle,
+.pf-v6-c-menu-toggle,
+.pf-v5-c-select__toggle,
+.pf-c-select__toggle,
+.pf-v6-c-select__toggle,
+.pf-v5-c-text-input-group {
+  border-radius: 14px !important;
+  border-color: rgba(208, 213, 221, 0.9) !important;
+  background: #ffffff !important;
+  color: #101828 !important;
+  box-shadow: none !important;
+  outline: 0 !important;
+}
+
+.pf-v5-c-form-control:focus-within,
+.pf-c-form-control:focus-within,
+.pf-v6-c-form-control:focus-within,
+.pf-v5-c-menu-toggle:focus,
+.pf-c-menu-toggle:focus,
+.pf-v6-c-menu-toggle:focus,
+.pf-v5-c-select__toggle:focus,
+.pf-c-select__toggle:focus,
+.pf-v6-c-select__toggle:focus,
+.pf-v5-c-text-input-group:focus-within {
+  border-color: var(--ms-admin-magenta) !important;
+  box-shadow: 0 0 0 3px rgba(196, 58, 146, 0.12) !important;
+  outline: 0 !important;
+}
+
+.pf-v5-c-toolbar,
+.pf-c-toolbar,
+.pf-v6-c-toolbar,
+.pf-v5-c-toolbar__content,
+.pf-c-toolbar__content,
+.pf-v6-c-toolbar__content {
+  background: rgba(255, 255, 255, 0.86) !important;
+  color: #101828 !important;
+}
+
+.pf-v5-c-menu-toggle,
+.pf-c-menu-toggle,
+.pf-v6-c-menu-toggle,
+.pf-v5-c-dropdown__toggle,
+.pf-c-dropdown__toggle,
+.pf-v6-c-dropdown__toggle,
+.pf-v5-c-options-menu__toggle,
+.pf-c-options-menu__toggle,
+.pf-v6-c-options-menu__toggle,
+[class*="menu-toggle"],
+[class*="dropdown"] button {
+  border: 1px solid rgba(208, 213, 221, 0.85) !important;
+  border-radius: 14px !important;
+  background: rgba(255, 255, 255, 0.88) !important;
+  color: #101828 !important;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.05) !important;
+  outline: 0 !important;
+}
+
+.pf-v5-c-menu-toggle:hover,
+.pf-c-menu-toggle:hover,
+.pf-v6-c-menu-toggle:hover,
+.pf-v5-c-dropdown__toggle:hover,
+.pf-c-dropdown__toggle:hover,
+.pf-v6-c-dropdown__toggle:hover,
+.pf-v5-c-options-menu__toggle:hover,
+.pf-c-options-menu__toggle:hover,
+.pf-v6-c-options-menu__toggle:hover,
+[class*="menu-toggle"]:hover,
+[class*="dropdown"] button:hover {
+  border-color: rgba(196, 58, 146, 0.28) !important;
+  background: rgba(255, 247, 251, 0.95) !important;
+}
+
+.pf-v5-c-menu-toggle:focus,
+.pf-c-menu-toggle:focus,
+.pf-v6-c-menu-toggle:focus,
+.pf-v5-c-dropdown__toggle:focus,
+.pf-c-dropdown__toggle:focus,
+.pf-v6-c-dropdown__toggle:focus,
+.pf-v5-c-options-menu__toggle:focus,
+.pf-c-options-menu__toggle:focus,
+.pf-v6-c-options-menu__toggle:focus,
+button:focus,
+a:focus,
+[tabindex]:focus {
+  outline: 0 !important;
+  box-shadow: 0 0 0 3px rgba(196, 58, 146, 0.14) !important;
+}
+
+.pf-v5-c-nav__link::before,
+.pf-v5-c-nav__link::after,
+.pf-c-nav__link::before,
+.pf-c-nav__link::after,
+.pf-v6-c-nav__link::before,
+.pf-v6-c-nav__link::after,
+.pf-v5-c-nav__item::before,
+.pf-v5-c-nav__item::after,
+.pf-c-nav__item::before,
+.pf-c-nav__item::after,
+.pf-v6-c-nav__item::before,
+.pf-v6-c-nav__item::after,
+.pf-v5-c-menu-toggle::before,
+.pf-v5-c-menu-toggle::after,
+.pf-c-menu-toggle::before,
+.pf-c-menu-toggle::after,
+.pf-v6-c-menu-toggle::before,
+.pf-v6-c-menu-toggle::after,
+.pf-v5-c-dropdown__toggle::before,
+.pf-v5-c-dropdown__toggle::after,
+.pf-c-dropdown__toggle::before,
+.pf-c-dropdown__toggle::after,
+.pf-v6-c-dropdown__toggle::before,
+.pf-v6-c-dropdown__toggle::after {
+  border-color: transparent !important;
+}
+
+.pf-v5-c-nav__link.pf-m-focus,
+.pf-c-nav__link.pf-m-focus,
+.pf-v6-c-nav__link.pf-m-focus,
+.pf-v5-c-nav__link:focus,
+.pf-c-nav__link:focus,
+.pf-v6-c-nav__link:focus {
+  outline: 0 !important;
+  box-shadow: inset 3px 0 0 var(--ms-admin-magenta), 0 0 0 3px rgba(196, 58, 146, 0.08) !important;
+}
+
+.pf-v5-c-alert.pf-m-warning,
+[class*="alert"].pf-m-warning {
+  background: linear-gradient(90deg, rgba(245, 130, 46, 0.92), rgba(239, 77, 122, 0.9)) !important;
+  border: 0 !important;
+  color: #1f1024 !important;
+  font-weight: 750;
+}
+
+.pf-v5-c-alert.pf-m-warning .pf-v5-c-alert__icon,
+.pf-v5-c-alert.pf-m-warning .pf-v5-c-alert__title {
+  color: #1f1024 !important;
+}
+
+.pf-v5-c-label,
+.pf-v5-c-chip {
+  border-radius: 999px !important;
+}
+
+.pf-v5-c-label.pf-m-blue,
+.pf-v5-c-label.pf-m-cyan {
+  background: rgba(196, 58, 146, 0.1) !important;
+  color: var(--ms-admin-magenta) !important;
+}
+
+.pf-v5-c-dropdown__toggle,
+.pf-v5-c-menu-toggle {
+  background: rgba(255, 255, 255, 0.9) !important;
+}
+
+.pf-v5-c-dropdown__menu,
+.pf-v5-c-menu {
+  border-radius: 18px !important;
+  border: 1px solid rgba(226, 232, 240, 0.92) !important;
+  box-shadow: 0 18px 44px rgba(15, 23, 42, 0.14) !important;
+}
+
+.pf-v5-c-breadcrumb {
+  color: #667085;
+}
+
+.pf-v5-c-page__main-breadcrumb,
+.pf-v5-c-page__main-section.pf-m-light {
+  background: rgba(255, 255, 255, 0.58) !important;
+}
+
+a:hover {
+  color: #a72d7c;
+}
+
+/* Keycloak's realm landing page can fall back to raw i18n keys in the SPA.
+   Replace that sparse empty state with a branded internal introduction. */
+.pf-v5-c-page__main .pf-v5-c-empty-state:not(:has(.pf-v5-c-button)):not(:has(button)),
+.pf-c-page__main .pf-c-empty-state:not(:has(.pf-c-button)):not(:has(button)),
+.pf-v6-c-page__main .pf-v6-c-empty-state:not(:has(.pf-v6-c-button)):not(:has(button)) {
+  display: block !important;
+  width: min(920px, calc(100vw - 410px));
+  margin: 34px auto 0 !important;
+  padding: 0 !important;
+  border: 1px solid rgba(226, 232, 240, 0.95);
+  border-radius: 22px;
+  background:
+    linear-gradient(90deg, rgba(245, 130, 46, 0.1), rgba(196, 58, 146, 0.1)) top / 100% 4px no-repeat,
+    radial-gradient(circle at 95% 0%, rgba(196, 58, 146, 0.11), transparent 30%),
+    rgba(255, 255, 255, 0.9);
+  box-shadow: 0 18px 52px rgba(15, 23, 42, 0.075);
+  text-align: left !important;
+  overflow: hidden;
+  white-space: normal !important;
+  text-indent: 0 !important;
+  transform: none !important;
+}
+
+.pf-v5-c-page__main .pf-v5-c-empty-state:not(:has(.pf-v5-c-button)):not(:has(button)) *,
+.pf-c-page__main .pf-c-empty-state:not(:has(.pf-c-button)):not(:has(button)) *,
+.pf-v6-c-page__main .pf-v6-c-empty-state:not(:has(.pf-v6-c-button)):not(:has(button)) * {
+  display: none !important;
+}
+
+.pf-v5-c-page__main .pf-v5-c-empty-state:not(:has(.pf-v5-c-button)):not(:has(button))::before,
+.pf-c-page__main .pf-c-empty-state:not(:has(.pf-c-button)):not(:has(button))::before,
+.pf-v6-c-page__main .pf-v6-c-empty-state:not(:has(.pf-v6-c-button)):not(:has(button))::before {
+  content: "Administration MindState AI";
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 30px 34px 18px;
+  color: #090016;
+  font-size: 30px;
+  font-weight: 950;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+  text-align: left;
+  white-space: pre-line;
+  text-indent: 0;
+  transform: none;
+}
+
+.pf-v5-c-page__main .pf-v5-c-empty-state:not(:has(.pf-v5-c-button)):not(:has(button))::first-line,
+.pf-c-page__main .pf-c-empty-state:not(:has(.pf-c-button)):not(:has(button))::first-line,
+.pf-v6-c-page__main .pf-v6-c-empty-state:not(:has(.pf-v6-c-button)):not(:has(button))::first-line {
+  font-size: 30px;
+  color: #090016;
+}
+
+.pf-v5-c-page__main .pf-v5-c-empty-state:not(:has(.pf-v5-c-button)):not(:has(button))::after,
+.pf-c-page__main .pf-c-empty-state:not(:has(.pf-c-button)):not(:has(button))::after,
+.pf-v6-c-page__main .pf-v6-c-empty-state:not(:has(.pf-v6-c-button)):not(:has(button))::after {
+  content: "Console interne Keycloak pour piloter les realms, clients applicatifs, utilisateurs, groupes et accès SSO depuis un espace réservé à l'administration MindState.\A\A- Configurer les clients, rôles, flux d'authentification et fournisseurs d'identité.\A- Surveiller les sessions actives, événements utilisateurs et signaux de sécurité.\A- Sécuriser la fédération utilisateur, les politiques d'accès et les workflows internes.";
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0 34px 32px;
+  white-space: pre-wrap;
+  max-width: 820px;
+  color: #475467;
+  font-size: 16px;
+  line-height: 1.7;
+  text-align: left;
+  text-indent: 0;
+  transform: none;
+}

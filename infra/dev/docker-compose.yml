@@ -49,8 +49,9 @@ services:
 #      - KC_LOG_LEVEL_ORG_KEYCLOAK_EVENTS=DEBUG
     volumes:
       - ./keycloak/realm-mindstate.json:/opt/keycloak/data/import/realm-mindstate.json
-      # Mount your custom MindState theme
+      # Mount custom Keycloak themes
       - ../themes/mindstate:/opt/keycloak/themes/mindstate:rw
+      - ../themes/mindstate-admin:/opt/keycloak/themes/mindstate-admin:rw
     ports:
       - "8080:8080"
     depends_on:
