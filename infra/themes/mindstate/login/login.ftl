@@ -28,12 +28,23 @@
           <p class="side-desc"><span id="stream-text"></span><span class="stream-cursor">|</span></p>
 
           <div class="home-preview">
-            <div class="preview-label">
-              <span class="preview-orbit"></span>
-              Essayez MindState Reasoner
+            <div class="preview-topline">
+              <div class="preview-label">
+                <span class="preview-orbit"></span>
+                <span>
+                  <strong>MindState Reasoner</strong>
+                  <em>Essai public</em>
+                </span>
+              </div>
+              <div class="preview-status">
+                <span></span>
+                Websearch activé
+              </div>
             </div>
             <div class="preview-input">
-              <textarea id="trial-message" rows="1" maxlength="900" placeholder="Posez une question avant de créer votre compte..."></textarea>
+              <div class="preview-input-copy">
+                <textarea id="trial-message" rows="1" maxlength="900" placeholder="Analysez une action, un marché ou un workflow métier..."></textarea>
+              </div>
               <button type="button" id="trial-send" class="preview-send" aria-label="Envoyer la question d'essai">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
                   <path d="m22 2-7 20-4-9-9-4Z"/>
@@ -42,9 +53,18 @@
               </button>
             </div>
             <div class="preview-actions">
-              <button type="button" data-trial-prompt="Comment Intelligo peut m'aider à automatiser mes opérations métier ?">Découvrir Intelligo</button>
-              <button type="button" data-trial-prompt="Donne-moi un exemple d'agent métier utile pour une équipe finance.">Exemple d'agent</button>
-              <button type="button" data-trial-prompt="Explique en 5 lignes comment sécuriser un workflow IA en entreprise.">Sécurité IA</button>
+              <button type="button" data-trial-prompt="Comment Intelligo peut m'aider à automatiser mes opérations métier ?">
+                <span>01</span>
+                Découvrir Intelligo
+              </button>
+              <button type="button" data-trial-prompt="Donne-moi un exemple d'agent métier utile pour une équipe finance.">
+                <span>02</span>
+                Exemple agent métier
+              </button>
+              <button type="button" data-trial-prompt="Cours d'action TSLA avec graphique et sources.">
+                <span>03</span>
+                Question bourse
+              </button>
             </div>
             <div id="trial-chat-window" class="trial-chat-window" hidden>
               <div class="trial-chat-panel" role="dialog" aria-modal="true" aria-labelledby="trial-chat-title">
@@ -74,7 +94,9 @@
             </div>
             <div id="trial-response" class="trial-response" hidden></div>
             <div class="trial-quota">
-              <span>Essai public avec MindState Reasoner · recherche web activée</span>
+              <span>Essai public sécurisé</span>
+              <span>Sources web cliquables</span>
+              <span>Réponses avec visuels</span>
             </div>
           </div>
 
