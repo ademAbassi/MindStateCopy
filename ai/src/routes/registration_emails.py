@@ -1,9 +1,9 @@
 """
-Registration Emails — Intelligo! by Mindstate AI
+Registration Emails - Intelligo! by MindState AI
 - Disables Keycloak account immediately after signup (pending payment verification)
 - Sends welcome email (account pending) to new user
 - Sends admin notification with one-click activation link
-- Trial accounts auto-expire after 7 days if not upgraded
+- Trial accounts auto-expire after 14 days if not upgraded
 Uses Microsoft Graph via dev@mindstate.tech.
 """
 import os
@@ -34,7 +34,7 @@ KEYCLOAK_ADMIN_PASSWORD = os.getenv("KEYCLOAK_ADMIN_PASSWORD", "admin@MindState_
 
 PLAN_CONFIG = {
     "trial": {
-        "label": "Essai Gratuit 7j",
+        "label": "Essai Gratuit 14j",
         "default_amount": "0",
         "requests_limit": 5000,
         "costs_limit": 20.0,
@@ -153,8 +153,8 @@ def _activate_trial_user(email: str, plan_cfg: dict) -> str:
         user = users[0]
         user_id = user["id"]
 
-        # Ensure account is enabled, set plan=trial and trial_expires (7 days from now)
-        trial_expires = (datetime.now(timezone.utc) + timedelta(days=7)).isoformat()
+        # Ensure account is enabled, set plan=trial and trial_expires (14 days from now)
+        trial_expires = (datetime.now(timezone.utc) + timedelta(days=14)).isoformat()
         requests.put(
             f"{KEYCLOAK_URL}/admin/realms/{KEYCLOAK_REALM}/users/{user_id}",
             json={
@@ -183,6 +183,16 @@ def _activate_trial_user(email: str, plan_cfg: dict) -> str:
 # ── Microsoft Graph helpers ──────────────────────────────────────────────────
 
 def _graph_token() -> str:
+    missing = [
+        name for name, value in {
+            "MICROSOFT_TENANT_ID": MICROSOFT_TENANT_ID,
+            "MICROSOFT_CLIENT_ID": MICROSOFT_CLIENT_ID,
+            "MICROSOFT_CLIENT_SECRET": MICROSOFT_CLIENT_SECRET,
+        }.items()
+        if not value
+    ]
+    if missing:
+        raise RuntimeError(f"Missing Microsoft Graph configuration: {', '.join(missing)}")
     r = requests.post(
         f"https://login.microsoftonline.com/{MICROSOFT_TENANT_ID}/oauth2/v2.0/token",
         data={
@@ -212,7 +222,15 @@ def _send(to: str, subject: str, html: str) -> bool:
             headers={"Authorization": f"Bearer {token}"},
             timeout=20,
         )
-        return r.status_code in (200, 202)
+        ok = r.status_code in (200, 202)
+        if not ok:
+            print(
+                f"[registration_emails] send rejected to={to} "
+                f"status={r.status_code} body={r.text[:500]}"
+            )
+        else:
+            print(f"[registration_emails] send accepted to={to} subject={subject[:80]}")
+        return ok
     except Exception as e:
         print(f"[registration_emails] send error: {e}")
         return False
@@ -220,115 +238,103 @@ def _send(to: str, subject: str, html: str) -> bool:
 
 # ── Email templates ──────────────────────────────────────────────────────────
 
-def _welcome_pending_html(first_name: str, plan: str, amount: str) -> str:
-    plan_label = PLAN_CONFIG.get(plan, PLAN_CONFIG["starter"])["label"]
+def _email_shell(title: str, subtitle: str, body: str, footer_note: str = "") -> str:
+    note = footer_note or "Copyright 2026 by MindState AI"
     return f"""<!DOCTYPE html>
 <html lang="fr">
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8"/>
-  <style>@import url('https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap');</style>
 </head>
-<body style="margin:0;padding:0;background:#F4F3FF;font-family:'DM Sans',Arial,sans-serif;-webkit-font-smoothing:antialiased;">
-
-  <table width="100%" cellpadding="0" cellspacing="0" style="background:#06000f;">
-    <tr><td align="center" style="padding:28px 20px 22px;">
-      <div style="font-size:30px;font-weight:800;color:#ffffff;letter-spacing:-1px;font-family:'Syne',Arial,sans-serif;">
-        Intelligo<span style="color:#a78bfa;">!</span>
-      </div>
-      <div style="font-size:10px;color:rgba(255,255,255,0.4);text-transform:uppercase;letter-spacing:3px;margin-top:5px;font-family:'DM Sans',Arial,sans-serif;">
-        by Mindstate AI
-      </div>
-    </td></tr>
-  </table>
-
-  <table width="100%" cellpadding="0" cellspacing="0">
-    <tr><td align="center" style="padding:36px 20px;">
-      <table width="560" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:16px;border:1px solid #e5e7eb;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,0.06);">
-
-        <tr><td style="padding:36px 40px 28px;">
-
-          <!-- Status badge -->
-          <table cellpadding="0" cellspacing="0" style="margin-bottom:22px;">
-            <tr><td style="background:#fffbeb;border:1.5px solid #fde68a;border-radius:999px;padding:6px 16px;">
-              <span style="font-size:12px;font-weight:700;color:#92400e;font-family:Arial,sans-serif;">
-                Compte en attente de validation
-              </span>
-            </td></tr>
-          </table>
-
-          <h1 style="font-size:24px;font-weight:800;color:#0d0122;margin:0 0 10px 0;letter-spacing:-0.4px;font-family:Arial,sans-serif;">
-            Merci, {first_name}&nbsp;!
-          </h1>
-          <p style="font-size:15px;color:#6b7280;line-height:1.6;margin:0 0 26px 0;font-family:Arial,sans-serif;">
-            Votre compte <strong>Intelligo!</strong> a bien &eacute;t&eacute; cr&eacute;&eacute;.
-            Il sera <strong>activ&eacute; sous 24h ouvrables</strong>
-            d&egrave;s que notre &eacute;quipe aura confirm&eacute; la r&eacute;ception de votre r&egrave;glement.
-          </p>
-
-          <!-- Plan recap -->
-          <table cellpadding="0" cellspacing="0" width="100%" style="background:#faf5ff;border:1.5px solid #e9d5ff;border-radius:12px;margin-bottom:26px;">
-            <tr><td style="padding:16px 20px;">
-              <div style="font-size:11px;font-weight:700;color:#7c3aed;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;font-family:Arial,sans-serif;">
-                Plan s&eacute;lectionn&eacute;
+<body style="margin:0;padding:0;background:#fff7fb;font-family:Arial,'Helvetica Neue',sans-serif;color:#0b0320;-webkit-font-smoothing:antialiased;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:radial-gradient(circle at 18% 10%,rgba(255,122,48,.18),transparent 30%),radial-gradient(circle at 82% 4%,rgba(196,58,146,.18),transparent 34%),linear-gradient(135deg,#fff8f1 0%,#fff 42%,#fff3fa 100%);">
+    <tr>
+      <td align="center" style="padding:34px 18px;">
+        <table width="620" cellpadding="0" cellspacing="0" style="width:100%;max-width:620px;border-radius:28px;border:1px solid rgba(226,232,240,.85);background:rgba(255,255,255,.9);box-shadow:0 28px 70px rgba(15,23,42,.12);overflow:hidden;">
+          <tr>
+            <td style="padding:34px 38px 22px;">
+              <div style="font-size:32px;font-weight:900;letter-spacing:-1.3px;line-height:1;color:#080018;">
+                Intelligo<span style="color:#d13a94;">!</span>
               </div>
-              <div style="font-size:20px;font-weight:800;color:#0d0122;letter-spacing:-0.3px;font-family:Arial,sans-serif;">
-                {plan_label} &mdash; {amount} DT<span style="font-size:13px;font-weight:400;color:#6b7280;">/mois</span>
+              <div style="font-size:10px;font-weight:800;letter-spacing:3px;text-transform:uppercase;color:#667085;margin-top:8px;">
+                by MindState AI
               </div>
-            </td></tr>
-          </table>
-
-          <!-- Steps label -->
-          <div style="font-size:12px;font-weight:700;color:#9ca3af;text-transform:uppercase;letter-spacing:1px;margin-bottom:16px;font-family:Arial,sans-serif;">
-            Ce que vous devez faire
-          </div>
-
-          <!-- Steps -->
-          <table cellpadding="0" cellspacing="0" width="100%" style="margin-bottom:28px;">
-            <tr>
-              <td style="vertical-align:top;padding-right:14px;width:30px;">
-                <div style="width:26px;height:26px;border-radius:50%;background:#7c3aed;color:#ffffff;font-size:12px;font-weight:700;text-align:center;line-height:26px;font-family:Arial,sans-serif;">1</div>
-              </td>
-              <td style="font-size:14px;color:#374151;padding-bottom:14px;vertical-align:top;line-height:1.6;font-family:Arial,sans-serif;">
-                Envoyez votre preuve de paiement (virement ou re&ccedil;u de versement) &agrave;
-                <a href="mailto:billing@mindstate.tech" style="color:#7c3aed;font-weight:600;">billing@mindstate.tech</a>
-              </td>
-            </tr>
-            <tr>
-              <td style="vertical-align:top;padding-right:14px;width:30px;">
-                <div style="width:26px;height:26px;border-radius:50%;background:#7c3aed;color:#ffffff;font-size:12px;font-weight:700;text-align:center;line-height:26px;font-family:Arial,sans-serif;">2</div>
-              </td>
-              <td style="font-size:14px;color:#374151;padding-bottom:14px;vertical-align:top;line-height:1.6;font-family:Arial,sans-serif;">
-                Notre &eacute;quipe v&eacute;rifie le paiement et active votre compte sous <strong>24h ouvrables</strong>.
-              </td>
-            </tr>
-            <tr>
-              <td style="vertical-align:top;padding-right:14px;width:30px;">
-                <div style="width:26px;height:26px;border-radius:50%;background:#7c3aed;color:#ffffff;font-size:12px;font-weight:700;text-align:center;line-height:26px;font-family:Arial,sans-serif;">3</div>
-              </td>
-              <td style="font-size:14px;color:#374151;vertical-align:top;line-height:1.6;font-family:Arial,sans-serif;">
-                Vous recevrez un e-mail de confirmation, puis connectez-vous sur
-                <a href="https://ai.mindstate.tech" style="color:#7c3aed;font-weight:600;">ai.mindstate.tech</a>
-              </td>
-            </tr>
-          </table>
-
-        </td></tr>
-
-        <tr><td style="background:#f9fafb;border-top:1px solid #f3f4f6;padding:18px 40px;text-align:center;">
-          <p style="font-size:12px;color:#9ca3af;margin:0;line-height:1.6;font-family:Arial,sans-serif;">
-            Une question&nbsp;? <a href="mailto:support@mindstate.tech" style="color:#7c3aed;font-weight:600;">support@mindstate.tech</a><br/>
-            &copy; 2026 Mindstate SARL &mdash; Intelligo!
-          </p>
-        </td></tr>
-
-      </table>
-    </td></tr>
+              <div style="width:88px;height:2px;background:linear-gradient(90deg,#ff7a30,#d13a94);margin-top:16px;"></div>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:10px 38px 8px;">
+              <div style="display:inline-block;padding:7px 14px;border-radius:999px;background:#fff;border:1px solid #ffd4e7;color:#c43a92;font-size:11px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;">
+                {subtitle}
+              </div>
+              <h1 style="margin:22px 0 10px;font-size:30px;line-height:1.12;font-weight:900;letter-spacing:-.8px;color:#0b0320;">
+                {title}
+              </h1>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:0 38px 34px;">
+              {body}
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:18px 38px;background:rgba(255,247,251,.82);border-top:1px solid rgba(226,232,240,.8);">
+              <table width="100%" cellpadding="0" cellspacing="0">
+                <tr>
+                  <td style="font-size:12px;color:#8a94a6;font-weight:700;line-height:1.6;">
+                    {note}<br/>
+                    <a href="mailto:support@mindstate.tech" style="color:#c43a92;text-decoration:none;font-weight:800;">support@mindstate.tech</a>
+                  </td>
+                  <td align="right" style="font-size:20px;color:#d13a94;font-weight:900;">∞</td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
   </table>
-
 </body>
 </html>"""
+
+
+def _info_card(label: str, value: str) -> str:
+    return f"""
+      <div style="padding:14px 16px;border-radius:16px;border:1px solid #ead7e6;background:#fff;">
+        <div style="font-size:10px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:#98a2b3;margin-bottom:5px;">{label}</div>
+        <div style="font-size:16px;font-weight:900;color:#0b0320;line-height:1.35;">{value}</div>
+      </div>
+    """
+
+
+def _cta(label: str, href: str, color: str = "linear-gradient(135deg,#ff7a30,#d13a94)") -> str:
+    return f"""
+      <a href="{href}" style="display:block;text-align:center;text-decoration:none;margin-top:22px;padding:15px 22px;border-radius:18px;background:{color};color:#fff;font-size:15px;font-weight:900;box-shadow:0 18px 34px rgba(196,58,146,.22);">
+        {label}
+      </a>
+    """
+
+
+def _welcome_pending_html(first_name: str, plan: str, amount: str) -> str:
+    plan_label = PLAN_CONFIG.get(plan, PLAN_CONFIG["starter"])["label"]
+    body = f"""
+      <p style="font-size:16px;line-height:1.7;color:#475467;margin:0 0 20px;">
+        Bonjour <strong>{first_name}</strong>, votre compte Intelligo! a bien ete cree.
+        Il sera active sous <strong>24h ouvrables</strong> apres verification du paiement.
+      </p>
+      {_info_card("Plan selectionne", f"{plan_label} - {amount} DT / mois")}
+      <div style="height:16px;"></div>
+      {_info_card("Etape suivante", "Envoyez votre preuve de paiement a billing@mindstate.tech")}
+      <p style="font-size:14px;line-height:1.7;color:#667085;margin:18px 0 0;">
+        Nous vous envoyons un second e-mail des que votre espace est actif.
+      </p>
+    """
+    return _email_shell(
+        title=f"Merci, {first_name} !",
+        subtitle="Compte en attente de validation",
+        body=body,
+    )
 
 
 def _admin_html(first_name: str, last_name: str, email: str,
@@ -336,228 +342,62 @@ def _admin_html(first_name: str, last_name: str, email: str,
     plan_label   = PLAN_CONFIG.get(plan, PLAN_CONFIG["starter"])["label"]
     company_line = company if company else "&mdash;"
     activate_url = f"https://ai.mindstate.tech/ai/registration/activate?user_id={user_id}&email={email}&plan={plan}"
-
-    return f"""<!DOCTYPE html>
-<html lang="fr">
-<head>
-  <meta charset="UTF-8"/>
-  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8"/>
-  <style>@import url('https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap');</style>
-</head>
-<body style="margin:0;padding:0;background:#f4f3ff;font-family:'DM Sans',Arial,sans-serif;">
-  <table width="100%" cellpadding="0" cellspacing="0" style="background:#06000f;">
-    <tr><td align="center" style="padding:20px;">
-      <div style="font-size:22px;font-weight:800;color:#ffffff;letter-spacing:-1px;font-family:'Syne',Arial,sans-serif;display:inline;">
-        Intelligo<span style="color:#a78bfa;">!</span>
-      </div>
-      <span style="font-size:11px;color:rgba(255,255,255,0.4);margin-left:10px;font-family:'DM Sans',Arial,sans-serif;">
-        Admin &mdash; Nouvelle inscription
-      </span>
-    </td></tr>
-  </table>
-  <table width="100%" cellpadding="0" cellspacing="0">
-    <tr><td align="center" style="padding:28px 20px;">
-      <table width="520" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:14px;border:1px solid #e5e7eb;overflow:hidden;">
-        <tr><td style="padding:28px 32px 24px;">
-
-          <table cellpadding="0" cellspacing="0" style="margin-bottom:18px;">
-            <tr><td style="background:#fef9c3;border:1.5px solid #fde047;border-radius:999px;padding:5px 14px;">
-              <span style="font-size:12px;font-weight:700;color:#854d0e;font-family:Arial,sans-serif;">
-                Compte d&eacute;sactiv&eacute; &mdash; en attente de paiement
-              </span>
-            </td></tr>
-          </table>
-
-          <h2 style="font-size:19px;font-weight:800;color:#0d0122;margin:0 0 18px 0;font-family:Arial,sans-serif;">
-            {first_name} {last_name} vient de s&apos;inscrire
-          </h2>
-
-          <table cellpadding="0" cellspacing="0" width="100%" style="border:1px solid #e5e7eb;border-radius:10px;overflow:hidden;margin-bottom:22px;">
-            <tr style="background:#f9fafb;">
-              <td style="padding:10px 14px;font-size:12px;font-weight:600;color:#6b7280;width:130px;font-family:Arial,sans-serif;">Nom</td>
-              <td style="padding:10px 14px;font-size:14px;font-weight:600;color:#0d0122;font-family:Arial,sans-serif;">{first_name} {last_name}</td>
-            </tr>
-            <tr>
-              <td style="padding:10px 14px;font-size:12px;font-weight:600;color:#6b7280;border-top:1px solid #e5e7eb;font-family:Arial,sans-serif;">Email</td>
-              <td style="padding:10px 14px;font-size:14px;border-top:1px solid #e5e7eb;">
-                <a href="mailto:{email}" style="color:#7c3aed;font-weight:600;font-family:Arial,sans-serif;">{email}</a>
-              </td>
-            </tr>
-            <tr style="background:#f9fafb;">
-              <td style="padding:10px 14px;font-size:12px;font-weight:600;color:#6b7280;border-top:1px solid #e5e7eb;font-family:Arial,sans-serif;">Entreprise</td>
-              <td style="padding:10px 14px;font-size:14px;color:#0d0122;border-top:1px solid #e5e7eb;font-family:Arial,sans-serif;">{company_line}</td>
-            </tr>
-            <tr>
-              <td style="padding:10px 14px;font-size:12px;font-weight:600;color:#6b7280;border-top:1px solid #e5e7eb;font-family:Arial,sans-serif;">Plan</td>
-              <td style="padding:10px 14px;border-top:1px solid #e5e7eb;">
-                <span style="background:#faf5ff;color:#7c3aed;font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;font-family:Arial,sans-serif;">
-                  {plan_label} &mdash; {amount} DT/mois
-                </span>
-              </td>
-            </tr>
-            <tr style="background:#f9fafb;">
-              <td style="padding:10px 14px;font-size:12px;font-weight:600;color:#6b7280;border-top:1px solid #e5e7eb;font-family:Arial,sans-serif;">User ID</td>
-              <td style="padding:10px 14px;font-size:12px;color:#6b7280;border-top:1px solid #e5e7eb;font-family:monospace;">{user_id or "&mdash;"}</td>
-            </tr>
-          </table>
-
-          <table cellpadding="0" cellspacing="0" width="100%" style="background:#f0fdf4;border:1.5px solid #bbf7d0;border-radius:12px;">
-            <tr><td style="padding:18px;text-align:center;">
-              <div style="font-size:13px;font-weight:600;color:#15803d;margin-bottom:12px;font-family:Arial,sans-serif;">
-                Une fois le paiement re&ccedil;u, activez le compte en un clic :
-              </div>
-              <a href="{activate_url}"
-                 style="display:inline-block;background:#15803d;color:#ffffff;font-size:14px;font-weight:700;
-                        text-decoration:none;padding:12px 28px;border-radius:10px;font-family:Arial,sans-serif;">
-                Activer le compte
-              </a>
-            </td></tr>
-          </table>
-
-        </td></tr>
-        <tr><td style="background:#f9fafb;border-top:1px solid #f3f4f6;padding:14px;text-align:center;">
-          <span style="font-size:11px;color:#9ca3af;font-family:Arial,sans-serif;">
-            Intelligo! &mdash; Mindstate SARL &mdash; Notification automatique
-          </span>
-        </td></tr>
-      </table>
-    </td></tr>
-  </table>
-</body>
-</html>"""
+    status = "Essai trial active automatiquement" if plan == "trial" else "Compte en attente de paiement"
+    body = f"""
+      <p style="font-size:16px;line-height:1.7;color:#475467;margin:0 0 18px;">
+        Nouvelle inscription detectee depuis la page Register Intelligo!.
+      </p>
+      {_info_card("Utilisateur", f"{first_name} {last_name}")}
+      <div style="height:12px;"></div>
+      {_info_card("Email", f'<a href="mailto:{email}" style="color:#c43a92;text-decoration:none;">{email}</a>')}
+      <div style="height:12px;"></div>
+      {_info_card("Entreprise", company_line)}
+      <div style="height:12px;"></div>
+      {_info_card("Offre", f"{plan_label} - {amount} DT")}
+      <div style="height:12px;"></div>
+      {_info_card("Statut", status)}
+      {_cta("Ouvrir / activer le compte", activate_url)}
+    """
+    return _email_shell(
+        title=f"{first_name} {last_name} vient de s'inscrire",
+        subtitle="Notification billing",
+        body=body,
+        footer_note=f"Notification automatique envoyee a {ADMIN_EMAIL}",
+    )
 
 
 def _activation_confirmation_html(first_name: str) -> str:
-    return f"""<!DOCTYPE html>
-<html lang="fr">
-<head>
-  <meta charset="UTF-8"/>
-  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8"/>
-  <style>@import url('https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap');</style>
-</head>
-<body style="margin:0;padding:0;background:#F4F3FF;font-family:'DM Sans',Arial,sans-serif;">
-  <table width="100%" cellpadding="0" cellspacing="0" style="background:#06000f;">
-    <tr><td align="center" style="padding:28px 20px 22px;">
-      <div style="font-size:28px;font-weight:800;color:#ffffff;letter-spacing:-1px;font-family:'Syne',Arial,sans-serif;">
-        Intelligo<span style="color:#a78bfa;">!</span>
-      </div>
-      <div style="font-size:10px;color:rgba(255,255,255,0.4);text-transform:uppercase;letter-spacing:3px;margin-top:5px;font-family:'DM Sans',Arial,sans-serif;">
-        by Mindstate AI
-      </div>
-    </td></tr>
-  </table>
-  <table width="100%" cellpadding="0" cellspacing="0">
-    <tr><td align="center" style="padding:36px 20px;">
-      <table width="520" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:16px;border:1px solid #e5e7eb;overflow:hidden;box-shadow:0 4px 20px rgba(0,0,0,0.06);">
-        <tr><td style="padding:40px 36px 32px;text-align:center;">
-          <table cellpadding="0" cellspacing="0" style="margin:0 auto 20px auto;">
-            <tr><td style="background:#f0fdf4;border:1.5px solid #bbf7d0;border-radius:50%;width:64px;height:64px;text-align:center;vertical-align:middle;">
-              <span style="font-size:28px;line-height:64px;">&#10003;</span>
-            </td></tr>
-          </table>
-          <h2 style="font-size:24px;font-weight:800;color:#0d0122;margin:0 0 10px 0;letter-spacing:-0.4px;font-family:Arial,sans-serif;">
-            Votre compte est activ&eacute;&nbsp;!
-          </h2>
-          <p style="font-size:15px;color:#6b7280;line-height:1.6;margin:0 0 28px 0;font-family:Arial,sans-serif;">
-            Bonjour <strong>{first_name}</strong>, votre paiement a &eacute;t&eacute; confirm&eacute;.<br/>
-            Vous pouvez maintenant acc&eacute;der &agrave; <strong>Intelligo!</strong>
-          </p>
-          <a href="https://ai.mindstate.tech"
-             style="display:inline-block;background:#0d0122;color:#ffffff;font-size:15px;font-weight:700;
-                    text-decoration:none;padding:14px 36px;border-radius:10px;font-family:Arial,sans-serif;">
-            Acc&eacute;der &agrave; la plateforme
-          </a>
-        </td></tr>
-        <tr><td style="background:#f9fafb;border-top:1px solid #f3f4f6;padding:16px;text-align:center;">
-          <p style="font-size:12px;color:#9ca3af;margin:0;font-family:Arial,sans-serif;">
-            &copy; 2026 Mindstate SARL &mdash;
-            <a href="mailto:support@mindstate.tech" style="color:#7c3aed;font-family:Arial,sans-serif;">support@mindstate.tech</a>
-          </p>
-        </td></tr>
-      </table>
-    </td></tr>
-  </table>
-</body>
-</html>"""
+    body = f"""
+      <p style="font-size:16px;line-height:1.7;color:#475467;margin:0 0 20px;">
+        Bonjour <strong>{first_name}</strong>, votre compte est maintenant actif.
+        Vous pouvez acceder a votre espace Intelligo! et demarrer vos workflows IA.
+      </p>
+      {_info_card("Acces plateforme", "Chat IA, agents metier, workspaces et connecteurs")}
+      {_cta("Acceder a Intelligo!", "https://ai.mindstate.tech")}
+    """
+    return _email_shell(
+        title="Votre compte est active !",
+        subtitle="Acces confirme",
+        body=body,
+    )
 
 
 def _trial_welcome_html(first_name: str) -> str:
-    return f"""<!DOCTYPE html>
-<html lang="fr">
-<head>
-  <meta charset="UTF-8"/>
-  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
-  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8"/>
-  <style>@import url('https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap');</style>
-</head>
-<body style="margin:0;padding:0;background:#F4F3FF;font-family:'DM Sans',Arial,sans-serif;-webkit-font-smoothing:antialiased;">
-
-  <table width="100%" cellpadding="0" cellspacing="0" style="background:#06000f;">
-    <tr><td align="center" style="padding:28px 20px 22px;">
-      <div style="font-size:30px;font-weight:800;color:#ffffff;letter-spacing:-1px;font-family:'Syne',Arial,sans-serif;">
-        Intelligo<span style="color:#a78bfa;">!</span>
-      </div>
-      <div style="font-size:10px;color:rgba(255,255,255,0.4);text-transform:uppercase;letter-spacing:3px;margin-top:5px;font-family:'DM Sans',Arial,sans-serif;">
-        by Mindstate AI
-      </div>
-    </td></tr>
-  </table>
-
-  <table width="100%" cellpadding="0" cellspacing="0">
-    <tr><td align="center" style="padding:36px 20px;">
-      <table width="560" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:16px;border:1px solid #e5e7eb;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,0.06);">
-
-        <tr><td style="padding:36px 40px 28px;">
-
-          <table cellpadding="0" cellspacing="0" style="margin-bottom:22px;">
-            <tr><td style="background:#ecfdf5;border:1.5px solid #a7f3d0;border-radius:999px;padding:6px 16px;">
-              <span style="font-size:12px;font-weight:700;color:#047857;font-family:Arial,sans-serif;">
-                Essai gratuit actif &mdash; 7 jours
-              </span>
-            </td></tr>
-          </table>
-
-          <h1 style="font-size:24px;font-weight:800;color:#0d0122;margin:0 0 10px 0;letter-spacing:-0.4px;font-family:Arial,sans-serif;">
-            Bienvenue, {first_name}&nbsp;!
-          </h1>
-          <p style="font-size:15px;color:#6b7280;line-height:1.6;margin:0 0 26px 0;font-family:Arial,sans-serif;">
-            Votre compte <strong>Intelligo!</strong> est d&eacute;j&agrave; actif.
-            Vous b&eacute;n&eacute;ficiez d'un <strong>essai gratuit de 7 jours</strong>
-            avec acc&egrave;s &agrave; toute la plateforme.
-          </p>
-
-          <table cellpadding="0" cellspacing="0" width="100%" style="background:#ecfdf5;border:1.5px solid #a7f3d0;border-radius:12px;margin-bottom:26px;">
-            <tr><td style="padding:16px 20px;">
-              <div style="font-size:11px;font-weight:700;color:#059669;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;font-family:Arial,sans-serif;">
-                Votre offre
-              </div>
-              <div style="font-size:20px;font-weight:800;color:#0d0122;letter-spacing:-0.3px;font-family:Arial,sans-serif;">
-                Essai Gratuit &mdash; 0 DT<span style="font-size:13px;font-weight:400;color:#6b7280;"> / 7 jours</span>
-              </div>
-            </td></tr>
-          </table>
-
-          <a href="https://ai.mindstate.tech"
-             style="display:inline-block;background:#059669;color:#ffffff;font-size:15px;font-weight:700;
-                    text-decoration:none;padding:14px 36px;border-radius:10px;font-family:Arial,sans-serif;width:100%;text-align:center;">
-            Acc&eacute;der &agrave; la plateforme
-          </a>
-
-        </td></tr>
-
-        <tr><td style="background:#f9fafb;border-top:1px solid #f3f4f6;padding:18px 40px;text-align:center;">
-          <p style="font-size:12px;color:#9ca3af;margin:0;line-height:1.6;font-family:Arial,sans-serif;">
-            Une question&nbsp;? <a href="mailto:support@mindstate.tech" style="color:#7c3aed;font-weight:600;">support@mindstate.tech</a><br/>
-            &copy; 2026 Mindstate SARL &mdash; Intelligo!
-          </p>
-        </td></tr>
-
-      </table>
-    </td></tr>
-  </table>
-
-</body>
-</html>"""
+    body = f"""
+      <p style="font-size:16px;line-height:1.7;color:#475467;margin:0 0 20px;">
+        Bonjour <strong>{first_name}</strong>, votre essai gratuit Intelligo! est actif.
+        Vous avez <strong>14 jours</strong> pour explorer le chat IA, les agents metier et les workspaces.
+      </p>
+      {_info_card("Offre active", "Essai gratuit - 14 jours - 0 DT")}
+      <div style="height:12px;"></div>
+      {_info_card("Inclus", "MindState Reasoner, agents metier, conversations et espaces de travail")}
+      {_cta("Acceder a mon essai", "https://ai.mindstate.tech")}
+    """
+    return _email_shell(
+        title=f"Bienvenue, {first_name} !",
+        subtitle="Essai gratuit actif",
+        body=body,
+    )
 
 
 # ── Endpoints ────────────────────────────────────────────────────────────────

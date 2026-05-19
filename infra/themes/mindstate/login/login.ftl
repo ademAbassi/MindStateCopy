@@ -98,6 +98,69 @@
               <span>Sources web cliquables</span>
               <span>Réponses avec visuels</span>
             </div>
+
+            <div class="tool-strip" aria-label="Compatible avec vos outils du quotidien">
+              <div class="tool-strip-label">Compatible avec vos outils du quotidien</div>
+              <div class="tool-marquee">
+                <div class="tool-track">
+                  <span class="tool-pill"><span class="microsoft-icon tool-microsoft-icon"></span>Microsoft 365</span>
+                  <span class="tool-pill"><img class="tool-logo tool-logo-img" src="https://cdn.simpleicons.org/linear" alt="" />Linear</span>
+                  <span class="tool-pill"><img class="tool-logo tool-logo-img" src="https://cdn.simpleicons.org/notion" alt="" />Notion</span>
+                  <span class="tool-pill">
+                    <svg class="tool-logo" viewBox="0 0 124 124" aria-hidden="true">
+                      <path fill="#E01E5A" d="M26 78.2c0 7.1-5.8 12.9-12.9 12.9S.2 85.3.2 78.2 6 65.3 13.1 65.3H26zm6.5 0c0-7.1 5.8-12.9 12.9-12.9s12.9 5.8 12.9 12.9v32.3c0 7.1-5.8 12.9-12.9 12.9-7.1 0-12.9-5.8-12.9-12.9z"/>
+                      <path fill="#36C5F0" d="M45.4 26.2c-7.1 0-12.9-5.8-12.9-12.9C32.5 6.2 38.3.4 45.4.4s12.9 5.8 12.9 12.9v12.9zm0 6.5c7.1 0 12.9 5.8 12.9 12.9s-5.8 12.9-12.9 12.9H13.1C6 58.5.2 52.7.2 45.6S6 32.7 13.1 32.7z"/>
+                      <path fill="#2EB67D" d="M97.3 45.6c0-7.1 5.8-12.9 12.9-12.9s12.9 5.8 12.9 12.9-5.8 12.9-12.9 12.9H97.3zm-6.5 0c0 7.1-5.8 12.9-12.9 12.9s-12.9-5.8-12.9-12.9V13.3C65 6.2 70.8.4 77.9.4s12.9 5.8 12.9 12.9z"/>
+                      <path fill="#ECB22E" d="M77.9 97.5c7.1 0 12.9 5.8 12.9 12.9s-5.8 12.9-12.9 12.9-12.9-5.8-12.9-12.9V97.5zm0-6.5c-7.1 0-12.9-5.8-12.9-12.9s5.8-12.9 12.9-12.9h32.4c7.1 0 12.9 5.8 12.9 12.9S117.4 91 110.3 91z"/>
+                    </svg>
+                    Slack
+                  </span>
+                  <span class="tool-pill">
+                    <svg class="tool-logo" viewBox="0 0 87.3 78" aria-hidden="true">
+                      <path d="m6.6 66.85 3.85 6.65c.8 1.4 1.95 2.5 3.3 3.3l13.75-23.8h-27.5c0 1.55.4 3.1 1.2 4.5z" fill="#0066da"/>
+                      <path d="m43.65 25-13.75-23.8c-1.35.8-2.5 1.9-3.3 3.3l-25.4 44a9.06 9.06 0 0 0-1.2 4.5h27.5z" fill="#00ac47"/>
+                      <path d="m73.55 76.8c1.35-.8 2.5-1.9 3.3-3.3l9.25-16c.8-1.4 1.2-2.95 1.2-4.5h-27.5l5.85 11.5z" fill="#ea4335"/>
+                      <path d="m43.65 25 13.75-23.8c-1.35-.8-2.9-1.2-4.5-1.2h-18.5c-1.6 0-3.15.45-4.5 1.2z" fill="#00832d"/>
+                      <path d="m59.8 53h-32.3l-13.75 23.8c1.35.8 2.9 1.2 4.5 1.2h50.8c1.6 0 3.15-.45 4.5-1.2z" fill="#2684fc"/>
+                      <path d="m73.4 26.5-12.7-22c-.8-1.4-1.95-2.5-3.3-3.3l-13.75 23.8 16.15 28h27.45c0-1.55-.4-3.1-1.2-4.5z" fill="#ffba00"/>
+                    </svg>
+                    Drive
+                  </span>
+                  <span class="tool-pill"><img class="tool-logo tool-logo-img" src="https://cdn.simpleicons.org/github" alt="" />GitHub</span>
+                  <span class="tool-pill"><img class="tool-logo tool-logo-img" src="https://cdn.simpleicons.org/jira" alt="" />Jira</span>
+                  <span class="tool-pill"><img class="tool-logo tool-logo-img" src="https://cdn.simpleicons.org/hubspot" alt="" />HubSpot</span>
+                  <span class="tool-pill"><img class="tool-logo tool-logo-img tool-logo-salesforce-img" src="${url.resourcesPath}/images/salesforce-2.svg" alt="" />Salesforce</span>
+                  <span class="tool-pill"><img class="tool-logo tool-logo-img" src="https://cdn.simpleicons.org/confluence" alt="" />Confluence</span>
+                  <span class="tool-pill"><img class="tool-logo tool-logo-img" src="https://cdn.simpleicons.org/zendesk" alt="" />Zendesk</span>
+                  <span class="tool-pill"><img class="tool-logo tool-logo-img" src="https://cdn.simpleicons.org/intercom" alt="" />Intercom</span>
+                  <span class="tool-pill">
+                    <svg class="tool-logo" viewBox="0 0 52 40" aria-hidden="true">
+                      <path fill="#4285F4" d="M3.6 40h7.3V22.3L.5 14.5v22A3.5 3.5 0 0 0 4 40z"/>
+                      <path fill="#34A853" d="M41.1 40h7.3a3.5 3.5 0 0 0 3.5-3.5v-22l-10.4 7.8z"/>
+                      <path fill="#FBBC04" d="M41.1 3.5v18.8l10.8-7.8V5.3c0-3.4-3.9-5.3-6.6-3.3z"/>
+                      <path fill="#EA4335" d="M10.9 22.3V3.5L26 14.8 41.1 3.5v18.8L26 33.6z"/>
+                      <path fill="#C5221F" d="M.5 5.3v9.2l10.4 7.8V3.5L6.6 2C3.9 0 .5 1.9.5 5.3z"/>
+                    </svg>
+                    Gmail
+                  </span>
+                </div>
+                <div class="tool-track" aria-hidden="true">
+                  <span class="tool-pill"><span class="microsoft-icon tool-microsoft-icon"></span>Microsoft 365</span>
+                  <span class="tool-pill"><img class="tool-logo tool-logo-img" src="https://cdn.simpleicons.org/linear" alt="" />Linear</span>
+                  <span class="tool-pill"><img class="tool-logo tool-logo-img" src="https://cdn.simpleicons.org/notion" alt="" />Notion</span>
+                  <span class="tool-pill"><img class="tool-logo tool-logo-img" src="https://cdn.simpleicons.org/slack" alt="" />Slack</span>
+                  <span class="tool-pill"><img class="tool-logo tool-logo-img" src="https://cdn.simpleicons.org/googledrive" alt="" />Drive</span>
+                  <span class="tool-pill"><img class="tool-logo tool-logo-img" src="https://cdn.simpleicons.org/github" alt="" />GitHub</span>
+                  <span class="tool-pill"><img class="tool-logo tool-logo-img" src="https://cdn.simpleicons.org/jira" alt="" />Jira</span>
+                  <span class="tool-pill"><img class="tool-logo tool-logo-img" src="https://cdn.simpleicons.org/hubspot" alt="" />HubSpot</span>
+                  <span class="tool-pill"><img class="tool-logo tool-logo-img tool-logo-salesforce-img" src="${url.resourcesPath}/images/salesforce-2.svg" alt="" />Salesforce</span>
+                  <span class="tool-pill"><img class="tool-logo tool-logo-img" src="https://cdn.simpleicons.org/confluence" alt="" />Confluence</span>
+                  <span class="tool-pill"><img class="tool-logo tool-logo-img" src="https://cdn.simpleicons.org/zendesk" alt="" />Zendesk</span>
+                  <span class="tool-pill"><img class="tool-logo tool-logo-img" src="https://cdn.simpleicons.org/intercom" alt="" />Intercom</span>
+                  <span class="tool-pill"><img class="tool-logo tool-logo-img" src="https://cdn.simpleicons.org/gmail" alt="" />Gmail</span>
+                </div>
+              </div>
+            </div>
           </div>
 
           <div class="side-features">

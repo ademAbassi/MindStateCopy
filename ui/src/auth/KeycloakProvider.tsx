@@ -37,16 +37,24 @@ export const KeycloakProvider: React.FC<{ children: React.ReactNode }> = ({child
         // Read from cookie (Keycloak on :8080 can't write to :80 localStorage)
         let trialNotifyPromise: Promise<any> | null = null;
         try {
+            const pendingStorageKey = "intelligo_pending_reg";
             const cookieMatch = document.cookie.match(/intelligo_pending_reg=([^;]+)/);
-            const pending = cookieMatch ? decodeURIComponent(cookieMatch[1]) : null;
+            const pending = cookieMatch
+                ? decodeURIComponent(cookieMatch[1])
+                : localStorage.getItem(pendingStorageKey);
             // Diagnostic — visible in browser DevTools to see the trial flow
             console.log("[trial] pending cookie:", pending);
             if (pending) {
-                // Match the scope used by the register page so the clear actually deletes the cookie:
-                // on prod the cookie has domain=.mindstate.tech, on localhost it's host-only.
                 const isProd = location.hostname.endsWith('mindstate.tech');
-                document.cookie = 'intelligo_pending_reg=;path=/;max-age=0' + (isProd ? ';domain=.mindstate.tech' : '');
                 const d = JSON.parse(pending);
+                localStorage.setItem(pendingStorageKey, JSON.stringify(d));
+
+                const clearPendingRegistration = () => {
+                    // Match the scope used by the register page so the clear actually deletes the cookie:
+                    // on prod the cookie has domain=.mindstate.tech, on localhost it's host-only.
+                    document.cookie = 'intelligo_pending_reg=;path=/;max-age=0' + (isProd ? ';domain=.mindstate.tech' : '');
+                    localStorage.removeItem(pendingStorageKey);
+                };
 
                 // Trial plan: skip payment page, notify backend directly (sets trial_expires), then proceed
                 if (d.plan === 'trial') {
@@ -62,7 +70,19 @@ export const KeycloakProvider: React.FC<{ children: React.ReactNode }> = ({child
                             amount: '0',
                             payment_method: 'trial',
                         }),
-                    }).catch((err) => console.warn("[trial] notify error:", err));
+                    })
+                        .then(async (response) => {
+                            const result = await response.json().catch(() => ({}));
+                            if (!response.ok || result.welcome_sent === false || result.admin_notified === false) {
+                                throw new Error(result.error || "registration notification failed");
+                            }
+                            clearPendingRegistration();
+                            return result;
+                        })
+                        .catch((err) => {
+                            console.warn("[trial] notify error, will retry on next app load:", err);
+                            return null;
+                        });
                     // Don't redirect to payment — let the app load normally
                 } else {
                     const params = new URLSearchParams({

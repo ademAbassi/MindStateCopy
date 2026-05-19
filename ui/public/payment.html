@@ -525,14 +525,32 @@
     const first_name = parts[0] || '';
     const last_name  = parts.slice(1).join(' ') || '';
 
-    // Notify backend → triggers welcome email + admin notification + saves pending registration
+    // Notify backend → triggers welcome email + admin notification + saves pending registration.
+    // Keep the payment page on screen if the notification fails, otherwise the signup looks
+    // successful while no email has actually been sent.
     try {
-      await fetch('/ai/registration/notify', {
+      const response = await fetch('/ai/registration/notify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ first_name, last_name, email, company, plan, amount, payment_method: activeMethod })
       });
-    } catch (e) { /* non-blocking */ }
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || result.welcome_sent === false || result.admin_notified === false) {
+        throw new Error(result.error || 'notification_failed');
+      }
+      try {
+        localStorage.removeItem('intelligo_pending_reg');
+        document.cookie = 'intelligo_pending_reg=;path=/;max-age=0';
+        if (location.hostname.endsWith('mindstate.tech')) {
+          document.cookie = 'intelligo_pending_reg=;path=/;max-age=0;domain=.mindstate.tech';
+        }
+      } catch (e) {}
+    } catch (e) {
+      btn.classList.remove('loading');
+      btn.disabled = false;
+      alert("Votre compte a été créé, mais l'envoi des e-mails de validation a échoué. Réessayez dans quelques secondes ou contactez support@mindstate.tech.");
+      return;
+    }
 
     setTimeout(() => {
       window.location.href = 'payment-success.html';
