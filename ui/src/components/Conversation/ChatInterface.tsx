@@ -1427,16 +1427,10 @@ const ChatDataTable = ({ children }: { children: React.ReactNode }) => {
 
     return (
         <div className="chat-data-table-card" ref={wrapperRef}>
-            <div className="chat-data-table-toolbar">
-                <div className="chat-data-table-title">
-                    <span>Tableau</span>
-                    <small>Compatible Word</small>
-                </div>
-                <button type="button" className="chat-data-table-copy" onClick={handleCopyTable}>
-                    {copied ? <FaCheck className="w-3 h-3" /> : <FaCopy className="w-3 h-3" />}
-                    <span>{copied ? "Copié" : "Copier"}</span>
-                </button>
-            </div>
+            <button type="button" className="chat-data-table-copy" onClick={handleCopyTable}>
+                {copied ? <FaCheck className="w-3 h-3" /> : <FaCopy className="w-3 h-3" />}
+                <span>{copied ? "Copié" : "Copier"}</span>
+            </button>
             <div className="table-wrapper-modern">
                 {children}
             </div>
