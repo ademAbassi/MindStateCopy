@@ -19,7 +19,7 @@ import {
     type DefaultEdgeOptions,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
-import { Plus, Save, Trash2, Bot, Network, GripVertical, Search, ArrowLeft, LayoutGrid, RotateCcw, Sparkles, Loader2, Share2, X, Check, Copy, AlertTriangle, History, ChevronRight } from "lucide-react";
+import { Plus, Save, Trash2, Bot, Network, GripVertical, Search, ArrowLeft, LayoutGrid, RotateCcw, Sparkles, Loader2, Share2, X, Check, Copy, AlertTriangle, History, ChevronRight, PlayCircle, FileText, ShieldCheck, Radio, PanelRightClose, PanelRightOpen } from "lucide-react";
 import toast from "react-hot-toast";
 
 import AgentNode, { type AgentNodeData } from "./AgentNode";
@@ -46,9 +46,16 @@ const nodeTypes: NodeTypes = { agentNode: AgentNode as any };
 
 const defaultEdgeOptions: DefaultEdgeOptions = {
     type: "smoothstep",
-    animated: true,
-    style: { stroke: "var(--brand-primary, #C43A92)", strokeWidth: 1.5 },
-    markerEnd: { type: MarkerType.ArrowClosed, color: "var(--brand-primary, #C43A92)", width: 18, height: 18 },
+    animated: false,
+    style: { stroke: "rgba(196, 58, 146, 0.72)", strokeWidth: 2 },
+    markerEnd: { type: MarkerType.ArrowClosed, color: "rgba(196, 58, 146, 0.72)", width: 16, height: 16 },
+};
+
+type MissionAgent = {
+    id: string;
+    name: string;
+    role: string;
+    output: string;
 };
 
 const getLanguageName = (): string => {
@@ -300,7 +307,7 @@ const AgentTeamBuilderInner: React.FC = () => {
         error: lang === "English" ? "Unable to update team sharing." : "Impossible de mettre à jour le partage.",
         cancel: lang === "English" ? "Cancel" : "Annuler",
     };
-    const { screenToFlowPosition } = useReactFlow();
+    const { screenToFlowPosition, fitView } = useReactFlow();
     const isTeamShareAdmin = roles.includes("super_admin") || roles.includes("admin");
 
     // State
@@ -334,13 +341,17 @@ const AgentTeamBuilderInner: React.FC = () => {
     const [isLoadingTeam, setIsLoadingTeam] = useState(false);
     const [showSaveConfirm, setShowSaveConfirm] = useState(false);
     const [isSavingTeam, setIsSavingTeam] = useState(false);
+    const [missionPrompt, setMissionPrompt] = useState("Préparer une synthèse exécutable sur l'opportunité, les risques et le plan d'action.");
+    const [missionProgress, setMissionProgress] = useState(0);
+    const [missionRunning, setMissionRunning] = useState(false);
+    const [missionPanelCollapsed, setMissionPanelCollapsed] = useState(false);
     const agentSelectionRef = useRef<HTMLDivElement>(null);
     const canvasMenuRef = useRef<HTMLDivElement>(null);
 
     // Close agent selection when clicking outside either anchor
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
-            const target = event.target as Node;
+            const target = event.target instanceof window.Node ? event.target : null;
             const inToolbar = agentSelectionRef.current?.contains(target) ?? false;
             const inCanvas = canvasMenuRef.current?.contains(target) ?? false;
             if (!inToolbar && !inCanvas) {
@@ -352,9 +363,161 @@ const AgentTeamBuilderInner: React.FC = () => {
     }, []);
 
     // React Flow state
-    const [nodes, setNodes, onNodesChange] = useNodesState([]);
-    const [edges, setEdges, onEdgesChange] = useEdgesState([]);
+    const [nodes, setNodes, onNodesChange] = useNodesState<Node>([]);
+    const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
     const reactFlowWrapper = useRef<HTMLDivElement>(null);
+
+    const getCanvasColumnX = useCallback(() => {
+        const width = reactFlowWrapper.current?.clientWidth || window.innerWidth;
+        if (width < 760) return 260;
+        if (width < 1180) return 420;
+        return missionPanelCollapsed ? 620 : 500;
+    }, [missionPanelCollapsed]);
+
+    const fitCanvasToScreen = useCallback((duration = 520) => {
+        if (!nodes.length) return;
+        window.requestAnimationFrame(() => {
+            fitView({
+                padding: window.innerWidth < 1100 ? 0.34 : 0.28,
+                minZoom: 0.34,
+                maxZoom: window.innerWidth < 900 ? 0.82 : 1,
+                duration,
+            });
+        });
+    }, [fitView, nodes.length]);
+
+    useEffect(() => {
+        fitCanvasToScreen(620);
+    }, [selectedTeamId, nodes.length, missionPanelCollapsed, agentsPanelCollapsed, sidebarCollapsed, fitCanvasToScreen]);
+
+    useEffect(() => {
+        const handleResize = () => fitCanvasToScreen(260);
+        window.addEventListener("resize", handleResize);
+        return () => window.removeEventListener("resize", handleResize);
+    }, [fitCanvasToScreen]);
+
+    const missionAgents = useMemo<MissionAgent[]>(() => {
+        if (nodes.length > 0) {
+            return [...nodes]
+                .sort((a, b) => (a.position.y - b.position.y) || (a.position.x - b.position.x))
+                .map((node, index) => {
+                    const data = node.data as AgentNodeData;
+                    const role = data.role?.trim() || [
+                        "Cadrage de la demande",
+                        "Recherche et collecte",
+                        "Analyse critique",
+                        "Synthèse livrable",
+                    ][index % 4];
+                    const shortPrompt = missionPrompt.trim() || "la mission";
+                    return {
+                        id: node.id,
+                        name: data.label || `Agent ${index + 1}`,
+                        role,
+                        output: `${role} terminé pour "${shortPrompt.slice(0, 54)}${shortPrompt.length > 54 ? "..." : ""}".`,
+                    };
+                });
+        }
+
+        return [
+            {
+                id: "demo-research",
+                name: "Agent Recherche",
+                role: "Collecte sources et contexte",
+                output: "Sources, faits et angles de lecture consolidés.",
+            },
+            {
+                id: "demo-analysis",
+                name: "Agent Analyse",
+                role: "Évalue opportunités, risques et arbitrages",
+                output: "Risques priorisés, hypothèses et scénarios comparés.",
+            },
+            {
+                id: "demo-draft",
+                name: "Agent Rédaction",
+                role: "Produit la note de synthèse",
+                output: "Plan, résumé exécutif et recommandations rédigés.",
+            },
+            {
+                id: "demo-review",
+                name: "Agent Vérification",
+                role: "Contrôle cohérence, ton et décision finale",
+                output: "Contrôle qualité terminé, livrable prêt à partager.",
+            },
+        ];
+    }, [nodes]);
+
+    const missionIsComplete = missionProgress > missionAgents.length;
+    const completedMissionSteps = missionIsComplete
+        ? missionAgents.length
+        : Math.max(0, Math.min(missionProgress - 1, missionAgents.length));
+    const missionProgressPercent = missionAgents.length
+        ? Math.round((completedMissionSteps / missionAgents.length) * 100)
+        : 0;
+    const activeMissionAgent = missionProgress > 0 && missionProgress <= missionAgents.length
+        ? missionAgents[missionProgress - 1]
+        : null;
+
+    const missionDisplayNodes = useMemo(
+        () =>
+            nodes.map((node) => {
+                const missionIndex = missionAgents.findIndex((agent) => agent.id === node.id);
+                if (missionIndex < 0 || missionProgress === 0) return node;
+                const step = missionIndex + 1;
+                const missionClass =
+                    missionProgress === step
+                        ? "team-node-running"
+                        : missionProgress > step
+                            ? "team-node-done"
+                            : "";
+                return {
+                    ...node,
+                    className: [node.className, missionClass].filter(Boolean).join(" "),
+                };
+            }),
+        [nodes, missionAgents, missionProgress]
+    );
+
+    useEffect(() => {
+        if (!missionRunning) return;
+        const timer = window.setInterval(() => {
+            setMissionProgress((progress) => {
+                if (progress >= missionAgents.length + 1) {
+                    window.clearInterval(timer);
+                    setMissionRunning(false);
+                    return progress;
+                }
+                return progress + 1;
+            });
+        }, 950);
+        return () => window.clearInterval(timer);
+    }, [missionRunning, missionAgents.length]);
+
+    const startMissionPreview = () => {
+        if (!missionPrompt.trim()) return;
+        setMissionPanelCollapsed(false);
+        setMissionProgress(1);
+        setMissionRunning(true);
+    };
+
+    const copyMissionDeliverable = async () => {
+        const content = [
+            `Mission: ${missionPrompt.trim()}`,
+            "",
+            "Sorties agents:",
+            ...missionAgents.map((agent, index) => `${index + 1}. ${agent.name} - ${agent.role}: ${agent.output}`),
+            "",
+            "Livrable final:",
+            "1. Décision recommandée: poursuivre avec validation des hypothèses critiques.",
+            "2. Risques à suivre: données incomplètes, dépendances opérationnelles, délai de décision.",
+            "3. Prochaines actions: valider les sources, assigner un owner, préparer une note partageable.",
+        ].join("\n");
+        try {
+            await navigator.clipboard.writeText(content);
+            toast.success("Livrable copié");
+        } catch {
+            toast.error("Impossible de copier le livrable");
+        }
+    };
 
     // Load teams
     useEffect(() => {
@@ -556,9 +719,9 @@ const AgentTeamBuilderInner: React.FC = () => {
                 target: `member-${c.to_member_id}`,
                 sourceHandle: "source",
                 targetHandle: "target",
-                animated: true,
-                markerEnd: { type: MarkerType.ArrowClosed, color: "var(--brand-primary, #C43A92)" },
-                style: { stroke: "var(--brand-primary, #C43A92)", strokeWidth: 2 },
+                animated: false,
+                markerEnd: { type: MarkerType.ArrowClosed, color: "rgba(196, 58, 146, 0.72)" },
+                style: { stroke: "rgba(196, 58, 146, 0.72)", strokeWidth: 2 },
             }));
             setNodes(flowNodes);
             setEdges(flowEdges);
@@ -621,7 +784,7 @@ const AgentTeamBuilderInner: React.FC = () => {
     const handleAutoLayout = useCallback(() => {
         if (!canEditSelectedTeam) return;
         if (!nodes.length) return;
-        const colX = 600;        // horizontal center of the column
+        const colX = getCanvasColumnX();        // responsive horizontal anchor
         const startY = 80;       // top padding
         const stepY = 220;       // vertical gap between cards
         const updated = nodes.map((n, i) => ({
@@ -629,7 +792,7 @@ const AgentTeamBuilderInner: React.FC = () => {
             position: { x: colX, y: startY + i * stepY },
         }));
         setNodes(updated);
-    }, [canEditSelectedTeam, nodes, setNodes]);
+    }, [canEditSelectedTeam, nodes, setNodes, getCanvasColumnX]);
 
     // Revert — reload the team from the backend, dropping unsaved changes.
     const handleRevert = useCallback(() => {
@@ -658,9 +821,9 @@ const AgentTeamBuilderInner: React.FC = () => {
                 target: `member-${c.to_member_id}`,
                 sourceHandle: "source",
                 targetHandle: "target",
-                animated: true,
-                markerEnd: { type: MarkerType.ArrowClosed, color: "var(--brand-primary, #C43A92)" },
-                style: { stroke: "var(--brand-primary, #C43A92)", strokeWidth: 2 },
+                animated: false,
+                markerEnd: { type: MarkerType.ArrowClosed, color: "rgba(196, 58, 146, 0.72)" },
+                style: { stroke: "rgba(196, 58, 146, 0.72)", strokeWidth: 2 },
             }));
             setNodes(flowNodes);
             setEdges(flowEdges);
@@ -677,7 +840,7 @@ const AgentTeamBuilderInner: React.FC = () => {
         const newNode: Node = {
             id: `new-${agent.id}-${Date.now()}`,
             type: "agentNode",
-            position: { x: 600, y: lastY ? lastY + 220 : 80 },
+            position: { x: getCanvasColumnX(), y: lastY ? lastY + 220 : 80 },
             data: {
                 agentId: Number(agent.id),
                 label: agent.name || `Agent ${agent.id}`,
@@ -690,7 +853,7 @@ const AgentTeamBuilderInner: React.FC = () => {
         setNodes((nds) => [...nds, newNode]);
         setAgentMenuAnchor(null);
         setAgentSelectionSearch("");
-    }, [canEditSelectedTeam, nodes, setNodes, handleDeleteNode]);
+    }, [canEditSelectedTeam, nodes, setNodes, handleDeleteNode, getCanvasColumnX]);
 
     const filteredSelectionAgents = useMemo(() => {
         if (!agentSelectionSearch.trim()) return customAgents;
@@ -979,6 +1142,126 @@ const AgentTeamBuilderInner: React.FC = () => {
         </div>
     );
 
+    const renderMissionCockpit = () => (
+        <section className={`team-mission-cockpit ${missionPanelCollapsed ? "is-collapsed" : ""}`} aria-label="Mission cockpit">
+            <button
+                type="button"
+                className="team-mission-collapse"
+                onClick={() => setMissionPanelCollapsed((value) => !value)}
+                aria-label={missionPanelCollapsed ? "Ouvrir Mission Control" : "Réduire Mission Control"}
+                title={missionPanelCollapsed ? "Ouvrir Mission Control" : "Réduire Mission Control"}
+            >
+                {missionPanelCollapsed ? <PanelRightOpen size={16} /> : <PanelRightClose size={16} />}
+            </button>
+            {missionPanelCollapsed ? (
+                <button
+                    type="button"
+                    className="team-mission-rail"
+                    onClick={() => setMissionPanelCollapsed(false)}
+                    aria-label="Ouvrir Mission Control"
+                >
+                    <Radio size={16} />
+                    <span>{missionRunning ? "Active" : missionIsComplete ? "Prêt" : "Mission"}</span>
+                    <strong>{missionProgressPercent}%</strong>
+                </button>
+            ) : (
+            <>
+            <div className="team-mission-main">
+                <div className="team-mission-kicker">
+                    <Radio size={14} />
+                    <span>Mission Control</span>
+                </div>
+                <div className="team-mission-heading">
+                    <div>
+                        <h2>Cockpit de mission</h2>
+                        <p>{activeMissionAgent ? `${activeMissionAgent.name} travaille sur ${activeMissionAgent.role.toLowerCase()}.` : "Préparez une mission, lancez l'équipe, puis suivez le passage de relais."}</p>
+                    </div>
+                    <button
+                        type="button"
+                        className="team-mission-run"
+                        onClick={startMissionPreview}
+                        disabled={missionRunning || !missionPrompt.trim()}
+                    >
+                        {missionRunning ? <Loader2 size={16} className="team-spin" /> : <PlayCircle size={16} />}
+                        <span>{missionRunning ? "Mission en cours" : missionIsComplete ? "Relancer" : "Lancer la mission"}</span>
+                    </button>
+                </div>
+                <div className="team-mission-progress" aria-label={`Progression mission ${missionProgressPercent}%`}>
+                    <div className="team-mission-progress-top">
+                        <span>{missionIsComplete ? "Terminé" : missionRunning ? "En cours" : "Prêt"}</span>
+                        <strong>{completedMissionSteps}/{missionAgents.length}</strong>
+                    </div>
+                    <div className="team-mission-progress-track">
+                        <span style={{ width: `${missionProgressPercent}%` }} />
+                    </div>
+                </div>
+                <div className="team-mission-composer">
+                    <textarea
+                        value={missionPrompt}
+                        onChange={(e) => setMissionPrompt(e.target.value)}
+                        placeholder="Décrivez la mission à confier à l'équipe..."
+                        rows={2}
+                    />
+                    <div className="team-mission-meta">
+                        <span>{missionAgents.length} agents mobilisés</span>
+                        <span>{edges.length || Math.max(0, missionAgents.length - 1)} relais prévus</span>
+                        <span>{missionIsComplete ? "Livrable prêt" : missionRunning ? "Orchestration active" : "Prêt au décollage"}</span>
+                    </div>
+                </div>
+            </div>
+            <div className="team-mission-board">
+                {missionAgents.map((agent, index) => {
+                    const stepNumber = index + 1;
+                    const status = missionProgress > stepNumber ? "done" : missionProgress === stepNumber ? "running" : "queued";
+                    const statusLabel = status === "done" ? "Validé" : status === "running" ? "En cours" : "En attente";
+                    return (
+                        <div key={agent.id} className={`team-mission-card ${status}`}>
+                            <div className="team-mission-card-top">
+                                <span className="team-mission-step">{stepNumber}</span>
+                            </div>
+                            <div className="team-mission-card-body">
+                                <div className="team-mission-card-headline">
+                                    <strong>{agent.name}</strong>
+                                    <span className="team-mission-status">{statusLabel}</span>
+                                </div>
+                                <p>{agent.role}</p>
+                                <small>{status === "queued" ? "Attend le relais précédent." : status === "running" ? "Analyse en cours, sortie en préparation..." : agent.output}</small>
+                            </div>
+                        </div>
+                    );
+                })}
+            </div>
+            <div className={`team-mission-deliverable ${missionIsComplete ? "ready" : ""}`}>
+                <div className="team-mission-deliverable-icon">
+                    {missionIsComplete ? <ShieldCheck size={18} /> : <FileText size={18} />}
+                </div>
+                <div>
+                    <strong>{missionIsComplete ? "Livrable final prêt" : "Livrable en construction"}</strong>
+                    <p>
+                        {missionIsComplete
+                            ? "Décision recommandée, risques prioritaires et prochaines actions consolidés pour partage."
+                            : "Le cockpit agrège les sorties de chaque agent pour préparer une réponse finale exploitable."}
+                    </p>
+                    {missionIsComplete && (
+                        <ul className="team-mission-deliverable-list">
+                            <li>Décision proposée : poursuivre avec validation ciblée.</li>
+                            <li>Risques : données, dépendances, délai de décision.</li>
+                            <li>Action suivante : assigner un owner et partager la note.</li>
+                        </ul>
+                    )}
+                    {missionIsComplete && (
+                        <button type="button" className="team-mission-copy" onClick={copyMissionDeliverable}>
+                            <Copy size={13} />
+                            <span>Copier le livrable</span>
+                        </button>
+                    )}
+                </div>
+            </div>
+            </>
+            )}
+        </section>
+    );
+
     return (
         <div className="team-builder">
             {/* LEFT: Team list */}
@@ -986,7 +1269,12 @@ const AgentTeamBuilderInner: React.FC = () => {
                 <div className="team-builder-sidebar-header">
                     <div className="team-builder-sidebar-title">
                         <Network size={20} />
-                        {!sidebarCollapsed && <span>{t.title}</span>}
+                        {!sidebarCollapsed && (
+                            <div className="team-panel-title-copy">
+                                <span>{t.title}</span>
+                                <small>{teams.length} équipe{teams.length > 1 ? "s" : ""}</small>
+                            </div>
+                        )}
                     </div>
                     <button
                         className={`team-builder-new-btn ${sidebarCollapsed ? "collapsed" : ""}`}
@@ -1076,6 +1364,13 @@ const AgentTeamBuilderInner: React.FC = () => {
                                 }}
                                 placeholder={t.teamName}
                             />
+                            <div className="team-toolbar-summary" aria-label="Résumé workflow">
+                                <span>{nodes.length} agent{nodes.length > 1 ? "s" : ""}</span>
+                                <span>{edges.length} liaison{edges.length > 1 ? "s" : ""}</span>
+                                <span className={workflowValidation.length ? "warn" : "ready"}>
+                                    {workflowValidation.length ? `${workflowValidation.length} alerte${workflowValidation.length > 1 ? "s" : ""}` : "Prêt"}
+                                </span>
+                            </div>
                             <div className="team-builder-toolbar-actions">
                                 {selectedTeamIsShared && (
                                     <div className="team-toolbar-shared-badge">
@@ -1163,7 +1458,7 @@ const AgentTeamBuilderInner: React.FC = () => {
                                     <div className={`team-workflow-health ${workflowValidation.length ? "has-warnings" : "is-clean"}`}>
                                         <div className="team-insight-title">
                                             {workflowValidation.length ? <AlertTriangle size={15} /> : <Check size={15} />}
-                                            <span>Validation workflow</span>
+                                            <span>{workflowValidation.length ? "À compléter" : "Workflow validé"}</span>
                                         </div>
                                         <div className="team-validation-list">
                                             {workflowValidation.length ? (
@@ -1202,31 +1497,34 @@ const AgentTeamBuilderInner: React.FC = () => {
                                 )}
                             </div>
                         )}
-                        <ReactFlow
-                            nodes={nodes}
-                            edges={edges}
-                            onNodesChange={onNodesChange}
-                            onEdgesChange={onEdgesChange}
-                            onConnect={onConnect}
-                            onDrop={onDrop}
-                            onDragOver={onDragOver}
-                            nodesDraggable={canEditSelectedTeam}
-                            nodesConnectable={canEditSelectedTeam}
-                            elementsSelectable={canEditSelectedTeam}
-                            nodeTypes={nodeTypes}
-                            defaultEdgeOptions={defaultEdgeOptions}
-                            connectionMode={ConnectionMode.Loose}
-                            connectionLineStyle={{ stroke: "var(--brand-primary, #C43A92)", strokeWidth: 2 }}
-                            fitView
-                            deleteKeyCode={canEditSelectedTeam ? "Delete" : null}
-                            className="team-flow"
-                            proOptions={{ hideAttribution: true }}
-                        >
-                            <Controls />
+                        <div className={`team-canvas-stage ${missionPanelCollapsed ? "mission-collapsed" : ""}`}>
+                            <ReactFlow
+                                nodes={missionDisplayNodes}
+                                edges={edges}
+                                onNodesChange={onNodesChange}
+                                onEdgesChange={onEdgesChange}
+                                onConnect={onConnect}
+                                onDrop={onDrop}
+                                onDragOver={onDragOver}
+                                nodesDraggable={canEditSelectedTeam}
+                                nodesConnectable={canEditSelectedTeam}
+                                elementsSelectable={canEditSelectedTeam}
+                                nodeTypes={nodeTypes}
+                                defaultEdgeOptions={defaultEdgeOptions}
+                                connectionMode={ConnectionMode.Loose}
+                                connectionLineStyle={{ stroke: "var(--brand-primary, #C43A92)", strokeWidth: 2 }}
+                                fitView
+                                fitViewOptions={{ padding: 0.28, minZoom: 0.34, maxZoom: 1 }}
+                                onInit={() => fitCanvasToScreen(480)}
+                                deleteKeyCode={canEditSelectedTeam ? "Delete" : null}
+                                className="team-flow"
+                                proOptions={{ hideAttribution: true }}
+                            >
+                                <Controls />
 
-                            <Background variant={BackgroundVariant.Dots} gap={20} size={1} color="#e5e7eb" />
-                            {nodes.length === 0 && (
-                                <div className="team-empty-canvas">
+                                <Background variant={BackgroundVariant.Dots} gap={20} size={1} color="#e5e7eb" />
+                                {nodes.length === 0 && (
+                                    <div className="team-empty-canvas">
                                     <div className="team-empty-visual" aria-hidden="true">
                                         <span className="team-empty-glow" />
                                         <div className="team-empty-node primary">
@@ -1275,9 +1573,13 @@ const AgentTeamBuilderInner: React.FC = () => {
                                             {agentMenuAnchor === "canvas" && renderAgentSelectionMenu()}
                                         </div>
                                     )}
-                                </div>
-                            )}
-                        </ReactFlow>
+                                    </div>
+                                )}
+                            </ReactFlow>
+                            <aside className={`team-mission-dock ${missionPanelCollapsed ? "is-collapsed" : ""}`} aria-label="Mission Control">
+                                {renderMissionCockpit()}
+                            </aside>
+                        </div>
                         {isLoadingTeam && (
                             <div className="team-canvas-loading" aria-live="polite">
                                 <Loader2 size={28} className="team-spin" />
@@ -1297,7 +1599,12 @@ const AgentTeamBuilderInner: React.FC = () => {
             <div className={`team-builder-agents ${agentsPanelCollapsed ? "collapsed" : ""}`}>
                 <div className="team-builder-agents-header">
                     <Bot size={18} />
-                    {!agentsPanelCollapsed && <span>{t.agents}</span>}
+                    {!agentsPanelCollapsed && (
+                        <div className="team-panel-title-copy">
+                            <span>{t.agents}</span>
+                            <small>{filteredAgents.length} agent{filteredAgents.length > 1 ? "s" : ""}</small>
+                        </div>
+                    )}
                 </div>
                 {!agentsPanelCollapsed && (
                     <>
