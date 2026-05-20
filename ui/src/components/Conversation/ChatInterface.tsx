@@ -1327,6 +1327,123 @@ type ChartInfo = {
     raw?: string; // original JSON source so we can hide it from markdown
 };
 
+const buildPlainTableText = (table: HTMLTableElement): string => {
+    return Array.from(table.rows)
+        .map((row) =>
+            Array.from(row.cells)
+                .map((cell) => cell.textContent?.replace(/\s+/g, " ").trim() || "")
+                .join("\t")
+        )
+        .join("\n");
+};
+
+const buildWordTableHtml = (table: HTMLTableElement): string => {
+    const cloned = table.cloneNode(true) as HTMLTableElement;
+    cloned.removeAttribute("class");
+    cloned.setAttribute(
+        "style",
+        [
+            "border-collapse:collapse",
+            "width:100%",
+            "font-family:Arial, sans-serif",
+            "font-size:10.5pt",
+            "color:#111827",
+        ].join(";")
+    );
+
+    cloned.querySelectorAll("th").forEach((cell) => {
+        cell.setAttribute(
+            "style",
+            [
+                "border:1px solid #b7c2d0",
+                "background:#eef2f7",
+                "color:#111827",
+                "font-weight:700",
+                "padding:7px 9px",
+                "text-align:left",
+                "vertical-align:top",
+            ].join(";")
+        );
+    });
+
+    cloned.querySelectorAll("td").forEach((cell) => {
+        cell.setAttribute(
+            "style",
+            [
+                "border:1px solid #d6dde7",
+                "padding:7px 9px",
+                "text-align:left",
+                "vertical-align:top",
+                "background:#ffffff",
+            ].join(";")
+        );
+    });
+
+    return [
+        "<html>",
+        "<head><meta charset=\"utf-8\"></head>",
+        "<body>",
+        cloned.outerHTML,
+        "</body>",
+        "</html>",
+    ].join("");
+};
+
+const ChatDataTable = ({ children }: { children: React.ReactNode }) => {
+    const wrapperRef = useRef<HTMLDivElement | null>(null);
+    const [copied, setCopied] = useState(false);
+
+    const handleCopyTable = useCallback(async () => {
+        const table = wrapperRef.current?.querySelector("table");
+        if (!table) return;
+
+        const html = buildWordTableHtml(table);
+        const plain = buildPlainTableText(table);
+
+        try {
+            if (navigator.clipboard && "write" in navigator.clipboard && typeof ClipboardItem !== "undefined") {
+                await navigator.clipboard.write([
+                    new ClipboardItem({
+                        "text/html": new Blob([html], { type: "text/html" }),
+                        "text/plain": new Blob([plain], { type: "text/plain" }),
+                    }),
+                ]);
+            } else {
+                await navigator.clipboard.writeText(plain);
+            }
+            setCopied(true);
+            window.setTimeout(() => setCopied(false), 1600);
+        } catch (error) {
+            console.error("Table copy failed:", error);
+            try {
+                await navigator.clipboard.writeText(plain);
+                setCopied(true);
+                window.setTimeout(() => setCopied(false), 1600);
+            } catch {
+                toast.error("Impossible de copier le tableau.");
+            }
+        }
+    }, []);
+
+    return (
+        <div className="chat-data-table-card" ref={wrapperRef}>
+            <div className="chat-data-table-toolbar">
+                <div className="chat-data-table-title">
+                    <span>Tableau</span>
+                    <small>Compatible Word</small>
+                </div>
+                <button type="button" className="chat-data-table-copy" onClick={handleCopyTable}>
+                    {copied ? <FaCheck className="w-3 h-3" /> : <FaCopy className="w-3 h-3" />}
+                    <span>{copied ? "Copié" : "Copier"}</span>
+                </button>
+            </div>
+            <div className="table-wrapper-modern">
+                {children}
+            </div>
+        </div>
+    );
+};
+
 // Tolerant JSON parse: strips // and /* */ comments and trailing commas
 const tolerantJsonParse = (src: string): any | null => {
     try {
@@ -1518,9 +1635,9 @@ const renderTextWithInterleavedCharts = (
 
     const markdownComponents = {
         table: ({ node, ...props }: any) => (
-            <div className="table-wrapper-modern">
+            <ChatDataTable>
                 <table {...props} />
-            </div>
+            </ChatDataTable>
         ),
         code: ({ node, className, children, ...props }: any) => {
             const match = /language-(\w+)/.exec(className || '');
@@ -6107,9 +6224,9 @@ export default function ChatInterface({
                                                                             );
                                                                         },
                                                                         table: ({ node, ...props }) => (
-                                                                            <div className="table-wrapper-modern">
+                                                                            <ChatDataTable>
                                                                                 <table {...props} />
-                                                                            </div>
+                                                                            </ChatDataTable>
                                                                         ),
                                                                         code: ({
                                                                             node,

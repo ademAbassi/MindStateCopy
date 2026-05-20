@@ -907,12 +907,78 @@
 }
 
 /* ========== Premium Table Styling ========== */
+.chat-data-table-card {
+    margin: 1rem 0;
+    max-width: 100%;
+    overflow: hidden;
+    border: 1px solid rgba(15, 23, 42, 0.10);
+    border-radius: 14px;
+    background: #ffffff;
+    box-shadow: 0 14px 34px -28px rgba(15, 23, 42, 0.55);
+}
+
+.chat-data-table-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 44px;
+    padding: 8px 10px 8px 14px;
+    border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+    background: linear-gradient(180deg, #ffffff, #f8fafc);
+}
+
+.chat-data-table-title {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+}
+
+.chat-data-table-title span {
+    color: #0f172a;
+    font-size: 0.83rem;
+    font-weight: 800;
+}
+
+.chat-data-table-title small {
+    color: #64748b;
+    font-size: 0.72rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.chat-data-table-copy {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 30px;
+    padding: 0 10px;
+    border: 1px solid rgba(196, 58, 146, 0.18);
+    border-radius: 9px;
+    background: color-mix(in srgb, var(--brand-primary, #C43A92) 8%, white);
+    color: var(--brand-primary, #C43A92);
+    cursor: pointer;
+    font: inherit;
+    font-size: 0.76rem;
+    font-weight: 800;
+    transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+
+.chat-data-table-copy:hover {
+    background: color-mix(in srgb, var(--brand-primary, #C43A92) 13%, white);
+    border-color: rgba(196, 58, 146, 0.30);
+    transform: translateY(-1px);
+}
+
 .table-wrapper-modern {
     overflow-x: auto;
-    margin: 1em 0;
-    border-radius: 10px;
-    border: 1px solid #e5e7eb;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    margin: 0;
+    max-height: min(560px, 62vh);
+    border-radius: 0;
+    border: 0;
+    box-shadow: none;
 }
 
 .message-assistant-modern .message-text-modern table {
@@ -924,34 +990,47 @@
 }
 
 .message-assistant-modern .message-text-modern table thead {
-    background: linear-gradient(135deg, rgba(124, 58, 237, 0.06), rgba(168, 85, 247, 0.08));
+    background: #f8fafc;
 }
 
 .message-assistant-modern .message-text-modern table th {
-    padding: 0.7rem 1rem;
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 0.72rem 0.9rem;
     text-align: left;
     font-weight: 700;
     font-size: 0.8em;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: #4a3a6b;
-    border-bottom: 2px solid var(--brand-gradient-from, #F5822E);
+    text-transform: none;
+    letter-spacing: 0;
+    color: #0f172a;
+    background: #f8fafc;
+    border-bottom: 1px solid #dbe3ee;
+    border-right: 1px solid #e7edf5;
     white-space: nowrap;
 }
 
 .message-assistant-modern .message-text-modern table td {
-    padding: 0.65rem 1rem;
-    border-bottom: 1px solid #f0ecff;
+    padding: 0.68rem 0.9rem;
+    border-bottom: 1px solid #eef2f7;
+    border-right: 1px solid #f1f5f9;
     color: #374151;
     word-wrap: break-word;
+    vertical-align: top;
+    min-width: 120px;
+}
+
+.message-assistant-modern .message-text-modern table th:last-child,
+.message-assistant-modern .message-text-modern table td:last-child {
+    border-right: 0;
 }
 
 .message-assistant-modern .message-text-modern table tbody tr:nth-child(even) {
-    background: #faf8ff;
+    background: #fbfdff;
 }
 
 .message-assistant-modern .message-text-modern table tbody tr:hover {
-    background: #f0ecff;
+    background: #fff7ed;
 }
 
 .message-assistant-modern .message-text-modern table tbody tr:last-child td {
@@ -970,7 +1049,66 @@
     .message-assistant-modern .message-text-modern table th,
     .message-assistant-modern .message-text-modern table td {
         padding: 0.5rem 0.75rem;
+        min-width: 104px;
     }
+}
+
+[data-theme="dark"] .chat-data-table-card {
+    background: rgba(20, 21, 33, 0.96);
+    border-color: rgba(255, 255, 255, 0.10);
+    box-shadow: 0 18px 38px -30px rgba(0, 0, 0, 0.95);
+}
+
+[data-theme="dark"] .chat-data-table-toolbar {
+    background: linear-gradient(180deg, rgba(26, 27, 42, 0.98), rgba(20, 21, 33, 0.98));
+    border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+
+[data-theme="dark"] .chat-data-table-title span {
+    color: #f8fafc;
+}
+
+[data-theme="dark"] .chat-data-table-title small {
+    color: #94a3b8;
+}
+
+[data-theme="dark"] .chat-data-table-copy {
+    background: rgba(196, 58, 146, 0.16);
+    border-color: rgba(196, 58, 146, 0.32);
+    color: #f0abfc;
+}
+
+[data-theme="dark"] .chat-data-table-copy:hover {
+    background: rgba(196, 58, 146, 0.24);
+}
+
+[data-theme="dark"] .message-assistant-modern .message-text-modern table {
+    background: #141521;
+}
+
+[data-theme="dark"] .message-assistant-modern .message-text-modern table thead,
+[data-theme="dark"] .message-assistant-modern .message-text-modern table th {
+    background: #1f2030;
+}
+
+[data-theme="dark"] .message-assistant-modern .message-text-modern table th {
+    color: #f8fafc;
+    border-bottom-color: rgba(255, 255, 255, 0.14);
+    border-right-color: rgba(255, 255, 255, 0.08);
+}
+
+[data-theme="dark"] .message-assistant-modern .message-text-modern table td {
+    color: #dbe4f0;
+    border-bottom-color: rgba(255, 255, 255, 0.07);
+    border-right-color: rgba(255, 255, 255, 0.06);
+}
+
+[data-theme="dark"] .message-assistant-modern .message-text-modern table tbody tr:nth-child(even) {
+    background: rgba(255, 255, 255, 0.025);
+}
+
+[data-theme="dark"] .message-assistant-modern .message-text-modern table tbody tr:hover {
+    background: rgba(245, 130, 46, 0.08);
 }
 
 /* ========== Typing Indicator (pre-stream) ========== */
@@ -4507,8 +4645,8 @@ html[data-design-mode="legacy"][data-theme="dark"] .microphone-btn-new:hover {
     .table-wrapper-modern {
         overflow-x: auto;
         -webkit-overflow-scrolling: touch;
-        margin: 8px -4px;
-        max-width: calc(100% + 8px);
+        margin: 0;
+        max-width: 100%;
     }
 
     /* INPUT — sticky bottom, safe-area aware, big enough touch targets */
