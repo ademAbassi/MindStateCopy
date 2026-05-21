@@ -1428,3 +1428,63 @@
     filter: brightness(0.96);
     transform: translateY(-1px);
 }
+
+/* True black dark mode */
+[data-theme="dark"] .profile-container {
+  background: #000000 !important;
+  color: #f5f5f5 !important;
+}
+
+[data-theme="dark"] .profile-container::before,
+[data-theme="dark"] .profile-container::after {
+  display: none !important;
+}
+
+[data-theme="dark"] .profile-top-bar,
+[data-theme="dark"] .profile-hero,
+[data-theme="dark"] .card,
+[data-theme="dark"] .settings-card,
+[data-theme="dark"] .user-card,
+[data-theme="dark"] .workspace-card,
+[data-theme="dark"] .microsoft-connect-card,
+[data-theme="dark"] .connector-card {
+  background: #050505 !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  box-shadow: none !important;
+}
+
+[data-theme="dark"] .profile-top-brand-mark,
+[data-theme="dark"] .profile-name,
+[data-theme="dark"] .card-header h2,
+[data-theme="dark"] .field-value,
+[data-theme="dark"] .name-value {
+  color: #f5f5f5 !important;
+}
+
+[data-theme="dark"] .profile-top-brand-sub,
+[data-theme="dark"] .profile-top-account-label,
+[data-theme="dark"] .field-label,
+[data-theme="dark"] .email-display,
+[data-theme="dark"] .profile-muted {
+  color: #8a8a8a !important;
+}
+
+[data-theme="dark"] .field-input,
+[data-theme="dark"] .name-input-field,
+[data-theme="dark"] .dropdown-trigger,
+[data-theme="dark"] .role-value,
+[data-theme="dark"] .models-badges,
+[data-theme="dark"] .field-value,
+[data-theme="dark"] .id-field {
+  background: #000000 !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  color: #f5f5f5 !important;
+  box-shadow: none !important;
+}
+
+[data-theme="dark"] .dropdown-menu,
+[data-theme="dark"] .profile-dropdown-container {
+  background: #050505 !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.72) !important;
+}

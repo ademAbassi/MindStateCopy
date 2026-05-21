@@ -1211,3 +1211,88 @@
     justify-content: flex-end;
     flex-wrap: wrap;
 }
+
+/* True black dark mode */
+[data-theme="dark"] .translator-page {
+    background: #000000 !important;
+    background-image: none !important;
+    color: #f5f5f5 !important;
+}
+
+[data-theme="dark"] .translator-card,
+[data-theme="dark"] .language-bar,
+[data-theme="dark"] .panel,
+[data-theme="dark"] .textarea-container,
+[data-theme="dark"] .output-textarea-container,
+[data-theme="dark"] .translator-glossary-btn,
+[data-theme="dark"] .translator-new-btn,
+[data-theme="dark"] .translator-restored-badge,
+[data-theme="dark"] .uploaded-file-elegant,
+[data-theme="dark"] .upload-modal-pixel,
+[data-theme="dark"] .modal-drop-zone-pixel {
+    background: #050505 !important;
+    background-image: none !important;
+    border-color: rgba(255, 255, 255, 0.12) !important;
+    box-shadow: none !important;
+}
+
+[data-theme="dark"] .modern-select-display,
+[data-theme="dark"] .modern-select-dropdown2,
+[data-theme="dark"] .modern-select-option,
+[data-theme="dark"] .swap-btn,
+[data-theme="dark"] .char-counter {
+    background: #080808 !important;
+    border-color: rgba(255, 255, 255, 0.12) !important;
+    box-shadow: none !important;
+}
+
+[data-theme="dark"] .aligned-textarea,
+[data-theme="dark"] .source-textarea,
+[data-theme="dark"] .translated-text {
+    background: transparent !important;
+    color: #f5f5f5 !important;
+}
+
+[data-theme="dark"] .aligned-textarea::placeholder,
+[data-theme="dark"] .source-textarea::placeholder,
+[data-theme="dark"] .empty-placeholder,
+[data-theme="dark"] .subtitle,
+[data-theme="dark"] .placeholder-text,
+[data-theme="dark"] .upload-text-pixel,
+[data-theme="dark"] .upload-hint-pixel {
+    color: #8a8a8a !important;
+}
+
+[data-theme="dark"] .modern-select-text,
+[data-theme="dark"] .modal-title-pixel {
+    color: #f5f5f5 !important;
+}
+
+/* Softer separators */
+.translator-card,
+.language-bar,
+.panel,
+.textarea-container,
+.output-textarea-container,
+.translator-glossary-btn,
+.translator-new-btn,
+.uploaded-file-elegant,
+.upload-modal-pixel,
+.modal-drop-zone-pixel {
+    border-color: rgba(15, 23, 42, 0.08) !important;
+    box-shadow: none !important;
+}
+
+[data-theme="dark"] .translator-card,
+[data-theme="dark"] .language-bar,
+[data-theme="dark"] .panel,
+[data-theme="dark"] .textarea-container,
+[data-theme="dark"] .output-textarea-container,
+[data-theme="dark"] .translator-glossary-btn,
+[data-theme="dark"] .translator-new-btn,
+[data-theme="dark"] .uploaded-file-elegant,
+[data-theme="dark"] .upload-modal-pixel,
+[data-theme="dark"] .modal-drop-zone-pixel {
+    border-color: rgba(255, 255, 255, 0.055) !important;
+    box-shadow: none !important;
+}

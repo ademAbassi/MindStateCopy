@@ -1,9 +1,22 @@
 import React from "react";
-import { ChevronDown, ChevronRight, Plus, Search } from "lucide-react";
+import { ChevronDown, ChevronRight, MessageSquareText, Plus, Search } from "lucide-react";
 import { useConversationSidebar, Conversation } from "../../contexts/ConversationSidebarContext";
 import DeleteConversationModal from "../Conversation/DeleteConversationModal";
 
 /* ── ConversationItem ── */
+const formatConversationTime = (conv: Conversation) => {
+    const rawDate = conv.updated_at || conv.created_at;
+    if (!rawDate) return "";
+
+    const date = new Date(rawDate);
+    if (Number.isNaN(date.getTime())) return "";
+
+    return new Intl.DateTimeFormat("fr-FR", {
+        day: "2-digit",
+        month: "short",
+    }).format(date);
+};
+
 const ConversationItem: React.FC<{
     conv: Conversation;
     isActive: boolean;
@@ -16,8 +29,16 @@ const ConversationItem: React.FC<{
         onClick={onSelect}
     >
         <div className="conversation-history__item-content">
-            {isActive && <div className="conversation-history__item-indicator" />}
-            <div className="conversation-history__item-title">{conv.title || untitledLabel}</div>
+            <div className="conversation-history__item-leading">
+                <MessageSquareText size={15} strokeWidth={2} />
+            </div>
+            <div className="conversation-history__item-copy">
+                <div className="conversation-history__item-title">{conv.title || untitledLabel}</div>
+                <div className="conversation-history__item-meta">
+                    {conv.last_message && <span>{conv.last_message}</span>}
+                    <span>{formatConversationTime(conv)}</span>
+                </div>
+            </div>
         </div>
         <button
             type="button"
@@ -49,11 +70,19 @@ const ConversationPanel: React.FC<{
         showDeleteModal, setShowDeleteModal, confirmDelete,
         t,
     } = useConversationSidebar();
+    const visibleCount = filteredConversations.length;
+    const totalCount = groupedConversations.reduce((total, [, groupConvs]) => total + (groupConvs as Conversation[]).length, 0);
 
     return (
         <div className="conversation-panel">
-            {/* Separator */}
-            <div className="conversation-panel__separator" />
+            <div className="conversation-panel__header">
+                <div>
+                    <h2 className="conversation-panel__title">{t.historyTitle}</h2>
+                </div>
+                <span className="conversation-panel__count">
+                    {searchQuery ? visibleCount : totalCount}
+                </span>
+            </div>
 
             {/* Search */}
             <div className="conversation-panel__search">

@@ -242,22 +242,22 @@ progress {
 
 [data-theme="dark"] {
     --orange: #FF7A33;
-    --gray-light: #1a1a2e;
-    --white: #1e1e2f;
+    --gray-light: #111111;
+    --white: #050505;
     --black-soft: #e2e8f0;
 
-    --app-bg: #0f0f1a;
-    --app-surface: #1a1a2e;
+    --app-bg: #000000;
+    --app-surface: #050505;
     --app-text: #e2e8f0;
     --app-text-secondary: #a0aec0;
     --app-text-muted: #718096;
-    --app-border: #2d2d44;
-    --app-hover: #252540;
-    --app-card-bg: #1e1e32;
-    --app-input-bg: #1a1a2e;
-    --app-scrollbar-track: #1a1a2e;
-    --app-scrollbar-thumb: #3d3d5c;
-    --app-scrollbar-thumb-hover: #5a5a80;
+    --app-border: #1f1f1f;
+    --app-hover: #101010;
+    --app-card-bg: #090909;
+    --app-input-bg: #050505;
+    --app-scrollbar-track: #000000;
+    --app-scrollbar-thumb: #262626;
+    --app-scrollbar-thumb-hover: #3a3a3a;
 }
 
 /* ────────────────────────────────────────────── */

@@ -2622,11 +2622,9 @@ type Integration = 'teams' | 'github' | 'slack' | 'outlook' | 'sharepoint';
 
 // Send Icon
 const SendIcon: React.FC = () => (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-        <path d="M10 14L21 3" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-        <path
-            d="M21 3L14.5 21C14.4 21.2 14.2 21.3 14 21.3C13.8 21.3 13.6 21.2 13.5 21L10 14L3 10.5C2.8 10.4 2.7 10.2 2.7 10C2.7 9.8 2.8 9.6 3 9.5L21 3Z"
-            stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+        <path d="M10 15.25V4.75" stroke="currentColor" strokeWidth="2.15" strokeLinecap="round" />
+        <path d="M5.75 9L10 4.75L14.25 9" stroke="currentColor" strokeWidth="2.15" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
 
@@ -2978,6 +2976,7 @@ export default function ChatInterface({
     const [enableTeamsMcp, setEnableTeamsMcp] = useState<boolean>(initialTeamsMcp);
     const [enableSharePointMcp, setEnableSharePointMcp] = useState<boolean>(initialSharePointMcp);
     const [gitHubRepoUrl, setGitHubRepoUrl] = useState<string>(initialGithubRepoUrl || "");
+    const [isFocusMode, setIsFocusMode] = useState(false);
 
     const selectedWorkspaceOption = useMemo(
         () => workspaceOptions.find((workspace) => String(workspace.id) === String(effectiveWorkspaceId)),
@@ -2985,6 +2984,24 @@ export default function ChatInterface({
     );
 
     const selectedWorkspaceName = selectedWorkspaceOption?.name || displayedWorkspaceName;
+
+    useEffect(() => {
+        if (!isFocusMode) return;
+        const handleEscapeFocus = (event: globalThis.KeyboardEvent) => {
+            if (event.key === "Escape") {
+                setIsFocusMode(false);
+            }
+        };
+        window.addEventListener("keydown", handleEscapeFocus);
+        return () => window.removeEventListener("keydown", handleEscapeFocus);
+    }, [isFocusMode]);
+
+    useEffect(() => {
+        document.documentElement.classList.toggle("chat-focus-active", isFocusMode);
+        return () => {
+            document.documentElement.classList.remove("chat-focus-active");
+        };
+    }, [isFocusMode]);
 
     const filteredWorkspaceOptions = useMemo(() => {
         const query = workspaceSearch.trim().toLowerCase();
@@ -5616,6 +5633,27 @@ export default function ChatInterface({
         return getModelDisplayName(llm);
     };
 
+    const selectedAgentDisplayName = selectedAgent
+        ? agents.find((agent) => String(agent.id) === String(selectedAgent))?.name || null
+        : null;
+    const conversationMetaItems = [
+        messages.length > 0 ? `${messages.length} message${messages.length > 1 ? "s" : ""}` : null,
+        selectedAgentDisplayName,
+        getSelectedLLMName(),
+    ].filter(Boolean);
+
+    const toggleFocusMode = () => {
+        setIsFocusMode((prev) => {
+            const next = !prev;
+            if (next) {
+                setShowAssetsPanel(false);
+                window.dispatchEvent(new CustomEvent("mindstate:close-conversation-sidebar"));
+            }
+            return next;
+        });
+        setShowHeaderMenu(false);
+    };
+
     // Get conversation subject (first user message or default)
     const getConversationSubject = () => {
         const firstUserMessage = messages.find(m => m.from === "user");
@@ -5629,7 +5667,7 @@ export default function ChatInterface({
     /* ----------------------------------- UI ----------------------------------- */
     return (
         <div
-            className={`chat-interface-modern${isDragOver ? ' is-drag-over' : ''}`}
+            className={`chat-interface-modern${isDragOver ? ' is-drag-over' : ''}${isFocusMode ? ' is-focus-mode' : ''}`}
             onDragEnter={handleDragEnter}
             onDragOver={handleDragOver}
             onDragLeave={handleDragLeave}
@@ -5713,9 +5751,42 @@ export default function ChatInterface({
                                 </div>
                             </div>
                             <div className="header-center">
-                                <span className="header-conversation-subject">{conversationTitle}</span>
+                                <div className="header-conversation-stack">
+                                    <span className="header-conversation-subject">{conversationTitle}</span>
+                                    {conversationMetaItems.length > 0 && (
+                                        <div className="header-conversation-meta">
+                                            {conversationMetaItems.slice(0, 3).map((item) => (
+                                                <span key={String(item)}>{item}</span>
+                                            ))}
+                                        </div>
+                                    )}
+                                </div>
                             </div>
                             <div className="header-right" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                <button
+                                    type="button"
+                                    className={`header-focus-btn ${isFocusMode ? "active" : ""}`}
+                                    onClick={toggleFocusMode}
+                                    title={isFocusMode ? "Quitter le mode focus" : "Mode focus"}
+                                    aria-pressed={isFocusMode}
+                                >
+                                    {isFocusMode ? (
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                            <path d="M8 3v3a2 2 0 0 1-2 2H3" />
+                                            <path d="M21 8h-3a2 2 0 0 1-2-2V3" />
+                                            <path d="M3 16h3a2 2 0 0 1 2 2v3" />
+                                            <path d="M16 21v-3a2 2 0 0 1 2-2h3" />
+                                        </svg>
+                                    ) : (
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                            <path d="M8 3H5a2 2 0 0 0-2 2v3" />
+                                            <path d="M21 8V5a2 2 0 0 0-2-2h-3" />
+                                            <path d="M3 16v3a2 2 0 0 0 2 2h3" />
+                                            <path d="M16 21h3a2 2 0 0 0 2-2v-3" />
+                                        </svg>
+                                    )}
+                                    <span>{isFocusMode ? "Focus" : "Focus"}</span>
+                                </button>
                                 {/* Share button (owner only) + Read-Only badge (viewer) */}
                                 {activeConversationId && (
                                     isReadOnly ? (
@@ -5733,6 +5804,7 @@ export default function ChatInterface({
                                         </div>
                                     ) : (
                                         <button
+                                            className={`header-share-btn ${isShared ? 'is-shared' : ''}`}
                                             onClick={() => setIsShareModalOpen(true)}
                                             title={isShared ? "Manage sharing" : "Share conversation"}
                                             style={{
@@ -6041,7 +6113,7 @@ export default function ChatInterface({
                                                 }${isSearchMatch ? ' search-match' : ''}${isCurrentMatch ? ' search-match-current' : ''}`}
                                         >
                                             {msg.from === "assistant" && (
-                                                <div style={{ marginRight: '10px', flexShrink: 0, marginTop: '2px' }}>
+                                                <div className="assistant-avatar-slot" style={{ marginRight: '6px', flexShrink: 0, marginTop: '0px' }}>
                                                     {brandedChatIconUrl && (
                                                         <img
                                                             src={brandedChatIconUrl}
@@ -8804,7 +8876,7 @@ export default function ChatInterface({
             />
 
             {/* ── Generated assets drawer (per conversation) ────────── */}
-            {activeConversationId && userId && (
+            {activeConversationId && userId && !isFocusMode && (
                 <ConversationAssetsPanel
                     open={showAssetsPanel}
                     onClose={() => setShowAssetsPanel(false)}

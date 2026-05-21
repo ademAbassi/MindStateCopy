@@ -746,6 +746,80 @@
   box-shadow: 0 22px 60px rgba(0, 0, 0, 0.22);
 }
 
+/* True black dark mode: dashboard sections */
+[data-theme="dark"] .home-dashboard,
+[data-theme="dark"] .home-dashboard::before {
+  background: #000000 !important;
+}
+
+[data-theme="dark"] .home-ambient-field,
+[data-theme="dark"] .home-ambient-field span {
+  display: none !important;
+}
+
+[data-theme="dark"] .home-workbench-card,
+[data-theme="dark"] .home-agent-card,
+[data-theme="dark"] .agent-card2.home-agent-card,
+[data-theme="dark"] .home-conversation-card,
+[data-theme="dark"] .home-integration-icon {
+  background: #050505 !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  box-shadow: none !important;
+}
+
+[data-theme="dark"] .home-workbench-card:hover,
+[data-theme="dark"] .home-agent-card:hover,
+[data-theme="dark"] .agent-card2.home-agent-card:hover,
+[data-theme="dark"] .home-conversation-card:hover,
+[data-theme="dark"] .home-integration-icon:hover {
+  background: #0a0a0a !important;
+  border-color: rgba(var(--brand-primary-rgb), 0.34) !important;
+}
+
+[data-theme="dark"] .home-agent-card span,
+[data-theme="dark"] .agent-card2.home-agent-card span {
+  background: #0d0d0d !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+/* Dark dashboard composer cleanup: no animated/color border */
+[data-theme="dark"] .home-command-input .input-box-new,
+[data-theme="dark"] .home-command-input .input-box-new:focus-within {
+  background: #000000 !important;
+  border-color: rgba(255, 255, 255, 0.09) !important;
+  box-shadow: none !important;
+  animation: none !important;
+}
+
+[data-theme="dark"] .home-command-input .input-box-new::before,
+[data-theme="dark"] .home-command-input .input-box-new::after {
+  display: none !important;
+  animation: none !important;
+  background: transparent !important;
+}
+
+[data-theme="dark"] .home-command-input .message-input-new,
+[data-theme="dark"] .home-command-input textarea,
+[data-theme="dark"] .home-command-input input {
+  color: #f5f5f5 !important;
+}
+
+[data-theme="dark"] .home-command-input .message-input-new::placeholder,
+[data-theme="dark"] .home-command-input textarea::placeholder,
+[data-theme="dark"] .home-command-input input::placeholder {
+  color: #6f6f6f !important;
+}
+
+[data-theme="dark"] .home-command-input .plus-btn,
+[data-theme="dark"] .home-command-input .integrations-btn,
+[data-theme="dark"] .home-command-input .microphone-btn-new,
+[data-theme="dark"] .home-command-input .control-btn-new {
+  background: transparent !important;
+  border-color: transparent !important;
+  color: #bdbdbd !important;
+  box-shadow: none !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .home-ambient-field span,
   .home-command-input .input-box-new,
@@ -999,4 +1073,56 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+}
+
+/* Final dashboard composer cleanup: keep dark mode black, never blue */
+[data-theme="dark"] .home-command-input .plus-menu-dropdown,
+[data-theme="dark"] .home-command-input .integrations-menu-dropdown {
+  background: #050505 !important;
+  background-image: none !important;
+  border-color: rgba(255, 255, 255, 0.10) !important;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.72) !important;
+}
+
+[data-theme="dark"] .home-command-input .plus-menu-item,
+[data-theme="dark"] .home-command-input .integrations-menu-item {
+  background: transparent !important;
+  color: #d4d4d4 !important;
+}
+
+[data-theme="dark"] .home-command-input .plus-menu-item span,
+[data-theme="dark"] .home-command-input .integrations-menu-item span {
+  color: #d4d4d4 !important;
+}
+
+[data-theme="dark"] .home-command-input .plus-menu-item:hover,
+[data-theme="dark"] .home-command-input .integrations-menu-item:hover,
+[data-theme="dark"] .home-command-input .plus-menu-item.active,
+[data-theme="dark"] .home-command-input .integrations-menu-item.active {
+  background: #0d0d0d !important;
+  color: #f5f5f5 !important;
+}
+
+[data-theme="dark"] .home-command-input .plus-menu-item:hover span,
+[data-theme="dark"] .home-command-input .integrations-menu-item:hover span,
+[data-theme="dark"] .home-command-input .plus-menu-item.active span,
+[data-theme="dark"] .home-command-input .integrations-menu-item.active span {
+  color: #f5f5f5 !important;
+}
+
+[data-theme="dark"] .home-command-input .active-tool-chip {
+  background: #0a0a0a !important;
+  background-image: none !important;
+  border: 1px solid rgba(255, 255, 255, 0.10) !important;
+  box-shadow: none !important;
+  color: var(--brand-primary, #C43A92) !important;
+}
+
+[data-theme="dark"] .home-command-input .active-tool-chip:hover {
+  background: #111111 !important;
+  border-color: rgba(196, 58, 146, 0.42) !important;
+}
+
+[data-theme="dark"] .home-command-input .active-tool-chip span {
+  color: var(--brand-primary, #C43A92) !important;
 }

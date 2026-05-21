@@ -1,6 +1,6 @@
 import React, {useCallback, useEffect, useRef, useState} from "react";
 import {Link, useLocation, useNavigate} from "react-router-dom";
-import {Plus} from "lucide-react";
+import {History, Plus} from "lucide-react";
 import keycloak from "../auth/keycloak";
 import {KeycloakTokenParsed} from "keycloak-js";
 import "./Sidebar.css";
@@ -27,6 +27,8 @@ const Sidebar: React.FC = () => {
     const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
     const [showProfileDropdown, setShowProfileDropdown] = useState(false);
     const [showLanguageDropdown, setShowLanguageDropdown] = useState(false);
+    const [showConversationHistory, setShowConversationHistory] = useState(false);
+    const [conversationNavHeight, setConversationNavHeight] = useState(520);
     const [selectedLanguage, setSelectedLanguage] = useState<string>("Français");
     const { theme, toggleTheme } = useThemeContext();
     const { designMode, toggleDesignMode } = useDesignModeContext();
@@ -368,6 +370,33 @@ const Sidebar: React.FC = () => {
     const iconScale = (branding.icon_scale ?? 100) / 100;
     const logoTransform = `translate(${branding.logo_offset_x ?? 0}px, ${branding.logo_offset_y ?? 0}px)`;
     const iconTransform = `translate(${branding.icon_offset_x ?? 0}px, ${branding.icon_offset_y ?? 0}px)`;
+    const sidebarStyle = isConversationRoute && !effectiveCollapsed
+        ? ({ "--conversation-nav-height": `${conversationNavHeight}px` } as React.CSSProperties)
+        : undefined;
+
+    const handleConversationSplitterMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
+        e.preventDefault();
+        const startY = e.clientY;
+        const startHeight = conversationNavHeight;
+
+        const onMouseMove = (ev: MouseEvent) => {
+            const nextHeight = startHeight + (ev.clientY - startY);
+            const maxHeight = Math.min(560, Math.max(360, window.innerHeight - 220));
+            setConversationNavHeight(Math.max(220, Math.min(nextHeight, maxHeight)));
+        };
+
+        const onMouseUp = () => {
+            document.removeEventListener("mousemove", onMouseMove);
+            document.removeEventListener("mouseup", onMouseUp);
+            document.body.style.cursor = "";
+            document.body.style.userSelect = "";
+        };
+
+        document.body.style.cursor = "row-resize";
+        document.body.style.userSelect = "none";
+        document.addEventListener("mousemove", onMouseMove);
+        document.addEventListener("mouseup", onMouseUp);
+    };
 
     return (
         <>
@@ -391,7 +420,10 @@ const Sidebar: React.FC = () => {
             )}
 
             {/* Sidebar */}
-            <aside className={`sidebar ${effectiveCollapsed ? "collapsed" : ""} ${isConversationRoute && !effectiveCollapsed ? "sidebar--conversations" : ""} ${isMobile && mobileDrawerOpen ? "mobile-drawer-open" : ""}`}>
+            <aside
+                className={`sidebar ${effectiveCollapsed ? "collapsed" : ""} ${isConversationRoute && !effectiveCollapsed ? "sidebar--conversations" : ""} ${showConversationHistory ? "sidebar--history-open" : ""} ${isMobile && mobileDrawerOpen ? "mobile-drawer-open" : ""}`}
+                style={sidebarStyle}
+            >
                 {/* Container du logo */}
                 <div className={`sidebar-logo-container ${effectiveCollapsed ? "collapsed" : ""}`}>
                     {effectiveCollapsed ? (
@@ -906,47 +938,39 @@ const Sidebar: React.FC = () => {
                         {/* Bouton de collapse */}
                     </nav>
 
-                    {/* Resizable splitter + Conversation panel — only on conversation routes */}
+                    {/* Conversation history — only on conversation routes */}
                     {isConversationRoute && !effectiveCollapsed && (
                         <>
                             <div
-                                className="sidebar-splitter"
-                                onMouseDown={(e) => {
-                                    e.preventDefault();
-                                    const startY = e.clientY;
-                                    const nav = e.currentTarget.previousElementSibling as HTMLElement;
-                                    const startHeight = nav.getBoundingClientRect().height;
-
-                                    const onMouseMove = (ev: MouseEvent) => {
-                                        const delta = ev.clientY - startY;
-                                        const newHeight = Math.max(80, Math.min(startHeight + delta, window.innerHeight * 0.6));
-                                        nav.style.maxHeight = `${newHeight}px`;
-                                        nav.style.minHeight = `${newHeight}px`;
-                                    };
-
-                                    const onMouseUp = () => {
-                                        document.removeEventListener('mousemove', onMouseMove);
-                                        document.removeEventListener('mouseup', onMouseUp);
-                                        document.body.style.cursor = '';
-                                        document.body.style.userSelect = '';
-                                    };
-
-                                    document.body.style.cursor = 'row-resize';
-                                    document.body.style.userSelect = 'none';
-                                    document.addEventListener('mousemove', onMouseMove);
-                                    document.addEventListener('mouseup', onMouseUp);
-                                }}
+                                className="conversation-history-splitter"
+                                onMouseDown={handleConversationSplitterMouseDown}
+                                title="Ajuster la séparation"
                             >
-                                <div className="sidebar-splitter__handle" />
+                                <span />
                             </div>
-                            <ConversationPanel
-                                onSelectConversation={() => {
-                                    if (isMobile) {
-                                        setMobileDrawerOpen(false);
-                                        setIsCollapsed(true);
-                                    }
-                                }}
-                            />
+                            <button
+                                type="button"
+                                className={`conversation-history-toggle ${showConversationHistory ? "is-open" : ""}`}
+                                onClick={() => setShowConversationHistory((value) => !value)}
+                                aria-expanded={showConversationHistory}
+                                aria-label="Afficher l'historique des conversations"
+                            >
+                                <History size={17} strokeWidth={2.2} />
+                                <span>Historique</span>
+                                <span className="conversation-history-toggle__chevron">
+                                    {showConversationHistory ? "-" : "+"}
+                                </span>
+                            </button>
+                            {showConversationHistory && (
+                                <ConversationPanel
+                                    onSelectConversation={() => {
+                                        if (isMobile) {
+                                            setMobileDrawerOpen(false);
+                                            setIsCollapsed(true);
+                                        }
+                                    }}
+                                />
+                            )}
                         </>
                     )}
                 </div>

@@ -3270,3 +3270,152 @@
     background: rgba(255, 255, 255, 0.055);
     color: #cbd5e1;
 }
+
+/* True black dark mode */
+[data-theme="dark"] .team-builder,
+[data-theme="dark"] .team-builder-canvas,
+[data-theme="dark"] .team-canvas-stage,
+[data-theme="dark"] .team-flow,
+[data-theme="dark"] .team-flow .react-flow,
+[data-theme="dark"] .team-flow .react-flow__renderer,
+[data-theme="dark"] .team-flow .react-flow__pane {
+    background: #000000 !important;
+    background-image: none !important;
+}
+
+[data-theme="dark"] .team-builder-sidebar,
+[data-theme="dark"] .team-builder-agents,
+[data-theme="dark"] .team-builder-toolbar,
+[data-theme="dark"] .team-builder-insights,
+[data-theme="dark"] .team-run-history-strip,
+[data-theme="dark"] .team-workflow-health,
+[data-theme="dark"] .team-mission-dock,
+[data-theme="dark"] .team-mission-dock .team-mission-cockpit,
+[data-theme="dark"] .team-modal,
+[data-theme="dark"] .team-delete-modal,
+[data-theme="dark"] .team-save-confirm-modal,
+[data-theme="dark"] .team-share-modal {
+    background: #050505 !important;
+    background-image: none !important;
+    border-color: rgba(255, 255, 255, 0.12) !important;
+    box-shadow: none !important;
+}
+
+[data-theme="dark"] .team-builder-sidebar-header,
+[data-theme="dark"] .team-builder-agents-header,
+[data-theme="dark"] .team-builder-team-item,
+[data-theme="dark"] .team-agent-card,
+[data-theme="dark"] .team-builder-agents-search,
+[data-theme="dark"] .team-builder-name-input,
+[data-theme="dark"] .team-toolbar-summary span,
+[data-theme="dark"] .team-run-chip,
+[data-theme="dark"] .team-mission-main,
+[data-theme="dark"] .team-mission-board,
+[data-theme="dark"] .team-mission-deliverable,
+[data-theme="dark"] .team-mission-card,
+[data-theme="dark"] .team-mission-composer textarea,
+[data-theme="dark"] .team-modal-input,
+[data-theme="dark"] .team-modal-textarea,
+[data-theme="dark"] .team-share-summary,
+[data-theme="dark"] .team-share-search,
+[data-theme="dark"] .team-share-user,
+[data-theme="dark"] .agent-node {
+    background: #080808 !important;
+    background-image: none !important;
+    border-color: rgba(255, 255, 255, 0.12) !important;
+    box-shadow: none !important;
+}
+
+[data-theme="dark"] .team-builder-team-item:hover,
+[data-theme="dark"] .team-builder-team-item.active,
+[data-theme="dark"] .team-agent-card:hover,
+[data-theme="dark"] .team-share-user:hover,
+[data-theme="dark"] .team-share-user.selected {
+    background: #0d0d0d !important;
+    border-color: rgba(196, 58, 146, 0.42) !important;
+}
+
+[data-theme="dark"] .team-flow .react-flow__background pattern circle {
+    fill: rgba(255, 255, 255, 0.08) !important;
+}
+
+[data-theme="dark"] .team-flow .react-flow__edge-path,
+[data-theme="dark"] .team-flow .react-flow__connection-path {
+    stroke: rgba(196, 58, 146, 0.72) !important;
+    filter: none !important;
+}
+
+[data-theme="dark"] .team-panel-title-copy span,
+[data-theme="dark"] .team-builder-sidebar-title,
+[data-theme="dark"] .team-item-name,
+[data-theme="dark"] .team-agent-name,
+[data-theme="dark"] .agent-node-name,
+[data-theme="dark"] .team-mission-heading h2,
+[data-theme="dark"] .team-mission-card strong,
+[data-theme="dark"] .team-mission-deliverable strong,
+[data-theme="dark"] .team-modal h3,
+[data-theme="dark"] .team-share-header h3 {
+    color: #f5f5f5 !important;
+}
+
+[data-theme="dark"] .team-panel-title-copy small,
+[data-theme="dark"] .team-item-count,
+[data-theme="dark"] .team-agent-desc,
+[data-theme="dark"] .agent-node-desc,
+[data-theme="dark"] .team-builder-drag-hint,
+[data-theme="dark"] .team-mission-heading p,
+[data-theme="dark"] .team-mission-card p,
+[data-theme="dark"] .team-mission-card small,
+[data-theme="dark"] .team-mission-deliverable p,
+[data-theme="dark"] .team-share-header p,
+[data-theme="dark"] .team-share-user-info small {
+    color: #8a8a8a !important;
+}
+
+/* Softer separators */
+.team-builder-sidebar,
+.team-builder-toolbar,
+.team-builder-insights,
+.team-builder-agents,
+.team-mission-dock {
+    border-color: rgba(15, 23, 42, 0.08) !important;
+}
+
+.team-mission-dock .team-mission-cockpit,
+.team-mission-main,
+.team-mission-board,
+.team-mission-deliverable,
+.team-mission-card,
+.team-builder-team-item,
+.agent-node {
+    border-color: rgba(15, 23, 42, 0.08) !important;
+}
+
+[data-theme="dark"] .team-builder-sidebar,
+[data-theme="dark"] .team-builder-toolbar,
+[data-theme="dark"] .team-builder-insights,
+[data-theme="dark"] .team-builder-agents,
+[data-theme="dark"] .team-mission-dock,
+[data-theme="dark"] .team-mission-dock .team-mission-cockpit,
+[data-theme="dark"] .team-mission-main,
+[data-theme="dark"] .team-mission-board,
+[data-theme="dark"] .team-mission-deliverable,
+[data-theme="dark"] .team-mission-card,
+[data-theme="dark"] .team-builder-team-item,
+[data-theme="dark"] .agent-node,
+[data-theme="dark"] .team-flow .react-flow__controls {
+    border-color: rgba(255, 255, 255, 0.055) !important;
+}
+
+[data-theme="dark"] .team-builder-sidebar-header,
+[data-theme="dark"] .team-builder-agents-header,
+[data-theme="dark"] .team-mission-card-top,
+[data-theme="dark"] .agent-node-footer {
+    border-color: rgba(255, 255, 255, 0.045) !important;
+}
+
+[data-theme="dark"] .team-builder-sidebar,
+[data-theme="dark"] .team-builder-agents,
+[data-theme="dark"] .team-mission-dock {
+    box-shadow: none !important;
+}

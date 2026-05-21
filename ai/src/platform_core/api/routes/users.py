@@ -103,7 +103,7 @@ def build_profile_image_url(user_id: str) -> str:
     bytes through this API instead. Absolute URL when PUBLIC_AI_URL is set
     (prod), relative path otherwise (local dev with same-origin proxy).
     """
-    path = f"/users/{user_id}/image"
+    path = f"/ai/users/{user_id}/image"
     return f"{_PUBLIC_AI_URL}{path}" if _PUBLIC_AI_URL else path
 
 

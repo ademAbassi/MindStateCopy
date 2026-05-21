@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { AlertTriangle } from "lucide-react";
 import "./DeleteConversationModal.css";
 
 interface Props {
@@ -66,16 +67,22 @@ export default function DeleteConversationModal({ isOpen, onClose, onConfirm }: 
 
   return (
     <div className="modal-backdrop">
-      <div className="modal-content">
-        <h3>{t.title}</h3>
-        <p>{t.description}</p>
+      <div className="delete-conversation-modal" role="dialog" aria-modal="true" aria-labelledby="delete-conversation-title">
+        <div className="delete-conversation-modal__icon">
+          <AlertTriangle size={22} strokeWidth={2.1} />
+        </div>
 
-        <div className="modal-actions">
-          <button className="modal-btn cancel" onClick={onClose}>
+        <div className="delete-conversation-modal__copy">
+          <h3 id="delete-conversation-title">{t.title}</h3>
+          <p>{t.description}</p>
+        </div>
+
+        <div className="delete-conversation-modal__actions">
+          <button className="delete-conversation-modal__btn delete-conversation-modal__btn--cancel" onClick={onClose}>
             {t.cancel}
           </button>
 
-          <button className="modal-btn delete" onClick={onConfirm}>
+          <button className="delete-conversation-modal__btn delete-conversation-modal__btn--delete" onClick={onConfirm}>
             {t.confirm}
           </button>
         </div>

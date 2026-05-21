@@ -2045,3 +2045,196 @@ html, body, #root {
   to { transform: rotate(360deg); }
 }
 
+/* True black dark mode */
+[data-theme="dark"] .ixchat-root-frame,
+[data-theme="dark"] .ixchat-dialog-orbit,
+[data-theme="dark"] .ixchat-shell-hub,
+[data-theme="dark"] .ixchat-main-pane,
+[data-theme="dark"] .ixchat-scroll-region,
+[data-theme="dark"] .ixchat-welcome-canvas,
+[data-theme="dark"] .ixchat-drawer-dim {
+  background: #000000 !important;
+  background-image: none !important;
+  color: #f5f5f5 !important;
+}
+
+[data-theme="dark"] .ixchat-topbar,
+[data-theme="dark"] .ixchat-drawer-panel,
+[data-theme="dark"] .ixchat-input-shell,
+[data-theme="dark"] .ixchat-bubble-wrap,
+[data-theme="dark"] .ixchat-bubble-user,
+[data-theme="dark"] .ixchat-toast,
+[data-theme="dark"] .ixchat-report-card,
+[data-theme="dark"] .ixchat-activity-timeline,
+[data-theme="dark"] .ixchat-activity-toggle,
+[data-theme="dark"] .ixchat-activity-step,
+[data-theme="dark"] .ixchat-history-searchbar,
+[data-theme="dark"] .ixchat-history-entry,
+[data-theme="dark"] .ixchat-welcome-chip {
+  background: #050505 !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  box-shadow: none !important;
+}
+
+[data-theme="dark"] .ixchat-input-shell:focus-within,
+[data-theme="dark"] .ixchat-history-searchbar:focus-within,
+[data-theme="dark"] .ixchat-welcome-chip:hover {
+  background: #080808 !important;
+  border-color: rgba(196, 58, 146, 0.42) !important;
+  box-shadow: none !important;
+}
+
+[data-theme="dark"] .ixchat-input-textarea,
+[data-theme="dark"] .ixchat-history-searchbar-input {
+  background: transparent !important;
+  color: #f5f5f5 !important;
+}
+
+[data-theme="dark"] .ixchat-input-textarea::placeholder,
+[data-theme="dark"] .ixchat-history-searchbar-input::placeholder,
+[data-theme="dark"] .ixchat-welcome-subline,
+[data-theme="dark"] .ixchat-brand-subtitle,
+[data-theme="dark"] .ixchat-history-entry-meta,
+[data-theme="dark"] .ixchat-activity-step-duration {
+  color: #8a8a8a !important;
+}
+
+[data-theme="dark"] .ixchat-brand-title,
+[data-theme="dark"] .ixchat-session-title,
+[data-theme="dark"] .ixchat-welcome-headline,
+[data-theme="dark"] .ixchat-markdown-core,
+[data-theme="dark"] .ixchat-markdown-core *,
+[data-theme="dark"] .ixchat-history-entry-title,
+[data-theme="dark"] .ixchat-activity-step-label {
+  color: #f5f5f5 !important;
+}
+
+[data-theme="dark"] .ixchat-markdown-core.ixchat-markdown-surface table {
+  background: #050505 !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+[data-theme="dark"] .ixchat-markdown-core.ixchat-markdown-surface th,
+[data-theme="dark"] .ixchat-markdown-core.ixchat-markdown-surface td {
+  background: #050505 !important;
+  border-color: rgba(255, 255, 255, 0.10) !important;
+}
+
+/* Softer separators and tables */
+.ixchat-topbar,
+.ixchat-drawer-panel-header,
+.ixchat-input-shell,
+.ixchat-activity-timeline,
+.ixchat-report-card,
+.ixchat-markdown-core.ixchat-markdown-surface table,
+.ixchat-markdown-core.ixchat-markdown-surface th,
+.ixchat-markdown-core.ixchat-markdown-surface td {
+  border-color: rgba(15, 23, 42, 0.08) !important;
+}
+
+.ixchat-markdown-core.ixchat-markdown-surface table {
+  border-collapse: separate !important;
+  border-spacing: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+}
+
+.ixchat-markdown-core.ixchat-markdown-surface th,
+.ixchat-markdown-core.ixchat-markdown-surface td,
+.ixchat-markdown-core.ixchat-markdown-surface tr,
+.ixchat-markdown-core.ixchat-markdown-surface tr:nth-child(even),
+.ixchat-markdown-core.ixchat-markdown-surface tr:hover {
+  border: 0 !important;
+  background: transparent !important;
+}
+
+[data-theme="dark"] .ixchat-topbar,
+[data-theme="dark"] .ixchat-drawer-panel-header,
+[data-theme="dark"] .ixchat-input-shell,
+[data-theme="dark"] .ixchat-activity-timeline,
+[data-theme="dark"] .ixchat-report-card,
+[data-theme="dark"] .ixchat-markdown-core.ixchat-markdown-surface table,
+[data-theme="dark"] .ixchat-markdown-core.ixchat-markdown-surface th,
+[data-theme="dark"] .ixchat-markdown-core.ixchat-markdown-surface td {
+  border-color: rgba(255, 255, 255, 0.055) !important;
+}
+
+[data-theme="dark"] .ixchat-markdown-core.ixchat-markdown-surface table,
+[data-theme="dark"] .ixchat-markdown-core.ixchat-markdown-surface th,
+[data-theme="dark"] .ixchat-markdown-core.ixchat-markdown-surface td,
+[data-theme="dark"] .ixchat-markdown-core.ixchat-markdown-surface tr,
+[data-theme="dark"] .ixchat-markdown-core.ixchat-markdown-surface tr:nth-child(even),
+[data-theme="dark"] .ixchat-markdown-core.ixchat-markdown-surface tr:hover {
+  background: transparent !important;
+  border-color: transparent !important;
+}
+
+/* Final Insight dark-mode pass: remove every remaining navy surface */
+[data-theme="dark"] .ixchat-root-frame,
+[data-theme="dark"] .ixchat-dialog-orbit,
+[data-theme="dark"] .ixchat-shell-hub,
+[data-theme="dark"] .ixchat-main-pane,
+[data-theme="dark"] .ixchat-scroll-region,
+[data-theme="dark"] .ixchat-welcome-canvas {
+  background: #000000 !important;
+  background-color: #000000 !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+
+[data-theme="dark"] .ixchat-main-pane::before,
+[data-theme="dark"] .ixchat-main-pane::after,
+[data-theme="dark"] .ixchat-dialog-orbit::before,
+[data-theme="dark"] .ixchat-dialog-orbit::after,
+[data-theme="dark"] .ixchat-shell-hub::before,
+[data-theme="dark"] .ixchat-shell-hub::after {
+  display: none !important;
+  background: transparent !important;
+  background-image: none !important;
+}
+
+[data-theme="dark"] .ixchat-topbar {
+  background: #000000 !important;
+  background-image: none !important;
+  border-color: rgba(255, 255, 255, 0.055) !important;
+}
+
+[data-theme="dark"] .ixchat-welcome-aura,
+[data-theme="dark"] .welcome-glow {
+  display: none !important;
+  background: transparent !important;
+  background-image: none !important;
+  filter: none !important;
+}
+
+[data-theme="dark"] .ixchat-input-shell {
+  background: #050505 !important;
+  background-color: #050505 !important;
+  background-image: none !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  box-shadow: none !important;
+}
+
+[data-theme="dark"] .ixchat-input-shell:focus-within {
+  background: #080808 !important;
+  border-color: rgba(196, 58, 146, 0.42) !important;
+  box-shadow: none !important;
+}
+
+[data-theme="dark"] .ixchat-welcome-chip {
+  background: #050505 !important;
+  background-image: none !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  box-shadow: none !important;
+}
+
+[data-theme="dark"] .ixchat-welcome-chip:hover {
+  background: #0d0d0d !important;
+  border-color: rgba(196, 58, 146, 0.42) !important;
+}
+
+[data-theme="dark"] .ixchat-welcome-chiptext,
+[data-theme="dark"] .ixchat-input-textarea,
+[data-theme="dark"] .ixchat-input-textarea::placeholder {
+  color: #d4d4d4 !important;
+}

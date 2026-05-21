@@ -708,9 +708,9 @@ const PlusIcon: React.FC = () => (
 );
 
 const SendIcon: React.FC = () => (
-  <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-    <path d="M10 14L21 3" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-    <path d="M21 3L14.5 21C14.4 21.2 14.2 21.3 14 21.3C13.8 21.3 13.6 21.2 13.5 21L10 14L3 10.5C2.8 10.4 2.7 10.2 2.7 10C2.7 9.8 2.8 9.6 3 9.5L21 3Z" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+  <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+    <path d="M10 15.25V4.75" stroke="currentColor" strokeWidth="2.15" strokeLinecap="round" />
+    <path d="M5.75 9L10 4.75L14.25 9" stroke="currentColor" strokeWidth="2.15" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 );
 

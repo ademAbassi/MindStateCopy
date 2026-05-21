@@ -2621,8 +2621,8 @@ const WorkspaceDetail = forwardRef(function WorkspaceDetail(
     return "A";
   };
   return (
-      <div style={{ width: "100%", minHeight: "100dvh", fontFamily: "'Inter', sans-serif" }}>
-        <div style={{ width: "100%", background: "var(--app-surface, white)", borderRadius: 16, border: "1px solid #f4f4f5", padding: 24, display: "flex", flexDirection: "column", gap: 32, boxSizing: "border-box" }}>
+      <div className="workspace-detail-root" style={{ width: "100%", minHeight: "100dvh", fontFamily: "'Inter', sans-serif" }}>
+        <div className="workspace-detail-shell" style={{ width: "100%", background: "var(--app-surface, white)", borderRadius: 16, border: "1px solid #f4f4f5", padding: 24, display: "flex", flexDirection: "column", gap: 32, boxSizing: "border-box" }}>
           {/* Header removed from here, renders in Dashboard */}
 
           <div className="w-full flex flex-col ga-8">
@@ -3229,6 +3229,7 @@ const WorkspaceDetail = forwardRef(function WorkspaceDetail(
 
                             return (
                                 <div
+                                    className="workspace-conversation-card"
                                     key={conv.id}
                                     onClick={() => handleOpenConversationCard(conv)}
                                     onMouseEnter={() => setHoveredConvId(conv.id)}
